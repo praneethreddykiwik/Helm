@@ -124,7 +124,7 @@ t('E dispatcher: both claims, one mark, marketing footer for all four kinds, rep
   assert.match(FN, /if \(msg && RETENTION_NOTICE_KINDS\.includes\(kind\)\) extra = \{ footer: txFooter\(RETENTION_TX_REASON/);
   assert.match(FN, /extra = marketingExtra\(u, "Helm", FOLLOWUP_REASON, origin\)/);
   assert.match(FN, /follow \? \{ reply_to: FOLLOWUP_REPLY_TO \} : \{\}/);
-  assert.equal(m.FOLLOWUP_REPLY_TO, 'support@helm.events');
+  assert.equal(m.FOLLOWUP_REPLY_TO, 'notifications@helm.events');
   assert.equal(m.FOLLOWUP_REASON, 'you started a free trial of Helm');
   assert.ok(!m.RETENTION_NOTICE_KINDS.some((k) => m.FOLLOWUP_KINDS.includes(k)));
 });

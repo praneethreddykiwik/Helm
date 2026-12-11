@@ -8,6 +8,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import { setEnv, installFetch, jsonResponse, loadHandler, post, resetSupaMock, supaLog, fetchLog } from "./harness.ts";
 import { markWaits, markWithRetry, ledgerNote, ledgerOpenIds, sendLedger } from "../../supabase/functions/_shared/send-ledger.ts";
 import { runWelcomeBatch, SAFE_MARK } from "../../supabase/functions/welcome-mailer/send.ts";
+const V2 = "v2." + "d".repeat(32) + "." + "e".repeat(64);   // R284 (0464): an address-free link token
 
 const g = globalThis as any;
 // render-photo's exports without starting its server (Deno.serve stubbed while the module loads)
@@ -34,6 +35,7 @@ function wire(o: { claim: string; rows: any[]; mark: string; fails?: number; ope
     if (name === "ops_send_ledger_open") return { data: o.open ?? [], error: null };
     if (name === "ops_send_ledger_note") return { data: true, error: null };
     if (name === "welcome_email_switch") return { data: true, error: null };
+    if (name === "email_unsub_link") return { data: { ok: true, opted_out: false, token: V2 }, error: null };   // R284: optional mail = link + not opted out
     if (name === "wa_recipient_opted_out") return { data: false, error: null };
     return { data: null, error: null };
   };
@@ -147,7 +149,7 @@ const bilReq = () => new Request("https://fn.local/", { method: "POST", headers:
 function wireBilling(o: { updateFails?: number; open?: { lane: string; id: string }[] }) {
   resetSupaMock();
   let fails = o.updateFails ?? 0;
-  g.__supaRpc = (name: string) => name === "billing_reminder_recheck" ? { data: "send", error: null }
+  g.__supaRpc = (name: string) => name === "email_unsub_link" ? { data: null, error: { code: "PGRST202", message: "not found" } } : name === "billing_reminder_recheck" ? { data: "send", error: null }
     : name === "ops_send_ledger_open" ? { data: o.open ?? [], error: null }
     : name === "ops_send_ledger_note" ? { data: true, error: null }
     : name === "studio_billing_email" ? { data: "owner@ia.test", error: null }
@@ -192,6 +194,7 @@ Deno.test("r242 welcome send.ts: mark fails -> noted (lane welcome); a row the l
       log.push({ name, args });
       if (name === "welcome_email_switch") return Promise.resolve({ data: true, error: null });
       if (name === "welcome_email_outbox_claim") return Promise.resolve({ data: [row], error: null });
+      if (name === "email_unsub_link") return Promise.resolve({ data: { ok: true, opted_out: false, token: V2 }, error: null });   // R284: welcome = optional
       if (name === "ops_send_ledger_open") return Promise.resolve({ data: o.open ?? [], error: null });
       if (name === "ops_send_ledger_note") return Promise.resolve({ data: true, error: null });
       if (name === "welcome_email_outbox_mark" && fails > 0) { fails--; return Promise.resolve({ data: null, error: { code: "57014" } }); }

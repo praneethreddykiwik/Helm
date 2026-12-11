@@ -39,7 +39,7 @@ The event journey in Helm: Enquiry → Proposal → Quote → Confirm → Plan �
 
 - Sales: sales@helm.events
 - General: info@helm.events
-- Support: support@helm.events
+- Support: notifications@helm.events
 - Sign up or sign in: https://www.helm.events/login
 
 ## Policies

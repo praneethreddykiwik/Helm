@@ -6,6 +6,15 @@
 //   * post-trial (0184) the deletion warnings 30 / 7 / 1 day before the trial data is deleted + the Day 7 follow-up,
 //                   claimed via trial_retention_email_claim (re-checked there; warnings only while the owner switch
 //                   helm_trial_retention.delete_enabled is on)
+//   * trial files (R282, 0463) NOT a message: removes the uploaded Storage files of free-trial studios whose data the deletion has
+//                   ALREADY deleted - only the names trial_retention_files_due lists (switch on, 'deleted', already_deleted,
+//                   studio-upload buckets, first folder = studio id), each re-checked in trial-files.mjs; recorded with
+//                   trial_retention_files_mark (counts only). Switching deletion off stops it.
+//   * chat files (R284, 0465) NOT a message: removes team-chat photos / voice notes (bucket chat-media ONLY) of studios whose
+//                   admin turned on "Automatically delete chat files older than 30 days / 90 days / 1 year" (Off by default,
+//                   7-day grace) - only the names chat_file_retention_due lists, each re-checked in chat-files.mjs and recorded
+//                   before (planned) and after (removed / failed) with chat_file_retention_record. Helm emergency stop:
+//                   helm_env_settings chat_file_cleanup_stop = true. Counts only in the log.
 //   * follow-ups (R124, 0333) the studio owner's Day 0 / 2 / 14 e-mails after the trial ended (Day 7 comes through the
 //                   0184 claim), designed HTML + plain text, Helm unsubscribe applies, claimed via
 //                   trial_followup_email_claim (re-checked there; works with deletion switched off)
@@ -31,6 +40,9 @@
 //                   minute merged), the "Send by email" buttons, and every task reminder / late reminder / office alert that
 //                   the 0338 timer queues for WhatsApp; staff-email.mjs; claimed via staff_email_claim (re-checked there:
 //                   task still open, same person, studio not on a trial, event live); e-mail only
+//   * day-before reminders (R280, 0460) "your event is tomorrow" to the confirmed vendors and the crew of an event, the studio's
+//                   hour the day before (OFF by default); e-mail + WhatsApp (studio number, helm_event_reminder); eve-reminder.mjs;
+//                   claimed via eve_reminder_claim(limit, channel) (re-checked there; trials / samples / closed events never queue)
 //   * day-off e-mails (R187, 0370) a staff member asked for a day off (to the owner / admins / managers / Staff editors) and
 //                   the office's answer (to the staff member); cantwork-email.mjs; claimed via cantwork_email_claim
 //   * staff updates (R172, 0363) "your tasks changed" notices: office edits to a person's task (time, name, instructions,
@@ -85,7 +97,7 @@
 //                                     released for retry. Nothing is marked "skipped" for a missing provider. Reply-To = the studio's reply-to (0150), else (R107) the
 //                                     studio's business e-mail, else the studio owner's e-mail - never Helm's
 //                                     own sending address (a client reply there is lost); both transports.
-//   WHATSAPP_API_VERSION (default v21.0). R129 (0337): WhatsApp rows go out from the row's STUDIO's own connected
+//   WHATSAPP_API_VERSION (default GRAPH_API_VERSION in _shared/wa-studio.mjs, v27.0). R129 (0337): WhatsApp rows go out from the row's STUDIO's own connected
 //                                     number with the templates Helm creates in the studio's account (helm_task_assigned,
 //                                     helm_event_reminder, helm_notice; ONE body parameter {{1}} = the text, language en).
 //                                     A studio without a connected number -> skipped. Helm's own number is never used.
@@ -112,6 +124,8 @@ import { absoluteLink } from "./deeplink.js";
 import { FOLLOWUP_KINDS, FOLLOWUP_REASON, FOLLOWUP_REPLY_TO, placeFooter, trialReminderEmail, trialRetentionEmail, RETENTION_NOTICE_KINDS, RETENTION_TX_REASON } from "./trial-reminders.mjs";
 import { inviteSiteMessage } from "./invite-site.mjs";
 import { trialRowAllowed } from "./trial-row.mjs";   // 0212: free trial = link e-mails only
+import { removeTrialFiles } from "./trial-files.mjs";   // R282 (0463): files of already-deleted free trials
+import { removeChatFiles } from "./chat-files.mjs";   // R284 (0465): chat files of studios that opted in
 import { bookletMessage } from "./booklet-link.mjs";
 import { quoteExpiryMessage } from "./quote-expiry.mjs";
 import { payPageUrl, withPayLink } from "./pay-link.mjs";   // R269: the client's payment page in a payment reminder
@@ -122,6 +136,7 @@ import { helmNoticeEmail, NOTICE_TX_REASON } from "./helm-notices.mjs";   // 024
 import { runsheetReminderMessage, enquiryReplyMessage, RUNSHEET_TX_REASON, ENQUIRY_TX_REASON } from "./r24-automation.mjs";   // 0269: run-sheet reminders + enquiry replies
 import { staffEmailMessage, staffUpdateMessage, staffEmailHtml, staffUpdateHtml, STAFF_TX_REASON, OFFICE_TX_REASON, ESCALATION_TX_REASON } from "./staff-email.mjs";   // R170 (0361): tasks + task reminders e-mailed to staff
 import { cantworkMessage, cantworkHtml, CANTWORK_OFFICE_REASON, CANTWORK_STAFF_REASON } from "./cantwork-email.mjs";   // R187 (0370): day-off requests + decisions
+import { eveEmail, eveWhatsApp, EVE_VENDOR_TX_REASON, EVE_CREW_TX_REASON } from "./eve-reminder.mjs";   // R280 (0460): event tomorrow to vendors + crew
 import { replyToOf } from "../integrations-test/logic.mjs";
 import { listUnsubHeaders, mktFooter, postalAddress, txFooter, unsubLinks } from "../_shared/email-compliance.mjs";
 import { brandMode, mailConfig, sendMail, type SmtpSend } from "../_shared/mailer.ts";
@@ -130,6 +145,7 @@ import { runWelcomeBatch } from "../welcome-mailer/send.ts";   // R119 (0327): w
 import { orgOfRow, reconnectCache, senderCache, waPost, type WaSender } from "../_shared/wa-sender.ts";   // R129 (0337): the studio's own number
 import { fieldContent, noticeContent } from "../_shared/wa-studio.mjs";
 import { logger } from "../_shared/log.ts";
+import { noteSkip, optOutAnswer, outboxOptOutAnswer } from "../_shared/optional-mail.ts";   // R284 (0464): optional e-mail = topic opt-out + address-free links
 const L = logger("comms-dispatch");
 
 const enc = new TextEncoder();
@@ -195,6 +211,8 @@ async function sendEmail(id: string, to: string, subject: string, text: string, 
 
 // purposes that are NOT transactional (need consent + unsubscribe); pay_reminder is transactional
 export const NON_TRANSACTIONAL = new Set(["follow_up"]);
+// R284 (0464): Helm notice kinds that are optional (topic "activity"): the inbox digest the person chose in Inbox -> E-mail
+export const OPTIONAL_NOTICE_KINDS = new Set(["inbox_digest"]);
 const env = (k: string) => Deno.env.get(k);
 // footer + headers for a non-transactional e-mail, or null (= do not send: opted out, or no token
 // because 0165 is not applied yet - fail closed, never send marketing mail without an unsubscribe)
@@ -362,6 +380,14 @@ async function payPageLink(admin: any, id: string, origin: string): Promise<stri
     return payPageUrl(origin, q);
   } catch (_) { return ""; }
 }
+// R284 (0468): the invitation's CURRENT passcode for a "Send to client" row (service role; a changed passcode is the one sent; off, no
+// Vault or a database without 0468 -> "" and the plain link goes out as before)
+async function invitePasscode(admin: any, id: string): Promise<string> {
+  try {
+    const { data, error } = await admin.rpc("invite_site_send_passcode", { p_outbox: id });
+    return !error && typeof data === "string" ? data : "";
+  } catch (_) { return ""; }
+}
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -428,6 +454,7 @@ Deno.serve(async (req) => {
       const payload = (r?.payload && typeof r.payload === "object") ? r.payload : {};
       let msg: { subject: string; text: string; html?: string } = messageFor(purpose, payload, origin);
       if (purpose === "pay_reminder" && !sentBefore.has("comms:" + id)) msg = withPayLink(msg, await payPageLink(admin, id, origin));   // R269
+      if (purpose === "invite_site" && msg.text) { const pc = await invitePasscode(admin, id); if (pc) msg = inviteSiteMessage(payload, origin, pc); }   // R284 (0468)
       let res: Res = "skipped";
       if (already("comms", id)) res = "sent";   // R236: went out before, only the mark was missing
       else if (!trialRowAllowed(purpose, channel, payload)) res = "skipped";   // 0212: free trial = link e-mails only
@@ -440,9 +467,10 @@ Deno.serve(async (req) => {
         let extra: Extra | null = { footer: txFooter(purpose === "invite_site" || purpose === "booklet_link" ? "client_link" : "pay_reminder", { app: origin, address: postalAddress(env) }) };
         if (purpose === "quote_expiry") extra = { footer: txFooter("client_link", { app: origin, address: postalAddress(env) }) };   // 0262: a client-link reminder
         if (NON_TRANSACTIONAL.has(purpose)) {
-          let u: any = null;
-          try { const { data } = await admin.rpc("comms_outbox_unsub", { p_id: id }); u = data; } catch (_) { u = null; }
+          // R284 (0464): this studio's follow-up topic (or everything from it); a database without 0464 -> the 0165 call
+          const u: any = await outboxOptOutAnswer(admin, id);
           extra = marketingExtra(u, String(payload.studio ?? "") || "your event planner", "you asked " + (String(payload.studio ?? "") || "this planner") + " about an event", origin);
+          if (!extra) await noteSkip(admin, "comms", id, null, "follow_up", u && u.ok === true && u.opted_out === true ? "opted_out" : "no_link");
         }
         res = extra ? await sendEmail(id, to, msg.subject, msg.text, String(payload.studio ?? ""), ident, extra, msg.html) : "skipped";
       }
@@ -467,16 +495,12 @@ Deno.serve(async (req) => {
       const id = String(r?.id ?? ""), to = String(r?.to ?? "");
       if (!UUIDISH.test(id)) { counts.invalid++; continue; }
       const msg = trialReminderEmail(String(r?.milestone ?? ""), String(r?.studio ?? ""), String(r?.ends_at ?? ""), String(r?.timezone ?? ""), origin, retention);
-      // trial nudges are Helm's own non-transactional mail: unsubscribe is per address for Helm (org null)
-      let u: any = null;
-      if (msg) {
-        try {
-          const [o, t] = await Promise.all([admin.rpc("email_is_opted_out", { p_org: null, p_email: to }), admin.rpc("email_unsub_token", { p_org: null, p_email: to })]);
-          if (!o.error && !t.error) u = { ok: true, opted_out: o.data === true, token: t.data };
-        } catch (_) { u = null; }
-      }
+      // trial nudges are Helm's own optional mail: topic "trial" for this address (R284 / 0464; org null = Helm)
+      const wentOut = already("trial_reminder", id);   // R236: went out before, only the mark was missing
+      const u: any = msg && !wentOut ? await optOutAnswer(admin, null, to, "trial") : null;
       const extra = msg ? marketingExtra(u, "Helm", "you started a free trial of Helm", origin) : null;
-      const res: Res = already("trial_reminder", id) ? "sent" : msg && extra ? await sendEmail(id, to, msg.subject, msg.text, "Helm", {}, extra) : "skipped";
+      if (msg && !extra && !wentOut) await noteSkip(admin, "trial_reminder", id, null, "trial", u && u.ok === true && u.opted_out === true ? "opted_out" : "no_link");
+      const res: Res = wentOut ? "sent" : msg && extra ? await sendEmail(id, to, msg.subject, msg.text, "Helm", {}, extra) : "skipped";
       const mErr = await mark("trial_reminder", id, res === "sent", "trial_reminder_email_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("trial mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
@@ -495,22 +519,45 @@ Deno.serve(async (req) => {
       const msg = trialRetentionEmail(kind, String(r?.studio ?? ""), { deleteOn: String(r?.delete_on ?? ""), expiredAt: String(r?.expired_at ?? ""),
         timeZone: String(r?.timezone ?? ""), retentionDays: Number(r?.retention_days) }, origin);
       let extra: Extra | null = null;
-      if (msg && RETENTION_NOTICE_KINDS.includes(kind)) extra = { footer: txFooter(RETENTION_TX_REASON, { app: origin, address: postalAddress(env) }) };
-      else if (msg) {
-        let u: any = null;
-        try {
-          const [o, t] = await Promise.all([admin.rpc("email_is_opted_out", { p_org: null, p_email: to }), admin.rpc("email_unsub_token", { p_org: null, p_email: to })]);
-          if (!o.error && !t.error) u = { ok: true, opted_out: o.data === true, token: t.data };
-        } catch (_) { u = null; }
+      const wentOut = already("trial_retention", id);   // R236: went out before, only the mark was missing
+      // deletion warnings are must-send (the person's data): no unsubscribe, a "Manage e-mail preferences" link (R284)
+      if (msg && RETENTION_NOTICE_KINDS.includes(kind)) extra = { footer: txFooter(RETENTION_TX_REASON, { app: origin, address: postalAddress(env), prefs: true }) };
+      else if (msg && !wentOut) {
+        const u: any = await optOutAnswer(admin, null, to, "trial");   // R284 (0464): the trial follow-ups are topic "trial"
         extra = marketingExtra(u, "Helm", FOLLOWUP_REASON, origin);
+        if (!extra) await noteSkip(admin, "trial_retention", id, null, "trial", u && u.ok === true && u.opted_out === true ? "opted_out" : "no_link");
       }
       const follow = FOLLOWUP_KINDS.includes(kind);
       // R175: some retention kinds return text only; the `in` check narrows the union (same behaviour as before)
       const html = msg && extra && "html" in msg && msg.html ? placeFooter(msg.html, extra.footer) : undefined;
-      const res: Res = already("trial_retention", id) ? "sent" : msg && extra ? await sendEmail(id, to, msg.subject, msg.text, "Helm", follow ? { reply_to: FOLLOWUP_REPLY_TO } : {}, extra, html) : "skipped";
+      const res: Res = wentOut ? "sent" : msg && extra ? await sendEmail(id, to, msg.subject, msg.text, "Helm", follow ? { reply_to: FOLLOWUP_REPLY_TO } : {}, extra, html) : "skipped";
       const mErr = await mark("trial_retention", id, res === "sent", "trial_retention_email_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("retention mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
+    }
+    // R282 (0463): uploaded files of free-trial studios whose data the deletion has ALREADY deleted. The database lists them
+    // (only while deletion is switched on; status 'deleted' + _trial_retention_block 'already_deleted'; studio-upload buckets;
+    // first folder = the studio id), trial-files.mjs re-checks every row and removes ONLY those names; the result goes back
+    // with trial_retention_files_mark. Counts only in the log. Any error: logged, the files wait for the next run.
+    if (!overBudget()) {
+      try {
+        const f = await removeTrialFiles(admin, { overBudget });
+        for (const e of f.errors) { log.error("trial files step failed", errTag(e)); report.error(e); }
+        if (f.refused > 0) { log.warn("trial files refused", undefined, { refused: f.refused }); report.fail("trial_files_refused"); }
+        if (f.due > 0 || f.empty > 0) log.info("trial files", { due: f.due, planned: f.planned, removed: f.removed, left: f.left, failed: f.failed, refused: f.refused, studios: f.studios, marked: f.marked, empty: f.empty });
+      } catch (e) { log.error("trial files step failed", errTag(e)); report.error(e); }
+    }
+    // R284 (0465): team-chat files of studios that opted in (Off by default). The database lists them (emergency stop off, the
+    // studio's 7-day grace over, never sample / held studios, chat-media only, first folder = the studio id, one live message
+    // older than the cutoff); chat-files.mjs re-checks every row, records it BEFORE the delete, removes ONLY the names the
+    // database accepted, records the result AFTER. Counts only in the log. Any error: logged, the files wait for the next run.
+    if (!overBudget()) {
+      try {
+        const c = await removeChatFiles(admin, { overBudget });
+        for (const e of c.errors) { log.error("chat files step failed", errTag(e)); report.error(e); }
+        if (c.refused > 0) { log.warn("chat files refused", undefined, { refused: c.refused }); report.fail("chat_files_refused"); }
+        if (c.due > 0) log.info("chat files", { due: c.due, planned: c.planned, accepted: c.accepted, removed: c.removed, recorded: c.recorded, failed: c.failed, refused: c.refused, studios: c.studios });
+      } catch (e) { log.error("chat files step failed", errTag(e)); report.error(e); }
     }
     // 0132: "you've been assigned ..." WhatsApp to staff (a database without 0132 has nothing to claim)
     const { data: arows, error: aErr } = overBudget() ? NOCLAIM : await admin.rpc("assign_notify_claim", { p_limit: batch });
@@ -694,6 +741,50 @@ Deno.serve(async (req) => {
       if (mErr) { log.error("staff update mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
     }
+    // R280 (0460): "your event is tomorrow" to the vendors and crew of an event (eve_reminders_tick queues them every hour from the
+    // studio's hour the day before; OFF until the studio switches it on in Automations). eve_reminder_claim re-checks each row (event
+    // still tomorrow and live, studio not on a trial / sample, vendor still confirmed, person still has open tasks) and builds the
+    // facts + a fresh vendor link. E-mail lane only with a provider; WhatsApp only from the studio's own connected number (the
+    // existing helm_event_reminder template). A database without 0460 has nothing to claim.
+    for (const ch of ["email", "whatsapp"] as const) {
+      if (ch === "email" && !mailOn) continue;   // R154g: rows wait untouched
+      const { data: evrows, error: evErr } = overBudget() ? NOCLAIM : await admin.rpc("eve_reminder_claim", { p_limit: batch, p_channel: ch });
+      if (evErr && !/PGRST202|42883/.test(String(evErr.code || ""))) log.error("eve reminder claim skipped", errTag(evErr));
+      for (const r of (Array.isArray(evrows) ? evrows : [])) {
+        if (overBudget()) break;   // R168
+        const id = String(r?.id ?? ""), to = String(r?.to ?? ""), org = String(r?.org_id ?? "");
+        if (!UUIDISH.test(id)) { counts.invalid++; continue; }
+        let res: Res = "skipped", wamid: string | null = null, reason: string | null = null;
+        if (already("eve_reminder", id)) res = "sent";   // R236: went out before, only the mark was missing
+        else if (ch === "email") {
+          const msg = eveEmail(r, origin);
+          const ident: Identity = await withReply("eve", id, (r?.identity && typeof r.identity === "object") ? r.identity as Identity : {});
+          const extra: Extra = { footer: txFooter(String(r?.audience ?? "") === "vendor" ? EVE_VENDOR_TX_REASON : EVE_CREW_TX_REASON, { app: origin, address: postalAddress(env) }) };
+          res = msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra) : "skipped";
+          if (res === "skipped" && !msg.text) reason = "bad_fields";
+        } else {
+          const sender = await waSenderOf(org);
+          const text = eveWhatsApp(r, origin);
+          const content = text ? noticeContent("event_reminder", text) : null;
+          if (!sender && await waHeld(org)) { res = "held"; reason = "whatsapp_needs_reconnect"; }   // R236 (MSG-01)
+          else if (!sender) { res = "skipped"; reason = "whatsapp_not_connected"; }
+          else if (!content || !PHONE.test(to)) { res = "skipped"; reason = "bad_fields"; }
+          else {
+            const stop = await waStopped(admin, to);
+            if (stop) { res = stop; reason = stop === "skipped" ? "opted_out" : "stop_check"; }
+            else {
+              const w = await waPost(admin, sender, { to, ...content });
+              if (w.ok) { res = "sent"; wamid = w.wamid; }
+              else if (w.kind === "recipient" || w.kind === "template") { res = "skipped"; reason = w.kind; }
+              else { res = w.kind === "token" || w.kind === "permission" ? "held" : "failed"; reason = w.kind; }
+            }
+          }
+        }
+        const eErr = await mark("eve_reminder", id, res === "sent", "eve_reminder_mark", { p_id: id, p_status: markStatus(res), p_wamid: wamid, p_reason: reason }, wamid);
+        if (eErr) { log.error("eve reminder mark failed", errTag(eErr)); report.error(eErr); counts.failed++; continue; }
+        counts[res]++;
+      }
+    }
     // R187 (0370): day-off requests to the office + the decision to the staff member (cantwork_email_claim re-checks each
     // row: still waiting / still decided, same person, studio not on a trial). A database without 0370 has nothing to claim.
     const { data: cwrows, error: cwErr } = mailOn && !overBudget() ? await admin.rpc("cantwork_email_claim", { p_limit: batch }) : NOCLAIM;
@@ -740,11 +831,21 @@ Deno.serve(async (req) => {
       let res: Res = "skipped";
       if (already("helm_notice", id)) res = "sent";   // R236: went out before, only the mark was missing
       else if (msg && tos.length) {
-        const extra: Extra = { footer: txFooter((NOTICE_TX_REASON as Record<string, string>)[kind] || "you use Helm", { app: origin, address: postalAddress(env) }) };
+        // R284: plan activation also links to the person's e-mail preferences (must-send, no unsubscribe)
+        const extra: Extra = { footer: txFooter((NOTICE_TX_REASON as Record<string, string>)[kind] || "you use Helm", { app: origin, address: postalAddress(env), prefs: kind === "plan_active" }) };
         // a sales request / a Contact sales enquiry / a suggestion (0271): replying goes straight to the person who asked
         const ident: Identity = (kind === "sales_request" || kind === "sales_enquiry" || kind === "suggestion") ? { reply_to: String(data.email ?? "") || null } : {};
         const outs: Res[] = [];
-        for (let i = 0; i < tos.length; i++) outs.push(await sendEmail(id + "-" + i, tos[i], msg.subject, msg.text, "Helm", ident, extra));
+        for (let i = 0; i < tos.length; i++) {
+          // R284 (0464): the inbox digest is optional (topic "activity", per person): Unsubscribe + one-click, opted out -> not sent
+          let ex: Extra | null = extra;
+          if (OPTIONAL_NOTICE_KINDS.has(kind)) {
+            const u: any = await optOutAnswer(admin, null, tos[i], "activity");
+            ex = marketingExtra(u, "Helm", (NOTICE_TX_REASON as Record<string, string>)[kind] || "you use Helm", origin);
+            if (!ex) { await noteSkip(admin, "helm_notice", id, null, "activity", u && u.ok === true && u.opted_out === true ? "opted_out" : "no_link"); outs.push("skipped"); continue; }
+          }
+          outs.push(await sendEmail(id + "-" + i, tos[i], msg.subject, msg.text, "Helm", ident, ex));
+        }
         res = outs.includes("sent") ? "sent" : outs.includes("failed") ? "failed" : "skipped";
       }
       const mErr = await mark("helm_notice", id, res === "sent", "helm_notice_outbox_mark", { p_id: id, p_status: markStatus(res) });

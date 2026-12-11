@@ -268,7 +268,7 @@
     viewerP = new Promise(function (ok, no) {
       if (!doc.querySelector('link[href*="floor-view.css"]')) { var lk = doc.createElement("link"); lk.rel = "stylesheet"; lk.href = "/floor-view.css?v=1"; doc.head.appendChild(lk); }
       if (global.HelmFloorView) { ok(); return; }
-      var sc = doc.createElement("script"); sc.src = "/floor-view.js?v=3"; sc.onload = function () { ok(); }; sc.onerror = function () { sc.remove(); no(new Error("floor-view")); };
+      var sc = doc.createElement("script"); sc.src = "/floor-view.js?v=4"; sc.onload = function () { ok(); }; sc.onerror = function () { sc.remove(); no(new Error("floor-view")); };
       doc.head.appendChild(sc);
     }).then(function () { return global.HelmFloorView.ready(); }).then(function () { return global.HelmFloorView; });
     viewerP.catch(function () { viewerP = null; });   // a later redraw tries again

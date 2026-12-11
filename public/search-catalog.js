@@ -164,6 +164,8 @@
     ["access", "Roles", "role admin manager planner sales staff"],
     ["access", "Access control — who can see & do what", "roles permissions matrix rbac"],
     ["compliance", "Data Portability & Compliance Archive", "export gdpr dpdp download"],
+    ["compliance", "Chat files", "chat photos voice notes delete automatically auto-delete older than retention keep days"],   // R284 (0465)
+    ["compliance", "Automatically delete chat files older than", "chat files retention off 30 days 90 days 1 year"],   // R284 (0465)
     ["venues", "Venues", "venue hall"],
     ["ltemplates", "Layout templates", "template floor"],
     ["notify", "Notifications — who hears about what", "bell alert"],
@@ -210,6 +212,8 @@
     { id: "password", text: "Change password",        kw: "password signin security reset", open: { section: "settings", focus: "password" } },
     { id: "profile",  text: "Your profile (name, mobile, photo)", kw: "profile name phone mobile avatar photo my details", open: { section: "profile" } },
     { id: "devices",  text: "Sign out other devices", kw: "devices sessions security signout logout", open: { section: "settings", focus: "devices" } },
+    // R284 (0464): which optional e-mails Helm may send me (unsubscribe / opt back in)
+    { id: "emailprefs", text: "E-mail preferences (unsubscribe)", kw: "email mail unsubscribe newsletter marketing digest trial reminders welcome opt out notifications", open: { section: "settings", focus: "emailprefs" } },
     // QA1026 #4: the rail's colour theme picker (shell-b.js), per device - not a Settings field
     { id: "theme",    text: "Colour theme",           kw: "theme colour color accent appearance look emerald cobalt graphite studio", open: { theme: true } }
   ];
@@ -277,6 +281,8 @@
       if (g.role) return role().then(function (r) { return g.role.test(r); });
       // r20 coord: the manual flag may be "admin" (studio admin only)
       if (g.feature === "manual" && features && features.manual === "admin") return role().then(function (r) { return r === "admin"; });
+      // R287: "hq" = listed again as before R284 (/manual shows the new manual when HQ has it on, else the OLD manual)
+      if (g.feature === "manual" && features && features.manual === "hq") return Promise.resolve(true);
       if (g.feature) return Promise.resolve(!!(features && features[g.feature] === true));
       if (g.any) return Promise.all(g.any.map(check)).then(function (v) { return v.some(Boolean); });
       if (g.all) return Promise.all(g.all.map(check)).then(function (v) { return v.every(Boolean); });

@@ -93,7 +93,8 @@ t('2a welcome-mailer + comms-dispatch share welcome-mailer/send.ts; switch befor
   assert.ok(SEND.indexOf('admin.rpc("welcome_email_switch")') < SEND.indexOf('admin.rpc("welcome_email_outbox_claim"'), 'switch before claim');
   assert.match(SEND, /if \(sw\?\.error\) return \{ counts, error: sw\.error \};/);
   assert.match(SEND, /if \(r\?\.safe !== SAFE_MARK\) status = "retry";/);
-  assert.match(SEND, /await sendMail\(\{ to, subject: mail\.subject, html: mail\.html, text: mail\.text, studio: null, txReason: WELCOME_TX_REASON\[kind\] \},\n\s+\{ prefer: "smtp"/);
+  // R284 (0464): the welcome is optional mail - its own footer (Unsubscribe) + one-click headers, still the shared mailer, SMTP first
+  assert.match(SEND, /await sendMail\(\{ to, subject: mail\.subject, html: mail\.html, text: mail\.text, studio: null, footer: opt\.extra\.footer,\n\s+\.\.\.\(opt\.extra\.headers \? \{ headers: opt\.extra\.headers \} : \{\}\) \},\n\s+\{ prefer: "smtp"/);
   assert.match(SEND, /export const SAFE_MARK = "r119-0327";/);
 });
 t('2b billing-reminder: billing_reminder_recheck before every send; error -> fail closed (nothing sent)', () => {

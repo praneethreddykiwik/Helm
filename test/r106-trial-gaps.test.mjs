@@ -206,9 +206,10 @@ await t('e-mail send: a transport error is said in plain words (never "HTTP 404"
   assert.match(js, /msg\.textContent = "Not sent: " \+ friendlyReason\(\(err && err\.message\) \|\| ""\);/);
 });
 
-await t('automations: trial wording matches the approval panel (client link e-mails DO send, automations do not)', () => {
+await t('automations: trial wording = full simulation (R290: nothing is sent to clients, send buttons preview)', () => {
   const a = R('public/automations.js');
-  assert.match(a, /Free trial: these automatic e-mails and WhatsApp messages are not sent during the trial, even when switched on\. The approval and booklet links you e-mail to a client yourself DO go out \(up to 30 a day\)\./);
+  assert.match(a, /Free trial: nothing is sent to clients during the trial - these automatic e-mails and WhatsApp messages stay off even when switched on, and every send button shows a preview instead\./);
+  assert.doesNotMatch(a, /DO go out/);
   assert.doesNotMatch(a, /"Free trial: e-mails and WhatsApp messages are not sent during the trial, even when switched on\."/);
 });
 

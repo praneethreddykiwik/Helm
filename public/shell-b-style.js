@@ -130,6 +130,17 @@
         // the page later replaces the text in place - drop the skeleton as soon as it isn't "Loading..." any more
         try { var mo = new MutationObserver(function () { if (!LOAD_RE.test(el.textContent || "") || el.children.length > 1) { el.classList.remove("sb-skel", "sb-skel-sm"); el.removeAttribute("aria-busy"); mo.disconnect(); } });
           mo.observe(el, { childList: true, characterData: true, subtree: true }); } catch (e) {}
+        // R290: never shimmer forever. Still "Loading..." after 25 s (a hung / failed call): show plain words and a
+        // Try again button in its place. The page can still fill it later - it replaces the text as before.
+        setTimeout(function () {
+          if (!el.isConnected || !el.classList.contains("sb-skel") || !LOAD_RE.test(el.textContent || "")) return;
+          try { mo && mo.disconnect(); } catch (e) {}
+          el.classList.remove("sb-skel", "sb-skel-sm"); el.removeAttribute("aria-busy"); el.classList.add("sb-slow");
+          el.textContent = "Couldn't load this yet. ";
+          var b = document.createElement("button"); b.type = "button"; b.className = "btn sm sb-slow-retry"; b.textContent = "Try again";
+          b.addEventListener("click", function () { location.reload(); });
+          el.appendChild(b);
+        }, 25000);
       }
     } else if (el.classList.contains("sb-skel")) {
       el.classList.remove("sb-skel", "sb-skel-sm"); el.removeAttribute("aria-busy");

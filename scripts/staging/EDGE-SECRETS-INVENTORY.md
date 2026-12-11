@@ -40,7 +40,7 @@ Recommended staging: all three **unset** (mock OTP provider).
 |---|---|---|---|
 | `WHATSAPP_TOKEN` | **required** | test/sandbox | Meta system-user access token (function returns 500 if unset) |
 | `WHATSAPP_PHONE_ID` | **required** | test/sandbox | WhatsApp Business phone number ID |
-| `WHATSAPP_API_VERSION` | optional | — | Graph API version (defaults `v21.0`) |
+| `WHATSAPP_API_VERSION` | optional | — | Graph API version (leave unset: defaults to `GRAPH_API_VERSION` = `v27.0` in `_shared/wa-studio.mjs`) |
 | `ALLOWED_ORIGINS` | optional | staging | CORS allowlist override (replaces defaults); set to the staging front-end origin |
 | `ALLOW_LOCALHOST` | optional | staging | `1` to also allow localhost origins for CORS |
 

@@ -113,7 +113,9 @@
     // ---- 1 floor plan ----
     var s1 = section("pkFloor", "1 · Floor plan", fl && fl.version_no ? "Layout version V" + fl.version_no : "");
     if (fl && EF && EF.normalize(fl).items.length) {
-      var fig = h("figure", { cls: "pk-fig" }); fig.appendChild(EF.planSvg(doc, fl)); fig.appendChild(EF.legendEl(fl)); s1.appendChild(fig);
+      // R284f: EF.planSvg draws the planner's own 2D (floor-draw.js) once exactPlan() has loaded it; a screen's logo that arrives later redraws it
+      var fig = h("figure", { cls: "pk-fig" }), sv = EF.planSvg(doc, fl); fig.appendChild(sv); fig.appendChild(EF.legendEl(fl)); s1.appendChild(fig);
+      var FV = global.HelmFloorView; if (global.HelmFloorDraw && FV && FV.onRedraw) FV.onRedraw(function () { if (!fig.isConnected) return false; var n = EF.planSvg(doc, fl); fig.replaceChild(n, sv); sv = n; });
       var mz = EF.measure(fl); s1.appendChild(EF.factsEl(mz));
       if (mz.warnings.length) s1.appendChild(h("p", { cls: "pk-warn", text: "Check: " + mz.warnings.join("; ") + "." }));
     } else s1.appendChild(empty(D.floorErr ? "Your role can't open the floor plan." : "No floor plan saved for this event yet."));
@@ -159,6 +161,14 @@
     root.hidden = false;
   }
 
+  // R284f (owner, 24 Nov 2026: the event-day plan was "not exact"): the pack prints the plan exactly as the planner draws it.
+  // EF.viewer() loads the planner's 2D drawing once (builder-tools.js, stage-screen.js, floor-draw.js - generated word for word
+  // from builder.js). It waits at most 6 s; when it can't load, the plain shapes are printed instead (never an empty page).
+  function exactPlan(fl) {
+    if (!fl || !EF || !EF.viewer || global.HelmFloorDraw || !EF.normalize(fl).items.length) return Promise.resolve();
+    return Promise.race([EF.viewer().then(function () {}, function () {}), new Promise(function (ok) { setTimeout(ok, 6000); })]);
+  }
+
   async function start() {
     var B = global.BPStore, id = null;
     try { id = new URLSearchParams(global.location.search).get("quote"); } catch (e) {}
@@ -170,11 +180,12 @@
     $("#pkMsg").textContent = "Getting the event ready to print…"; $("#pkMsg").hidden = false;
     var D = await load(id);
     if (!D.event && !D.floor) { $("#pkMsg").textContent = "This event could not be opened - it may belong to another studio, or your role can't see it."; return; }
+    await exactPlan(D.floor || D.floor0);
     $("#pkMsg").hidden = true; render(D);
     try { if (new URLSearchParams(global.location.search).get("print") === "1") setTimeout(function () { global.print(); }, 400); } catch (e) {}
   }
 
-  global.HelmEventdayPack = { callSheet: callSheet, render: render, load: load, hm: hm, addMin: addMin };
+  global.HelmEventdayPack = { callSheet: callSheet, render: render, load: load, exactPlan: exactPlan, hm: hm, addMin: addMin };
   if (typeof module !== "undefined" && module.exports) module.exports = global.HelmEventdayPack;
   if (doc && !global.HELM_PACK_NO_START) {
     var go = function () { (global.BPUI && global.BPUI.boot ? global.BPUI.boot(start) : start()); };

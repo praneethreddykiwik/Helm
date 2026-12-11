@@ -37,7 +37,8 @@ t('shell: sidebar keeps every tab button + id, Requests badge, search box, page 
 });
 t('overview: hq_metrics with a fallback when 0272 is missing; tiles, charts, attention, health', () => {
   assert.match(J, /call\("hq_metrics"\)\.catch\(function \(\) \{ return null; \}\)/);
-  assert.match(J, /renderOverview\(r\[0\] \|\| \{\}, r\[1\] && !Array\.isArray\(r\[1\]\) && r\[1\]\.studios \? r\[1\] : null, r\[2\] && !Array\.isArray\(r\[2\]\) \? r\[2\] : null\)/);   // R236: + hq_ops_health
+  // R236: + hq_ops_health; r282 (0462): + hq_today_panel as the 4th answer (null on a database without it)
+  assert.match(J, /renderOverview\(r\[0\] \|\| \{\}, r\[1\] && !Array\.isArray\(r\[1\]\) && r\[1\]\.studios \? r\[1\] : null, r\[2\] && !Array\.isArray\(r\[2\]\) \? r\[2\] : null,\n\s+r\[3\] && !Array\.isArray\(r\[3\]\) && r\[3\]\.signups \? r\[3\] : null\)/);
   for (const l of ['"Paying studios"', '"On free trial"', '"Trial → paid"', '"Open requests"', '"Failed e-mails (7 days)"', '"ARR "'])
     assert.ok(J.includes(l), l);
   assert.match(J, /Not available on this database yet\./);   // r126: plain words
@@ -72,8 +73,10 @@ t('requests: tabs + counts + row detail with message, Reply by email, status but
   assert.match(J, /rowActions\(x, SG_STATUS, "hq_set_suggestion", loadSuggestions\)/);
 });
 t('search: studios + people through the gated HQ RPCs only', () => {
-  const f = fnSrc(J, 'runSearch');
-  assert.match(f, /call\("hq_studios", \{ p_search: q, p_status: null, p_limit: 5, p_offset: 0 \}\)/);
+  // r282 (0462): studios through hq_find (name, link, city, e-mail; gated, masked), the studio list search when it is missing
+  const f = fnSrc(J, 'runSearch') + fnSrc(J, 'findStudios');
+  assert.match(f, /call\("hq_find", \{ p_q: q, p_limit: 6 \}\)/);
+  assert.match(f, /call\("hq_studios", \{ p_search: q, p_status: null, p_limit: 6, p_offset: 0 \}\)/);
   assert.match(f, /call\("hq_users", \{ p_search: q, p_limit: 5, p_offset: 0 \}\)/);
   assert.doesNotMatch(J, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(/);
 });

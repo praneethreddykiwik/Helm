@@ -1,0 +1,21 @@
+/* site-footer.css - R290: one footer for the marketing pages that did not have the home/legal footer (pricing, about,
+   services, contact-sales, suggest). Same columns, links and copyright as home + legal pages. Everything is scoped under
+   footer.sfoot so the older page styles (landing.css `footer`, `.copy`, `.wrap`) cannot leak in. Light only. */
+footer.sfoot.sfoot{--sf-ink:#101511;--sf-mute:#5a6159;--sf-acc:#0b7d53;--sf-line:rgba(16,21,17,.09);
+  background:transparent;border-top:1px solid var(--sf-line);margin:80px 0 0;padding:72px 0 30px;color:var(--sf-ink);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5}
+.sfoot .sfoot-in{max-width:1240px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.sfoot .sfoot-grid{display:grid;grid-template-columns:1.5fr repeat(3,1fr) 1.4fr;gap:30px}
+.sfoot .sfoot-brand img{display:block;height:32px;width:auto}
+.sfoot .sfoot-brand p{color:var(--sf-mute);max-width:290px;margin:14px 0 0}
+.sfoot h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sf-mute);margin:6px 0 14px;font-weight:700}
+.sfoot .sfoot-grid>*>a{display:block;color:var(--sf-ink);text-decoration:none;padding:5px 0;font-weight:500;overflow-wrap:break-word}
+.sfoot .sfoot-grid a[href^="mailto:"]{overflow-wrap:normal;word-break:normal}
+.sfoot .sfoot-grid a:hover{color:var(--sf-acc)}
+.sfoot .sfoot-grid a[aria-current=page]{color:#08603f;font-weight:700}
+.sfoot .sfoot-addr{font-style:normal;color:var(--sf-mute);font-size:14px;line-height:1.5;padding:5px 0;max-width:22ch}
+.sfoot .sfoot-copy{margin-top:48px;color:var(--sf-mute);font-size:14px}
+.sfoot :focus-visible{outline:2px solid var(--sf-acc);outline-offset:3px}
+@media (max-width:1100px){.sfoot .sfoot-grid{grid-template-columns:repeat(2,1fr)}.sfoot .sfoot-brand{grid-column:1/-1}}
+@media (max-width:720px){.sfoot .sfoot-in{padding:0 16px}footer.sfoot.sfoot{padding-top:56px;margin-top:56px}.sfoot .sfoot-grid>*>a{padding:10px 0}}
+@media (max-width:339px){.sfoot .sfoot-grid{grid-template-columns:1fr}}

@@ -64,6 +64,8 @@
     if (!S || !S.referral) { boot($("rfSoon")); return; }
     Promise.resolve(S.init ? S.init() : null).catch(function () {}).then(function () {
       if (S.auth && S.auth.enabled && S.auth.enabled() && !(S.auth.user && S.auth.user())) return null;   /* the sign-in gate takes over */
+      /* R290 (app audit #25): start the shared signed-in chrome (top-bar search, profile menu, idle time-out) like every studio page */
+      try { if (S.auth && S.auth.sessionLimits && S.auth.sessionLimits.start) S.auth.sessionLimits.start(); } catch (e) {}
       return S.referral.mine();
     }).then(function (r) {
       if (r == null) return;

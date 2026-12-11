@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light" class="auth-pending">
 <head>
 <style id="bp-auth-gate">html.auth-pending body,html.auth-pending body *{visibility:hidden!important}</style>
-<link rel="stylesheet" href="/chat-polish.css?v=2">
+<link rel="stylesheet" href="/chat-polish.css?v=4">
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -261,7 +261,7 @@
   @media(max-width:420px){.composer{padding:8px 10px}.cbar{gap:6px}.cbar .ic{width:34px;height:34px}#camBtn{display:none}}
 </style>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#msgs">Skip to messages</a>
@@ -375,12 +375,12 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script><script src="event-group-picker.js?v=7"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script><script src="event-group-picker.js?v=7"></script>
 <script>
 (function(){function hy(r){if(!r||!r.querySelectorAll)return;var l=r.matches&&r.matches("[data-st]")?[r]:[];l=l.concat([].slice.call(r.querySelectorAll("[data-st]")));l.forEach(function(e){e.style.cssText+=";"+e.getAttribute("data-st");e.removeAttribute("data-st");});}new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(hy);});}).observe(document.documentElement,{childList:true,subtree:true});})();
 (function(){
@@ -558,8 +558,11 @@
     const who=(m.sender_id&&m.sender_id!==ME.id&&c.kind!=="dm")?(esc(personName(m.sender_id).split(" ")[0])+": "):"";
     // B30: a deleted (or empty) last message says so - the preview used to show only the ticks
     if(m.deleted) return who+'<i>🚫 Message deleted</i>';
-    const body=m.kind==="image"?"📷 Photo":m.kind==="voice"?"🎤 Voice message":m.kind==="card"?esc(cardLabel(m)):esc(m.body||"")||(m.media_path?"📎 Attachment":"Message");
+    const body=mediaRemoved(m)?"🗑️ File removed":m.kind==="image"?"📷 Photo":m.kind==="voice"?"🎤 Voice message":m.kind==="card"?esc(cardLabel(m)):esc(m.body||"")||(m.media_path?"📎 Attachment":"Message");
     return youTick+who+body; }
+  /* R284 (0465): the studio's "Automatically delete chat files" setting removed this photo / voice note; the message stays */
+  function mediaRemoved(m){ return !!(m&&(m.kind==="image"||m.kind==="voice")&&m.media_removed_at); }
+  function removedText(m){ const d=Number(m&&m.media_removed_days)||0; return "File removed after "+(d===365?"1 year":d>0?d+" days":"some time")+" (studio setting)"; }
   function unreadCount(c){ if(!c._last) return 0; return (c._msgs||[]).filter(x=>x.sender_id!==ME.id && (!c._lastRead || x.created_at> c._lastRead)).length; }
 
   function renderConvs(){
@@ -739,8 +742,9 @@
       const by=reactsFor(m.id); const rx=Object.keys(by).map(e=>`<span class="rx ${by[e].indexOf(ME.id)>=0?'on':''}" data-react="${esc(m.id)}" data-emoji="${esc(e)}">${esc(e)} ${by[e].length}</span>`).join("");
       let inner="";
       if(isGroup&&!mine&&grpStart) inner+=`<div class="who" data-st="color:${colorFor(m.sender_id)}">${personAv(m.sender_id,"width:20px;height:20px;font-size:9px;display:inline-flex;vertical-align:-5px;margin-right:6px")}${esc(personName(m.sender_id))}</div>`;
-      if(m.reply_to){ const rm=msgs.find(x=>x.id===m.reply_to); if(rm){ const rsnip=rm.kind==="image"?"📷 Photo":rm.kind==="voice"?"🎤 Voice message":rm.kind==="card"?cardLabel(rm):(rm.body||""); inner+=`<div class="reply" data-goto="${esc(rm.id)}"><b>${esc(rm.sender_id===ME.id?"You":personName(rm.sender_id))}</b><span class="rt">${esc(rsnip)}</span></div>`; } }
-      if(m.kind==="image"){ inner+=`<img class="photo" data-media="${media.push(String(m.media_path||""))-1}" alt="Photo" loading="lazy">`; if(m.body) inner+=`<div class="cap txt">${esc(m.body)}</div>`; }
+      if(m.reply_to){ const rm=msgs.find(x=>x.id===m.reply_to); if(rm){ const rsnip=mediaRemoved(rm)?"🗑️ File removed":rm.kind==="image"?"📷 Photo":rm.kind==="voice"?"🎤 Voice message":rm.kind==="card"?cardLabel(rm):(rm.body||""); inner+=`<div class="reply" data-goto="${esc(rm.id)}"><b>${esc(rm.sender_id===ME.id?"You":personName(rm.sender_id))}</b><span class="rt">${esc(rsnip)}</span></div>`; } }
+      if(mediaRemoved(m)){ inner+=`<div class="removed-file">🗑️ ${esc(removedText(m))}</div>`; if(m.body) inner+=`<div class="cap txt">${esc(m.body)}</div>`; }
+      else if(m.kind==="image"){ inner+=`<img class="photo" data-media="${media.push(String(m.media_path||""))-1}" alt="Photo" loading="lazy">`; if(m.body) inner+=`<div class="cap txt">${esc(m.body)}</div>`; }
       else if(m.kind==="voice"){ inner+=`<audio controls preload="none" data-media="${media.push(String(m.media_path||""))-1}"></audio>`; }
       else if(m.kind==="card"){ inner+=cardHtml(m.meta); if(m.body) inner+=`<div class="cap txt">${mentionHtml(m.body,m.meta&&m.meta.mentions)}</div>`; }
       else inner+=`<span class="txt">${mentionHtml(m.body,m.meta&&m.meta.mentions)}</span>`;
@@ -766,7 +770,7 @@
     const msg=thread.messages.find(x=>x.id===mid); const mine=msg&&msg.sender_id===ME.id;
     const m=document.createElement("div"); m.className="rxpop";
     let html=RX_EMOJI.map(e=>`<button data-e="${esc(e)}">${e}</button>`).join("")+`<button data-reply="1" title="Reply" data-st="font-size:15px">↩</button>`;
-    if(mine) html+=`<button data-fwd="1" title="Forward" data-st="font-size:15px">↪</button>`;
+    if(mine&&!mediaRemoved(msg)) html+=`<button data-fwd="1" title="Forward" data-st="font-size:15px">↪</button>`;
     if(mine&&msg&&msg.kind==="text") html+=`<button data-edit="1" title="Edit" data-st="font-size:15px">✏️</button>`;
     if(mine) html+=`<button data-del="1" title="Delete" data-st="font-size:15px">🗑</button>`;
     m.innerHTML=html; document.body.appendChild(m);
@@ -790,6 +794,7 @@
     try{ await BPStore.chat.deleteMessage(mid); loadThread().then(()=>refresh()).catch(()=>{}); }
     catch(e){ if(msg&&was){ Object.assign(msg,was); try{ renderMessages({keepFromBottom:(()=>{ const h=$("#msgs"); return h?h.scrollHeight-h.scrollTop:0; })()}); }catch(_){} } BPUI.toast(BPUI.friendlyError(e,{action:"delete the message"}),{type:"err"}); } }
   async function forwardMsg(mid){ const m=thread.messages.find(x=>x.id===mid); if(!m||m.deleted) return;
+    if(mediaRemoved(m)){ BPUI.toast("This file was removed by the studio's chat file setting.",{type:"err"}); return; }
     const targets=convs.filter(c=>c.id!==activeId).map(c=>({id:c.id,icon:convAvatar(c).txt,title:convTitle(c),sub:c.kind==="dm"?"Direct message":c.kind==="broadcast"?"Everyone":"Group"}));
     pickerModal("Forward to…","↪",targets.map(t=>({icon:typeof t.icon==="string"&&Array.from(t.icon).length<=2?t.icon:"💬",title:t.title,sub:t.sub,meta:{__to:t.id}})),"No other chats to forward to.",async(meta)=>{
       const to=meta.__to; try{

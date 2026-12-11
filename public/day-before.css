@@ -143,3 +143,9 @@ button.hdb-main:hover b{text-decoration:underline;text-decoration-thickness:1px;
   .hdb-fails{display:block}
   .hdb-fail{justify-content:space-between}
 }
+/* R290 (app audit #44): "Mark done" lines up from row to row on wide screens - it is the RIGHTMOST button of every
+   row's action group (the "Open ..." link / Call / Mark confirmed sit to its left), so its right edge no longer moves
+   with the width of the link next to it. Only the visual order changes (nothing is added or removed). */
+@media (min-width:721px){
+  .hdb-row>.hdb-act>.hdb-tk{order:9}
+}

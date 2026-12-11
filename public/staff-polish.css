@@ -107,3 +107,6 @@ html[data-shell] #staffModal .chipbox{background:var(--hb-bg,var(--panel));borde
   #s_access .acc-t{white-space:normal}
   #staffModal .sm-foot .foot .btn{flex:1 1 0;justify-content:center}
 }
+
+/* R290 (app audit #30): the availability month grid fills its card on desktop (it stopped ~140 px short) */
+@media (min-width:641px){ #crewAvailCard .cs-grid{width:100%} }

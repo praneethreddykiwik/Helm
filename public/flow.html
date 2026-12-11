@@ -117,16 +117,16 @@
   .egp-rl{margin-left:auto;color:var(--ink-3);font-size:12px} .egp-empty{padding:14px}
   .egp-btns{display:flex;justify-content:flex-end;gap:8px}
 </style>
-<link rel="stylesheet" href="flow-polish.css?v=12"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
+<link rel="stylesheet" href="flow-polish.css?v=13"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
 <link rel="stylesheet" href="share-checklist.css?v=5">
-<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <link rel="stylesheet" href="venues.css?v=8">
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="wa-proposal.css?v=3">
 <link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="stage-history.css?v=1"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="payment-schedule.css?v=8">
 <link rel="stylesheet" href="/trial-sim.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -495,12 +495,12 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script><script src="/trial-sim.js?v=3"></script>
-<script src="page-tours.js?v=89"></script>
-<script src="tour.js?v=103"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script><script src="/trial-sim.js?v=3"></script>
+<script src="page-tours.js?v=93"></script>
+<script src="tour.js?v=108"></script>
 <script src="payment-followup.js?v=2"></script><script src="payment-schedule.js?v=9"></script><script src="/advance-percent.js?v=1"></script>
 <script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=4"></script>
 <script src="booklet.js?v=41"></script>
@@ -510,14 +510,14 @@
 <script src="event-sizing.js?v=5"></script>
 <script src="flow-autosave.js?v=5"></script>
 <script src="flow-done.js?v=2"></script>
-<script src="invite-extras.js?v=3"></script><script src="invite-site-share.js?v=13"></script><script src="flow-after.js?v=1"></script>
+<script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=15"></script><script src="flow-after.js?v=1"></script>
 <script src="flow-validate.js?v=5"></script>
 <script src="flow-resume.js?v=12"></script>
 <script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script>
 <script src="flow-dish-editor.js?v=3"></script>
 <script src="venues-core.js?v=11"></script>
 <script src="venue-picker.js?v=8"></script>
-<script src="venue-area.js?v=2"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=9"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=7"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=6"></script>
+<script src="venue-area.js?v=2"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=10"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=7"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=6"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   // owner 2026-10 (flow validation): every field rule lives in flow-validate.js. Event dates follow the
@@ -1319,6 +1319,8 @@
     if(p.chairs>0) rows.push(line(`Seating — ${p.chairs} chairs × ${inr(p.chairPrice)}`, p.chairs*p.chairPrice));
     if(p.guests>0) rows.push(line(`Catering${p._packageName?' ('+esc(p._packageName)+')':''} — ${p.guests} × ${inr(p.platePrice)}`, p.guests*p.platePrice));
     if(p.other>0) rows.push(line('Décor / equipment & setup', p.other));
+    if(t.cateringAmt>0) rows.push(line('Catering (additional)', t.cateringAmt));
+    if(t.serviceCharge>0) rows.push(line('Service charge'+((+p.serviceChargePct)?` (${+p.serviceChargePct}%)`:''), t.serviceCharge));
     // E4: the client sees a friendly title; the auto code stays as the reference
     const fTitle=window.HelmEventName?HelmEventName.friendlyTitle(Object.assign({}, ev, {client:cl, eventType:$("#c_type").value||ev.eventType})):(ev.title||"");
     const html=`<html><head><title>Quotation · ${esc(fTitle)}</title>
@@ -1338,8 +1340,12 @@
       <p class="muted" style="margin-top:20px">Generated by Helm Events. This is a quotation, not a tax invoice.</p>
       </body></html>`;
     // print from here (no inline script in the popup — CSP-safe)
-    const w=window.open('','_blank'); if(w){ w.opener=null; HelmPrintDoc(w, html); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(_){} },250); }
-    else BPUI.toast('Allow pop-ups to download the PDF.',{type:"info"});
+    const w=window.open('','_blank'); if(w){ w.opener=null; HelmPrintDoc(w, html);
+      // Open the print dialog reliably (then "Save as PDF"). Fire once — whichever is ready first.
+      let printed=false; const doPrint=()=>{ if(printed) return; printed=true; try{ w.focus(); w.print(); }catch(_){} };
+      try{ w.onload=doPrint; }catch(_){}
+      setTimeout(doPrint, 600);
+    } else BPUI.toast('Allow pop-ups so the quote can open to save as PDF.',{type:"info"});
   }
 
   // r20: staff-only preview of the quotation the client would get - the numbers on screen now, built with
@@ -1361,6 +1367,8 @@
     if(p.chairs>0) row("Seating — "+p.chairs+" chairs × "+inr(p.chairPrice), inr(p.chairs*p.chairPrice));
     if(p.guests>0) row("Catering"+(p._packageName?" ("+p._packageName+")":"")+" — "+p.guests+" × "+inr(p.platePrice), inr(p.guests*p.platePrice));
     if(p.other>0) row("Décor / equipment & setup", inr(p.other));
+    if(t.cateringAmt>0) row("Catering (additional)", inr(t.cateringAmt));
+    if(t.serviceCharge>0) row("Service charge"+((+p.serviceChargePct)?" ("+(+p.serviceChargePct)+"%)":""), inr(t.serviceCharge));
     row("Subtotal", inr(t.subtotal));
     if(t.discount>0) row("Discount", "− "+inr(t.discount));
     row(fTax().name+(t.taxInclusive?" (included)":""), inr(t.totalGst));
@@ -1775,6 +1783,8 @@
     if(!ix||ix[ev.id||id]) return;
     egAsked=true;
     $("#egBarTitle").textContent="Create an event group for "+(ev.code||"this event")+"?";
+    // R290: an in-page banner at the top of the flow (it floated over the Budget field / step-1 fields)
+    try{ const host=$("#app"); if(host && bar.parentNode!==host){ host.insertBefore(bar, host.firstChild); bar.classList.add("egbar-inline"); } }catch(_){ }
     bar.hidden=false;
     $("#egBarGo").onclick=()=>{ bar.hidden=true; HelmEventGroupPicker.open({id:ev.id||id, code:ev.code, status:"confirmed"},{canEdit}); };
     $("#egBarNo").onclick=()=>{ bar.hidden=true; };

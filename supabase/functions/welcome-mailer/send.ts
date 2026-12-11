@@ -13,12 +13,20 @@
 import { mailConfig, sendMail, EMAIL_RE, type SmtpSend } from "../_shared/mailer.ts";
 import { render } from "./templates.ts";
 import { sendLedger } from "../_shared/send-ledger.ts";   // R242 (0410): no double send when the "sent" mark fails
+import { noteSkip, optionalMail } from "../_shared/optional-mail.ts";   // R284 (0464): welcome = optional (topic "welcome")
 
 export const SAFE_MARK = "r119-0327";
 const UUIDISH = /^[0-9a-f-]{36}$/i;
 // why the recipient got it (compliance footer, _shared/email-compliance.mjs)
 export const WELCOME_TX_REASON: Record<string, string> = {
   studio_owner: "welcome",
+  member: "you joined a studio's team on Helm",
+};
+// R284 (0464): the welcome is OPTIONAL mail (owner: "welcome / nurture series" may be stopped): Unsubscribe link + one-click
+// headers (topic "welcome", sender Helm); an address that left it -> "skipped" (never retried, skip noted with the reason);
+// no link could be made -> released ("retry"), never sent without one
+export const WELCOME_REASON: Record<string, string> = {
+  studio_owner: "you created a Helm studio account",
   member: "you joined a studio's team on Helm",
 };
 
@@ -49,9 +57,15 @@ export async function runWelcomeBatch(admin: any, batch: number, opts: { env?: E
     else {
       const kind = String(r?.kind ?? ""), to = String(r?.to ?? "").trim();
       const mail = render(kind, { name: r?.name, studio: r?.studio, trial: r?.trial === true, trialEndsAt: r?.trial_ends_at });
+      const opt = mail && EMAIL_RE.test(to)
+        ? await optionalMail(admin, { org: null, to, topic: "welcome", sender: "Helm", reason: WELCOME_REASON[kind] || WELCOME_REASON.member, env })
+        : null;
       if (!mail || !EMAIL_RE.test(to)) status = "skipped";
+      else if (opt?.why === "opted_out") { status = "skipped"; await noteSkip(admin, "welcome", id, null, "welcome", "opted_out"); }
+      else if (!opt?.extra) status = "retry";   // no unsubscribe link right now (database busy) -> release, try next run (48 h window)
       else {
-        const res = await sendMail({ to, subject: mail.subject, html: mail.html, text: mail.text, studio: null, txReason: WELCOME_TX_REASON[kind] },
+        const res = await sendMail({ to, subject: mail.subject, html: mail.html, text: mail.text, studio: null, footer: opt.extra.footer,
+            ...(opt.extra.headers ? { headers: opt.extra.headers } : {}) },
           { prefer: "smtp", ...(opts.env ? { env: opts.env } : {}), ...(opts.smtp ? { smtp: opts.smtp } : {}) });
         // not_configured cannot normally happen here (checked before the claim); if it does, release - never skip
         status = res.status === "sent" ? "sent" : "retry";

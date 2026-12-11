@@ -22,74 +22,27 @@ const MAN = read('docs/manual/USER-MANUAL.html'), MJS = read('public/manual.js')
 const stripComments = (s) => { let prev; do { prev = s; s = s.replace(/<!--[\s\S]*?-->/g, ''); } while (s !== prev); const open = s.indexOf('<!--'); return open < 0 ? s : s.slice(0, open); };
 const MARKUP = stripComments(MAN);
 
-await t('1 config.js: HELM_FEATURES.manual is true (declared once) - every signed-in role gets the manual', () => {
+// R284 (0467): the flag is "hq" - every signed-in role gets the manual once HQ switches it on (per role, from the database)
+await t('1 config.js: HELM_FEATURES.manual is "hq" (declared once) - every signed-in role once the HQ switch is on', () => {
   const CFG = read('public/config.js');
   const ctx = { window: {}, location: { hostname: 'helm.events' } };
   vm.runInNewContext(CFG, ctx);
-  assert.equal(ctx.window.HELM_FEATURES.manual, true);
-  assert.equal((CFG.match(/manual: true \}/g) || []).length, 1);
-  for (const r of ['admin', 'manager', 'sales', 'coordinator', 'crew']) assert.equal(ctx.window.helmManualFor(r), true, r);
+  assert.equal(ctx.window.HELM_FEATURES.manual, 'hq');
+  assert.equal((CFG.match(/manual: "hq" \}/g) || []).length, 1);
+  // R287: switch off = /manual shows the OLD manual (as before R284), so the link stays for every role
+  for (const r of ['admin', 'manager', 'sales', 'crew']) assert.equal(ctx.window.helmManualFor(r), true, r + ' (switch off: the old manual)');
+  ctx.window.__helmManualOn = true;
+  for (const r of ['admin', 'manager', 'sales', 'crew']) assert.equal(ctx.window.helmManualFor(r), true, r);
 });
 
-await t('2 manual.js: per-role filter runs after sanitising, before showing; fails open; no innerHTML', () => {
-  assert.ok(MJS.indexOf('sanitize(doc);') < MJS.indexOf('await filterForRole(host)'));
-  assert.ok(MJS.indexOf('await filterForRole(host)') < MJS.indexOf('host.hidden = false'));
-  assert.match(MJS, /try \{ await filterForRole\(host\); \} catch \(e\) \{\}/);
-  assert.match(MJS, /if \(!role \|\| role === "admin"\) return 0;/);
-  assert.match(MJS, /if \(a === "admin"\) return false;/);
-  assert.match(MJS, /BPStore\.auth\.canView\(a\)/);
+// R284 (0467): the per-role filter moved to the DATABASE (manual_status / manual_chapter check the role from the studio's own
+// Roles & access matrix) - see test/r284-manual.test.mjs + tests/db/r284-manual-0467.sql. The page only shows what the server sends.
+await t('2 manual.js: chapters come from the server per role, sanitised before they are shown; no innerHTML', () => {
+  assert.doesNotMatch(MJS, /filterForRole|data-areas/);
+  assert.match(MJS, /BPStore\.manual\.status\(\)/);
+  assert.ok(MJS.indexOf('sanitize(doc);') < MJS.indexOf('host.appendChild(document.importNode(n, true))'));
   assert.doesNotMatch(MJS, /innerHTML/);
-  assert.match(read('public/manual.css'), /#mDoc \[hidden\]\{display:none!important\}/);
-});
-
-// a tiny DOM good enough for filterForRole (nav links, toc items, flat chapters and generated <section class="mch">)
-function el(tag, attrs = {}, kids = []) {
-  const node = { tagName: tag.toUpperCase(), attrs: { ...attrs }, children: [], parentNode: null, hidden: false,
-    classList: { contains: (c) => String(node.attrs.class || '').split(/\s+/).includes(c) },
-    getAttribute: (k) => (k in node.attrs ? node.attrs[k] : null), get id() { return node.attrs.id || ''; }, set id(v) { node.attrs.id = v; },
-    get nextElementSibling() { const p = node.parentNode; if (!p) return null; const i = p.children.indexOf(node); return p.children[i + 1] || null; },
-    closest(sel) { let x = node; while (x) { if ((sel === 'nav' && x.tagName === 'NAV') || (sel === '.toc' && x.classList.contains('toc'))) return x; x = x.parentNode; } return null; },
-    querySelectorAll(sel) { const out = []; const walk = (x) => { for (const c of x.children) { if (match(c, sel)) out.push(c); walk(c); } }; walk(node); return out; },
-    querySelector(sel) { return node.querySelectorAll(sel)[0] || null; },
-    insertBefore(a, ref) { a.parentNode = node; const i = ref ? node.children.indexOf(ref) : node.children.length; node.children.splice(i < 0 ? node.children.length : i, 0, a); } };
-  for (const k of kids) { k.parentNode = node; node.children.push(k); }
-  return node;
-}
-function match(x, sel) {
-  if (sel === 'h2[data-areas]') return x.tagName === 'H2' && 'data-areas' in x.attrs;
-  if (sel === 'nav .grp') return x.classList.contains('grp') && !!x.closest('nav');
-  if (sel === '.ver') return x.classList.contains('ver');
-  const m = /^a\[href="(#[\w-]+)"\]$/.exec(sel); if (m) return x.tagName === 'A' && x.attrs.href === m[1];
-  return false;
-}
-await t('2b filterForRole (vm): sales sees quotes chapters, not Settings / admin-only; sidebar + contents follow', async () => {
-  const mk = (role, viewable) => {
-    const nav = el('nav', {}, [el('div', { class: 'grp' }), el('a', { href: '#intro' }), el('div', { class: 'grp' }), el('a', { href: '#control' }), el('a', { href: '#signup-flow' }),
-      el('div', { class: 'grp' }), el('a', { href: '#quotes-list' })]);
-    const toc = el('div', { class: 'toc' }, [el('ol', {}, [el('li', {}, [el('a', { href: '#control' })]), el('li', {}, [el('a', { href: '#quotes-list' })])])]);
-    const ctl = el('h2', { id: 'control', 'data-areas': 'controls' }), ctlP = el('p'), ctlT = el('div', { class: 'tbl' });
-    const sec = el('section', { class: 'mch' }, [el('h2', { id: 'signup-flow', 'data-areas': 'admin' }), el('p')]);
-    const ql = el('section', { class: 'mch' }, [el('h2', { id: 'quotes-list', 'data-areas': 'quotes' }), el('p')]);
-    const faq = el('h2', { id: 'faq' });
-    const host = el('div', {}, [nav, el('span', { class: 'ver' }), toc, el('h2', { id: 'intro' }), el('p'), ctl, ctlP, ctlT, sec, ql, faq, el('p')]);
-    const ctx = { BPStore: { auth: { role: async () => role, canView: async (a) => viewable.includes(a), admin: { roleLabel: (r) => r.toUpperCase() } } },
-      document: { createElement: (tg) => el(tg) }, Object };
-    const src = MJS.slice(MJS.indexOf('  function chapterRun('), MJS.indexOf('  // r20 coord (e): the user manual is hidden for now'));
-    vm.runInNewContext(src + '\nglobalThis.f = filterForRole;', ctx);
-    return { ctx, host, nav, toc, ctl, ctlP, ctlT, sec, ql, faq };
-  };
-  let d = mk('sales', ['quotes', 'leads']);
-  assert.equal(await d.ctx.f(d.host), 2);
-  assert.ok(d.ctl.hidden && d.ctlP.hidden && d.ctlT.hidden, 'flat chapter run hidden up to the next chapter');
-  assert.ok(d.sec.hidden, 'admin-only generated chapter hidden');
-  assert.ok(!d.ql.hidden && !d.faq.hidden, 'quotes chapter + FAQ stay');
-  assert.ok(d.nav.children[3].hidden && d.nav.children[4].hidden && !d.nav.children[6].hidden, 'sidebar links follow');
-  assert.ok(d.nav.children[2].hidden && !d.nav.children[0].hidden, 'empty sidebar group heading hidden');
-  assert.ok(d.toc.children[0].children[0].hidden && !d.toc.children[0].children[1].hidden, 'contents items follow');
-  assert.ok(d.host.querySelectorAll('h2[data-areas]').length === 3 && d.host.children.some((c) => c.attrs.id === 'mRoleNote'), 'role note added');
-  d = mk('admin', []); assert.equal(await d.ctx.f(d.host), 0); assert.ok(!d.ctl.hidden && !d.sec.hidden);
-  d = mk(null, []); assert.equal(await d.ctx.f(d.host), 0, 'role unknown -> nothing hidden');
-  d = mk('crew', []); await d.ctx.f(d.host); assert.ok(d.ctl.hidden && d.ql.hidden && !d.faq.hidden);
+  assert.match(read('public/manual.css'), /\.mapp\[hidden\]\{display:none\}/);
 });
 
 await t('3 build-manual: USER-MANUAL.html is up to date (--check) and has every marker once', () => {

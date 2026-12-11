@@ -33,6 +33,25 @@ supabase functions deploy captcha-verify --no-verify-jwt
 supabase functions deploy csp-report --no-verify-jwt
 ```
 
+## R284 (0466): WhatsApp phone verification + optional WhatsApp two-step - BUILT, SWITCHED OFF
+Both send from **Helm's own** WhatsApp number (never a studio's) with ONE Meta AUTHENTICATION template.
+Nothing happens until an HQ Owner turns on **HQ -> Settings -> WhatsApp codes** (`helm_hq_settings.phone_otp_on`,
+default off); the database refuses every code while it is off.
+- `send-phone-code` (verify_jwt true): verify the mobile on my profile.
+- `wa-auth-hook` (verify_jwt **false**, Standard Webhooks signature checked in code): Supabase Auth "Send SMS" hook
+  for the phone two-step factor. Serves only two-step (`sms_type: "mfa"`).
+```bash
+supabase functions deploy send-phone-code
+supabase functions deploy wa-auth-hook --no-verify-jwt
+supabase secrets set WHATSAPP_WABA_ID="<Helm WABA id>" WHATSAPP_VERIFY_TEMPLATE=helm_auth_code WHATSAPP_VERIFY_LANG=en \
+  SEND_SMS_HOOK_SECRET="<v1,whsec_... from Authentication -> Hooks -> Send SMS>"
+```
+(`WHATSAPP_TOKEN` / `WHATSAPP_PHONE_ID` as for send-whatsapp, Helm's own number.) Template to submit once in Helm's
+WhatsApp account: category **AUTHENTICATION**, name `helm_auth_code`, language `en`, "Copy code" button, security
+recommendation on, "expires in 5 minutes" footer (`authTemplate()` in `_shared/wa-auth-code.mjs`). Two-step also needs
+the Supabase "Advanced MFA - Phone" add-on: Authentication -> Multi-Factor -> Phone (enroll + verify), code length 6,
+expiry 300 s, and the Send SMS hook pointing at `wa-auth-hook`.
+
 ## 1. Run the SQL
 Run `supabase/otp-payments.sql` in the SQL editor (after `setup-complete.sql`).
 
@@ -111,6 +130,9 @@ Vercel previews any more (audit Phase 8): anyone can create a Vercel project who
 | `PHONE_CODE_HOME_COUNTRY_PER_DAY` | send-phone-code | per home country per day (1500) |
 | `PHONE_CODE_COUNTRY_PER_DAY` | send-phone-code | per other country per day (100) |
 | `PHONE_CODE_ALLOWED_CC` | send-phone-code | if set (e.g. `91,971`), every other country is refused |
+| `WHATSAPP_WABA_ID` | send-phone-code, wa-auth-hook | R284: Helm's WhatsApp Business Account id (template approval check); unset = off |
+| `WHATSAPP_VERIFY_TEMPLATE` / `WHATSAPP_VERIFY_LANG` | send-phone-code, wa-auth-hook | R284: the approved AUTHENTICATION template (`helm_auth_code` / `en`) |
+| `SEND_SMS_HOOK_SECRET` | wa-auth-hook | R284: the Send SMS hook secret (`v1,whsec_...`); unset = every call refused |
 | `WHATSAPP_REQUIRE_OPTIN=1` | send-whatsapp | paid studios also need a recorded opt-in (unpaid / trial studios always do) |
 | `WHATSAPP_DISTINCT_PER_DAY_PAID` | send-whatsapp | distinct recipients per paid studio per day (200) |
 | `WHATSAPP_DISTINCT_PER_DAY_UNPAID` | send-whatsapp | distinct recipients per unpaid studio per day (20) |

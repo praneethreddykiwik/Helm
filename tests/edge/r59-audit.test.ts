@@ -10,6 +10,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { setEnv, installFetch, jsonResponse, loadHandler, post, resetSupaMock, supaLog, fetchLog } from "./harness.ts";
 import { verdict } from "../../supabase/functions/verify-upload/sniff.ts";
+import { GRAPH_API_VERSION } from "../../supabase/functions/_shared/wa-studio.mjs";   // R283: the one shared version
 
 const g = globalThis as any;
 const ORG = "a0000000-0000-4000-8000-000000000001";
@@ -44,7 +45,7 @@ async function waTest(o: WaOpts) {
   let meta = 0;
   const rEnv = setEnv(ITEST_ENV);
   const rF = installFetch((url, init) => {
-    if (url === `https://graph.facebook.com/v21.0/${STUDIO_PHONE_ID}/messages`) {
+    if (url === `https://graph.facebook.com/${GRAPH_API_VERSION}/${STUDIO_PHONE_ID}/messages`) {
       assertEquals((init?.headers as Record<string, string>)["Authorization"], "Bearer " + STUDIO_TOKEN, "the studio's own token, never Helm's");
       meta++; return jsonResponse({ messages: [{ id: "w1" }] });
     }
@@ -106,7 +107,7 @@ Deno.test("r59 F-1: the recipient comes from the DB, never from the request", as
   let sentTo = "";
   const rEnv = setEnv(ITEST_ENV);
   const rF = installFetch((url, init) => {
-    assertEquals(url, `https://graph.facebook.com/v21.0/${STUDIO_PHONE_ID}/messages`, "from the studio's own number");
+    assertEquals(url, `https://graph.facebook.com/${GRAPH_API_VERSION}/${STUDIO_PHONE_ID}/messages`, "from the studio's own number");
     sentTo = JSON.parse(String(init?.body || "{}")).to; return jsonResponse({ messages: [{ id: "w1" }] });
   });
   try {

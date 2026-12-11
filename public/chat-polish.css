@@ -32,3 +32,9 @@ html[data-shell] .btn:focus-visible,html[data-shell] .search:focus-visible{outli
   html[data-shell] .toolbar :is(.search,select,.btn){min-height:40px}
 }
 @media (prefers-reduced-motion:reduce){html[data-shell] tbody tr{transition:none}}
+/* R284 (0465): a photo / voice note removed by the studio's "Automatically delete chat files" setting (the message stays) */
+.removed-file{display:inline-block;padding:8px 10px;border:1px dashed var(--line,#cfd8d3);border-radius:10px;font-size:13px;font-style:italic;color:var(--muted,#5b6b63);background:transparent}
+
+/* R290 (app audit #45): the app shell paints every input white (shell-b-style.css), which drew a second box inside the
+   grey "Search people & chats" bar - the bar is the field, the input stays transparent */
+html[data-shell="b"] .searchbar input, html[data-shell="b"] .searchbar input:focus { background-color: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 0; }

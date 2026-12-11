@@ -65,7 +65,7 @@ t('address privacy: venue + city until the guest replies; the reveal comes only 
   assert.match(studio, /after replying Yes or Maybe on the RSVP form they see the full address and map/);
   assert.match(sql, /and p_attending in \('yes', 'maybe'\)/, "a No reply never gets the address");
   // R216: asked together with the studio name + photo links
-  assert.match(invite, /const revealP=tok\?BPStore\.sites\.reveal\(slug,tok\)\.catch\(\(\)=>null\):Promise\.resolve\(null\);/);
+  assert.match(invite, /const revealP=tok\?BPStore\.sites\.reveal\(slug,tok,PASS\)\.catch\(\(\)=>null\):Promise\.resolve\(null\);/);
   assert.match(invite, /if\(rv&&rv\.ok\)\{ REVEAL=rv\.reveal\|\|null; REPLY=rv\.reply\|\|null; \}/);
   assert.match(invite, /localStorage\.setItem\(tokKey\(\),t\)/);
   assert.equal(X.cityOf('12 Lake Road, Banjara Hills, Hyderabad 500034'), 'Hyderabad');
@@ -98,7 +98,7 @@ t('links: Turn off link (unpublish) + Make new link; old links say "moved", off 
   assert.match(invite, /Please ask the host for the new link\./);
   assert.match(invite, /\$\(st==="moved"\?"#moved":st==="off"\?"#turnedOff":"#missing"\)\.hidden=false;/);
   assert.match(store, /rpc\("event_site_new_link", \{ p_site: siteId \}\)/);
-  assert.match(store, /supa\.rpc\("public_invite_info", \{ p_slug:/);
+  assert.match(store, /guestRpcClient\(slug, pass\)\.rpc\("public_invite_info", \{ p_slug:/);   // R284: + the passcode proof client
 });
 t('link preview: generic OG tags only (no names / address / phone / date), image present', () => {
   const head = invite.slice(0, invite.indexOf('</head>'));
@@ -114,8 +114,8 @@ t('footer (R261): "Made with Helm Events" always; "Designed by <studio>" optiona
   assert.match(studio, /hideStudio:!\$\("#f_studioBrand"\)\.checked/); assert.doesNotMatch(studio + invite, /hideHelmBrand|f_helmBrand|Helm Studios/);
 });
 t('scripts: shared helper loaded on both pages; store-api v296', () => {
-  for (const h of [invite, studio]) assert.match(h, /invite-extras\.js\?v=3"( defer)?><\/script>/);   // R224: deferred on the guest page
-  assert.match(studio, /store-api\.js\?v=421/); assert.match(invite, /client-api\.js\?v=\d+/);   // R216: the guest page loads the small client script
+  for (const h of [invite, studio]) assert.match(h, /invite-extras\.js\?v=4"( defer)?><\/script>/);   // R224: deferred on the guest page
+  assert.match(studio, /store-api\.js\?v=427/); assert.match(invite, /client-api\.js\?v=\d+/);   // R216: the guest page loads the small client script
 });
 t('SQL 0284: additive, re-runnable, ASCII; anon RPCs rate-limited via cf-connecting-ip helpers', () => {
   assert.ok(!/[^\x09\x0a\x0d\x20-\x7e]/.test(sql), 'ASCII');

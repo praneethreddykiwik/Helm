@@ -86,7 +86,8 @@ t('integrations: reads run in parallel, status call capped, no internal APPLY no
   const j = r('public/integrations.js');
   assert.doesNotMatch(j, /APPLY-0150\)/);
   assert.match(j, /var both = await Promise\.all\(\[/);
-  assert.match(r('public/store-api.js'), /new Promise\(\(r\) => setTimeout\(\(\) => r\(null\), 5000\)\)/);
+  // R290: the 5 s cap stays; a slow answer now resolves { checkFailed: true } ("Couldn't check"), not null ("Not connected")
+  assert.match(r('public/store-api.js'), /new Promise\(\(r\) => setTimeout\(\(\) => r\(\{ checkFailed: true \}\), 5000\)\)/);
 });
 
 t('shell: showing the tab re-polls at most every 30s', () => {
@@ -120,7 +121,7 @@ t('task schedule: earlier today is blocked (time-level check)', () => {
 });
 t('dashboard: no "Good evening" before 5 AM', () => {
   const j = r('public/shell-b-dash.js');
-  assert.match(j, /var greet = hr < 5 \? "Hello"/); assert.match(r('public/shell-proto.js'), /SHELL_V = "236"/);
+  assert.match(j, /var greet = hr < 5 \? "Hello"/); assert.match(r('public/shell-proto.js'), /SHELL_V = "241"/);
 });
 t('flow step 9: next-step says confirmed only after an advance', () => {
   const h = r('public/flow.html');
@@ -131,7 +132,7 @@ t('flow step 9: next-step says confirmed only after an advance', () => {
 });
 t('demo notice: once per session off the dashboard (auth-ui v32)', () => {
   assert.match(r('public/auth-ui.js'), /pageName\(\) !== "dashboard" && sessionStorage\.getItem\("helm_demo_seen"\) === "1"/);
-  assert.match(r('public/store-api.js'), /AUTH_UI_VERSION = "67"/);
+  assert.match(r('public/store-api.js'), /AUTH_UI_VERSION = "69"/);
 });
 
 console.log('manager-1019: ' + n + ' checks passed');

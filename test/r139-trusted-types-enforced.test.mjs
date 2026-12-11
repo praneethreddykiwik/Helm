@@ -66,9 +66,11 @@ t('print pop-ups never document.write into about:blank (no policy there) - HelmP
   assert.match(TT, /new w\.CSSStyleSheet\(\)/, 'print CSS through a constructable sheet');
 });
 
-t('manual keeps its CSS although the sanitizer drops <style> from DOMParser input', () => {
+// R284 (0467): the per-role chapters carry no CSS (manual.css styles them), so nothing needs reading before DOMParser
+t('manual: chapter HTML is parsed by DOMParser (Trusted Types default policy) and needs no CSS from inside it', () => {
   const m = r('public/manual.js');
-  assert.ok(m.indexOf('var css = (String(res.html).match(') < m.indexOf('new DOMParser().parseFromString(res.html'), 'CSS read before parsing');
+  assert.match(m, /new DOMParser\(\)\.parseFromString\("<!doctype html><body>" \+ String\(r\.html \|\| ""\), "text\/html"\)/);
+  assert.doesNotMatch(m, /__helmAdoptCss|<style/);
 });
 
 t('allowlist covers the markup the app builds (datalist/list, passwordrules, svg version)', () => {

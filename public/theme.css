@@ -65,6 +65,11 @@ html[data-theme="dark"] .skip-link { background: #047857; color: #fff; }   /* 5.
   max-width: 1100px; margin: 24px auto; padding: 0 16px;
 }
 #boot[hidden] { display: none; }
+/* R290: the page's own content (or its sign-in / not-found / error state) is on screen while the bootstrap is still
+   finishing a slow call - drop the two grey bars at once instead of leaving them ~300 px above the real content.
+   Only the EMPTY skeleton hides: a boot error card or the slow-load note inside #boot stays visible. */
+#boot:empty:has(~ #app:not([hidden])), #boot:empty:has(~ #gate:not([hidden])), #boot:empty:has(~ #notfound:not([hidden])),
+#boot:empty:has(~ #noquote:not([hidden])), #boot:empty:has(~ #loadErr:not(:empty)) { display: none; }
 #boot:empty::before, #boot:empty::after {
   content: ""; display: block; border-radius: 12px;
   background: linear-gradient(90deg, var(--panel-2, #f1eee9) 0%, var(--line, #e8e3db) 50%, var(--panel-2, #f1eee9) 100%);
@@ -110,9 +115,10 @@ input, select, textarea { transition: border-color .14s ease, box-shadow .14s ea
 
 /* keyboard focus ring everywhere (accessibility, WCAG 2.4.7)
    Uses !important so a page's own `outline:none` can never suppress the keyboard
-   focus ring; :focus-visible keeps mouse focus clean. */
+   focus ring; :focus-visible keeps mouse focus clean. r284: a heading focused by script for screen readers
+   (tabindex="-1", not reachable by Tab) gets no ring - it drew a box around "How would you like to start". */
 a:focus-visible, button:focus-visible, .btn:focus-visible, input:focus-visible,
-select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible,
 [role="button"]:focus-visible {
   outline: 2px solid var(--accent) !important; outline-offset: 2px !important; border-radius: 6px;
 }

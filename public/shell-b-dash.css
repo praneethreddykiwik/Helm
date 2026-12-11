@@ -452,7 +452,8 @@ html[data-shell="b"] .hd-hero { background:
   var(--hd-acc-wash); }
 html[data-shell="b"] .hd-tod-morning { --hd-tod-a: color-mix(in srgb, var(--hd-warn) 14%, transparent); --hd-tod-b: color-mix(in srgb, var(--hb-acc) 10%, transparent); }
 html[data-shell="b"] .hd-tod-afternoon { --hd-tod-a: color-mix(in srgb, var(--hb-acc) 18%, transparent); }
-html[data-shell="b"] .hd-tod-evening { --hd-tod-a: color-mix(in srgb, var(--hd-risk) 10%, transparent); --hd-tod-b: color-mix(in srgb, var(--hb-acc) 14%, transparent); }
+/* R290 (app audit #46): the evening wash follows the theme accent (the red-pink --hd-risk tint jarred with Cobalt / Graphite) */
+html[data-shell="b"] .hd-tod-evening { --hd-tod-a: color-mix(in srgb, var(--hb-acc) 16%, transparent); --hd-tod-b: color-mix(in srgb, var(--hb-acc) 14%, transparent); }
 html[data-shell="b"] .hd-tod-night { --hd-tod-a: color-mix(in srgb, var(--hb-acc) 22%, transparent); --hd-tod-b: color-mix(in srgb, var(--hb-ink) 6%, transparent); }
 html[data-shell="b"] .hd-orb { position: absolute; right: 28px; top: 22px; z-index: -1; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
   color: var(--hd-acc-text); background: color-mix(in srgb, var(--hd-card) 70%, transparent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--hb-acc) 6%, transparent), 0 0 0 22px color-mix(in srgb, var(--hb-acc) 4%, transparent); }
@@ -797,3 +798,15 @@ html[data-shell="b"] .hd-split > .hd-btn.hd-split-tog { border-radius: 0 10px 10
 html[data-shell="b"] .hd-split > .hd-btn.hd-primary:hover, html[data-shell="b"] .hd-split > .hd-split-tog[aria-expanded="true"] { background: color-mix(in srgb, var(--hd-acc) 84%, var(--hd-ink-2)); filter: none; }
 html[data-shell="b"] .hd-split > .hd-btn.hd-primary:active { background: color-mix(in srgb, var(--hd-acc) 74%, var(--hd-ink-2)); transform: none; }
 html[data-shell="b"] .hd-split > .hd-btn.hd-primary:focus-visible { outline: 2px solid var(--hd-acc-ink); outline-offset: -4px; position: relative; z-index: 1; }
+
+/* R290 (app audit #21): "Ongoing & upcoming today" (#liveHome, live-board.js) sits after the dashboard grid in <main>, so it
+   was ~32 px wider than the card column on each side with a 64 px gap above. It now lines up with the column: same side
+   padding as .hd-dash at each container width, same 1360 px cap, one grid gap above. */
+html[data-shell="b"] main:has(> #liveHome) { container-type: inline-size; container-name: hdmain; }
+html[data-shell="b"] main > #liveHome.lb-home { --lb-px: 32px; box-sizing: border-box; width: auto; max-width: calc(1360px - 2 * var(--lb-px));
+  margin: -40px var(--lb-px) 32px; }
+@container hdmain (min-width: 1360px) { html[data-shell="b"] main > #liveHome.lb-home { margin-left: auto; margin-right: auto; } }
+@container hdmain (min-width: 1200px) { html[data-shell="b"] main > #liveHome.lb-home { --lb-px: 40px; } }
+@container hdmain (max-width: 959px) { html[data-shell="b"] main > #liveHome.lb-home { --lb-px: 24px; margin-top: -48px; } }
+@container hdmain (max-width: 759px) { html[data-shell="b"] main > #liveHome.lb-home { --lb-px: 20px; } }
+@container hdmain (max-width: 479px) { html[data-shell="b"] main > #liveHome.lb-home { --lb-px: 16px; } }

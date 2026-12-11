@@ -34,6 +34,12 @@
 #rsrCard .au-chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 #rsrCard .au-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #enqCard .au-link{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px}
+/* R287: Copy link + Open the same size, text centred (the Open link sat higher than the button) */
+#enqCard .au-link .btn{height:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 14px;line-height:1;text-decoration:none;vertical-align:middle}
+#enqCard .au-eq-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px;font-size:13.5px}
+#enqCard .au-eq-status .au-state{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--panel-2);color:var(--ink-3)}
+#enqCard .au-eq-status .au-state.au-on{background:var(--accent-soft,#e6f4ea);color:var(--accent)}
+#enqCard .au-eq-status .au-eq-words{flex:1 1 240px;color:var(--ink-2,var(--ink))}
 #enqCard .au-link input{flex:1 1 260px;min-width:0;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:13px var(--mono, ui-monospace, monospace);background:var(--panel-2);color:var(--ink)}
 #enqCard .au-lbl{display:block;font-size:12px;color:var(--ink-3);margin:8px 0 4px}
 #enqCard textarea{width:100%;min-height:72px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:var(--panel-2);color:var(--ink);resize:vertical}
@@ -75,3 +81,14 @@
 #autoCard .au-ctl > *{margin-top:0;margin-bottom:0;align-self:center}
 #app #autoCard .au-ctl input[type=checkbox][role=switch]{margin:10px 0}
 #autoCard .au-go{display:inline-flex;align-items:center;justify-content:center;min-height:36px}
+
+/* R287: "Reminders & client messages" cards - On / Off pill + "Change in Automations" at the top of each card / fieldset */
+.au-ref{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 10px;font-size:13px}
+.au-ref .au-state{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-3)}
+.au-ref .au-state.au-on{background:var(--accent-soft,#e6f4ea);border-color:transparent;color:var(--accent)}
+.au-ref .au-ref-go{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.au-ref .au-ref-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* R288: once the On/Off pill is shown, the older "On / off: Automations -> ..." words would repeat it */
+.au-has-ref .au-onoff-l{display:none}
+.au-has-ref .au-onoff-only{display:none}

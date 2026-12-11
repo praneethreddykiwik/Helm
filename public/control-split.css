@@ -128,3 +128,29 @@ html:not(.helm-trial) #app .p-cro .p-ctrial,html.helm-trial #app .p-cro .p-cgo{d
 .cs-head-t{min-width:0;flex:1 1 260px}
 .cs-head-acts{display:flex;gap:8px;align-items:center;flex:0 0 auto}
 .cs-head-acts:empty,.cs-head-acts>.cs-off{display:none!important}
+
+/* R287: Data & compliance -> Chat files. The label sat in a narrow 1/3 grid column (wrapped over 3 lines) above a narrow
+   select - now one line on desktop with a ~220px select, stacked full width on phones. */
+#cfrCard .cfr-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:12px 0 8px;max-width:none}
+#cfrCard .cfr-row label{white-space:nowrap;margin:0}
+#app #cfrCard .cfr-row select,#cfrCard .cfr-row select{width:220px;max-width:100%;min-height:40px;box-sizing:border-box;margin:0}
+@media (max-width:560px){
+  #cfrCard .cfr-row{align-items:stretch}
+  #cfrCard .cfr-row label{white-space:normal}
+  #app #cfrCard .cfr-row select,#cfrCard .cfr-row select{width:100%}
+}
+/* R290: in-flow notice slot under the section header (two-step nudge) - never over the form */
+#app.cs-on .cs-notes{margin:0 0 var(--sp-4,16px)}
+#app.cs-on .cs-notes[hidden]{display:none}
+/* R290: Notifications matrix fits its card at 1440 (was 1007 px in an 866 px card - "TEXTS & E-MAILS" and the
+   "WhatsApp · required" pills were cut). Narrower label column, chips may wrap under each other, headers wrap.
+   Still scrolls inside the card on smaller screens, with a soft edge shadow as the scroll hint. */
+#pane-notify .ntable{min-width:720px}
+#pane-notify .ntable th,#pane-notify .ntable td{padding-left:2px;padding-right:2px}
+#pane-notify .ntable .nlbl{min-width:190px;max-width:240px;padding-right:10px}
+#pane-notify .ntable thead th{white-space:normal;word-break:normal;hyphens:auto}
+#pane-notify .ntable td.nchs{white-space:normal;min-width:112px;padding-left:6px}
+#pane-notify .ntable td.nchs .nch{white-space:nowrap}
+#pane-notify .table-scroll{background:linear-gradient(to right,var(--panel,#fff) 30%,transparent) left/24px 100% no-repeat local,linear-gradient(to left,var(--panel,#fff) 30%,transparent) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.14),transparent) left/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.14),transparent) right/10px 100% no-repeat scroll}
+/* R290 (app audit #19): Import buttons wrap inside the card on phones (they ran past the card edge) */
+#app.cs-on .card .actions:has(#imp_staff){display:flex;flex-wrap:wrap;gap:8px}

@@ -214,7 +214,7 @@
     var rq = lab ? lab.querySelector(".req") : null; if (rq) rq.hidden = !india;   // the region is required only in India (GST)
     sel.hidden = !india; txt.hidden = india; sel.required = india; txt.required = false;
     if (india && !sel.options.length) {
-      var o0 = el("option", null, "Choose your state"); o0.value = ""; sel.appendChild(o0);
+      var o0 = el("option", null, "Choose state"); o0.value = ""; sel.appendChild(o0);
       inStates().forEach(function (n) { var o = el("option", null, n); o.value = n; sel.appendChild(o); });
     }
     if (!india) { txt.placeholder = p && p.regions && p.regions[0] ? "e.g. " + p.regions[0].name : ""; }

@@ -10,13 +10,13 @@ t('kit SVGs are copied byte-for-byte into public/brand', () => {
     if (existsSync(new URL('../' + KIT + f + '.svg', import.meta.url))) assert.equal(read('public/brand/' + f + '.svg'), read(KIT + f + '.svg'), f);
     else assert.match(read('public/brand/' + f + '.svg'), /^<svg /);
   }
-  assert.equal(read('public/favicon.svg'), read('public/brand/favicon.svg')); assert.ok(read('public/favicon.svg').includes('M148 153 H232'));
+  assert.equal(read('public/favicon.svg'), read('public/brand/favicon.svg')); assert.ok(read('public/favicon.svg').includes('M148 167 Q148 153 162 153'), 'R284b: rounded H corners');
   for (const v of ['', '-on-dark', '-monochrome']) assert.match(read('public/brand/helm-elm' + v + '.svg'), /viewBox="512 -3 1004 645"/);
 });
 t('app rail = kit shape (symbol + ELM) recoloured per theme via CSS variables', () => {
   const JS = read('public/shell-b.js'), CSS = read('public/shell-b.css');
   assert.match(JS, /"class": "hl-ink", d: HL\.h/); assert.match(JS, /"class": "hl-acc"/); assert.match(JS, /el\("span", "hb-lb hb-name"\)/);
-  assert.ok(JS.includes('M148 153 H232 V284 H386 V153 H475 V486'), 'kit H geometry');
+  assert.ok(JS.includes('M148 167 Q148 153 162 153 L218 153 Q232 153 232 167'), 'kit H geometry, corners rounded (R284b)');
   assert.match(CSS, /\.hl-ink \{ fill: var\(--hl-ink\); \}/);
   for (const [th, ink, acc] of [['cobalt', '#1d3fcf', '#38bdf8'], ['midnight', '#3730a3', '#a78bfa'], ['graphite', '#111111', '#111111'], ['studio', '#5b2a86', '#d4a24c']])
     assert.ok(CSS.includes(`[data-hb-theme="${th}"] { --hl-ink: ${ink}; --hl-acc: ${acc};`), th);

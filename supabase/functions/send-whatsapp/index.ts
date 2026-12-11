@@ -7,7 +7,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY                  (provided automatically; used ONLY to log)
 //   R129 (0337): sent from the STUDIO's own connected WhatsApp number (Integrations page), never from Helm's number
 //   (WHATSAPP_TOKEN / WHATSAPP_PHONE_ID are Helm's own and are not used here). Not connected -> 409 { not_connected }.
-//   WHATSAPP_API_VERSION      — optional, defaults to "v21.0"
+//   WHATSAPP_API_VERSION      — optional, defaults to GRAPH_API_VERSION in _shared/wa-studio.mjs (v27.0)
 //   WHATSAPP_TEMPLATES        — comma-separated allowlist of approved template names
 //                               (default: the names in DEFAULT_TEMPLATES below)
 //   WHATSAPP_ALLOW_TEXT=1     — optional: also allow free-form text (24h session window);

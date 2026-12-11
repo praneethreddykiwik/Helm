@@ -205,7 +205,8 @@ t('3 /try: the builder bundle loads after the first paint, the demo starts once 
 t('4 /i/demo: publicInfo is asked with the invitation; scripts deferred; configured-origin preconnect right after config.js', () => {
   const INV = read('public/invite.html');
   const load = INV.slice(INV.indexOf('async function load(){'));
-  const ip = load.indexOf('infoP=BPStore.sites.publicInfo(slug)'), all = load.indexOf('Promise.allSettled([BPStore.links.require(LINK), BPStore.sites.public(slug)])');
+  // R284 (0468): both carry the invitation's passcode proof (PASS, empty without one)
+  const ip = load.indexOf('infoP=BPStore.sites.publicInfo(slug,PASS)'), all = load.indexOf('Promise.allSettled([BPStore.links.require(LINK), BPStore.sites.public(slug,PASS)])');
   assert.ok(ip > 0 && ip < all, 'publicInfo starts before the invitation round trip finishes');
   assert.match(load, /await showMissing\(slug, infoP\)/);
   assert.match(INV, /async function showMissing\(slug, infoP\)\{\n\s+let st=""; try\{ const i=slug\?await \(infoP\|\|BPStore\.sites\.publicInfo\(slug\)\):null;/);

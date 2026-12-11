@@ -13,17 +13,23 @@ const tests = []; const t = (n, f) => tests.push([n, f]);
 const CFG = read('public/config.js'), AUI = read('public/auth-ui.js'), SHB = read('public/shell-b.js');
 const CS = read('public/control-split.js'), CAT = read('public/search-catalog.js'), DASH = read('public/dashboard.html');
 const MJS = read('public/manual.js'), MHTML = read('public/manual.html');
-const FLAG = /HELM_FEATURES\.manual|manualFlag === true/;
+const FLAG = /HELM_FEATURES\.manual|manualFlag === true|helmManualFor|__helmManualOn/;
 const fnSrc = (src, name) => { const s = src.indexOf('function ' + name + '('); assert.ok(s >= 0, name); let i = src.indexOf('{', s), d = 0;
   for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && --d === 0) break; } return src.slice(s, i + 1); };
 
 // r23 manual (owner 2026-10-19): the manual is back for EVERY signed-in role (true), per role inside /manual
 // (test/r23-manual.test.mjs). The "admin" / false values below still work exactly as before.
-t('1 one flag in config.js: HELM_FEATURES.manual is true since r23 (evaluated); "admin" still means admin only', () => {
+// R284 (0467): the flag is "hq" - shown only while the HQ switch is on for the studio (window.__helmManualOn, the server's answer)
+t('1 one flag in config.js: HELM_FEATURES.manual is "hq" since R284 (evaluated); true / "admin" still work', () => {
   const ctx = { window: {}, location: { hostname: 'helm.events' } };
   vm.runInNewContext(CFG, ctx);
-  assert.equal(ctx.window.HELM_FEATURES.manual, true);
-  assert.equal((CFG.match(/manual: true \}/g) || []).length, 1, 'declared once');
+  assert.equal(ctx.window.HELM_FEATURES.manual, 'hq');
+  assert.equal((CFG.match(/manual: "hq" \}/g) || []).length, 1, 'declared once');
+  // R287: while the new manual is off /manual shows the OLD manual again, so "hq" shows the link to every role (as before R284)
+  assert.equal(ctx.window.helmManualFor('admin'), true, 'hq = shown (new or old manual)');
+  assert.equal(ctx.window.helmManualFor('sales'), true);
+  ctx.window.__helmManualOn = false; assert.equal(ctx.window.helmManualFor('crew'), true, 'switch off = the old manual, still shown');
+  ctx.window.HELM_FEATURES.manual = true;
   assert.equal(ctx.window.helmManualFor('admin'), true); assert.equal(ctx.window.helmManualFor('coordinator'), true);
   ctx.window.HELM_FEATURES.manual = 'admin';
   assert.equal(ctx.window.helmManualFor('admin'), true); assert.equal(ctx.window.helmManualFor('coordinator'), false);
@@ -38,10 +44,14 @@ t('2 profile menu: "User manual" for the admin only ("admin"); everyone with tru
   assert.equal(ids('admin'), 'profile,settings,manual,suggest,suggest_mine,signout'); assert.equal(ids('coordinator'), 'profile,settings,suggest,suggest_mine,signout'); assert.equal(ids('manager'), 'profile,settings,suggest,suggest_mine,signout');
   ctx.window = { HELM_FEATURES: { manual: false } }; assert.equal(ids('admin'), 'profile,settings,suggest,suggest_mine,signout');
   ctx.window = { HELM_FEATURES: { manual: true } }; assert.equal(ids('sales'), 'profile,settings,manual,suggest,suggest_mine,signout');
+  // R287: "hq" = shown again as before R284 (/manual: the new manual when HQ has it on, else the old one)
+  ctx.window = { HELM_FEATURES: { manual: 'hq' } }; assert.equal(ids('admin'), 'profile,settings,manual,suggest,suggest_mine,signout', 'hq = shown');
+  ctx.window = { HELM_FEATURES: { manual: 'hq' }, __helmManualOn: false }; assert.equal(ids('sales'), 'profile,settings,manual,suggest,suggest_mine,signout', 'hq + switch off = the old manual');
 });
 
 t('3 Settings Help -> User manual: flag true = everyone, "admin" = the admin role only', () => {
-  assert.match(CS, /if\(f===true\)\{ aside\.appendChild\(help\); return; \} if\(f!=="admin"\) return;/);
+  // R287: "hq" = everyone again, like true (/manual shows the new manual when HQ has it on, else the old one)
+  assert.match(CS, /if\(f===true\|\|f==="hq"\)\{ aside\.appendChild\(help\); return; \}\n\s+if\(f!=="admin"\) return;/);
   assert.match(CS, /\.then\(function\(r\)\{ if\(r==="admin" && !help\.parentNode\) aside\.appendChild\(help\); \}\)/);
   assert.equal((CS.match(/aside\.appendChild\(help\)/g) || []).length, 2, 'no ungated append');
   assert.doesNotMatch(read('public/control.html'), /manual\.html/i, 'no hard-coded link in control.html');
@@ -57,11 +67,13 @@ t('4 search catalog: the manual page is behind { feature: "manual" } (hidden whi
   assert.ok((await keys({ manual: 'admin' })).includes('manual'));
   assert.ok(!(await keys({ manual: 'admin' }, 'coordinator')).includes('manual'));
   assert.ok((await keys({ manual: true }, 'coordinator')).includes('manual'));
+  // R287: "hq" = listed again as before R284 (/manual: the new manual when HQ has it on, else the old one) - no server call
+  assert.ok((await keys({ manual: 'hq' }, 'sales')).includes('manual'), 'hq = shown');
 });
 
 t('5 tour texts mention the manual only while it is on (dashboard + shell tour)', () => {
-  assert.match(DASH, /get desc\(\)\{ return \(window\.HELM_FEATURES&&window\.HELM_FEATURES\.manual===true\)\?"Your account, settings, the user manual and sign out live here\.":"Your account, settings and sign out live here\."; \}\}/);
-  assert.match(SHB, /desc: \(window\.HELM_FEATURES && window\.HELM_FEATURES\.manual === true\) \? "[^"]*the user manual and sign out\." : "Your profile, account settings \(password and two-step verification\) and sign out\." \}/);
+  assert.match(DASH, /get desc\(\)\{ return \(window\.helmManualFor&&window\.helmManualFor\(\)\)\?"Your account, settings, the user manual and sign out live here\.":"Your account, settings and sign out live here\."; \}\}/);
+  assert.match(SHB, /desc: \(window\.helmManualFor && window\.helmManualFor\(\)\) \? "[^"]*the user manual and sign out\." : "Your profile, account settings \(password and two-step verification\) and sign out\." \}/);
   // no other ungated "user manual" wording in the tours or the keyboard-shortcuts sheet
   for (const [name, src] of [['tour.js', read('public/tour.js')], ['shortcuts sheet', fnSrc(SHB, 'helpGroups')]])
     assert.doesNotMatch(src, /user manual|manual\.html/i, name);
@@ -83,9 +95,10 @@ t('6 every app link to manual.html is gated (no stray entry point)', () => {
 });
 
 t('7 /manual: "coming soon", no sign-in round trip and NO storage fetch while off (vm); non-admins get "coming soon" with "admin"', async () => {
-  assert.match(MJS, /function manualEnabled\(\) \{ var f = window\.HELM_FEATURES && window\.HELM_FEATURES\.manual; return f === true \|\| f === "admin"; \}/);
+  assert.match(MJS, /function manualEnabled\(\) \{ var f = window\.HELM_FEATURES && window\.HELM_FEATURES\.manual; return f === true \|\| f === "admin" \|\| f === "hq"; \}/);
   const b = fnSrc(MJS, 'boot');
-  assert.ok(b.indexOf('if (r !== "admin") { comingSoon(); return; }') > 0 && b.indexOf('if (r !== "admin")') < b.indexOf('await render()'), 'role check before the storage load');
+  assert.ok(b.indexOf('if (r !== "admin") { comingSoon(); return; }') > 0 && b.indexOf('if (r !== "admin")') < b.indexOf('await BPStore.manual.status()'), 'role check before the manual is asked for');
+  assert.ok(b.indexOf('if (!st || !st.enabled) { await oldManual(); return; }') > b.indexOf('await BPStore.manual.status()'), 'HQ switch off = the old manual (R287)');
   assert.match(fnSrc(MJS, 'boot'), /^function boot\(\) \{\n\s+if \(!manualEnabled\(\)\) \{ comingSoon\(\); return; \}/);
   assert.match(MJS, /state\("The user manual is coming soon\."/);
   const calls = [];
@@ -107,8 +120,9 @@ t('7 /manual: "coming soon", no sign-in round trip and NO storage fetch while of
   assert.match(MHTML, /config\.js\?v=\d+"><\/script>[\s\S]*manual\.js\?v=\d+/, 'config.js (the flag) loads before manual.js');
 });
 
-t('8 nothing deleted: manual code + source stay for re-enabling', () => {
-  assert.match(MJS, /BPStore\.manual\.load\(3600\)/);
+t('8 nothing deleted: the old manual source + bucket loader stay; R284 /manual reads the database, never the bucket', () => {
+  assert.doesNotMatch(MJS, /manual\.load\(|storage\.from|\.download\(/);
+  assert.match(MJS, /BPStore\.manual\.chapter\(key\)/);
   assert.match(read('public/store-api.js'), /storage\.from\("helm-manual"\)/);
   assert.ok(existsSync(new URL('../docs/manual/USER-MANUAL.html', import.meta.url)));
 });

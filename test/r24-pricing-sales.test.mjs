@@ -55,7 +55,7 @@ t('index.html: the "All prices ... Compare all plans" line stays, under the tria
 t('pricing.html: r24 usd - prices in USD (no rupee left); trial button is the primary style', () => {
   for (const p of ['<b>$24</b>', '<b>$59</b>', 'or $240/year proposed (2 months free)', 'or $590/year proposed (2 months free)', '<b>Custom</b> <span>talk to us</span>']) assert.ok(PR.includes(p), p);
   assert.ok(!/(&#8377;|₹)\s*\d|INR/.test(PR), 'no rupee prices on /pricing');   // r25: only the line "Studios in India are billed in ₹ incl. GST."
-  assert.ok(PR.includes('<p class="pr-note" role="note"><b>Proposal:</b> these prices are suggestions for review and are not final.'), 'proposal banner kept');
+  assert.ok(!PR.includes('class="pr-note"'), 'r290: owner removed the proposal banner from /pricing');
   for (const [h, f] of [[IDX, 'index.html'], [PR, 'pricing.html']]) {
     assert.ok(h.includes('"name": "Starter", "price": "24", "priceCurrency": "USD"'), f + ' JSON-LD Starter');
     assert.ok(h.includes('"name": "Studio", "price": "59", "priceCurrency": "USD"'), f + ' JSON-LD Studio');

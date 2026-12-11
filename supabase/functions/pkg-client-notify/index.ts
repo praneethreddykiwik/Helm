@@ -15,7 +15,7 @@
 //                                     (R154g). Neither -> e-mail rows are released for a later try ("retry"), never
 //                                     marked skipped (WhatsApp rows in the same batch still go out). Note: each claim
 //                                     counts one attempt (0342 backoff 1..60 min, 8 tries) - set e-mail up promptly.
-//   WHATSAPP_API_VERSION (default v21.0). R129 (0337): WhatsApp rows go out from the row's STUDIO's own connected
+//   WHATSAPP_API_VERSION (default GRAPH_API_VERSION in _shared/wa-studio.mjs, v27.0). R129 (0337): WhatsApp rows go out from the row's STUDIO's own connected
 //                                     number (helm_notice template Helm creates in the studio's account); a studio
 //                                     without one -> skipped. Helm's own number is never used.
 //   PKG_NOTIFY_BATCH                  rows per run, 1..100 (default 25)

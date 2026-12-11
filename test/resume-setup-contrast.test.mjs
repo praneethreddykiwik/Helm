@@ -7,7 +7,8 @@ assert.match(js, /\.ob-nudge a\.ob-cta\{[^}]*color:var\(--hb-acc-ink,var\(--acce
 assert.doesNotMatch(js, /\.ob-nudge a\{[^}]*color:#fff/);
 assert.match(css, /main a:not\(\.btn\):not\(\.ob-cta\):not\(\[class\*="nav"\]\)/);
 assert.match(css, /\.card a:not\(\.btn\):not\(\.ob-cta\):not\(\.hd-btn\) \{ color/);
-assert.match(css, /html\[data-shell="b"\] a\.ob-cta \{ background: var\(--hb-acc\); color: var\(--hb-acc-ink\); \}/);
+// R290: the rule also names .hd-dash a.ob-cta (".hd-dash a { color: inherit }" in shell-b-dash.css out-ranked it -> black on black in Graphite)
+assert.match(css, /html\[data-shell="b"\] a\.ob-cta, html\[data-shell="b"\] \.hd-dash a\.ob-cta,[^{]*\{ background: var\(--hb-acc\); color: var\(--hb-acc-ink\);/);
 console.log("resume-setup-contrast: ok");
 
 // Studio theme link-colour rule must skip the Resume setup button

@@ -6,9 +6,8 @@
  * R114 (0323, owner decision): a FREE TRIAL is a full SIMULATION - the button becomes "Preview (trial - not sent)":
  * it shows the message the client would get and opens the client page for the studio; the server is never asked to
  * send (and refuses anyway: 0323 stores a trial send as 'skipped'). The red trial banner sits on top of the box.
- * (Before R114) FREE TRIAL (0212): e-mail WORKS in an ACTIVE trial - the link really reaches the client (capped by the server:
- * 30 a day per studio, 5 a day to one address); the WhatsApp option is HIDDEN (WhatsApp and SMS unlock on a paid
- * plan). An ended trial / owner switch off / a database without 0212 (BPStore.subscription.messaging() says
+ * (Before R114 the 0212 trial e-mailed the link for real under a daily cap; since 0322-0325 nothing is sent in a trial.)
+ * The WhatsApp option is HIDDEN in a trial (WhatsApp and SMS unlock on a paid plan). An ended trial / owner switch off / a database without 0212 (BPStore.subscription.messaging() says
  * email false or null): test mode as before - the server stores the send as skipped and the box says so.
  * Shared (0200): the "Share booklet" dialog mounts the same box for the client booklet link with
  * adapter options (send / sendLog / ready / message / gateText / pendingPreview / logKey) - see
@@ -16,7 +15,7 @@
  * CSP-safe: DOM built with createElement / textContent, no inline styles or handlers. */
 (function () {
   "use strict";
-  var OPT_TEXT = "Client agreed to receive WhatsApp messages about this event from Helm Events on behalf of the studio.";
+  var OPT_TEXT = "Client agreed to receive WhatsApp messages about this event from the studio's WhatsApp number.";
   var TRIAL_NOTE = "Test mode — in the free trial nothing is sent. Use the preview to see what your client would get.";
   // R114 (0323): the trial preview
   var SIM_NOTE = "Trial simulation — nothing is sent to your client. Preview shows the message they would get and opens their page for you.";

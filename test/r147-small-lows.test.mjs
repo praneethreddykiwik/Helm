@@ -111,7 +111,7 @@ await t("4 lost-update lock (R79) on the builder client saves, the event time sa
 
 await t("5 API.md lists every edge function in supabase/config.toml, no store-api line numbers", async () => {
   const fns = [...r("supabase/config.toml").matchAll(/^\[functions\.([a-z0-9-]+)\]/gm)].map((m) => m[1]);
-  assert.equal(fns.length, 26);   // R156: + wa-template-worker
+  assert.equal(fns.length, 27);   // R156: + wa-template-worker; R284: + wa-auth-hook
   const api = r("docs/project/API.md");
   const sec4 = api.slice(api.indexOf("## 4."), api.indexOf("## 5."));
   for (const f of fns) assert.match(sec4, new RegExp("\\| `" + f + "` \\|"), "API.md section 4 misses " + f);
@@ -125,7 +125,7 @@ await t("6 sbom.json current: npm runtime + build tools + vendored browser libs 
   const s = JSON.parse(r("sbom.json"));
   assert.equal(s.bomFormat, "CycloneDX"); assert.equal(s.specVersion, "1.6");
   const refs = s.components.map((c) => c["bom-ref"]);
-  for (const want of ["npm-runtime:@supabase/supabase-js@2.119.0", "build-tool:terser@5.51.2", "build-tool:clean-css@5.3.3",
+  for (const want of ["npm-runtime:@supabase/supabase-js@2.119.0", "build-tool:terser@5.51.3", "build-tool:clean-css@5.3.3",
     "vendored-browser:supabase-js-2.119.0.min.js", "vendored-browser:sentry-10.78.0.bundle.min.js", "vendored-browser:three-0.186.1",
     "deno-edge:npm:@supabase/supabase-js@2.119.0", "deno-edge:jsr:@std/assert@1.0.19"]) assert.ok(refs.includes(want), want);
   assert.ok(!refs.some((x) => /playwright|axe-core/.test(x)), "dev-only packages left out");

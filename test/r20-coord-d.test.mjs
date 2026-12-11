@@ -61,7 +61,7 @@ test('store-api exposes the helpers on BPStore.staff', () => {
 
 test('staff.html: card, edit sheet, attributes and save all go through the pay helpers', () => {
   assert.match(STAFF, /const showPay=BPStore\.staff\.payVisible\(s,isAdminUser\);/);
-  assert.match(STAFF, /\$\{showPay&&s\.day_rate\?`<br>\$\{BPStore\.studioMoney\(s\.day_rate\)\}\/day`:""\}/, 'card /day line only when pay is shown');
+  assert.match(STAFF, /\$\{showPay&&s\.day_rate\?`<br><span data-money>\$\{BPStore\.studioMoney\(s\.day_rate\)\}\/day<\/span>`:""\}/, 'card /day line only when pay is shown (R290: one data-money chip, no dangling "/day")');
   assert.match(STAFF, /attrList\("staff",s\.attributes,attrDefs\)\.filter\(a=>showPay\|\|!BPStore\.staff\.payAttr\(a\.key,a\.label\)\)/, 'card hides pay-like custom fields');
   assert.match(STAFF, /<div class="fld" id="s_rate_fld">/);
   assert.match(STAFF, /\$\("#s_rate_fld"\)\.hidden=!show;/, 'edit sheet: the field is hidden, not masked');

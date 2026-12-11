@@ -3,7 +3,7 @@
 <head>
 <style id="bp-auth-gate">html.auth-pending body,html.auth-pending body *{visibility:hidden!important}</style>
 <link rel="stylesheet" href="/control-polish.css?v=4">
-<link rel="stylesheet" href="/crew-shifts.css?v=8">
+<link rel="stylesheet" href="/crew-shifts.css?v=9">
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -79,6 +79,7 @@
   .ts-badge{display:inline-flex;align-items:center;gap:4px;margin:6px 0 0 6px;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap;vertical-align:middle}
   .ts-badge.on{color:#0f7a43;background:#e7f6ee}.ts-badge.on::before{content:"\2713"}
   .ts-badge.off{color:#8a5a00;background:#fff4dc}
+  .ucpv{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#0f7a43;background:#e7f6ee;border-radius:99px;padding:1px 7px;vertical-align:middle}.ucpv::before{content:"\2713"}
   @media (max-width:760px){.utable.ucm td.ucrole{white-space:normal}}
   .utable.ucm td.uctwo .ts-badge{margin:0}
   .utable td.ucact{text-align:right;white-space:nowrap}
@@ -285,19 +286,19 @@
 </style>
 <link rel="stylesheet" href="pkg-review.css?v=4">
 <link rel="stylesheet" href="comms-settings.css?v=3"><link rel="stylesheet" href="task-reminders.css?v=4"><link rel="stylesheet" href="money-lock.css?v=2">
-<link rel="stylesheet" href="payment-schedule.css?v=8"><link rel="stylesheet" href="automations.css?v=4">
+<link rel="stylesheet" href="payment-schedule.css?v=8"><link rel="stylesheet" href="automations.css?v=6">
 <link rel="stylesheet" href="delivery-tracker.css?v=2">
 <link rel="stylesheet" href="venues.css?v=8">
 <link rel="stylesheet" href="studio-templates.css?v=5"><link rel="stylesheet" href="asset-price-grid.css?v=3">
 <link rel="stylesheet" href="menu-pkg-editor.css?v=6"><link rel="stylesheet" href="layout-rules.css?v=1">
 <link rel="stylesheet" href="team-safety.css?v=4"><link rel="stylesheet" href="team-status.css?v=5">
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <link rel="stylesheet" href="event-reminders.css?v=2">
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
-<link rel="stylesheet" href="control-split.css?v=17">
+<link rel="stylesheet" href="control-split.css?v=19">
 <link rel="stylesheet" href="roles-matrix.css?v=2"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="studio-links.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -348,7 +349,7 @@
     </div>
     <div class="card">
       <h3>Organization / studio</h3>
-      <div id="billPrompt" class="msg warn" role="status" hidden></div>
+      <div id="billPrompt" class="msg warn" role="status" data-no-toast hidden></div>
       <div id="orgMsg" role="status" aria-live="polite"></div>
       <div id="orgErr"></div>
       <div class="grid">
@@ -788,6 +789,17 @@
         </div>
         <p class="mnote" id="exp_gate" hidden>Only the studio owner or an admin can download studio data.</p>
       </div>
+      <!-- R284 (0465): team-chat files deleted automatically, studio opt-in (chat-retention-settings.js; admins only, hidden without 0465) -->
+      <div class="card" id="cfrCard" hidden aria-label="Chat files">
+        <h3>Chat files</h3>
+        <p class="mnote">Photos and voice notes in team chat. Off keeps them until someone deletes them. When on, files older than the period you choose are permanently deleted - the messages themselves are always kept. Only admins can change this, every change is logged and the admins get a bell notice.</p>
+        <div class="fld cfr-row"><label for="cfr_days">Automatically delete chat files older than</label>
+          <select id="cfr_days"><option value="0">Off</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></div>
+        <p class="mnote" id="cfr_state" role="status" aria-live="polite"></p>
+        <p class="mnote" id="cfr_preview" hidden></p>
+        <p class="mnote" id="cfr_done" hidden></p>
+        <button class="btn primary" type="button" id="cfr_save" disabled>Save</button>
+      </div>
     </div>
 
     <!-- ============ VENUES PANE (0085: "venues" area, admin always) ============ -->
@@ -899,6 +911,9 @@
       <div class="card" id="rsrCard" hidden></div>
       <div class="card" id="enqCard" hidden></div>
 
+      <!-- R280 (0460): event tomorrow reminders to vendors + crew (eve-reminders-ui.js; hidden before 0460, on / off in Automations) -->
+      <div class="card" id="eveCard" hidden></div>
+
       <!-- 0241: delivery / arrival reminders (built + wired by delivery-settings.js; hidden before 0241) -->
       <div class="card" id="dlvCard" hidden></div>
 
@@ -921,9 +936,9 @@
           Each one is <b>off</b> until you switch it on in <a href="#automations">Settings → Automations</a> (the one place for every on / off switch); here you set how they work. Messages are sent by the server, never twice, and each one is logged on the event.
           WhatsApp is used only after you add your studio's WhatsApp number below.</p>
         <div id="cm_err"></div>
-        <fieldset class="cmset">
+        <fieldset class="cmset" data-au-key="pay_reminders">
           <legend>Payment reminders</legend>
-          <p class="mnote au-onoff">On / off: <a href="#automations">Automations → Payment reminders</a></p>
+          <p class="mnote au-onoff au-onoff-only"><span class="au-onoff-l">On / off: <a href="#automations">Automations → Payment reminders</a></span></p>
           <div class="cmchans"><span>Send by</span>
             <label class="cmchk" for="cm_pay_email"><input type="checkbox" id="cm_pay_email"> E-mail</label>
             <label class="cmchk" for="cm_pay_wa"><input type="checkbox" id="cm_pay_wa"> WhatsApp</label></div>
@@ -937,9 +952,9 @@
           <p class="mnote">Placeholders: {client} {studio} {event} {label} {amount} {due} {status} {pay_details} {pay_link} {upi}. The pay details (online link, UPI ID, payment note from Payment schedules) are added at the end when the message has none of them. Reminders stop as soon as the milestone is paid; an event can pause them.</p>
           <p class="cmprev" id="cm_pay_prev" aria-live="polite"></p>
         </fieldset>
-        <fieldset class="cmset">
+        <fieldset class="cmset" data-au-key="client_followups">
           <legend>Client follow-ups</legend>
-          <p class="mnote au-onoff">On / off: <a href="#automations">Automations → Client follow-ups</a> (follow up when a client opened their booklet or quote but hasn't approved)</p>
+          <p class="mnote au-onoff"><span class="au-onoff-l">On / off: <a href="#automations">Automations → Client follow-ups</a> </span>(follow up when a client opened their booklet or quote but hasn't approved)</p>
           <div class="cmchans"><span>Send by</span>
             <label class="cmchk" for="cm_fu_email"><input type="checkbox" id="cm_fu_email"> E-mail</label>
             <label class="cmchk" for="cm_fu_wa"><input type="checkbox" id="cm_fu_wa"> WhatsApp</label></div>
@@ -951,16 +966,16 @@
           <p class="mnote">Placeholders: {client} {studio} {event}. Follow-ups stop once the client approves, picks a package, or the event is cancelled.</p>
           <p class="cmprev" id="cm_fu_prev" aria-live="polite"></p>
         </fieldset>
-        <fieldset class="cmset">
+        <fieldset class="cmset" data-au-key="low_stock">
           <legend>Inventory</legend>
-          <p class="mnote au-onoff">Warn in the 🔔 bell when events on the same date need more of an item than you own. On / off: <a href="#automations">Automations → Low stock warnings</a></p>
+          <p class="mnote au-onoff">Warn in the 🔔 bell when events on the same date need more of an item than you own.<span class="au-onoff-l"> On / off: <a href="#automations">Automations → Low stock warnings</a></span></p>
         </fieldset>
-        <fieldset class="cmset">
+        <fieldset class="cmset" data-au-key="wa_forward">
           <legend>WhatsApp forwarding</legend>
           <p class="mnote">Team members who opt in on their profile get a WhatsApp copy of their bell notifications, with a link that opens the exact page. Max 30 per person per hour.</p>
           <div class="cmgrid">
             <div class="fld"><label for="cm_wa_num">Studio WhatsApp number</label><input id="cm_wa_num" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="e.g. 98XXXXXXXX"></div>
-            <div class="fld"><span class="cmlbl">Forwarding</span><p class="mnote au-onoff">On / off: <a href="#automations">Automations → WhatsApp copies of notifications</a></p></div>
+            <div class="fld"><span class="cmlbl">Forwarding</span><p class="mnote au-onoff au-onoff-only"><span class="au-onoff-l">On / off: <a href="#automations">Automations → WhatsApp copies of notifications</a></span></p></div>
           </div>
           <div class="table-scroll"><table class="ntable cmroles" id="cm_roles"><caption class="sr-only">Which notifications each role may receive on WhatsApp</caption></table></div>
         </fieldset>
@@ -1012,27 +1027,27 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script>
-<script src="event-reminders.js?v=7"></script><script src="cc-field-rules.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script>
+<script src="event-reminders.js?v=8"></script><script src="cc-field-rules.js?v=3"></script>
 <script src="xlsx-lite.js?v=2"></script>
 <script src="smart-import-core.js?v=7"></script>
 <script src="smart-import.js?v=6"></script>
 <script src="hq-invoice.js?v=3"></script>
-<script src="page-tours.js?v=89"></script>
-<script src="tour.js?v=103"></script>
+<script src="page-tours.js?v=93"></script>
+<script src="tour.js?v=108"></script>
 <script src="pkg-review.js?v=10"></script>
 <script src="onboarding-core.js?v=12"></script>
 <script src="studio-billing-form.js?v=4"></script>
 <script src="comms-settings.js?v=7"></script><script src="wa-setup-note.js?v=1"></script><script src="task-reminders-ui.js?v=9"></script><script src="signin-notice-ui.js?v=3"></script>
 <script src="delivery-tracker.js?v=3"></script>
-<script src="delivery-settings.js?v=3"></script>
-<script src="inbox-settings.js?v=4"></script><script src="crew-shifts.js?v=8"></script>
+<script src="delivery-settings.js?v=4"></script>
+<script src="inbox-settings.js?v=4"></script><script src="crew-shifts.js?v=9"></script>
 <script src="link-views.js?v=6"></script><script src="studio-links.js?v=1"></script>
-<script src="automations.js?v=7"></script>
-<script src="photo-render-settings.js?v=3"></script><script src="storage-usage-settings.js?v=1"></script>
+<script src="automations.js?v=12"></script><script src="eve-reminders-ui.js?v=1"></script>
+<script src="photo-render-settings.js?v=3"></script><script src="storage-usage-settings.js?v=1"></script><script src="chat-retention-settings.js?v=1"></script>
 <script src="form-validate.js?v=6"></script>
 <script src="cc-inputs.js?v=5"></script>
 <script src="privacy-pin-settings.js?v=7"></script>
@@ -1042,12 +1057,12 @@
 <script src="studio-templates.js?v=15"></script>
 <script src="team-safety.js?v=6"></script><script src="team-status.js?v=6"></script>
 <script src="item-pricing.js?v=2"></script><script src="target-margin-settings.js?v=3"></script><script src="money-lock-ui.js?v=3"></script><script src="quote-validity.js?v=6"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=9"></script><script src="payment-schedule-settings.js?v=6"></script>
-<script src="asset-price-grid.js?v=7"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=5"></script><script src="layout-rules.js?v=2"></script>
+<script src="asset-price-grid.js?v=7"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=5"></script><script src="layout-rules.js?v=3"></script>
 <script src="trial-demo.js?v=23"></script>
 <script src="trial-upgrade.js?v=3"></script>
 <script src="settings-search-core.js?v=2"></script>
-<script src="search-catalog.js?v=16"></script>
-<script src="control-split.js?v=27"></script>
+<script src="search-catalog.js?v=18"></script>
+<script src="control-split.js?v=30"></script>
 <script src="role-defaults.js?v=4"></script><script src="access-deps.js?v=1"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -1914,6 +1929,7 @@
     if(typeof renderInvites==="function") renderInvites();
   }
   // ---- User control table (0041 profiles; before 0041 → today's name / email / role list) ----
+  let ucPhoneOk=null;   // R284 (0466): Set of member ids with a WhatsApp-verified mobile (empty while the HQ switch is off)
   let ucRows=[], ucProfiles=false, ucTeam=null, ucTwoStep=null, ucTeamView=null;   // R211: ucTeamView = HelmTeam.view(ucTeam) of the last draw   // r44 (0291): { user id: two-step on? } for the admins' badge (null = not known)
   // R199 (0378): sign-in facts + open invitations ({ byId: { user id: row }, invites: [...] }; null = older database / not allowed)
   let ucAcct=null;
@@ -2068,7 +2084,7 @@
       const av=`<span class="ucav"${u.avatar_path?` data-avatar-path="${esc(u.avatar_path)}"`:""} aria-hidden="true">${esc(ucInitials(dn||u.email||u.email_name))}</span>`;
       const mail=u.email||u.email_name||"";
       // R202: phone · job title · department under the e-mail (was two extra columns)
-      const meta=[priv&&u.phone?`<span class="ucphn">${esc(ucPhone(u.phone))}</span>`:"", u.job_title?`<span class="ucjobt">${esc(u.job_title)}</span>`:"", u.department?`<span class="ucdept">${esc(u.department)}</span>`:""].filter(Boolean).join(" · ");
+      const meta=[priv&&u.phone?`<span class="ucphn">${esc(ucPhone(u.phone))}</span>${o.phoneOk&&o.phoneOk.has(ucId(u))?' <span class="ucpv" title="Mobile number verified with a WhatsApp code">Verified</span>':""}`:"", u.job_title?`<span class="ucjobt">${esc(u.job_title)}</span>`:"", u.department?`<span class="ucdept">${esc(u.department)}</span>`:""].filter(Boolean).join(" · ");
       // R202 (0379): "Send sign-in link" right on the row of someone who hasn't signed in yet (incl. just reactivated)
       // R211: the row's buttons come from ONE matrix (HelmTeamStatus.rowActions) - the not-yet-active get one main next step first
       const ra=RA?RA(st, o.acct&&o.acct.byId?o.acct.byId[ucId(u)]:null, { self:!!self, owner:isOwner(u), deactivated:isOff(u), canEdit:o.canEdit, isAdmin:o.canEdit })
@@ -2090,9 +2106,12 @@
     const tsP=isAdmin&&BPStore.auth.admin.twoStepStatus?BPStore.auth.admin.twoStepStatus().catch(()=>null):Promise.resolve(null);
     // R199 (0378): account status (signed up / last sign-in / invited) - never blocks the list (null on an older database)
     const acP=isAdmin&&BPStore.auth.admin.accountStatus?BPStore.auth.admin.accountStatus().catch(()=>null):Promise.resolve(null);
+    // R284 (0466): the "Verified" tick next to a mobile - [] while the HQ switch "WhatsApp codes" is off; never blocks the list
+    const PVn=BPStore.profile&&BPStore.profile.phoneVerify, pvP=PVn&&PVn.verifiedIds?PVn.verifiedIds().catch(()=>[]):Promise.resolve([]);
     try{ res=await BPStore.auth.admin.members(); }
     catch(e){ BPUI.loadError(tb, e, renderUsers, {what:"team members"}); return false; }
     ucTwoStep=await tsP;
+    ucPhoneOk=new Set(await pvP);
     { const a=await acP; ucAcct=a?{ byId:Object.fromEntries((a.members||[]).filter(m=>m&&m.user_id).map(m=>[m.user_id,m])), invites:Array.isArray(a.invites)?a.invites:[], now:a.now||null }:null; }
     ucProfiles=!!res.profiles; ucRows=res.rows||[];
     // r33 (0283): owner / deactivated / waiting changes (null on a database without 0283 -> the table as before)
@@ -2121,6 +2140,8 @@
     { const dz=$("#ts_danger"), xb=$("#ts_xfer"); if(dz) dz.hidden=!(xb&&xb.firstChild); }
     $("#um_head").innerHTML=t.head; tb.innerHTML=t.body;
     if(typeof HelmTeamStatus!=="undefined"&&HelmTeamStatus.breakMail) HelmTeamStatus.breakMail(tb);   // R252: never a break in the middle of a word
+    // R284 (0466): "Verified" next to a mobile proved with a WhatsApp code (the set is empty while the HQ switch is off)
+    if(ucPhoneOk&&ucPhoneOk.size) tb.querySelectorAll("tr[data-id]").forEach(tr=>{ const ph=tr.querySelector(".ucphn"); if(ph&&ucPhoneOk.has(tr.dataset.id)&&!tr.querySelector(".ucpv")){ const v=document.createElement("span"); v.className="ucpv"; v.title="Mobile number verified with a WhatsApp code"; v.textContent="Verified"; ph.after(" ", v); } });
     const inc=ucProfiles?ucRows.filter(u=>u.complete===false).length:0, invd=t.invited||0, mem=t.members!=null?t.members:t.total;
     $("#uc_count").textContent=(t.shown===t.total?mem+" member"+(mem===1?"":"s"):t.shown+" of "+t.total)+(invd?" · "+invd+" invited":"")+(inc?" · "+inc+" incomplete":"");
     try{ BPStore.chat.paintAvatars(tb); }catch(e){}
@@ -2630,7 +2651,7 @@
     const help=TS.signInHelp?TS.signInHelp(st, a, { self, isAdmin, canEdit:isAdmin, deactivated:off }):null;
     const name=(u.full_name||"").trim()||u.email||"Team member";
     TS.openDrawer({ title:name, sub:BPStore.auth.admin.roleLabel(u.role)+(self?" · you":""),
-      rows:[["E-mail", u.email||u.email_name||"", { copy:!!u.email, mono:true }], ["Phone", u.phone?ucPhone(u.phone):"", { copy:!!u.phone, mono:true }],
+      rows:[["E-mail", u.email||u.email_name||"", { copy:!!u.email, mono:true }], ["Phone", u.phone?ucPhone(u.phone):"", { copy:!!u.phone, mono:true }], ["Mobile verified", u.phone&&ucPhoneOk&&ucPhoneOk.has(ucId(u))?"\u2713 Verified with a WhatsApp code":""],
         ["Role", u.role==="client"?"No access":BPStore.auth.admin.roleLabel(u.role)], ["Job title", u.job_title||""], ["Department", u.department||""],
         ["Account status", st.label, { tone:st.tone }], ["Last signed in", a&&a.last_sign_in_at?TS.when(a.last_sign_in_at,true)+" ("+TS.ago(a.last_sign_in_at)+")":a?"Never":""],
         ["Joined", (a&&a.joined_at)||u.created_at?TS.when((a&&a.joined_at)||u.created_at):""], ["Invited by", a&&a.invited_by_name?a.invited_by_name+(a.invited_at?" on "+TS.when(a.invited_at):""):""],
@@ -3030,6 +3051,7 @@
     if(typeof HelmDeliverySettings!=="undefined") HelmDeliverySettings.init();   // 0241 delivery reminders
     if(typeof HelmAutomations!=="undefined") HelmAutomations.init();   // r24 (0269) Automations
     if(typeof HelmTaskReminders!=="undefined") HelmTaskReminders.settingsCard($("#trmCard"));   // R130 (0338) task reminders
+    if(typeof HelmEveReminders!=="undefined") HelmEveReminders.settingsCard($("#eveCard"));   // R280 (0460) event tomorrow: vendors + crew
     if(typeof HelmSigninNotice!=="undefined") HelmSigninNotice.settingsCard($("#sinCard"));   // R205 (0383) teammate sign-ins
     await loadNotify(); renderNotify();
     try{ npUsers=(await BPStore.auth.admin.listUsers())||[]; }catch(e){ npUsers=[]; }

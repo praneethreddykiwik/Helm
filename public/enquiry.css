@@ -2,7 +2,7 @@
 :root{--bg:#f5f6f1;--ink:#101511;--mute:#5a6159;--line:rgba(16,21,17,.14);--acc:#0b7d53;--acc-d:#08603f;--card:#fff;--bad:#b42318;color-scheme:light}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .eq-wrap{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px}
 .eq-card{width:100%;max-width:600px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px}
 h1{margin:0 0 6px;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
@@ -18,7 +18,7 @@ h1{margin:0 0 6px;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
 .eq-consent{display:flex!important;align-items:flex-start;gap:10px;font-weight:500!important;color:var(--ink)!important;font-size:15px!important;cursor:pointer}
 .eq-consent input{width:20px;height:20px;min-height:0;margin:3px 0 0;flex:0 0 auto;accent-color:var(--acc)}
 .eq-trap{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
-.eq-btn{min-height:48px;padding:10px 22px;border-radius:99px;border:0;background:var(--acc);color:#fff;font:600 16px/1 inherit;cursor:pointer;margin-top:6px}
+.eq-btn{min-height:48px;padding:10px 22px;border-radius:99px;border:0;background:var(--acc);color:#fff;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer;margin-top:6px}
 .eq-btn:hover{background:var(--acc-d)}
 .eq-btn:disabled{opacity:.6;cursor:wait}
 .eq-err{color:var(--bad);font-size:14px;margin:2px 0}
@@ -29,3 +29,10 @@ h1{margin:0 0 6px;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
 .eq-foot a{color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 @media(max-width:480px){.eq-grid{grid-template-columns:1fr}.eq-card{padding:22px 16px}}
+/* r290: the "link not available" state - centred branded card, Helm logo, a link home */
+.eq-brand{margin:0 0 14px}.eq-brand img{display:block;height:32px;width:auto}
+body.eq-is-closed .eq-wrap{align-items:center}
+body.eq-is-closed .eq-card{max-width:460px;padding:32px 28px;text-align:left;box-shadow:0 30px 60px -40px rgba(4,120,87,.35)}
+.eq-out{margin:20px 0 0}
+.eq-btn-link{display:inline-flex;align-items:center;text-decoration:none;margin-top:0}
+.eq-btn-link:hover{color:#fff}

@@ -29,6 +29,7 @@
   .wrap{max-width:760px;margin:0 auto;padding:0 22px}
   .state{min-height:82vh;display:grid;place-items:center;text-align:center;color:var(--soft);padding:40px 22px}
   .state h1{font-family:var(--display);color:var(--ink);font-weight:500;margin:0 0 8px;font-size:30px}
+  .state-foot{margin:28px 0 0;font-size:13px}.state-foot a{display:inline-flex;align-items:center;gap:8px;color:var(--soft);text-decoration:none;min-height:44px}.state-foot img{height:18px;width:auto;display:block}.state-foot a:hover{color:var(--ink)}
 
   /* ---------- cover gate ---------- */
   #cover{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:28px;
@@ -53,6 +54,17 @@
   .open-btn:hover{transform:translateY(-2px);box-shadow:0 18px 38px -12px color-mix(in srgb,var(--accent) 70%, transparent)}
   .open-btn:active{transform:translateY(0)}
   .cover-note{margin-top:16px;font-size:12px;color:var(--soft);opacity:.8}
+  /* R284: the optional passcode on the cover (theme colours only, so it works on every theme) */
+  .pass-form{display:grid;gap:12px;width:min(340px,100%);margin:4px auto 0;text-align:left}
+  .pass-form .fl{display:block;font-family:var(--sans);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:0 0 7px}
+  .pass-form input{width:100%;box-sizing:border-box;font-family:var(--sans);font-size:18px;letter-spacing:.06em;text-align:center;color:var(--ink);background:var(--card);
+    border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-height:52px}
+  .pass-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+  .pass-form .open-btn{width:100%}
+  .pass-form .open-btn[disabled]{opacity:.6;cursor:default;transform:none}
+  .pass-st{min-height:1.4em;margin:0;font-family:var(--sans);font-size:14px;text-align:center;color:var(--soft)}
+  .pass-st.err{color:var(--err,#b42318);font-weight:600}
+  .pass-hint{margin:2px 0 0;font-size:12.5px;text-align:center;color:var(--soft)}
 
   /* ---------- reveal ---------- */
   .rv{opacity:0;transform:translateY(22px);transition:opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1)}
@@ -294,10 +306,12 @@
   <div id="missing" class="state" hidden><div>
     <h1>This link isn't available</h1>
     <p>Please ask the person who sent it to you for a new one.</p>
+    <p class="state-foot"><a href="/" aria-label="Powered by Helm - go to helm.events">Powered by <img src="/brand/helm-logo-emerald.svg?v=1" alt="Helm" width="42" height="18"></a></p>
   </div></div>
   <div id="ended" class="state" hidden><div>
     <h1>This invitation has ended</h1>
     <p>Thank you for celebrating with us. This invitation link is no longer active.</p>
+    <p class="state-foot"><a href="/" aria-label="Powered by Helm - go to helm.events">Powered by <img src="/brand/helm-logo-emerald.svg?v=1" alt="Helm" width="42" height="18"></a></p>
   </div></div>
   <div id="moved" class="state" hidden><div>
     <h1>This invitation has moved</h1>
@@ -317,6 +331,14 @@
     <h1 id="coverNames" class="cover-names"></h1>
     <p id="coverSub" class="cover-sub"></p>
     <button id="openBtn" class="open-btn" type="button">Open Invitation</button>
+    <!-- R284: shown only when the host asked for a passcode; nothing private is on the page until it is right -->
+    <form id="passForm" class="pass-form" novalidate hidden>
+      <div><label class="fl" for="passIn">Passcode</label>
+        <input id="passIn" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="passHint passSt"></div>
+      <button id="passBtn" class="open-btn" type="submit">Open Invitation</button>
+      <p id="passSt" class="pass-st" role="status" aria-live="polite"></p>
+      <p id="passHint" class="pass-hint">Capital letters don't matter.</p>
+    </form>
     <p id="coverNote" class="cover-note" hidden>♪ Turn on your sound for the full experience</p>
   </div></div>
 
@@ -340,14 +362,14 @@
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
 <script src="/console-warning.js?v=1" defer></script>
 <script src="/telemetry.js?v=14"></script>
-<script src="/config.js?v=113"></script>
+<script src="/config.js?v=115"></script>
 <!-- R224 speed: the connection to the configured database starts now; the data + page scripts are `defer` (they
      download in parallel and run, in this order, after the page is parsed); the page script below runs at
      DOMContentLoaded, right after them - the same order as before, without holding the first paint -->
 <script src="/db-preconnect.js?v=1"></script>
 <script src="/event-name.js?v=9" defer></script>
-<script src="/country-profile.js?v=7" defer></script><script src="/client-api.js?v=43" defer></script><script src="/trial-sim.js?v=3" data-trial-sim="site" defer></script>
-<script src="/invite-music.js?v=1" defer></script><script src="/invite-placement.js?v=1" defer></script><script src="/invite-extras.js?v=3" defer></script>
+<script src="/country-profile.js?v=7" defer></script><script src="/client-api.js?v=49" defer></script><script src="/trial-sim.js?v=3" data-trial-sim="site" defer></script>
+<script src="/invite-music.js?v=1" defer></script><script src="/invite-placement.js?v=1" defer></script><script src="/invite-extras.js?v=4" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", function(){
   const $=(s,r=document)=>r.querySelector(s);
@@ -357,6 +379,19 @@ document.addEventListener("DOMContentLoaded", function(){
   const LINK=BPStore.links.parse("invite");   // branded /<studio>/invite/<slug> (server-verified in load)
   function getSlug(){ if(LINK) return LINK.ref; const m=location.pathname.match(/^\/i\/([^\/?#]+)/); if(m) return decodeURIComponent(m[1]);
     return new URLSearchParams(location.search).get("s")||""; }
+  // R284 (0468): the optional passcode. PASS = the server-signed proof for this invitation on this device (expires with the
+  // invitation's live window; a new passcode from the host makes it stop working) - sent with every guest call, never the passcode.
+  // A share link may carry the passcode itself in its #fragment (never sent to a server): read once, then removed from the address bar.
+  let PASS="", HASH_CODE="";
+  { const XP=window.HelmInviteX; const h=location.hash||"";
+    if(XP&&XP.passcodeFromHash&&/passcode=/.test(h)){ HASH_CODE=XP.passcodeFromHash(h);
+      try{ history.replaceState(history.state,"",location.pathname+location.search+XP.hashWithoutPasscode(h)); }catch(_){} } }
+  const passKey=()=>"helm-pass:"+getSlug();
+  const PASS_RE=/^p1\.[0-9]{9,11}\.[0-9a-f]{64}$/;
+  function readPass(){ try{ const o=JSON.parse(localStorage.getItem(passKey())||"null");
+    if(o&&PASS_RE.test(o.t||"")&&Number(String(o.t).split(".")[1])*1000>Date.now()) return o.t; }catch(_){} return ""; }
+  function savePass(t){ try{ if(PASS_RE.test(t||"")) localStorage.setItem(passKey(),JSON.stringify({t})); }catch(_){} }
+  function clearPass(){ PASS=""; try{ localStorage.removeItem(passKey()); }catch(_){} }
   const EYEBROW={wedding:"Together with their families",engagement:"Save the date",
     birthday:"You're invited to celebrate",corporate:"You're invited",general:"You're invited"};
 
@@ -532,6 +567,7 @@ document.addEventListener("DOMContentLoaded", function(){
     $("#musicFab").hidden=!music;
 
     // show gate
+    $("#passForm").hidden=true; $("#openBtn").hidden=false;   // R284: the passcode box only while locked
     $("#loading").hidden=true; $("#cover").hidden=false;
     if(music) $("#coverNote").hidden=false;
     $("#page").hidden=false;                 // behind the cover; revealed on open
@@ -581,7 +617,8 @@ document.addEventListener("DOMContentLoaded", function(){
       if(PREVIEW){ st.className="rsvp-st"; st.textContent="This is the preview - guests send their replies from the published invitation."; return; }
       send.disabled=true; st.className="rsvp-st"; st.textContent="Sending…";
       try{
-        const r=await BPStore.sites.rsvp(getSlug(),f);
+        const r=await BPStore.sites.rsvp(getSlug(),f,PASS);
+        if(r&&r.reason==="passcode"){ clearPass(); showLocked(getSlug(),"Please enter the passcode again - the host changed it."); return; }   // R284: the host changed the passcode
         if(!r||!r.ok){ st.className="rsvp-st err"; st.textContent=String((r&&r.message)||"Your reply couldn't be sent. Please try again.").slice(0,200); send.disabled=false; return; }
         if(r.token) saveTok(r.token);
         REPLY={name:f.name,attending:f.attending,guests:f.attending==="no"?0:Number(f.guests),message:f.message};
@@ -642,6 +679,51 @@ document.addEventListener("DOMContentLoaded", function(){
     catch(e){ toast(url); }
   }
 
+  // ---- R284: the passcode gate. Before the passcode is right the page has ONLY the theme and "You're invited" - the server
+  // sends nothing else (no names, date, venue, photos, phone); the theme comes from public_invite_info ----
+  let unlocking=false, openAfterUnlock=false;
+  async function showLocked(slug, note){
+    let tpl=""; try{ const i=await BPStore.sites.publicInfo(slug); tpl=(i&&typeof i.template==="string")?i.template:""; }catch(_){ tpl=""; }
+    document.body.className="t-"+((HX&&HX.has(tpl))?tpl:"soiree");
+    document.title="You're invited";
+    SITE=null; $("#page").hidden=true; $("#page").replaceChildren(); $("#fabs").hidden=true; $("#shareBtm").hidden=true;
+    $("#loading").hidden=true;
+    $("#coverEyebrow").textContent="A private invitation";
+    $("#coverSeal").textContent="\u2665";
+    $("#coverNames").textContent="You're invited";
+    $("#coverSub").textContent="Please enter the passcode your host shared with you.";
+    $("#openBtn").hidden=true; $("#coverNote").hidden=true;
+    $("#passForm").hidden=false; const st=$("#passSt"); st.className="pass-st"+(note?" err":""); st.textContent=note||"";
+    const c=$("#cover"); c.classList.remove("gone"); c.hidden=false;
+    try{ $("#passIn").focus({preventScroll:true}); }catch(_){}
+  }
+  // -> true when the invitation opened; otherwise the box shows why
+  async function tryUnlock(code, fromLink){
+    const st=$("#passSt"), btn=$("#passBtn");
+    unlocking=true; btn.disabled=true; st.className="pass-st"; st.textContent="Checking\u2026";
+    try{
+      const r=await BPStore.sites.unlock(getSlug(),code);
+      if(r&&r.ok){
+        if(r.token){ PASS=r.token; savePass(r.token); }
+        $("#passIn").value=""; st.textContent="";
+        openAfterUnlock=!fromLink; await load(); return true;   // a typed passcode opens it at once; a link shows the cover (its tap starts the music)
+      }
+      st.className="pass-st err";
+      st.textContent=fromLink&&r&&r.reason==="wrong"?"The passcode in this link no longer works - the host may have changed it. Please type the new passcode."
+        :String((r&&r.message)||"That passcode did not work. Please check it and try again.").slice(0,200);
+      if(!fromLink) $("#passIn").select();
+    }catch(err){ st.className="pass-st err"; st.textContent="Network problem - please check your connection and try again."; }
+    finally{ unlocking=false; btn.disabled=false; }
+    return false;
+  }
+  async function submitPass(e){
+    e.preventDefault(); if(unlocking) return;
+    const code=$("#passIn").value.trim(), st=$("#passSt");
+    if(!code){ st.className="pass-st err"; st.textContent="Please type the passcode."; $("#passIn").focus(); return; }
+    await tryUnlock(code,false);
+  }
+  $("#passForm").addEventListener("submit",submitPass);
+
   $("#openBtn").addEventListener("click", openInvite);
   $("#musicFab").addEventListener("click", toggleMusic);
   $("#shareBtm").addEventListener("click", share);
@@ -652,7 +734,7 @@ document.addEventListener("DOMContentLoaded", function(){
   async function signPhotos(site){
     const d=site&&site.data; if(!d||!Array.isArray(d.photos)||!d.photos.length) return site;
     const now=Date.now(), need=d.photos.filter(u=>{ const c=SIGNED.get(u); return !c||now-c.t>3e6; });
-    if(need.length){ const out=await BPStore.sites.mediaUrls(need,undefined,(site&&site.slug)||getSlug()); need.forEach((u,i)=>SIGNED.set(u,{url:out[i]||u,t:now})); }
+    if(need.length){ const out=await BPStore.sites.mediaUrls(need,undefined,(site&&site.slug)||getSlug(),PASS); need.forEach((u,i)=>SIGNED.set(u,{url:out[i]||u,t:now})); }
     return Object.assign({},site,{data:Object.assign({},d,{photos:d.photos.map(u=>(SIGNED.get(u)||{}).url||u)})});
   }
   let pvSeq=0;
@@ -673,14 +755,20 @@ document.addEventListener("DOMContentLoaded", function(){
     let site;
     // R224: the studio's name / link state (footer, or which "not found" card to show) is asked together with the invitation
     let infoP=null;
+    if(!PASS) PASS=readPass();
     try{ await BPStore.init();
-      infoP=BPStore.sites.publicInfo(slug).catch(()=>null);
+      infoP=BPStore.sites.publicInfo(slug,PASS).catch(()=>null);
       // R216: the studio check and the invitation are asked at the same time (checked in the same order as before)
-      const [rq,gq]=await Promise.allSettled([BPStore.links.require(LINK), BPStore.sites.public(slug)]);
+      const [rq,gq]=await Promise.allSettled([BPStore.links.require(LINK), BPStore.sites.public(slug,PASS)]);
       if(rq.status==="rejected") throw rq.reason; if(gq.status==="rejected") throw gq.reason; site=gq.value; }
     catch(e){
       $("#loading").hidden=true;
       if(BPUI.isNotFound(e)){ await showMissing(slug, infoP); return; }
+      if(BPStore.sites.isPasscodeError&&BPStore.sites.isPasscodeError(e)){   // R284: the host asked for a passcode
+        const had=!!PASS; clearPass();
+        await showLocked(slug, had?"Please enter the passcode again - the host changed it.":"");
+        if(HASH_CODE){ const c=HASH_CODE; HASH_CODE=""; await tryUnlock(c,true); }   // the one-tap share link: no typing
+        return; }
       if(/has been cancelled/i.test((e&&e.message)||"")){   // r23-0260: the event was cancelled - no details
         $("#ended").querySelector("h1").textContent="This event has been cancelled";
         $("#ended").querySelector("p").textContent="This invitation link is no longer active.";
@@ -693,12 +781,14 @@ document.addEventListener("DOMContentLoaded", function(){
     // R216: the studio's name, this guest's earlier reply and the signed photo links are three separate questions - asked together
     const tok=readTok();
     // r34: the studio's name for the footer (asked above, with the invitation)
-    const revealP=tok?BPStore.sites.reveal(slug,tok).catch(()=>null):Promise.resolve(null);
+    const revealP=tok?BPStore.sites.reveal(slug,tok,PASS).catch(()=>null):Promise.resolve(null);
     const photosP=signPhotos(site).catch(()=>site);
     const [info,rv,signed]=await Promise.all([infoP, revealP, photosP]);
     INFO=info; if(rv&&rv.ok){ REVEAL=rv.reveal||null; REPLY=rv.reply||null; }
     site=signed;
     render(site);
+    HASH_CODE="";   // R284: a link passcode for an invitation without a passcode is simply ignored
+    if(openAfterUnlock){ openAfterUnlock=false; openInvite(); }   // R284: the passcode tap opens the invitation straight away
   }
   BPUI.boot(load);
 });

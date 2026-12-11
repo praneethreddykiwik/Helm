@@ -238,6 +238,8 @@ const INTERVALS = {
   'mobile-nav.js': 1, 'monitor.js': 1, 'ops-board.js': 1, 'quote-validity.js': 1, 'shell-b-privacy.js': 3, 'shell-b-dash.js': 2,
   'store-api.js': 3, 'shell-b.js': 3, 'trial-lock.js': 1, 'when-picker.js': 1, 'task-status.js': 1,
   'chat.html': 1, 'login.html': 2, 'work.html': 2,
+  // R284 (R99): the 3D stale-frame check, 2 Hz, no network, skips hidden tabs, runs only while the 3D view is on (floor-3d.js = generated copy)
+  'builder-3d.js': 1, 'floor-3d.js': 1,
 };
 await t('6. every setInterval poller is on the reviewed list (skips hidden tabs / signed-out users)', () => {
   const got = {};

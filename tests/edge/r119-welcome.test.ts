@@ -5,6 +5,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import { setEnv, installFetch, jsonResponse, loadHandler, resetSupaMock, supaLog, fetchLog, captureConsoleError } from "./harness.ts";
 import { render, ownerTrialEmail, memberTrialEmail, trialEndIST, LINKS, TRIAL, MEMBER_TRIAL_NOTE } from "../../supabase/functions/welcome-mailer/templates.ts";
 import { runWelcomeBatch, SAFE_MARK } from "../../supabase/functions/welcome-mailer/send.ts";
+const V2 = "v2." + "d".repeat(32) + "." + "e".repeat(64);   // R284 (0464): an address-free link token
 
 const g = globalThis as any;
 const ID1 = "c0000000-0000-4000-8000-0000000119a1";
@@ -55,6 +56,7 @@ function admin(rows: unknown[], sw: unknown = { data: true, error: null }) {
     log.push({ name, args });
     if (name === "welcome_email_switch") return Promise.resolve(sw);
     if (name === "welcome_email_outbox_claim") return Promise.resolve({ data: rows, error: null });
+    if (name === "email_unsub_link") return Promise.resolve({ data: { ok: true, opted_out: false, token: V2 }, error: null });   // R284: welcome = optional
     return Promise.resolve({ data: "ok", error: null });
   } };
 }
@@ -76,7 +78,9 @@ Deno.test("r119 runWelcomeBatch: SMTP preferred (shared mailer), trial content, 
     assert(sent[0].subject.includes("free trial") && sent[0].text.includes("000000") && sent[0].text.includes("You received this because"));
     assert(sent[1].text.includes(MEMBER_TRIAL_NOTE));
     // R242 (0410): one look at the send ledger after the claim (rows already sent whose mark failed)
-    assertEquals(a.log.map((x) => x.name), ["welcome_email_switch", "welcome_email_outbox_claim", "ops_send_ledger_open", "welcome_email_outbox_mark", "welcome_email_outbox_mark"]);
+    // R284 (0464): each welcome asks for its unsubscribe link (topic welcome) right before it is sent
+    assertEquals(a.log.map((x) => x.name), ["welcome_email_switch", "welcome_email_outbox_claim", "ops_send_ledger_open", "email_unsub_link", "welcome_email_outbox_mark", "email_unsub_link", "welcome_email_outbox_mark"]);
+    assert(sent[0].text.includes("Unsubscribe: https://www.helm.events/unsubscribe?t=" + V2) && sent[0].headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click");
     assert(a.log.filter((x) => x.name === "welcome_email_outbox_mark").every((x) => x.args.p_status === "sent"));
     assertEquals(fetchLog().length, 0);
   } finally { f(); }
@@ -97,7 +101,7 @@ const CD_ENV = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_SERVICE_ROLE
   APP_URL: "https://www.helm.events", RESEND_API_KEY: "re_test", RESEND_FROM: "Helm <hello@helm.events>" };
 const cdRun = async (sw: unknown) => {
   resetSupaMock();
-  g.__supaRpc = (name: string) => name === "welcome_email_switch" ? sw
+  g.__supaRpc = (name: string) => name === "email_unsub_link" ? { data: { ok: true, opted_out: false, token: V2 }, error: null } : name === "welcome_email_switch" ? sw
     : name === "welcome_email_outbox_claim" ? { data: [{ id: ID1, kind: "studio_owner", to: "owner@trial.in", studio: "Trial Co", name: "Asha", trial: true, trial_ends_at: END, safe: SAFE_MARK }], error: null }
     : { data: [], error: null };
   const r = setEnv(CD_ENV);

@@ -174,10 +174,15 @@
     for (var c = p.firstElementChild; c; c = c.nextElementSibling) if (c !== i && c.tagName !== "INPUT" && CUR_ONLY.test((c.textContent || "").trim())) return true;
     return false;
   }
+  var NOT_AMOUNT = /%|percent|\bpct\b|\bdays\b|\bhours\b|\bminutes\b/i;   // plural only: "Day rate" / "Rate per hour" stay money
   function moneyInput(i) {
     if (i.hasAttribute("data-money") || hasMoney(i.value)) return true;
     if (!(i.type === "number" || i.inputMode === "decimal" || i.inputMode === "numeric")) return false;
     var sig = [i.id, i.name, i.getAttribute("aria-label"), i.placeholder, i.className, i.getAttribute("data-k")].join(" ");
+    /* R290 (app audit #31): a percent or a day count is not an amount - "GST %", "Target margin %", "GST credit warning
+       (days)" read as password dots. Skipped unless the label also names a currency ("Discount (₹)"). */
+    var lt0 = labelText(i);
+    if (NOT_AMOUNT.test(lt0 + " " + sig) && !CUR_RE.test(lt0) && !curBeside(i)) return false;
     if (MONEY_INPUT.test(sig)) return true;
     var lt = labelText(i);
     return MONEY_INPUT.test(lt) || CUR_RE.test(lt) || curBeside(i);

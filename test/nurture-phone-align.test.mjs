@@ -27,9 +27,10 @@ t('touch / phone widths: 44px target + 16px text (no iOS zoom)', () => {
   assert.match(css, /@media \(max-width:480px\)\{\.hp > input\.hp-num\{font-size:16px(?:!important)?\}\}/);
 });
 t('nurture add row: minmax(0,..) tracks, phone gets the widest track, 3 -> 1 columns on small screens', () => {
-  assert.match(nur, /\.addgrid\{display:grid;grid-template-columns:minmax\(0,1\.1fr\) minmax\(0,\.95fr\) minmax\(0,1\.6fr\)/);
+  // R290 (app audit #11): 4 equal minmax(0,1fr) tracks on desktop (6 squeezed ones cut the placeholders)
+  assert.match(nur, /\.addgrid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(nur, /\.addgrid > \.fld\{min-width:0\}/);
-  assert.match(nur, /@media\(max-width:980px\)\{\.addgrid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
+  assert.match(nur, /@media\(max-width:980px\)\{\.addgrid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
   assert.match(nur, /@media\(max-width:640px\)\{\.addgrid\{grid-template-columns:minmax\(0,1fr\)\}\}/);
   assert.doesNotMatch(nur, /class="addgrid s-4504b58"/, 'the extracted fixed-fr class must not override the grid');
 });

@@ -42,6 +42,12 @@
   #vApp .side .tab:hover{background:var(--panel-2);color:var(--ink)}
   #vApp .side .tab[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2);font-weight:600}
   .navi:has(.tab[aria-pressed="true"]) .ni{color:var(--accent-2)}
+  /* r275 (0459): the HQ bell = unread new sign-ups; unread rows in Requests -> New sign-ups */
+  .bellbtn{position:relative;display:inline-flex;align-items:center;gap:6px}
+  .bellbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bellbtn .bcount{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+  tr.unread td{font-weight:600}
+  .udot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle}
   .nbadge{position:absolute;right:10px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;pointer-events:none}
   .side .foot{margin-top:auto;padding:var(--s4) var(--s3) 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-3);display:flex;flex-direction:column;gap:var(--s2)}
   .side .foot .who{overflow-wrap:anywhere;color:var(--ink-2);font-weight:500}
@@ -221,6 +227,7 @@
   .gwarn{border-left:4px solid var(--bad);background:#fdeceb;color:#5c140e;border-radius:var(--r);padding:var(--s3) var(--s4);font-size:14px;line-height:1.55;margin:var(--s3) 0}
   .sgsteps{margin:var(--s2) 0 var(--s3);padding-left:22px;font-size:14px;line-height:1.6;color:var(--ink-2)}
   #sgCard[hidden],#sgTestedRow[hidden]{display:none}
+  #poCard[hidden],#poReadyRow[hidden]{display:none}
   /* ---- studio drawer ---- */
   .scrim{position:fixed;inset:0;background:rgba(15,23,20,.32);z-index:40}
   .drawer{position:fixed;top:0;right:0;bottom:0;width:min(800px,100vw);background:var(--bg);z-index:41;display:flex;flex-direction:column;box-shadow:-16px 0 48px rgba(15,23,20,.16)}
@@ -387,9 +394,9 @@
   @media (max-width:400px){.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:19px}.fact .v{font-size:15px}}
   @media (prefers-reduced-motion:reduce){.side{transition:none}}
 </style>
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
-<link rel="stylesheet" href="/public-pages-v2.css?v=6">
-<link rel="stylesheet" href="/hq-responsive.css?v=2">
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="/public-pages-v2.css?v=7">
+<link rel="stylesheet" href="/hq-responsive.css?v=4">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
 <script src="/public-theme.js?v=4"></script>
 </head>
@@ -466,26 +473,29 @@
       <div class="sp"></div>
       <div class="gs" role="search">
         <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input type="search" id="gSearch" placeholder="Search studios and people" aria-label="Search studios and people" autocomplete="off">
+        <input type="search" id="gSearch" placeholder="Search studios, cities, people or pages" title="Press / to search from anywhere" aria-label="Search studios, cities, people or HQ pages" autocomplete="off" maxlength="80">
         <div class="gres" id="gResults" hidden></div>
       </div>
-      <div class="tb-acts"><button class="btn" id="btnRefresh" type="button">Refresh</button></div>
+      <div class="tb-acts"><button class="btn bellbtn" id="btnSignBell" type="button" aria-label="New sign-ups" title="New studios that signed up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="bcount" id="signBellCount" hidden></span></button><button class="btn" id="btnRefresh" type="button">Refresh</button></div>
     </header>
     <div class="content">
     <div class="phead"><div><h1 id="pageTitle">Overview</h1><div class="sub" id="pageSub">Studios, people and Helm subscriptions. Never a studio’s clients, quotes or prices.</div></div></div>
     <div id="err" class="err" hidden role="alert"></div>
     <div id="ok" class="okm" hidden role="status"></div>
+    <!-- r282 (0462): a new studio signed up while HQ is open - stays in view while you scroll, closes by itself after 15 s -->
+    <div id="signToast" class="signtoast" role="status" aria-live="polite" hidden><svg class="sti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="signToastText"></span><button class="btn sm primary" id="signToastGo" type="button">See new sign-ups</button><button class="btn sm" id="signToastX" type="button" aria-label="Close this message">Close</button></div>
 
   <section id="pane-overview">
     <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+    <!-- r282 (0462): Today first - new sign-ups, trials ending, deletions coming up, requests, past due -->
+    <div class="grid">
+      <section class="card" aria-labelledby="hAtt"><div class="hd"><h2 id="hAtt">Today: needs attention</h2><span class="muted" id="attCount"></span></div><ul class="list att" id="attList"></ul></section>
+      <section class="card" aria-labelledby="hHealth"><div class="hd"><h2 id="hHealth">System health</h2><span id="healthState"></span></div><div id="health"></div></section>
+    </div>
     <div class="g2">
       <section class="card chart" aria-labelledby="hcSign"><div class="hd"><h2 id="hcSign">New studios per week</h2><span class="muted" id="cSignSum"></span></div><div id="cSign"></div></section>
       <section class="card chart" aria-labelledby="hcMrr"><div class="hd"><h2 id="hcMrr">Monthly recurring income (MRR)</h2><span class="muted" id="cMrrSum"></span></div><div id="cMrr"></div>
         <div class="legend row"><span><i class="sw ln"></i>MRR (before tax)</span><span><i class="sw lnd"></i>Money received</span></div></section>
-    </div>
-    <div class="grid">
-      <section class="card" aria-labelledby="hAtt"><div class="hd"><h2 id="hAtt">Needs attention</h2><span class="muted" id="attCount"></span></div><ul class="list att" id="attList"></ul></section>
-      <section class="card" aria-labelledby="hHealth"><div class="hd"><h2 id="hHealth">System health</h2><span id="healthState"></span></div><div id="health"></div></section>
     </div>
     <section class="card" aria-labelledby="hSwitches"><div class="hd"><h2 id="hSwitches">Switches</h2><span class="muted" id="switchesNote">read-only: what is on and off right now</span></div><div id="switches"></div></section>
     <div class="g2">
@@ -512,13 +522,32 @@
   </section>
 
   <section id="pane-studios" hidden>
-    <section class="card">
+    <!-- r282 (0461): Studios = All studios + Free-trial deletion (who is scheduled, warned, on hold, deleted) -->
+    <div class="subtabs" role="tablist" aria-label="Studio lists">
+      <button type="button" class="subtab" role="tab" id="st-all" aria-selected="true">All studios</button>
+      <button type="button" class="subtab" role="tab" id="st-trialdel" aria-selected="false">Free-trial deletion <span class="cnt" id="tdCnt">0</span></button>
+    </div>
+    <section class="card" id="sp-all">
       <div class="hd"><h2>All studios</h2>
         <select id="fStatus" aria-label="Filter by status"><option value="">All statuses</option><option value="trial">Trial</option><option value="active">Paying</option><option value="past_due">Past due</option><option value="suspended">Suspended</option><option value="cancelled">Cancelled</option><option value="none">No plan</option></select>
         <input type="search" id="qStudios" placeholder="Search name, link, owner" aria-label="Search studios"></div>
       <p class="hint">Click a studio to open it: plan, people, name &amp; link, activity. Contact details are masked &mdash; “Show” is recorded in Security &amp; activity.</p>
       <div class="scroll"><table class="rt st"><thead><tr><th>Studio</th><th>Primary contact</th><th>Place</th><th>Plan &amp; currency</th><th>Status</th><th>Created</th><th class="n">Team</th><th class="n">Paid to Helm</th><th>Last active</th></tr></thead><tbody id="tStudios"></tbody></table></div>
       <div class="pager" id="pStudios"></div>
+    </section>
+    <section class="card" id="sp-trialdel" aria-labelledby="hTd" hidden>
+      <div class="hd"><h2 id="hTd">Free-trial deletion</h2><span class="pill" id="tdSwitch">Checking…</span></div>
+      <p class="hint" id="tdHint">When a free trial ends and the studio has not paid, Helm keeps its data for a set number of days, warns the studio owner by e-mail 30, 7 and 1 day before, and then deletes it. Paying at any time cancels the deletion.</p>
+      <p class="muted" id="tdJobs" hidden></p>
+      <section class="kpis" id="tdCards" aria-label="Free-trial deletion in numbers"></section>
+      <div class="hd">
+        <input type="search" id="qTrialDel" maxlength="80" placeholder="Search studio name or link" aria-label="Search studios in the deletion list">
+        <select id="fTrialDel" aria-label="Show"><option value="all">All</option><option value="scheduled">Scheduled</option><option value="held">On hold</option><option value="deleted">Deleted</option><option value="waiting">Not scheduled yet</option><option value="failed">Not finished</option></select>
+      </div>
+      <p class="muted" id="tdCount"></p>
+      <div class="scroll"><table class="rt td"><thead><tr><th>Studio</th><th>Trial ended</th><th>Deletion date</th><th>Warning e-mails (30 / 7 / 1 day)</th><th>Status</th><th>Deleted</th><th></th></tr></thead><tbody id="tTrialDel"></tbody></table></div>
+      <div class="actions"><button class="btn" id="btnTdMore" type="button" hidden>Show more</button></div>
+      <p class="muted">Helm HQ cannot delete a studio. It can only put one on hold (never deleted until you release it) or release a hold. Each hold and release is recorded in Security &amp; activity.</p>
     </section>
   </section>
   <div id="studioScrim" class="scrim" hidden></div>
@@ -547,6 +576,7 @@
       <button type="button" class="subtab" role="tab" id="rt-plan" aria-selected="true">Plan requests <span class="cnt" id="rcPlan">0</span></button>
       <button type="button" class="subtab" role="tab" id="rt-sales" aria-selected="false">Sales enquiries <span class="cnt" id="rcSales">0</span></button>
       <button type="button" class="subtab" role="tab" id="rt-sugg" aria-selected="false">Suggestions <span class="cnt" id="rcSugg">0</span></button>
+      <button type="button" class="subtab" role="tab" id="rt-signups" aria-selected="false" data-perm="studios.read">New sign-ups <span class="cnt" id="rcSign">0</span></button>
       <button type="button" class="subtab" role="tab" id="rt-alerts" aria-selected="false" data-perm="settings.write">E-mail alerts</button>
     </div>
     <section class="card" id="rp-plan" aria-labelledby="hReq">
@@ -574,6 +604,17 @@
       <p class="hint">From “Suggest an idea” in the app (the ? help menu and the profile menu) and the public /suggest page. Open a row to set New / Planned / Done / Not now and write a reply the sender reads under My suggestions. +1 = people of the same studio who back a shared idea.</p>
       <p class="muted" id="sgCounts"></p>
       <div class="scroll"><table class="rq rt"><thead><tr><th>When</th><th>From</th><th>Kind</th><th>Suggestion</th><th>+1</th><th>Status</th></tr></thead><tbody id="tSg"></tbody></table></div>
+    </section>
+    <!-- r275 (0459): every new studio (free trial / paid plan / Google) + the first paid plan; details masked like the rest of HQ -->
+    <section class="card" id="rp-signups" aria-labelledby="hSign" hidden>
+      <div class="hd"><h2 id="hSign">New sign-ups</h2>
+        <select id="fSign" aria-label="Which sign-ups to show"><option value="all">All</option><option value="unread">Unread</option><option value="signup">New studios</option><option value="upgraded">Paid plan started</option></select>
+        <button class="btn" id="btnSign" type="button">Show</button>
+        <button class="btn" id="btnSignAll" type="button">Mark all read</button></div>
+      <p class="hint">Every new studio - free trial, a paid plan chosen at sign-up, Google sign-ups - and the first time a studio starts paying. Click a row for everything (studio time and India time, owner, phone, location, how they signed up, referral code, trial end) and to open the studio. Opening a row marks it read for you only. Owner e-mail and phone are masked: <b>Show</b> is recorded in the HQ log.</p>
+      <p class="muted" id="signCounts"></p>
+      <div class="scroll"><table class="rq rt"><thead><tr><th>When (India time)</th><th>Studio</th><th>Started as</th><th>Owner</th><th>Where</th><th>Signed up with</th></tr></thead><tbody id="tSign"></tbody></table></div>
+      <div class="actions"><button class="btn" id="btnSignMore" type="button" hidden>Show more</button></div>
     </section>
     <section class="card" id="rp-alerts" aria-labelledby="hSeSet" hidden>
       <h2 id="hSeSet">E-mail alerts for these requests</h2>
@@ -770,6 +811,15 @@
       <label class="fld chk" id="sgTestedRow"><input type="checkbox" id="sgTested"> <span>I have tested Google sign-in for me and the team</span></label>
       <div class="actions"><button class="btn danger" id="btnSgOn" type="button">Turn on Google-only</button><button class="btn" id="btnSgOff" type="button" hidden>Turn off Google-only</button></div>
     </section>
+    <!-- R284 (0466): WhatsApp codes - phone verification + optional two-step by WhatsApp. Owner only, default OFF -->
+    <section class="card" id="poCard" aria-labelledby="poH" data-perm="staff.manage" hidden>
+      <div class="hd"><h2 id="poH">WhatsApp codes</h2><span class="pill" id="poState">Off</span></div>
+      <p class="hint">When this is on, studio people can verify their mobile number with a 6-digit code sent on WhatsApp from Helm&rsquo;s own number (a &ldquo;Verified&rdquo; tick shows on their profile and staff record), and people with a verified mobile may also choose a WhatsApp code as their two-step sign-in. The authenticator app keeps working. Helm HQ always uses the authenticator app only. While it is off nothing is sent and nobody sees any of it.</p>
+      <div class="gwarn" role="note"><b>Before you turn it on.</b> Meta must have approved the authentication template <b>helm_auth_code</b> in Helm&rsquo;s WhatsApp account, the functions <b>send-phone-code</b> and <b>wa-auth-hook</b> must be deployed with their secrets, and (for two-step) the Supabase phone two-step add-on and the Send SMS hook must be set up. If any of these is missing, codes are simply refused. Turning it off later stops WhatsApp two-step too: people who use only WhatsApp for two-step then need the authenticator app or a two-step reset.</div>
+      <p class="muted" id="poMe"></p>
+      <label class="fld chk" id="poReadyRow"><input type="checkbox" id="poReady"> <span>Meta approved the template and the set-up steps are done</span></label>
+      <div class="actions"><button class="btn" id="btnPoOn" type="button">Turn on WhatsApp codes</button><button class="btn danger" id="btnPoOff" type="button" hidden>Turn off WhatsApp codes</button></div>
+    </section>
     <section class="card" aria-labelledby="tmRolesH">
       <h2 id="tmRolesH">What each role can do</h2>
       <div class="scroll"><table class="rmx" id="tmMatrix"></table></div>
@@ -820,7 +870,7 @@
       <dl class="kv">
         <dt>General contact (public)</dt><dd><b>info@helm.events</b></dd>
         <dt>Sales</dt><dd>sales@helm.events</dd>
-        <dt>Support</dt><dd>support@helm.events</dd>
+        <dt>Support</dt><dd>notifications@helm.events</dd>
         <dt>Alerts to the HQ team</dt><dd>notifications@helm.events</dd>
         <dt>Security reports</dt><dd>security@helm.events</dd>
       </dl>
@@ -834,6 +884,21 @@
         <label class="fld"><span>Rupees per US dollar (for display)</span><input type="number" id="dispRate" min="1" max="1000" step="0.01"></label>
         <button class="btn" id="btnDisp" type="button">Save display</button>
       </div>
+    </section>
+    <!-- R284 (0467): the per-role user manual - one switch, OFF until the owner has read it -->
+    <section class="card" id="manCard" aria-labelledby="manH" data-perm="settings.read">
+      <h2 id="manH">User manual</h2>
+      <p class="hint">The short manual studios read at /manual: each role sees only its own chapters, free trials get the short version. Every page carries the reader&rsquo;s name, studio and time; printing is turned off; every opening is logged and fast reading is flagged here. <b>Off</b> = nobody sees it (no menu entry) except the preview studios below.</p>
+      <div class="form">
+        <label class="fld chk"><input type="checkbox" id="manOn"> <span><b>Show the user manual to every studio</b> &mdash; turn on only after you have read it in a preview studio.</span></label>
+        <label class="fld wide"><span>Preview studios while it is off (studio link names, e.g. sparkv-final)</span><input type="text" id="manPreview" maxlength="600" autocomplete="off"></label>
+        <button class="btn" id="btnManSave" type="button" data-perm="settings.write">Save manual settings</button>
+      </div>
+      <p class="muted" id="manState"></p>
+      <h3>Fast reading and limits</h3>
+      <div class="scroll"><table class="rq"><thead><tr><th>When (India time)</th><th>Studio</th><th>Person</th><th>What happened</th></tr></thead><tbody id="tManFlags"></tbody></table></div>
+      <h3>Recent openings</h3>
+      <div class="scroll"><table class="rq"><thead><tr><th>When (India time)</th><th>Studio</th><th>Person</th><th>Chapter</th><th>Result</th></tr></thead><tbody id="tManRecent"></tbody></table></div>
     </section>
     <section class="card" data-perm="billing.write">
       <h2>Invoice settings</h2>
@@ -873,7 +938,7 @@
         <li><span class="dotk" aria-hidden="true">1</span><span><b>No studio business data</b>HQ shows studios, their people and what they paid Helm. Never a studio’s clients, quotes, prices, events or messages. For that data Helm only processes it for the studio, so HQ staff see it only if the studio asks (none today).</span></li>
         <li><span class="dotk" aria-hidden="true">2</span><span><b>Masked by default</b>Studio and customer e-mails, phone numbers, PAN, GSTIN and tax ids show as ka•••@studio.in / +91 ••••••••23. “Show” reveals one value and records who, when and which field &mdash; never the value. Helm’s own people are the exception: HQ team addresses, the activity log and logins on Helm’s own domains show in full, so it is clear who did what.</span></li>
         <li><span class="dotk" aria-hidden="true">3</span><span><b>Only what your role needs</b>Each HQ role sees only its pages; the database refuses everything else. Two-step always, sign-out after <span id="pvIdle">the set idle time</span>, sign-ins end after <span id="pvMax">the set number of hours</span> (HQ team &rarr; Sign-in rules), a fresh code for big changes.</span></li>
-        <li><span class="dotk" aria-hidden="true">4</span><span><b>Never stored</b>Passwords (only hashes, kept by Supabase Auth), card numbers or CVV (Razorpay holds them), Aadhaar numbers.</span></li>
+        <li><span class="dotk" aria-hidden="true">4</span><span><b>Never stored</b>Passwords (only hashes, kept by Supabase Auth), card numbers or CVV (Razorpay holds them). Note: a studio's staff spreadsheet import can carry ID numbers (e.g. Aadhaar), bank details and blood group into the staff record - studios choose what they upload.</span></li>
         <li><span class="dotk" aria-hidden="true">5</span><span><b>Everything is logged</b>Page views, changes, reveals and exports are in Security &amp; activity, with who and when.</span></li>
       </ul>
       <div class="actions"><button class="btn" id="btnGoLog" type="button" data-perm="security.read">Open the activity log</button></div>
@@ -933,16 +998,16 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script>
-<script src="auth-ui.js?v=67"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script>
+<script src="auth-ui.js?v=69"></script>
 <script src="hq-invoice.js?v=3"></script>
 <script src="hq-mfa.js?v=2"></script>
 <script src="hq-staff.js?v=3"></script>
-<script src="hq.js?v=45"></script>
-<script src="page-tours.js?v=89"></script>
-<script src="tour.js?v=103"></script>
+<script src="hq.js?v=49"></script>
+<script src="page-tours.js?v=93"></script>
+<script src="tour.js?v=108"></script>
 </body>
 </html>

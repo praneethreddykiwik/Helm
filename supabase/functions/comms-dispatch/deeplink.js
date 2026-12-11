@@ -42,6 +42,7 @@ export function notifLink(n) {
       if (/^(pay_details_|flag_cleared|sessions_ended)/.test(ev)) return "control.html#payment-schedules";
       if (/^(reply_to_|razorpay_)/.test(ev)) return "integrations.html";
       if (ev === "business_email_changed") return "control.html#general";
+      if (ev === "chat_file_retention") return "control.html#chat-files";   // R284 (0465): chat files auto-delete changed
       if (ev === "two_step_intro") return "dashboard.html#two-step-setup";   // r44 (0291): opens the guided set-up
       return "control.html#users";
     }
@@ -74,6 +75,7 @@ export function notifLink(n) {
       return "quotes.html?focus=" + enc(has(n.event_code) ? n.event_code : q);
     if (k === "price_change") return "flow.html?id=" + enc(q) + "#sec-quote";
     if (k === "invite_site_link") return "invite-studio.html?quote=" + enc(q);
+    if (k === "invite_passcode_tries") return "invite-studio.html?quote=" + enc(q) + "#passBox";   // R284 (0468): many wrong passcode tries -> the passcode box
     if (k === "booklet_link") return "event.html?id=" + enc(q);
     if (k.indexOf("design_") === 0) return "design.html?quote=" + enc(q);
     if (/^pkg_(selected|accepted|declined)$/.test(k)) return "event.html?id=" + enc(q) + "#pkg-selections";

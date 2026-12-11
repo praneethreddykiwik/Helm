@@ -161,8 +161,12 @@ export async function processOrg(admin: any, org: string, opts: { nightly: boole
   if (dueHealth) {
     const p = await graph(token, `${encodeURIComponent(phoneId)}?fields=quality_rating,status,name_status,throughput`);
     if (ok(p)) {
-      // these two are newer fields: a refusal just leaves them out
-      const tier = await graph(token, `${encodeURIComponent(phoneId)}?fields=messaging_limit_tier`);
+      // these are newer fields: a refusal just leaves them out. R283: whatsapp_business_manager_messaging_limit replaces
+      // the deprecated messaging_limit_tier; the old field is asked only when the new one is refused or not answered.
+      let tier = await graph(token, `${encodeURIComponent(phoneId)}?fields=whatsapp_business_manager_messaging_limit`);
+      if (!ok(tier) || !tier.body?.whatsapp_business_manager_messaging_limit) {
+        tier = await graph(token, `${encodeURIComponent(phoneId)}?fields=messaging_limit_tier`);
+      }
       const hs = await graph(token, `${encodeURIComponent(phoneId)}?fields=health_status`);
       const h = healthOf(p.body, ok(tier) ? tier.body : null, ok(hs) ? hs.body : null);
       await rpc(admin, "wa_health_record", { p_org: org, p_health: h }, log);

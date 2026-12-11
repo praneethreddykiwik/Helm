@@ -121,6 +121,8 @@
     .pv-fab{display:inline-flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:940;height:46px;border-radius:999px;padding:0 18px;
       box-shadow:0 12px 28px -10px rgba(4,120,87,.55)}
     html[data-shell="b"] .pv-fab{bottom:calc(16px + var(--pv-tabs,0px) + env(safe-area-inset-bottom,0px))}
+    /* R290: room under the last card so the floating "Preview & publish" button never sits on a template card */
+    main{padding-bottom:calc(84px + var(--pv-tabs,0px) + env(safe-area-inset-bottom,0px))}
     html.pv-open,html.pv-open body{overflow:hidden}
   }
   @media(max-width:819px){html[data-shell="b"]{--pv-tabs:58px}}
@@ -179,12 +181,26 @@
   .ish-when{color:var(--ink-3)}
   .ish-st{margin-left:auto;font-weight:600;font-size:12px;padding:2px 8px;border-radius:999px;background:#f4f4f5;color:#52525b}
   .ish-st.ish-sent{background:#ecfdf5;color:#047857}.ish-st.ish-queued{background:var(--accent-soft);color:var(--accent)}.ish-st.ish-failed{background:#fdecec;color:#b42318}
+  /* R284: the optional passcode */
+  .pass-box{border-top:1px solid var(--line-2);margin:14px 0 4px;padding-top:14px}
+  .pass-box h3{font-size:14px;margin:0 0 4px;color:var(--ink)}
+  .pass-state{font-size:13px;font-weight:600;margin:8px 0}
+  .pass-state.on{color:#047857}.pass-state.off{color:var(--ink-2)}
+  .pass-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .pass-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.06em;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:110px}
+  .pass-edit{border:1px dashed var(--line);border-radius:12px;padding:12px;background:var(--panel-2);margin-top:8px}
+  .pass-edit input{max-width:280px;letter-spacing:.04em}
+  .pass-msg{font-size:13px;color:var(--ink-2);margin:6px 0 0;min-height:1em}
+  .pass-msg.err{color:#b42318}
+  .pass-link{margin-top:10px}
   .frame{width:100%;height:560px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
   .frame iframe{width:100%;height:100%;border:0}
   .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
   .pill.draft{background:#f4f4f5;color:#71717a;border:1px solid #e4e4e7}
   .pill.pub{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
   .link{display:flex;gap:8px;margin-top:10px}.link input{font-size:12px}
+  /* R290: "Copy link" / "Open site" / "Copy message" keep one line each; the row wraps instead of squeezing them */
+  .link{flex-wrap:wrap}.link input{flex:1 1 180px;min-width:0}.link .btn{white-space:nowrap;flex:0 0 auto}
   .msg{border-radius:8px;padding:8px 11px;font-size:13px;margin:10px 0}
   .msg.ok{background:#e7f6ee;color:#0f7a43;border:1px solid #b6e3ca}.msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c6c6}
   .srow{display:grid;grid-template-columns:120px 1fr auto;gap:8px;margin-bottom:8px}
@@ -202,10 +218,10 @@
   .lsheet h2{color:var(--ink);text-transform:none;letter-spacing:0;font-size:18px;margin:0 0 12px}
   .lerr{background:#fdecec;color:#b42318;border:1px solid #f5c6c6;border-radius:8px;padding:8px 11px;font-size:13px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="/ui-pickers.css?v=4">
-<link rel="stylesheet" href="/trial-sim.css?v=2"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="/ui-pickers.css?v=5">
+<link rel="stylesheet" href="/trial-sim.css?v=2"><script src="/ui-pickers.js?v=6" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -296,6 +312,30 @@
           </fieldset>
           <div class="fld" id="cityWrap" hidden><label for="f_city">City (shown to everyone)</label><input id="f_city" maxlength="60" placeholder="e.g. Hyderabad"></div>
           <label class="ish-opt"><input type="checkbox" id="f_studioBrand" checked> <span>Show “Designed by <span id="sbName">your studio</span>” in the footer (“Made with Helm Events” is always shown)</span></label>
+          <!-- R284: OPTIONAL passcode (off by default). Applied at once (not with Save); the server keeps a hash to check it and an encrypted copy you can show -->
+          <section class="pass-box" id="passBox" aria-labelledby="passTitle" hidden>
+            <h3 id="passTitle">Passcode (optional)</h3>
+            <p class="mnote">Off: anyone with the link opens the invitation (as today). On: guests see only “You’re invited” and a passcode box until they type it - no names, date, venue, photos or phone.</p>
+            <p class="pass-state off" id="passState" role="status">Passcode is off</p>
+            <p class="mnote" id="passNeedSite" hidden>Save the invitation first - then you can add a passcode.</p>
+            <div id="passOnWrap" hidden>
+              <div class="pass-row"><span class="mnote">Passcode:</span> <span class="pass-val" id="passVal" aria-live="polite">••••••</span>
+                <button class="btn" id="passShowBtn" type="button" data-ro-keep aria-pressed="false">Show</button>
+                <button class="btn" id="passCopyBtn" type="button" data-ro-keep>Copy passcode</button></div>
+              <p class="mnote" id="passNoShow" hidden>Helm can’t show this passcode (it was saved when the secure store was not available). Change it to see and copy it here.</p>
+              <div class="pass-row"><button class="btn" id="passChangeBtn" type="button">Change passcode</button>
+                <button class="btn" id="passOffBtn" type="button">Turn passcode off</button></div>
+            </div>
+            <button class="btn" id="passOnBtn" type="button" hidden>Turn on passcode</button>
+            <div class="pass-edit" id="passEdit" hidden>
+              <div class="fld"><label for="f_pass" id="l_pass">Passcode (4–20 characters)</label>
+                <input id="f_pass" type="text" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. rose2026" aria-describedby="passHelp"></div>
+              <p class="mnote" id="passHelp">Capital letters don’t matter. Share the link with the passcode below - guests open it with one tap.</p>
+              <div class="pass-row"><button class="btn primary" id="passSaveBtn" type="button">Turn on passcode</button>
+                <button class="btn" id="passCancelBtn" type="button">Cancel</button></div>
+            </div>
+            <p class="pass-msg" id="passMsg" role="status" aria-live="polite"></p>
+          </section>
         </div>
 
         <div class="card">
@@ -369,6 +409,16 @@
               <button class="btn" id="copyBtn" type="button">Copy link</button>
               <a class="btn" id="openBtn" target="_blank" rel="noopener noreferrer">Open site</a>
             </div>
+            <!-- R284: the one-tap link: the passcode rides in the #fragment, which is never sent to a server -->
+            <div class="pass-link" id="passLinkWrap" hidden>
+              <label class="s-d6f2af6" for="passLink">Link with the passcode (guests open it with one tap)</label>
+              <div class="link">
+                <input id="passLink" readonly>
+                <button class="btn" id="passLinkCopy" type="button" data-ro-keep>Copy link</button>
+                <button class="btn" id="passMsgCopy" type="button" data-ro-keep>Copy message</button>
+              </div>
+              <p class="mnote">The passcode is after the “#”, which browsers never send to any server. Change the passcode to stop this link at once.</p>
+            </div>
             <p class="mnote s-84f4c59" id="liveUntil" hidden></p>
             <p class="mnote s-84f4c59" id="oldLinks" hidden></p>
           </div>
@@ -401,11 +451,11 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script><script src="/trial-sim.js?v=3"></script>
-<script src="invite-site-share.js?v=13"></script>
-<script src="invite-music.js?v=1"></script><script src="invite-placement.js?v=1"></script><script src="invite-extras.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script><script src="/trial-sim.js?v=3"></script>
+<script src="invite-site-share.js?v=15"></script>
+<script src="invite-music.js?v=1"></script><script src="invite-placement.js?v=1"></script><script src="invite-extras.js?v=4"></script>
 <script>
   const $=(s,r=document)=>r.querySelector(s);
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -675,6 +725,7 @@
     if(site && site.slug){
       const link=BPStore.links.url("invite", site.slug, location.origin+"/i/"+site.slug);
       $("#pubLink").value=link; $("#openBtn").href=link; $("#linkWrap").hidden=!pub;
+      paintPassLink();
       if(pub && site.id) Promise.all([BPStore.sites.liveUntil(site.id), BPStore.org.current().catch(()=>null)]).then(([d,o])=>{
         const el=$("#liveUntil"); if(!el) return;
         if(!d){ el.textContent="Add the event date so this link closes automatically 7 days after the event."; el.hidden=false; return; }
@@ -736,6 +787,7 @@
     return runAction($("#saveBtn"), async()=>{ setMsg("");
       try{ await ensureSite(); const g=gather(); await netRetry(()=>BPStore.sites.save(site.id,g));
         site=Object.assign({},site,g); paintState(); setMsg("Saved.","ok"); if(dirty) dirty.clean();
+        if(!PASS_STATE||PASS_STATE.noSite) loadPass();   // R284: the passcode can be added once the invitation exists
       }catch(e){ setMsg(msgOf(e,"save the invitation"),"err"); }
     });
   }
@@ -748,7 +800,7 @@
         const r=await netRetry(()=>publish?BPStore.sites.publish(site.id):BPStore.sites.unpublish(site.id));
         site=Object.assign({},site,(Array.isArray(r)?r[0]:r)||{},{status:publish?"published":"unpublished"}); paintState();
         setMsg(publish?"Published! Share the link below.":"Link turned off. Guests now see that the invitation is not available.","ok"); if(dirty) dirty.clean();
-        loadReplies(); loadOldLinks();
+        loadReplies(); loadOldLinks(); if(!PASS_STATE||PASS_STATE.noSite) loadPass();
         const f=$(publish?"#unpubBtn":"#pubBtn"); if(f && !f.hidden) f.focus();
       }catch(e){ setMsg(msgOf(e,publish?"publish the invitation":"unpublish the invitation"),"err"); }
     });
@@ -772,8 +824,98 @@
     else { await prefillFromPlan(); prefillFromQuote(); applySettings({}); applyTypeLabels(); paintTpls(); paintState(); }   // r34: a NEW site starts exactly like before (phone + WhatsApp, full address); the new options are opt-in
     if(dirty) dirty.clean();
     preview(); paintWhenSync();
-    loadReplies(); loadOldLinks();
+    loadReplies(); loadOldLinks(); loadPass();
   }
+
+  // ---- R284: the optional passcode (off by default). Applied at once with its own buttons (not with Save): turning it on / off or
+  // changing it takes effect for guests straight away. The server keeps a hash to check guesses and an encrypted copy (Vault) the studio
+  // can show; "Change passcode" is the kill switch - phones that used the old one and links carrying it stop working at once.
+  // PASS_STATE: {on, set, can_show, version} | {noSite:true} | "missing" (the database does not have 0468 yet: the option is not offered)
+  let PASS_STATE=null, PASS_CODE="", PASS_SHOWN=false, PASS_EDIT="";
+  async function loadPass(){
+    if(!(site&&site.id)){ PASS_STATE={noSite:true}; PASS_CODE=""; paintPass(); return; }
+    try{ PASS_STATE=await BPStore.sites.passcodeState(site.id); }
+    catch(e){ PASS_STATE=(BPUI.isMissingFunction&&BPUI.isMissingFunction(e))?"missing":{on:false,set:false,err:true}; }
+    PASS_CODE="";
+    if(PASS_STATE&&PASS_STATE.on&&PASS_STATE.can_show){
+      try{ const r=await BPStore.sites.passcodeReveal(site.id); PASS_CODE=(r&&typeof r.passcode==="string")?r.passcode:""; }catch(_){ PASS_CODE=""; }
+    }
+    paintPass();
+  }
+  function passMsg(t,err){ const m=$("#passMsg"); m.textContent=t||""; m.className="pass-msg"+(err?" err":""); }
+  function paintPass(){
+    const box=$("#passBox"); if(!box) return;
+    if(PASS_STATE==="missing"||PASS_STATE==null){ box.hidden=true; paintPassLink(); return; }
+    box.hidden=false;
+    if(location.hash==="#passBox"&&!paintPass._scrolled){ paintPass._scrolled=1; setTimeout(()=>{ try{ box.scrollIntoView({block:"center"}); }catch(_){} },0); }   // the bell "many wrong tries" opens here
+    const S=PASS_STATE, on=!!S.on, noSite=!!S.noSite;
+    $("#passNeedSite").hidden=!noSite;
+    const st=$("#passState"); st.textContent=noSite?"Passcode is off":on?"Passcode is on - guests type it to open the invitation":"Passcode is off";
+    st.className="pass-state "+(on?"on":"off");
+    $("#passOnWrap").hidden=!on||!!PASS_EDIT;
+    $("#passOnBtn").hidden=noSite||on||!!PASS_EDIT||readOnly;
+    $("#passEdit").hidden=!PASS_EDIT;
+    $("#passSaveBtn").textContent=PASS_EDIT==="change"?"Save new passcode":"Turn on passcode";
+    $("#l_pass").textContent=PASS_EDIT==="change"?"New passcode (4\u201320 characters)":"Passcode (4\u201320 characters)";
+    $("#passVal").textContent=PASS_CODE?(PASS_SHOWN?PASS_CODE:"\u2022".repeat(Math.max(6,PASS_CODE.length))):"\u2014";
+    $("#passShowBtn").textContent=PASS_SHOWN?"Hide":"Show"; $("#passShowBtn").setAttribute("aria-pressed",PASS_SHOWN?"true":"false");
+    $("#passShowBtn").hidden=$("#passCopyBtn").hidden=!PASS_CODE;
+    $("#passNoShow").hidden=!(on&&!PASS_CODE);
+    ["#passChangeBtn","#passOffBtn"].forEach(sel=>{ $(sel).hidden=readOnly; });
+    paintPassLink();
+  }
+  // the one-tap link + the default share message (passcode on and known)
+  function passOnLink(){ const pub=site&&site.status==="published"&&site.slug; return pub&&PASS_STATE&&PASS_STATE.on&&PASS_CODE&&HX&&HX.passcodeLink?HX.passcodeLink($("#pubLink").value,PASS_CODE):""; }
+  function paintPassLink(){
+    const l=passOnLink(); $("#passLinkWrap").hidden=!l; $("#passLink").value=l||"";
+    if(share) share.refresh();
+  }
+  function passShareMessage(q,link){
+    const base=window.HelmInviteShare?HelmInviteShare.message(q,""):"Hi there, here is your invitation website: ";
+    const greet=base.replace(/\s+$/,"");
+    return (PASS_STATE&&PASS_STATE.on&&PASS_CODE&&HX&&HX.passcodeMessage)?HX.passcodeMessage(greet,link,PASS_CODE):greet+" "+(link||"");
+  }
+  async function copyText(v,okText){
+    try{ await navigator.clipboard.writeText(v); BPUI.toast(okText,{type:"ok"}); }catch(e){ BPUI.toast("Couldn't copy - select the text and copy it yourself.",{type:"err"}); }
+  }
+  function openPassEdit(kind){ PASS_EDIT=kind; passMsg(""); $("#f_pass").value=""; paintPass(); try{ $("#f_pass").focus(); }catch(_){} }
+  async function savePass(){
+    const code=$("#f_pass").value.trim(), bad=HX&&HX.passProblem?HX.passProblem(code):(code.length<4||code.length>20?"The passcode must be 4 to 20 characters.":"");
+    if(bad){ passMsg(bad,true); $("#f_pass").focus(); return; }
+    const wasOn=!!(PASS_STATE&&PASS_STATE.on);
+    if(wasOn&&!(await BPUI.confirm("Guests who already opened the invitation, and every link carrying the old passcode, will need the new one. The old passcode stops working at once.",{title:"Change the passcode?",okLabel:"Change passcode",danger:true}))) return;
+    await BPUI.guard($("#passSaveBtn"),async()=>{
+      try{ PASS_STATE=await BPStore.sites.setPasscode(site.id,true,code); PASS_EDIT=""; $("#f_pass").value="";
+        await loadPass(); passMsg(wasOn?"New passcode saved - the old passcode and old links stopped working.":"Passcode on - share the link with the passcode below.");
+      }catch(e){ if(BPUI.isMissingFunction&&BPUI.isMissingFunction(e)){ PASS_STATE="missing"; paintPass(); return; } passMsg(msgOf(e,"save the passcode"),true); }
+    });
+  }
+  async function passOff(){
+    if(!(await BPUI.confirm("Anyone with the link can open the invitation again. You can turn the same passcode back on later.",{title:"Turn the passcode off?",okLabel:"Turn off"}))) return;
+    await BPUI.guard($("#passOffBtn"),async()=>{
+      try{ PASS_STATE=await BPStore.sites.setPasscode(site.id,false,null); PASS_CODE=""; PASS_SHOWN=false; paintPass(); passMsg("Passcode off - anyone with the link can open the invitation."); }
+      catch(e){ passMsg(msgOf(e,"turn the passcode off"),true); }
+    });
+  }
+  // a set passcode that is off comes back with one tap; a site that never had one types it first
+  $("#passOnBtn").addEventListener("click",async()=>{
+    if(PASS_STATE&&PASS_STATE.set&&!PASS_STATE.on){
+      await BPUI.guard($("#passOnBtn"),async()=>{
+        try{ PASS_STATE=await BPStore.sites.setPasscode(site.id,true,null); await loadPass(); passMsg("Passcode on again - the same passcode as before."); }
+        catch(e){ passMsg(msgOf(e,"turn the passcode on"),true); }
+      }); return; }
+    openPassEdit("on"); });
+  $("#passChangeBtn").addEventListener("click",()=>openPassEdit("change"));
+  $("#passCancelBtn").addEventListener("click",()=>{ PASS_EDIT=""; $("#f_pass").value=""; passMsg(""); paintPass(); });
+  $("#passSaveBtn").addEventListener("click",savePass);
+  $("#f_pass").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); savePass(); } });
+  $("#passOffBtn").addEventListener("click",passOff);
+  $("#passShowBtn").addEventListener("click",()=>{ PASS_SHOWN=!PASS_SHOWN; paintPass(); });
+  $("#passCopyBtn").addEventListener("click",()=>{ if(PASS_CODE) copyText(PASS_CODE,"Passcode copied."); });
+  $("#passLinkCopy").addEventListener("click",()=>{ const v=passOnLink(); if(v) copyText(v,"Link with the passcode copied."); });
+  $("#passMsgCopy").addEventListener("click",()=>{ const v=passOnLink(); if(v) copyText(passShareMessage(ev,$("#pubLink").value),"Message copied - paste it into WhatsApp or an e-mail."); });
+  // the passcode box is not part of the invitation: keep it out of the editor's "unsaved changes" tracking
+  ["input","change"].forEach(t=>$("#passBox").addEventListener(t,e=>e.stopPropagation()));
 
   // ---- r34: RSVP & privacy settings ----
   let STUDIO_NAME="";
@@ -894,6 +1036,8 @@
     BPStore.org.current().then(o=>{ STUDIO_NAME=String((o&&o.name)||"").slice(0,80); if(STUDIO_NAME) $("#sbName").textContent=STUDIO_NAME; preview(); }).catch(()=>{});   // r34: footer "Designed by <studio>"
     if(!share && !readOnly && window.HelmInviteShare) share=HelmInviteShare.mount($("#shareHost"),{
       getSite:()=>site, getQuote:()=>ev, getLink:()=>(site&&site.status==="published"&&site.slug)?$("#pubLink").value:"",
+      // R284: with the passcode on, the default message carries the one-tap link (+ the passcode written out) - the same words Helm sends
+      message:(q,link)=>passShareMessage(q,link),
       country:studioCC, isDirty:()=>!!(dirty&&dirty.isDirty()), trial:trialOnce() });
     // seed a sensible default type/template from the event, then load any saved site
     await loadSite();

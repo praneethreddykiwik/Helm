@@ -1,21 +1,26 @@
 // send-phone-code — sends a member their 6-digit phone-verification code on WhatsApp
 // (Meta WhatsApp Cloud API, same credentials as send-whatsapp). 0055.
 //
-// DORMANT until the owner deploys it, sets the secrets below AND flips
-// config.liveChannels.whatsapp to true. While dormant the app never calls it and tells the
-// member "Phone verification will be available shortly — you can continue".
+// DORMANT until ALL of: the HQ switch helm_hq_settings.phone_otp_on is ON (R284 / 0466 - the
+// database refuses every code while it is off, HL503 -> 503 here), Helm's own WhatsApp sender is
+// configured (WHATSAPP_TOKEN + WHATSAPP_PHONE_ID + WHATSAPP_WABA_ID) and the AUTHENTICATION template
+// is APPROVED by Meta (checked live, cached 10 minutes). While dormant the page tells the member
+// "Phone verification will be available shortly — you can continue". Sender choice + template:
+// _shared/wa-auth-code.mjs (Helm's own number, never a studio's).
 //
 // Secrets / env:
 //   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY   (provided automatically)
 //   WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_API_VERSION      (as send-whatsapp)
-//   WHATSAPP_VERIFY_TEMPLATE  — approved AUTHENTICATION template name (default "phone_verification")
-//   WHATSAPP_VERIFY_LANG      — its language code (default "en_US")
+//   WHATSAPP_WABA_ID          — R284: Helm's WhatsApp Business Account id (to check the template is approved)
+//   WHATSAPP_VERIFY_TEMPLATE  — approved AUTHENTICATION template name (R284 default "helm_auth_code")
+//   WHATSAPP_VERIFY_LANG      — its language code (R284 default "en")
 //
 // Safety:
 //   * caller must be signed in (their JWT, not the anon key); the code is minted for
 //     THAT user only, by public.phone_verify_request (service role only — the browser can
 //     never call it, so a code never reaches a page or this function's response);
-//   * the DB enforces 60 s between sends, 5 per user per hour, 10 per number per day;
+//   * the DB enforces 60 s between sends, 5 per user per hour, 10 per user per day (0466),
+//     10 per number per day; codes last 5 minutes (0466) and allow 5 wrong tries;
 //     this function adds IP / user burst limits;
 //   * the code is never logged and never returned; errors are generic;
 //   * aggregate spend caps (audit run-3 edge/send-phone-code/uncapped-paid-auth-messages),
@@ -34,6 +39,7 @@ import { bearer, errTag, responders } from "../_shared/cors.ts";
 import { BodyTooLarge, clientIp, checkLimits, readJsonCapped, tooMany } from "../_shared/limits.ts";
 import { fetchWithTimeout, isTimeout } from "../_shared/http.ts";   // R142: Meta call has a deadline
 import { logger } from "../_shared/log.ts";
+import { graphClient, senderConfig } from "../_shared/wa-auth-code.mjs";   // R284: Helm's own sender + template check
 
 const DAY_MS = 86_400_000;
 // ITU-T E.164 country calling codes: 1 and 7 are one digit; this set is every two-digit
@@ -56,12 +62,9 @@ function ccList(k: string, dflt: string): string[] {
   return (Deno.env.get(k) ?? dflt).split(",").map((x) => x.trim().replace(/^\+/, "")).filter((x) => /^[0-9]{1,3}$/.test(x));
 }
 
-const TOKEN = Deno.env.get("WHATSAPP_TOKEN") || "";
-const PHONE_ID = Deno.env.get("WHATSAPP_PHONE_ID") || "";
-const VER = Deno.env.get("WHATSAPP_API_VERSION") || "v21.0";
-const TEMPLATE = Deno.env.get("WHATSAPP_VERIFY_TEMPLATE") || "phone_verification";
-const LANG = Deno.env.get("WHATSAPP_VERIFY_LANG") || "en_US";
-const GRAPH = "https://graph.facebook.com";
+const SENDER = senderConfig((k: string) => Deno.env.get(k));
+// R142: every Meta call has a deadline (fetchWithTimeout); one client per isolate (template approval cached 10 min)
+const WA = SENDER.ok ? graphClient((u: string, i: RequestInit) => fetchWithTimeout(u, i), SENDER.cfg) : null;
 
 function requestFailure(code: string, msg: string): [number, string, number?] {
   if (code === "HL429") {
@@ -69,6 +72,7 @@ function requestFailure(code: string, msg: string): [number, string, number?] {
     return [429, m ? "please wait before asking for another code" : "too many codes requested — try again later", m ? Number(m[1]) : undefined];
   }
   if (code === "22023") return [400, "enter a valid mobile number"];
+  if (code === "HL503") return [503, "phone verification is not available yet"];   // R284: the HQ switch is off
   return [400, "could not send a code — please try again later"];
 }
 
@@ -95,7 +99,10 @@ Deno.serve(async (req) => {
     // and a banned login (0283 deactivation sets banned_until) can't ask for codes with a still-valid token
     const banned = Date.parse(String((user as any).banned_until || ""));
     if (Number.isFinite(banned) && banned > Date.now()) return json({ error: "sign in first" }, 401);
-    if (!TOKEN || !PHONE_ID) return json({ error: "phone verification is not available yet" }, 503);
+    if (!WA) return json({ error: "phone verification is not available yet" }, 503);
+    // R284 (0466): the HQ switch first - while it is off nothing else runs (no limiter hit, no Meta call)
+    const { data: st, error: sErr } = await asCaller.rpc("phone_verify_status");
+    if (sErr || !st || (st as any).on !== true) return json({ error: "phone verification is not available yet" }, 503);
     const userWait = await checkLimits([["pv:user:" + user.id, 5, 60_000]]);
     if (userWait) return tooMany(json, userWait);
 
@@ -136,38 +143,25 @@ Deno.serve(async (req) => {
       return r;
     }
 
+    // R284: no code is made unless Meta has APPROVED the authentication template (a code that can't be sent is never minted)
+    if (!(await WA.templateApproved())) return json({ error: "phone verification is not available yet" }, 503);
     const { data: issued, error: iErr } = await admin.rpc("phone_verify_request", { p_user: user.id, p_phone: phone });
     if (iErr || !issued || !issued.code) {
       const [status, msg, retry] = requestFailure(String(iErr?.code || ""), String(iErr?.message || ""));
       return json(retry ? { error: msg, retry_after: retry } : { error: msg }, status);
     }
-    const to = String(issued.phone).replace(/^\+/, "");
-    // Meta AUTHENTICATION template: the code goes in the body AND the copy-code button.
+    // Meta AUTHENTICATION template: the code goes in the body AND the copy-code button (_shared/wa-auth-code.mjs).
     // R142: a Meta call that passes its 10 s deadline is answered like Meta refusing it (502, try again later)
-    let r: Response;
+    let r: { ok: boolean; status: number };
     try {
-      r = await fetchWithTimeout(`${GRAPH}/${VER}/${encodeURIComponent(PHONE_ID)}/messages`, { redirect: "error",
-        method: "POST",
-        headers: { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messaging_product: "whatsapp", to, type: "template",
-          template: {
-            name: TEMPLATE, language: { code: LANG },
-            components: [
-              { type: "body", parameters: [{ type: "text", text: String(issued.code) }] },
-              { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: String(issued.code) }] },
-            ],
-          },
-        }),
-      });
-      await r.text();
+      r = await WA.send(String(issued.phone), String(issued.code));
     } catch (e) {
       if (!isTimeout(e)) throw e;
       log.error("phone code send timed out", errTag(e));
       return json({ error: "could not send the WhatsApp message — try again later" }, 502);
     }
     if (!r.ok) { log.error("phone code send failed", r.status); return json({ error: "could not send the WhatsApp message — try again later" }, 502); }
-    return json({ sent: true, expires_in: Number(issued.expires_in) || 600, resend_after: Number(issued.resend_after) || 60 });
+    return json({ sent: true, expires_in: Number(issued.expires_in) || 300, resend_after: Number(issued.resend_after) || 60 });
   } catch (e) {
     if (e instanceof BodyTooLarge) return json({ error: "payload too large" }, 413);
     log.error("send-phone-code error", errTag(e));

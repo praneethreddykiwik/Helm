@@ -134,7 +134,9 @@ t('0344: the 15 row-security org_id tables + the quote -> lead sync index are th
 t('0344: comms_outbox_unsub is the 0165 function byte for byte (what comms-dispatch calls)', () => {
   assert.ok(fnBody(M165)); assert.equal(fnBody(M), fnBody(M165));
   const ts = r('supabase/functions/comms-dispatch/index.ts');
-  assert.match(ts, /admin\.rpc\("comms_outbox_unsub", \{ p_id: id \}\)/);
+  // R284 (0464): comms-dispatch asks comms_outbox_unsub2 first and falls back to this 0165 function (_shared/optional-mail.ts)
+  assert.match(ts, /outboxOptOutAnswer\(admin, id\)/);
+  assert.match(r('supabase/functions/_shared/optional-mail.ts'), /call\(admin, "comms_outbox_unsub", \{ p_id: id \}\)/);
   assert.match(ts, /if \(!u \|\| u\.ok !== true \|\| u\.opted_out === true\) return null;/);   // missing function -> null -> skipped
   for (const k of ["'ok', true", "'opted_out'", "'token'"]) assert.ok(fnBody(M).includes(k), k);
 });

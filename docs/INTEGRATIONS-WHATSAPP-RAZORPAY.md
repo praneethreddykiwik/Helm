@@ -37,9 +37,12 @@ separate **staging** project first (recommended — see `docs/STAGING-SETUP.md`)
 ```bash
 supabase secrets set \
   WHATSAPP_TOKEN="<permanent-access-token>" \
-  WHATSAPP_PHONE_ID="<phone-number-id>" \
-  WHATSAPP_API_VERSION="v21.0"
+  WHATSAPP_PHONE_ID="<phone-number-id>"
 ```
+
+Do **not** set `WHATSAPP_API_VERSION`: the code uses `GRAPH_API_VERSION` in `supabase/functions/_shared/wa-studio.mjs`
+(v27.0 since R283). A secret left at an old version (for example `v21.0`, removed by Meta on 21 Jan 2027) overrides it;
+remove it with `supabase secrets unset WHATSAPP_API_VERSION`.
 
 ### A3. Deploy the function
 ```bash

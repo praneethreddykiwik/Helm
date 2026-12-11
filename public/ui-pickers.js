@@ -49,7 +49,10 @@
     var h = Math.min(pop.offsetHeight, room);
     var top = up ? r.top - GAP - h : r.bottom + GAP;
     top = Math.max(MARGIN, Math.min(top, vh - MARGIN - h));
-    var left = Math.max(MARGIN, Math.min(r.left, vw - MARGIN - w));
+    // r284: a popover wider than its field opens toward the middle of the screen - a field in the right-hand
+    // column gets the popover right-aligned under it, so it stays inside the card instead of hanging off its edge
+    var want = (w > r.width && r.left + r.width / 2 > vw / 2) ? r.right - w : r.left;
+    var left = Math.max(MARGIN, Math.min(want, vw - MARGIN - w));
     pop.style.setProperty("top", top + "px");
     pop.style.setProperty("left", left + "px");
     pop.classList.toggle("uip-up", up);

@@ -40,6 +40,10 @@ create or replace function pg_temp.age(p_email text, p_secs int) returns void la
 
 do $$ begin perform pg_temp.su();
   delete from public.phone_verifications;   -- disposable test DB, rolled back
+  -- r284 (0466): phone verification works only while the HQ switch is on (default off) - on for this suite
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'helm_hq_settings' and column_name = 'phone_otp_on') then
+    execute 'update public.helm_hq_settings set phone_otp_on = true where id';
+  end if;
   insert into public.member_profiles (user_id) select id from public.profiles where email in ('a_staff@a.test','b_staff@b.test')
     on conflict (user_id) do nothing;
 end $$;
@@ -64,7 +68,7 @@ do $$ declare c text; begin
   perform pg_temp.res('08 code is 6 digits', c ~ '^[0-9]{6}$', c);
   perform pg_temp.res('09 only a hash is stored', (select code_hash <> c and code_hash like '$2%' from public.phone_verifications where user_id = pg_temp.uid('a_staff@a.test')), '');
   perform pg_temp.res('10 phone normalised to E.164', (select phone from public.phone_verifications where user_id = pg_temp.uid('a_staff@a.test')) = '+919876543210', '');
-  perform pg_temp.res('11 expires in 10 minutes', (select expires_at between now() + interval '9 minutes' and now() + interval '11 minutes' from public.phone_verifications where user_id = pg_temp.uid('a_staff@a.test')), '');
+  perform pg_temp.res('11 expires in 5 minutes (r284 0466; 10 before)', (select expires_at between now() + interval '4 minutes' and now() + interval '6 minutes' from public.phone_verifications where user_id = pg_temp.uid('a_staff@a.test')), '');
   perform pg_temp.res('12 resend inside 60 s refused (HL429)', pg_temp.issue('a_staff@a.test', '98765 43210') = 'ERR:HL429');
   perform pg_temp.res('13 invalid number refused (22023)', pg_temp.issue('b_staff@b.test', '12345') = 'ERR:22023');
   perform pg_temp.res('14 Indian rule enforced (22023)', pg_temp.issue('b_staff@b.test', '+91 12345 67890') = 'ERR:22023');

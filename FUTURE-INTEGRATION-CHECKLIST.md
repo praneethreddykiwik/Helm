@@ -56,7 +56,7 @@ section is checked. CI guard: `scripts/check-deferred-integrations.mjs` (run by
 ### B1. Supabase secrets
 - [ ] `WHATSAPP_TOKEN` (permanent Meta system-user token)
 - [ ] `WHATSAPP_PHONE_ID` (numeric business phone-number id)
-- [ ] (optional) `WHATSAPP_API_VERSION` (defaults `v21.0`)
+- [ ] (optional, leave unset) `WHATSAPP_API_VERSION` (defaults to `GRAPH_API_VERSION` = `v27.0` in `supabase/functions/_shared/wa-studio.mjs`)
 
 ### B2. Deploy
 - [ ] `supabase functions deploy send-whatsapp`

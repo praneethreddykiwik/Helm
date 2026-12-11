@@ -177,7 +177,8 @@ await t('B30 tour: welcome reads days left + the "Sample" tag, New-menu step lis
 await t('B30 calendar: one status word with the dashboard (Closed / Confirmed / Tentative via quoteStatus)', () => {
   const cal = r('public/calendar.html');
   assert.match(cal, /const stLabel=\(e\)=>\{ const q=qStat\(e\); return q&&q\.key==="closed"\?"Closed":isConfirmed\(e\)\?"Confirmed":"Tentative"; \};/);
-  assert.match(cal, /<span class="stb \$\{conf\?'confirmed':'tentative'\}">\$\{esc\(stLabel\(e\)\)\}<\/span>/);
+  // R290: a Closed event's chip gets its own grey look (.stb.confirmed.closed) - same word from stLabel
+  assert.match(cal, /<span class="stb \$\{conf\?'confirmed':'tentative'\}\$\{stLabel\(e\)==="Closed"\?' closed':''\}">\$\{esc\(stLabel\(e\)\)\}<\/span>/);
   assert.match(cal, /return a\?\(isConfirmed\(a\.event\)\?"confirmed":"tentative"\):"";/);
 });
 await t('B30 chat: sample names, group validation, alone-in-studio hint, leave group, optimistic delete, deleted preview', () => {

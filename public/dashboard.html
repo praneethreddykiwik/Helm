@@ -192,12 +192,12 @@
     .btn:hover,.ecard:hover,.rcard.link:hover,.rcard.link:focus-visible,.modnav .pill:hover{transform:none}
   }
 </style>
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <link rel="stylesheet" href="event-reminders.css?v=2">
 <link rel="stylesheet" href="live-board.css?v=2">
 <link rel="stylesheet" href="trial-terms.css?v=4">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -258,7 +258,7 @@
             <circle cx="260" cy="160" r="4"/><circle cx="280" cy="160" r="4"/><circle cx="300" cy="160" r="4"/>
           </g>
         </g>
-        <g fill="none" stroke="#7c5cff" stroke-width="2">
+        <g fill="none" stroke="#10a37a" stroke-width="2">
           <circle cx="150" cy="230" r="20"/><circle cx="270" cy="230" r="20"/>
         </g>
         <rect x="20" y="260" width="46" height="26" rx="3" fill="#18a558" opacity=".85"/>
@@ -329,12 +329,12 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="event-name.js?v=9"></script>
-<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script><script src="flow-resume.js?v=12" data-mount></script><script src="live-board.js?v=3"></script>
-<script src="event-reminders.js?v=7"></script>
-<script src="page-tours.js?v=89"></script>
-<script src="tour.js?v=103"></script>
+<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script><script src="flow-resume.js?v=12" data-mount></script><script src="live-board.js?v=3"></script>
+<script src="event-reminders.js?v=8"></script>
+<script src="page-tours.js?v=93"></script>
+<script src="tour.js?v=108"></script>
 <script src="getting-started.js?v=15"></script>
 <script src="onboarding-wizard.js?v=12"></script>
 <script src="trial-facts.js?v=9"></script>
@@ -867,7 +867,7 @@
     {sel:['[data-tour="nav-manage"]','[data-tour="tabs-more"]'], side:"right", title:"Manage", desc:"Your people and things: clients, staff, inventory and vendors. (On a phone these sit in the “More” menu.)"},
     {sel:['[data-tour="nav-admin"]','[data-tour="tabs-more"]'], side:"right", uses:["finance","insights","controls"], alt:TOUR_ADMIN_ALT, title:"Admin & Settings", desc:"Business shows your money and Insights your numbers. Settings holds your default prices, your team and what each role can see."},
     {sel:['[data-tour="theme"]','[data-tour="tabs-more"]'], side:"right", title:"Colour theme", desc:"Pick a colour theme for the whole app (Emerald is the default). Your choice is remembered on this device. (On a phone it's inside the “More” menu.)"},
-    {sel:['[data-tour="account"]','[data-tour="m-me"]','[data-tour="tabs-more"]'], side:"right", title:"Your profile menu", get desc(){ return (window.HELM_FEATURES&&window.HELM_FEATURES.manual===true)?"Your account, settings, the user manual and sign out live here.":"Your account, settings and sign out live here."; }},
+    {sel:['[data-tour="account"]','[data-tour="m-me"]','[data-tour="tabs-more"]'], side:"right", title:"Your profile menu", get desc(){ return (window.helmManualFor&&window.helmManualFor())?"Your account, settings, the user manual and sign out live here.":"Your account, settings and sign out live here."; }},
     // 2 · top bar, left to right
     {sel:['[data-tour="search"]','[data-tour="search-m"]','[data-tour="m-search"]'], title:"Search anything", desc:"Find a client, quote, lead or page by typing a few letters. Press ⌘K (Ctrl K on Windows) from anywhere to jump straight here."},
     {sel:'[data-tour="privacy"]', title:"Hide the money", desc:"Showing your screen to a client? Tap the eye to hide every amount. Showing them again asks for your PIN, so nobody else can peek."},

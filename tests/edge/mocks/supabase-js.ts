@@ -86,6 +86,12 @@ export function createClient(_url?: string, key?: string, opts?: any): SupabaseC
           const fn = g().__supaStorage || (() => ({ data: null, error: { message: "not found" } }));
           return Promise.resolve(fn(bucket, "download", path, key));
         },
+        // R282 (0463, trial files): remove(paths) -> globalThis.__supaStorage(bucket, "remove", paths, key) -> { data, error }
+        remove: (paths: string[]) => {
+          g().__supaLog.push({ storage: bucket, op: "remove", path: paths, key });
+          const fn = g().__supaStorage || (() => ({ data: [], error: null }));
+          return Promise.resolve(fn(bucket, "remove", paths, key));
+        },
       }),
     },
   };

@@ -358,7 +358,9 @@
       card.appendChild(h("div", { cls: "cs-row" }, [prev, h("b", { text: label, "aria-live": "polite" }), next,
         h("span", { cls: "cs-note" }, [h("span", { cls: "cs-key off" }), " can't work  ", h("span", { cls: "cs-key ask" }), " asked, waiting  ", h("span", { cls: "cs-key work" }), " working"])]));
       if (!crew.length) { card.appendChild(h("p", { cls: "cs-note", text: "No staff yet." })); return; }
-      var tbl = h("table", { cls: "cs-grid" });
+      // R290 (app audit #18): never stacked into phone cards (31 rows per person made the Staff page ~22,000 px tall) -
+      // on a phone it stays one compact row per person that scrolls sideways, the name column pinned
+      var tbl = h("table", { cls: "cs-grid", "data-tm": "off" });
       var hr = h("tr", {}, [h("th", { cls: "nm", scope: "col", text: "Staff" })]);
       for (var d = 1; d <= last; d++) { var ds = month + "-" + pad(d), wd = weekday(ds); hr.appendChild(h("th", { scope: "col", cls: /Sat|Sun/.test(wd) ? "we" : null, title: wd + " " + fmtDay(ds), text: String(d) })); }
       tbl.appendChild(h("thead", {}, [hr]));

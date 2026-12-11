@@ -10,10 +10,16 @@ export const STUDIO_LANG = "en";
 export const SAMPLE_TOKEN = "00000000-0000-4000-8000-000000000000";
 const NAME = /^[a-z0-9_]{1,64}$/;
 
-// the Graph API version: WHATSAPP_API_VERSION when it looks like "v21.0", else v21.0
+// R283: the ONE place the Meta Graph API version lives. Every WhatsApp caller (wa-sender.ts, wa-connect, wa-template-worker,
+// send-phone-code) builds https://graph.facebook.com/<graphVersion(env)>/... from it, so the next upgrade is this one line.
+// v27.0: released 4 Nov 2026, the newest version; Meta lists it "available until TBD" (each version gets about two years).
+// v21.0 (the old default) is removed on 21 Jan 2027. https://developers.facebook.com/docs/graph-api/changelog/versions
+export const GRAPH_API_VERSION = "v27.0";
+
+// the Graph API version: WHATSAPP_API_VERSION when it looks like "v27.0", else GRAPH_API_VERSION
 export function graphVersion(env) {
   const v = String((env && env("WHATSAPP_API_VERSION")) || "");
-  return /^v[0-9]{1,2}\.[0-9]$/.test(v) ? v : "v21.0";
+  return /^v[0-9]{1,2}\.[0-9]$/.test(v) ? v : GRAPH_API_VERSION;
 }
 
 // the site the template buttons open (APP_URL origin, https only), default the production site
@@ -420,15 +426,17 @@ export function libraryParams(variant, values) {
 }
 
 // ---- number health (read-only Meta facts) ------------------------------------------------------------------------------
-// phone: GET /<PHONE_ID>?fields=quality_rating,status,name_status,throughput (+ messaging_limit_tier, health_status when
-// Meta answers them). Docs: https://developers.facebook.com/docs/whatsapp/cloud-api/health-status and
+// phone: GET /<PHONE_ID>?fields=quality_rating,status,name_status,throughput (+ the messaging limit, health_status when
+// Meta answers them). R283: Meta deprecated messaging_limit_tier (from v24.0 it is the business portfolio's limit); the
+// replacement is whatsapp_business_manager_messaging_limit. Either answer is read, the new field first.
+// Docs: https://developers.facebook.com/docs/whatsapp/cloud-api/health-status and
 // https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits
 const LOW_TIERS = /^(TIER_50|TIER_250)$/;
 export function healthOf(phone, tierAns, healthAns) {
   const p = phone && typeof phone === "object" ? phone : {};
   const up = (v, n) => { const x = String(v || "").toUpperCase(); return new RegExp("^[A-Z0-9_]{1," + n + "}$").test(x) ? x : null; };
   const quality = up(p.quality_rating, 20);
-  const tier = up((tierAns && tierAns.messaging_limit_tier) || p.messaging_limit_tier, 30);
+  const tier = up((tierAns && (tierAns.whatsapp_business_manager_messaging_limit || tierAns.messaging_limit_tier)) || p.whatsapp_business_manager_messaging_limit || p.messaging_limit_tier, 30);
   const hs = (healthAns && healthAns.health_status) || p.health_status || null;
   const canSend = up(hs && hs.can_send_message, 20);
   const errors = [];

@@ -17,6 +17,7 @@
  * Where the ticks are kept: the 11 Day-before lines in event_day_plans.checks (0396, as before), Dry run / Team briefed = the Readiness sign-offs,
  * Logistics rows = event_checklist, everything else + your own lines = event_check_marks / event_check_lines (0442). Before 0442 those say so.
  *
+ * R280 (0460): the Day before list shows one line under the count - who got the event tomorrow reminder (eve-reminders-ui.js, when loaded).
  * Reads: only while the card is on screen, in parallel, kept 3 minutes per event (the ticks 1 minute; the 30 s redraw reads nothing). Each read
  * needs the permission of its page AND of its table (the database answers "no rows", not an error, to a refused read - so an unreadable
  * group is left out and never counts as fine). A failed read says "Couldn't check". A save is read back before it counts as saved.
@@ -848,6 +849,8 @@
       btn("hdbRefresh" + sfx(ctx), "Refresh", function () { if (!s.loading) load(q, ctx, true); }, { cls: "hdb-refresh", label: "Refresh the " + (pre ? "Pre-event" : "Day before") + " checklist" })]));
     wrap.appendChild(h("p", { cls: "hdb-sum", id: host.id + "Tot", text: first ? "Checking this event…" : left > 0 ? doneN + " of " + total + " done - " + left + " to go" + (failed ? ". Some parts could not be checked." : "") : failed ? doneN + " of " + total + " done. Some parts could not be checked." : sure ? "All " + total + " done" : "Everything you can see is done (" + doneN + " of " + total + ")" }));
     wrap.appendChild(h("progress", { cls: "hdb-bar" + (left <= 0 && !failed && !first ? " ok" : ""), max: String(total || 1), value: first ? "0" : String(doneN), "aria-labelledby": host.id + "Tot" }));
+    // R280 (0460): who got the "event tomorrow" reminder (vendors + crew) - counts only, filled by eve-reminders-ui.js when the page loads it
+    if (!pre && ctx.quoteId && global.HelmEveReminders && global.HelmEveReminders.line) { var evr = h("p", { cls: "hdb-note hdb-evr", id: host.id + "Evr" }); evr.hidden = true; wrap.appendChild(evr); global.HelmEveReminders.line(evr, ctx.quoteId); }
     var may = canMark(ctx) || (!pre && ctx.plan && ctx.plan.can_edit); if (!first && !may && !(pre && oldDb(ctx))) wrap.appendChild(h("p", { cls: "hdb-note", text: "Someone who can give out work (Assign & send tasks) ticks the lines." }));
     if (bad.length) wrap.appendChild(h("div", { cls: "hdb-fails" }, bad));
 

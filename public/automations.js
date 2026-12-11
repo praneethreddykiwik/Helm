@@ -91,6 +91,10 @@
       { key: "vendor_invoice_ask", group: "outside", name: "Please send your invoice", sends: ["vendors"], how: "E-mail",
         what: "Asks a confirmed vendor for their invoice at 10:00 the day after the event, and again 3 and 7 days later. Stops when the invoice is in.",
         ask: "This will e-mail your confirmed vendors after each event and ask for their invoice." },
+      { key: "eve_reminders", group: "outside", name: "Event tomorrow - vendors & crew", sends: ["vendors", "crew"], how: "E-mail · WhatsApp", hash: "#notifications",
+        what: "The day before each confirmed event, tells every confirmed vendor what they confirmed (items, quantities, delivery time, place) and every crew member their tasks, with their link and a nudge to accept tasks still pending. One message per person per channel.",
+        ask: "This will e-mail (and WhatsApp, from your studio number) your confirmed vendors and your crew the day before each confirmed event.",
+        detail: function (d) { return d.eve_hour == null ? "" : "at " + (Number(d.eve_hour) % 12 || 12) + ":00 " + (Number(d.eve_hour) < 12 ? "AM" : "PM") + " the day before"; } },
       { key: "delivery", group: "outside", name: "Delivery & arrival reminders", sends: ["vendors", "crew"], how: "E-mail · event chat · bell",
         what: "Reminds a vendor or staff member before a delivery or arrival is due, and tracks their reply.", hash: "#notifications",
         ask: "This will e-mail your vendors and staff before each delivery or arrival is due.",
@@ -135,6 +139,13 @@
     var link = it.card ? h("button", { type: "button", cls: "btn sm au-go", text: "Settings" })
       : it.href ? h("a", { cls: "btn sm au-go", href: it.href, text: "Open Leads" })
       : it.hash ? h("a", { cls: "btn sm au-go", href: it.hash, text: "Settings" }) : null;
+    // R285: a "#section" Settings link must open that Settings section. Another click handler on the page
+    // rewrote the address without a hashchange, so the section never switched - set it the normal way.
+    if (!it.card && !it.href && it.hash && link) link.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (location.hash === it.hash) { try { window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (x) {} }
+      else location.hash = it.hash;
+    });
     if (it.card && link) link.addEventListener("click", function () { var c = doc.getElementById(it.card); if (c) { try { c.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } } });
     var det = h("span", { cls: "au-det" });
     var row = h("li", { cls: "au-row", "data-auto": it.key }, [
@@ -146,7 +157,7 @@
       var d = it.detail && ov ? it.detail(ov.details || {}) : "";
       det.textContent = d || ""; det.hidden = !d;
       if (it.always) { st.textContent = "Always on"; st.className = "au-state au-on"; sw.hidden = true; return; }
-      if (!ov || (it.key === "vendor_invoice_ask" && ov.on && !(it.key in ov.on))) { st.textContent = "Not set up yet"; st.className = "au-state au-na"; sw.hidden = true; row.classList.add("au-dim"); return; }
+      if (!ov || ((it.key === "vendor_invoice_ask" || it.key === "eve_reminders") && ov.on && !(it.key in ov.on))) { st.textContent = "Not set up yet"; st.className = "au-state au-na"; sw.hidden = true; row.classList.add("au-dim"); return; }
       row.classList.remove("au-dim");
       st.textContent = on ? "On" : "Off"; st.className = "au-state " + (on ? "au-on" : "au-off");
       sw.hidden = false; sw.checked = on; sw.disabled = !state.canEdit;
@@ -177,7 +188,7 @@
     card.appendChild(h("p", { cls: "mnote", text: "Everything Helm can do by itself, in one place. Each one is off until you switch it on here - nothing is sent to your clients, team, vendors or staff before that." }));
     if (!ov) card.appendChild(h("p", { cls: "mnote au-warn", text: "These switches need the latest Helm update. Until it is installed, nothing on this list sends anything." }));
     else if (!state.canEdit) card.appendChild(h("p", { cls: "mnote", text: "Only people who can edit Settings can switch these on or off." }));
-    if (ov && ov.trial_no_send) card.appendChild(h("p", { cls: "mnote", text: "Free trial: these automatic e-mails and WhatsApp messages are not sent during the trial, even when switched on. The approval and booklet links you e-mail to a client yourself DO go out (up to 30 a day)." }));
+    if (ov && ov.trial_no_send) card.appendChild(h("p", { cls: "mnote", text: "Free trial: nothing is sent to clients during the trial - these automatic e-mails and WhatsApp messages stay off even when switched on, and every send button shows a preview instead." }));
     GROUPS.forEach(function (g) {
       var mine = items.filter(function (it) { return it.group === g[0]; });
       if (!mine.length) return;
@@ -228,12 +239,36 @@
     });
   }
 
-  function enquiryCard(card, A, cfg, canEdit) {
+  function enquiryCard(card, A, cfg, canEdit, ov, onSwitched) {
     var slug = String(cfg.public_slug || "");
     var url = slug ? (location.origin + "/" + encodeURIComponent(slug) + "/enquiry") : "";
+    // R287: say plainly whether the form is open - the link shows "This link isn't available" while it is off
+    var known = !!(ov && ov.on && ("enquiry" in ov.on)), isOn = !!(known && ov.on.enquiry), trial = !!(ov && ov.trial_no_send);
     var link = h("input", { type: "text", id: "au_eq_link", readonly: true, value: url || "Set your client link name in General first", "aria-label": "Your enquiry form link" });
     var copy = h("button", { type: "button", cls: "btn sm", text: "Copy link" }), open = h("a", { cls: "btn sm", href: url || "#", target: "_blank", rel: "noopener", text: "Open" });
     if (!url) { copy.disabled = true; open.hidden = true; }
+    if (known && !isOn) open.hidden = true;
+    var stLine = null;
+    if (url && known) {
+      var badge = h("span", { cls: "au-state " + (isOn ? "au-on" : "au-off"), text: isOn ? "On" : "Off" });
+      var words = isOn ? (trial ? "Switched on - the form opens for clients once your studio is on a paid plan (free trial)." : "The form is open - anyone with the link can send you an enquiry.")
+        : "The form is off - until you turn it on, the link shows \u201cThis link isn\u2019t available\u201d.";
+      var kids = [badge, h("span", { cls: "au-eq-words", text: words })];
+      if (!isOn && canEdit) {
+        var turn = h("button", { type: "button", cls: "btn sm primary", id: "au_eq_turn", text: "Turn on form" });
+        turn.addEventListener("click", function () {
+          var it = registry().filter(function (x) { return x.key === "enquiry"; })[0] || { name: "Enquiry form", ask: "" };
+          turn.disabled = true;
+          Promise.resolve(askFirst(it)).then(function (yes) {
+            if (!yes) { turn.disabled = false; return; }
+            return Promise.resolve(A.switchOn("enquiry", true)).then(function (nov) { if (onSwitched) onSwitched(nov); },
+              function (e) { turn.disabled = false; msg.textContent = errText(e, "turn on the enquiry form"); });
+          });
+        });
+        kids.push(turn);
+      }
+      stLine = h("div", { cls: "au-eq-status", role: "status" }, kids);
+    }
     copy.addEventListener("click", function () {
       var done = function () { msg.textContent = "Link copied. Put it on your website, Instagram or WhatsApp."; };
       try { navigator.clipboard.writeText(url).then(done, function () { link.select(); done(); }); } catch (e) { link.select(); done(); }
@@ -247,6 +282,7 @@
     while (card.firstChild) card.removeChild(card.firstChild);
     card.appendChild(h("h3", { text: "Enquiry form" }));
     card.appendChild(h("p", { cls: "mnote", text: "Share one link and every enquiry lands in Leads by itself (source “Enquiry form”, stage New). The client sees only your studio name and a short form. The form opens when “Enquiry form → Leads” is switched on in the list above." }));
+    if (stLine) card.appendChild(stLine);
     card.appendChild(h("div", { cls: "au-link" }, [link, copy, open]));
     card.appendChild(h("fieldset", { cls: "au-set" }, [h("legend", { text: "Instant reply" }), rep.el,
       h("label", { cls: "au-lbl", for: "au_eq_text", text: "Your words (leave empty for the default). You can use {name} {studio} {event}." }), txt]));
@@ -267,18 +303,82 @@
     });
   }
 
+  /* ---- R287: the overview is read ONCE per page load and shared (the list, the enquiry card, the status lines) ---- */
+  var ovOnce = null;
+  function overviewOnce(A) {
+    if (!ovOnce) ovOnce = Promise.resolve().then(function () { return A && A.overview ? A.overview() : null; }).catch(function () { return null; });
+    return ovOnce;
+  }
+
+  /* ---- R287: "Reminders & client messages" cards say whether their automation is on.
+     A card (or a fieldset inside one) marked data-au-key="<automation key>" gets one line at its top:
+     an On / Off pill + "Change in Automations" (opens Settings -> Automations). Read-only: it never saves anything.
+     No overview (old database, error) or an unknown key = no line at all. Cards built later are caught by a
+     MutationObserver; a toggle in the Automations list repaints the pills. ---- */
+  var liveOn = null, stObs = null;
+  function goAutomations(e) {
+    if (e) e.preventDefault();
+    if (location.hash === "#automations") { try { global.dispatchEvent(new HashChangeEvent("hashchange")); } catch (x) {} }
+    else location.hash = "#automations";
+  }
+  function statusPaint() {
+    if (!liveOn) return;
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-au-key]"), function (box) {
+      var key = box.getAttribute("data-au-key");
+      if (!(key in liveOn)) return;
+      var on = !!liveOn[key], line = null;
+      for (var i = 0; i < box.children.length; i++) { if (box.children[i].classList.contains("au-ref")) { line = box.children[i]; break; } }
+      if (!line) {
+        var pill = h("span", { cls: "au-state" });
+        var a = h("a", { cls: "au-ref-go", href: "#automations", text: "Change in Automations" });
+        a.addEventListener("click", goAutomations);
+        line = h("p", { cls: "au-ref" }, [pill, a]);
+        var head = null;
+        for (var j = 0; j < box.children.length; j++) { var t = box.children[j].tagName; if (t === "H3" || t === "LEGEND") { head = box.children[j]; break; } }
+        if (head) box.insertBefore(line, head.nextSibling); else box.insertBefore(line, box.firstChild);
+        box.classList.add("au-has-ref");   // R288: the pill says it now - hide the older "On / off: Automations -> ..." words
+      }
+      var p = line.firstChild;
+      if (p.getAttribute("data-on") === String(on)) return;
+      p.setAttribute("data-on", String(on));
+      p.className = "au-state " + (on ? "au-on" : "au-off");
+      p.textContent = on ? "On" : "Off";
+      p.setAttribute("aria-label", (on ? "Switched on" : "Switched off") + " in Automations");
+    });
+  }
+  function statusLines(ov) {
+    if (!ov || !ov.on || typeof ov.on !== "object") return;
+    liveOn = {}; Object.keys(ov.on).forEach(function (k) { liveOn[k] = !!ov.on[k]; });
+    statusPaint();
+    if (stObs || typeof MutationObserver === "undefined") return;
+    var root = doc.getElementById("app") || doc.body, queued = false;
+    stObs = new MutationObserver(function () {
+      if (queued) return; queued = true;
+      setTimeout(function () { queued = false; statusPaint(); }, 0);
+    });
+    stObs.observe(root, { childList: true, subtree: true });
+  }
+  function statusSet(key, on) { if (liveOn && key) { liveOn[key] = !!on; statusPaint(); } }
+
   async function init() {
     if (started) return; started = true;
     var S = global.BPStore, A = S && S.automation;
     var card = doc.getElementById("autoCard"), rs = doc.getElementById("rsrCard"), eq = doc.getElementById("enqCard");
     if (!card || !A) return;
     var ov = null, cfg = null;
-    try { ov = A.overview ? await A.overview() : null; } catch (e) { ov = null; }
+    ov = await overviewOnce(A);
+    statusLines(ov);
     try { cfg = await A.settings(); } catch (e) { cfg = null; }
-    overview(card, A, ov, null);
     var canEdit = !!(ov && ov.can_edit) || !!(cfg && cfg.can_manage);
+    // R287: the enquiry card follows the "Enquiry form -> Leads" switch (both ways)
+    var drawEq = function (o) { if (cfg && eq) enquiryCard(eq, A, cfg, canEdit, o, function (nov) {
+      if (nov && nov.on) { ov = nov; statusSet("enquiry", true); overview(card, A, ov, onSw); drawEq(ov); }
+      else onSw("enquiry", true);
+    }); };
+    var onSw = function (key, on) { statusSet(key, on); if (key !== "enquiry") return; Promise.resolve(A.overview ? A.overview() : null).then(function (o) { if (o) { ov = o; drawEq(ov); } }, function () {}); };
+    overview(card, A, ov, onSw);
     if (cfg && rs) runsheetCard(rs, A, cfg, canEdit);
-    if (cfg && eq) enquiryCard(eq, A, cfg, canEdit);
+    drawEq(ov);
   }
-  global.HelmAutomations = { init: init, registry: registry, offText: offText, daysText: daysText, overview: overview, GROUPS: GROUPS };
+  global.HelmAutomations = { init: init, statusLines: statusLines, registry: registry, offText: offText, daysText: daysText, overview: overview, GROUPS: GROUPS };
 })(window);

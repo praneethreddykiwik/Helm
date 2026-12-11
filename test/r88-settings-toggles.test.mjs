@@ -15,5 +15,5 @@ test('inbox card: label above each control, same text and ids', () => {
   for (const t of ['Default for the team', 'Daily digest at (studio time)', 'Only items unread for at least']) assert.ok(j.includes('cls: "ibs-lbl", text: "' + t + '"'), t);
   for (const id of ['ibs_def', 'ibs_hour', 'ibs_age', 'ibs_bell', 'ibs_save']) assert.ok(j.includes(id), id);
   assert.match(c, /#inboxCard \.ibs-grid\{display:grid;grid-template-columns:repeat\(3/); assert.match(c, /max-width:720px\)\{#inboxCard \.ibs-grid\{grid-template-columns:1fr/);
-  assert.match(r('public/control.html'), /automations\.css\?v=4/); assert.match(r('public/control.html'), /inbox-settings\.js\?v=4/);
+  assert.match(r('public/control.html'), /automations\.css\?v=6/); assert.match(r('public/control.html'), /inbox-settings\.js\?v=4/);
 });

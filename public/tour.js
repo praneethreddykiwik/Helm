@@ -23,7 +23,7 @@
      section). This engine reads it; it never keeps steps of its own. Pages that
      include tour.js include page-tours.js just before it; anything else (the
      app shell's "Tour this page") loads it on demand (ensureData below). */
-  const PT_V = "85";
+  const PT_V = "89";
   function PT() { return window.HelmPageTours || null; }
   function ensureData(cb) {
     if (PT()) { cb(); return; }
@@ -586,7 +586,9 @@
       let n = 0;
       (function wait() {
         let u = null; try { const A = window.BPStore && window.BPStore.auth; u = A && typeof A.user === "function" ? A.user() : null; } catch (_) { u = null; }
-        if (u) { mountButton(); return; }
+        // R290 (app audit #33): only once the page shows something the tour points at - the booklet's error page
+        // ("This link isn't available") showed a "? Tour" that had nothing to tour
+        if (u && pageSteps().some((st) => st && st.sel && pick(st))) { mountButton(); return; }
         if (++n < 40) setTimeout(wait, 250);
       })();
       return;

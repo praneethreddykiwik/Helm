@@ -4,7 +4,7 @@
 
 import { layout, h1, para, strong, button, fallback, note, C } from "../_shared/email-layout.mjs";
 
-export const SUPPORT = "support@helm.events";
+export const SUPPORT = "notifications@helm.events";
 
 export const ROLE_LABELS: Record<string, string> = {
   admin: "Admin", manager: "Event manager", planner: "Planner", sales: "Sales",

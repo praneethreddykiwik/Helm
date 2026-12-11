@@ -187,7 +187,7 @@
     if (x === "err") rows.push(errRow("extras", "Extras to decide", "", false)); else if (x && x.items) {
       var xl = x.items.filter(function (e) { return e && !e.cancelled_at; }), und = xl.filter(function (e) { return !e.decision; });
       if (xl.length) rows.push({ id: "extras", title: "Extras to decide", tone: und.length ? "warn" : "ok", status: und.length ? und.length + " to decide" : "All decided",
-        text: names(xl.map(function (e) { return String(e.what || "extra"); }), 3) + ". Bill to client or our cost - the bill does not change by itself." });
+        text: names(xl.map(function (e) { return String(e.what || "extra"); }), 3) + ". Mark to bill later or our cost - the bill does not change by itself." });
     }
     return rows;
   }

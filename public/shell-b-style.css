@@ -45,7 +45,11 @@ html[data-shell="b"] main a:not(.btn):not(.ob-cta):not(.hd-btn):hover, html[data
 html[data-shell="b"] main a.hd-btn.hd-primary, html[data-shell="b"] main a.hd-btn.hd-primary:hover { color: var(--hd-acc-ink, var(--hb-acc-ink, #fff)); text-decoration: none; }
 
 /* on-accent link CTAs (dashboard "Resume setup"): accent fill + on-accent ink in every theme */
-html[data-shell="b"] a.ob-cta { background: var(--hb-acc); color: var(--hb-acc-ink); }
+/* R290: ".hd-dash a { color: inherit }" (shell-b-dash.css, loaded later, same weight) beat this, so the dashboard
+   "Resume setup" was page ink on accent: black on black in Graphite, dark-on-accent in Emerald/Cobalt/Studio.
+   The extra .hd-dash/.ob-nudge selectors out-rank it; on-accent ink (white, AA >= 4.5:1 on every light accent). */
+html[data-shell="b"] a.ob-cta, html[data-shell="b"] .hd-dash a.ob-cta, html[data-shell="b"] .ob-nudge a.ob-cta,
+html[data-shell="b"] a.ob-cta:hover, html[data-shell="b"] .hd-dash a.ob-cta:hover { background: var(--hb-acc); color: var(--hb-acc-ink); text-decoration: none; }
 
 /* 4. Cards / panels / modals */
 html[data-shell="b"] .card, html[data-shell="b"] .panel, html[data-shell="b"] .modal,
