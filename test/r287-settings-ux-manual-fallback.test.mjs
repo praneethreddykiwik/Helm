@@ -114,9 +114,14 @@ t('4a /manual: new manual while HQ has it on; off (or the call failing) = the OL
   assert.match(MHTML, /<div id="mOld" hidden><\/div>/);
 });
 t('4b the old renderer is the pre-R284 one: private bucket, signed screenshot URLs, sanitised, per-role, "isn\'t available yet"', () => {
-  const pre = execFileSync('git', ['show', '69b90abc0^:public/manual.js'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' });
-  for (const f of ['sanitize', 'chapterRun', 'filterForRole']) assert.equal(fnSrc(MOLD, f), fnSrc(pre, f), f + ' unchanged');
-  assert.equal(fnSrc(MOLD, '__helmAdoptCss'), fnSrc(pre, '__helmAdoptCss'));
+  // The pre-R284 manual.js is read from git history when it is there (the dev repo). The live repo gets one
+  // squashed release commit without that history, so the byte-for-byte comparison is skipped there.
+  let pre = null;
+  try { pre = execFileSync('git', ['show', '69b90abc0^:public/manual.js'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { pre = null; }
+  if (pre) {
+    for (const f of ['sanitize', 'chapterRun', 'filterForRole']) assert.equal(fnSrc(MOLD, f), fnSrc(pre, f), f + ' unchanged');
+    assert.equal(fnSrc(MOLD, '__helmAdoptCss'), fnSrc(pre, '__helmAdoptCss'));
+  }
   const r = fnSrc(MOLD, 'render');
   assert.match(r, /res = await BPStore\.manual\.load\(3600\);/);
   assert.match(r, /state\("The manual isn't available yet", "Your studio's copy of the Helm user manual hasn't been published\. Please check back soon, or ask your studio admin\."/);
