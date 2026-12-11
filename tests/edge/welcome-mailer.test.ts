@@ -5,6 +5,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { setEnv, installFetch, jsonResponse, loadHandler, resetSupaMock, supaLog, fetchLog, captureConsoleError, post } from "./harness.ts";
 import { ownerEmail, memberEmail, LINKS } from "../../supabase/functions/welcome-mailer/templates.ts";
+const V2 = "v2." + "d".repeat(32) + "." + "e".repeat(64);   // R284 (0464): an address-free link token
 
 const g = globalThis as any;
 const FN = "../../supabase/functions/welcome-mailer/index.ts";
@@ -24,7 +25,7 @@ function db(rows: unknown[] = [
   { id: ID1, kind: "studio_owner", to: "owner@studio-a.in", studio: "Studio <A>", name: "Asha Rao", trial: false, trial_ends_at: null, safe: SAFE },
   { id: ID2, kind: "member", to: "member@studio-a.in", studio: "Studio <A>", name: null, trial: false, trial_ends_at: null, safe: SAFE },
 ], sw: unknown = { data: true, error: null }) {
-  g.__supaRpc = (name: string) => name === "welcome_email_switch" ? sw
+  g.__supaRpc = (name: string) => name === "email_unsub_link" ? { data: { ok: true, opted_out: false, token: V2 }, error: null } : name === "welcome_email_switch" ? sw
     : name === "welcome_email_outbox_claim" ? { data: rows, error: null } : { data: "ok", error: null };
 }
 

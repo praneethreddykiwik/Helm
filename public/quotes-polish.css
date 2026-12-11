@@ -100,3 +100,33 @@ a.qname:hover,a.qname:focus-visible{color:var(--accent);text-decoration:underlin
 .discard-seg .tcount{display:inline-block;min-width:18px;padding:0 6px;border-radius:20px;background:var(--panel-2,#f1f3f7);font-size:11px;line-height:18px;text-align:center}
 /* qts-1018: the reference code ("10182026-01") never breaks at its hyphen onto two lines */
 #rows td.code,#rows .refchip{white-space:nowrap}
+
+/* R290 (app audit #7/#17/#20) ---------------------------------------------------------------------------------
+   Desktop: the row actions are a tidy 2-column grid of equal buttons (all 32 px high, labels never wrap) instead of a
+   ragged 1-column stack where "Approve link" broke onto two lines and rows were ~170 px tall. */
+@media (min-width:640px){
+  #rows td.tm-actions{white-space:nowrap}
+  #rows td.tm-actions .row-actions{display:grid;grid-template-columns:auto auto;gap:6px;justify-content:end;align-items:center}
+  /* status pills stack under each other (two side by side made the table wider than its card) */
+  #rows td[data-label="Status"]{width:170px}
+  #rows td[data-label="Status"] .hs-pill{white-space:normal;height:auto;min-height:22px;line-height:1.3;padding-top:2px;padding-bottom:2px}
+  #rows td.tm-actions .row-actions > .ic, #rows td.tm-actions .row-actions > a.ic, #rows td.tm-actions details.qmore > summary.ic{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;white-space:nowrap;width:100%;min-width:max-content;box-sizing:border-box}
+  #rows td.tm-actions details.qmore{display:block}
+  #rows td.tm-actions .row-actions > .ic .sb-ico{flex:0 0 auto}
+}
+/* Phone cards: the action buttons wrap INSIDE the card (the 4th button and "Approve link" ran past the edge) */
+@media (max-width:639.98px){
+  #rows td.tm-actions .row-actions{flex-wrap:wrap;justify-content:flex-start!important;max-width:100%;min-width:0}
+  #rows td.tm-actions .row-actions > .ic{flex:1 1 auto;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  #rows td.tm-actions details.qmore > summary.ic{display:inline-flex;align-items:center;justify-content:center;height:40px;min-height:40px;box-sizing:border-box}
+}
+/* Re-price follows the theme accent (it stayed green in Cobalt / Graphite / Studio) */
+html[data-shell="b"] .ic.confirm{color:var(--hb-acc-text,#0f7a43);border-color:color-mix(in srgb,var(--hb-acc,#047857) 35%,var(--hb-line,#e3e8f2))}
+html[data-shell="b"] .ic.confirm:hover{border-color:var(--hb-acc,#047857)}
+/* Phone cards: the status colour is the card's left edge, not an inset bar on the first cell (it covered "CODE") */
+@media (max-width:639.98px){
+  #rows tr.is-attention > td:first-child, #rows tr.is-confirmed > td:first-child{box-shadow:none}
+  #rows tr.is-attention{border-left:4px solid #e5484d}
+  #rows tr.is-confirmed{border-left:4px solid #12a150}
+}

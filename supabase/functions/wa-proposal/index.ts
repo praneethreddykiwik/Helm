@@ -4,7 +4,7 @@
 // A free-trial studio runs the SIMULATED path: checked and logged the same way, nothing sent, { simulated: true }.
 //
 // Secrets / env: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (injected),
-//   WHATSAPP_API_VERSION (default v21.0). The studio's number + token come from its connected account (0117 / 0337).
+//   WHATSAPP_API_VERSION (default GRAPH_API_VERSION in _shared/wa-studio.mjs, v27.0). The studio's number + token come from its connected account (0117 / 0337).
 //
 // Request (signed-in staff JWT): { quote_id, kind, phone, opt_in, consent_text }
 //   kind: proposal_sent | proposal_reminder | proposal_approved_pay | payment_received

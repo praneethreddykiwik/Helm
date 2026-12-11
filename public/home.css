@@ -386,11 +386,13 @@ details p{margin:0 0 24px;color:var(--mute);max-width:660px}
 
 /* footer */
 .foot{padding:90px 0 30px}
-.fgr{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:30px}
+.fgr{display:grid;grid-template-columns:1.5fr repeat(3,1fr) 1.4fr;gap:30px}
 .fb p{color:var(--mute);max-width:290px}
 .foot .f-addr{font-style:normal;color:var(--mute);font-size:14px;line-height:1.5;padding:5px 0;max-width:22ch}
 .foot h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:6px 0 14px}
-.foot .fgr>div>a:not(.brand){display:block;text-decoration:none;padding:5px 0;font-weight:500;overflow-wrap:anywhere}.foot .fgr a:hover{color:var(--acc)}
+.foot .fgr>div>a:not(.brand){display:block;text-decoration:none;padding:5px 0;font-weight:500;overflow-wrap:anywhere}
+/* r290: keep e-mail addresses whole (they may wrap only at the <wbr> before "@"); wider contact column */
+.foot .fgr a[href^="mailto:"]{overflow-wrap:normal;word-break:normal}.foot .fgr a:hover{color:var(--acc)}
 .copy{display:flex;flex-direction:column;margin-top:60px;color:var(--mute);font-size:14px}
 .big-word{font-family:var(--serif);font-size:clamp(110px,24vw,360px);line-height:.8;letter-spacing:-.04em;color:rgba(16,21,17,.06);margin-top:20px;text-align:center}
 .demo-nav{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:45;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:99px;text-decoration:none}
@@ -568,7 +570,7 @@ body[data-tone=mint]{background:#e4f1e9}body[data-tone=cream]{background:#f6f1e6
 .tkr.done .tkt{text-decoration:line-through;color:var(--mute)}.tkr.done .tks{color:var(--acc)}
 .tkr.doing{box-shadow:0 0 0 2px #f5b83d}.tkr.doing .tks{color:#a86b00}
 .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:#fff}
-.a1{background:#0d8a5c}.a2{background:#3b6fd8}.a3{background:#0e7490}.a4{background:#6b4fbb}
+.a1{background:#0d8a5c}.a2{background:#2f8f6b}.a3{background:#0e7490}.a4{background:#08603f}
 .eday{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:calc(100% - 50px)}
 .guests{background:#14211a;border-radius:14px;padding:14px;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
 .guests svg{width:100%;height:auto}.gd circle{fill:#b8f0d3;opacity:0}
@@ -1731,4 +1733,13 @@ main>.sec.hpin{position:relative;display:block;padding:0;min-height:0;height:cal
  .dev-scr .cmd-g .runs,.dev-scr .cmd-g .iss{justify-content:space-between}
  .dev-scr .cmd-g .rs,.dev-scr .cmd-g .iss p{flex:1;min-height:0}
  .dev-scr .sc-p>.clo{flex:1;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr))}
+}
+
+/* r290: phone polish - less empty space under "Scroll the story", and the final CTA pill reads as two clean lines
+   ("Run your next event on Helm" / "8 days free") instead of breaking mid-phrase */
+@media (max-width:767px){
+ .hero{padding-bottom:12px}
+ .hero .scroll-cue{margin-top:24px}
+ .fin .cta-row .btn{gap:10px;padding-left:22px;line-height:1.25;text-align:left}
+ .fin-free{display:block;font-weight:500;font-size:13px;opacity:.72}.fin-dash{display:none}
 }

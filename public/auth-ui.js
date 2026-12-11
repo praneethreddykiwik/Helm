@@ -278,6 +278,11 @@
       ".hau-acc .hau-note2{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--ha-bg2);border:1px solid var(--ha-line)}",
       ".hau-acc .hau-ok{font-weight:600;color:var(--safe-text,#0f7a43);margin:0 0 8px}",
       ".hau-acc .hau-err:empty{min-height:0;margin:0}",
+      /* R284: E-mail preferences - one checkbox row per optional e-mail type */
+      ".hau-ep{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}",
+      ".hau-ep li label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--ha-line,#e5e0ea);border-radius:10px;cursor:pointer;font-size:14px;line-height:1.4}",
+      ".hau-ep input{width:18px;height:18px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--ha-acc,#047857)}",
+      ".hau-ep input:disabled+span{opacity:.55}",
       ".hau-acc .hau-btn,.hau-steps .hau-btn{min-height:40px;border-radius:10px;padding:0 16px;border-color:var(--ha-line,#d9d4df);transition:background .15s,border-color .15s,box-shadow .15s}",
       ".hau-acc .hau-btn:hover:not(:disabled){border-color:var(--ha-acc,#047857)}",
       ".hau-btn.primary{box-shadow:0 1px 2px rgba(4,120,87,.25),inset 0 1px 0 rgba(255,255,255,.12)}",
@@ -338,6 +343,9 @@
       ".hau-coderow .hau-btn{min-height:52px;padding:0 20px}",
       ".hau-offarea{margin-top:10px;padding:14px;border:1px solid color-mix(in srgb,var(--bpui-danger,#b91c1c) 30%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bpui-danger,#b91c1c) 4%,var(--ha-bg,#fff))}",
       ".hau-offarea[hidden]{display:none}",
+      ".hau-wa2{margin-top:16px;padding-top:14px;border-top:1px solid var(--ha-line,#e3e8e5)}",
+      ".hau-waarea{margin-top:10px;padding:14px;border:1px solid var(--ha-line,#e3e8e5);border-radius:12px;background:var(--ha-bg,#fff)}",
+      ".hau-waarea[hidden]{display:none}",
       ".hau-done{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--ha-soft,#e3f4ed);color:var(--ha-acc,#047857)}",
       ".hau-done .hau-ok{margin:0}.hau-done-ic{flex:0 0 auto;width:20px;height:20px;margin-top:1px}",
       "@media (max-width:560px){.bpui-dialog.hau-acc{max-height:calc(100dvh - 16px);border-radius:16px}.hau-acc-hd{padding:14px 14px 12px}.hau-acc-bd{padding:12px 12px 6px;gap:10px}.hau-acc .hau-foot{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}",
@@ -834,6 +842,8 @@
     panel._hauReturn = returnFocus;
     if (section === "profile") { finishPanel(card, true); return; }
     if (st.auth.changeEmail) card.appendChild(emailSection(st, u));
+    var ep = st.emailPrefs && st.emailPrefs.get ? emailPrefsSection(st) : null;   // R284 (0464)
+    if (ep) card.appendChild(ep);
 
     // sign-in details (my_auth_info — caller's own data only)
     var info = el("div", { class: "hau-sec", id: "hauInfoSec" });
@@ -888,7 +898,7 @@
     var dvRow = el("div", { class: "hau-row" }); dvRow.appendChild(dvBtn); dv.appendChild(dvRow); dv.appendChild(dvMsg); card.appendChild(dv);
 
     finishPanel(card, focusProfile);
-    var jumpTo = { mfa: mf, password: pw, devices: dv }[opts && opts.focus];
+    var jumpTo = { mfa: mf, password: pw, devices: dv, emailprefs: ep }[opts && opts.focus];
     var jump = function () {
       if (!jumpTo || jumpTo.hidden || !jumpTo.isConnected) return;
       try { jumpTo.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {}
@@ -937,6 +947,57 @@
     });
     doc.body.appendChild(panel);
     if (!focusProfile) setTimeout(function () { try { close.focus(); } catch (e) {} }, 30);
+  }
+  // R284 (0464): which OPTIONAL e-mails Helm may send to my sign-in address. Must-send mail is listed as such (no switch).
+  // A database without 0464 -> the section removes itself. Each change is saved at once (consent record: source settings).
+  var EP_TEXT = {
+    trial: ["Free-trial reminders and follow-ups", "When your trial is ending, and a few notes after it ends."],
+    welcome: ["Welcome and getting-started e-mails", "The welcome e-mail when you join or create a studio."],
+    activity: ["Inbox e-mail digests", "Unread inbox items by e-mail (choose daily or instant on the Inbox page)."],
+  };
+  function emailPrefsSection(st) {
+    var sec = el("div", { class: "hau-sec", id: "hauEmailPrefsSec" });
+    secHead(sec, "mail", "E-mail preferences");
+    sec.appendChild(el("p", { class: "hau-muted" }, "Choose which optional e-mails Helm sends you. Every one of them also has an Unsubscribe link. E-mails you need (sign-in codes, invitations, billing, security notices and notices about deleting your data) always arrive."));
+    var body = el("div", null); body.appendChild(el("p", { class: "hau-muted" }, "Loading…"));
+    var msg = el("div", { class: "hau-err", role: "status", "aria-live": "polite" });
+    sec.appendChild(body); sec.appendChild(msg);
+    var busy = false;
+    function draw(d) {
+      body.textContent = "";
+      if (!d || d.ok !== true) { try { sec.remove(); } catch (e) {} return; }
+      var allOff = d.all_opted_out === true;
+      var ul = el("ul", { class: "hau-ep" });
+      (Array.isArray(d.topics) ? d.topics : []).forEach(function (t) {
+        var txt = EP_TEXT[t.topic]; if (!txt) return;
+        var id = "hauEp_" + t.topic;
+        var cb = el("input", { type: "checkbox", id: id });
+        cb.checked = !t.opted_out && !allOff; cb.disabled = allOff;
+        var lab = el("label", { for: id }); lab.appendChild(cb);
+        var tx = el("span", null); tx.appendChild(el("strong", null, txt[0])); tx.appendChild(el("br")); tx.appendChild(el("span", { class: "hau-small" }, txt[1]));
+        lab.appendChild(tx);
+        cb.addEventListener("change", function () { save(t.topic, !cb.checked, cb); });
+        var li = el("li", null); li.appendChild(lab); ul.appendChild(li);
+      });
+      body.appendChild(ul);
+      var row = el("div", { class: "hau-row" });
+      var allBtn = el("button", { type: "button", class: "hau-btn" }, allOff ? "Allow optional e-mails again" : "Stop all optional e-mails");
+      allBtn.addEventListener("click", function () { save("all", !allOff, allBtn); });
+      row.appendChild(allBtn); body.appendChild(row);
+      if (allOff) body.appendChild(el("p", { class: "hau-small" }, "You have stopped every optional e-mail from Helm to " + (d.email || "this address") + "."));
+    }
+    function save(topic, optedOut, ctl) {
+      if (busy) return; busy = true; if (ctl) ctl.disabled = true;
+      msg.className = "hau-err"; msg.textContent = "";
+      st.emailPrefs.set(topic, optedOut).then(function (d) {
+        draw(d); msg.className = "hau-ok"; msg.textContent = "Saved.";
+      }, function (e) {
+        msg.textContent = errText(e, "save your e-mail preferences");
+        return st.emailPrefs.get().then(draw, function () {});
+      }).then(function () { busy = false; });
+    }
+    st.emailPrefs.get().then(draw, function () { try { sec.remove(); } catch (e) {} });
+    return sec;
   }
   function emailSection(st, u) {
     var sec = el("div", { class: "hau-sec", id: "hauEmailSec" });
@@ -1241,8 +1302,6 @@
     // WhatsApp is parked for launch (owner, Oct 2026): while config.liveChannels.whatsapp is off,
     // the WhatsApp checkboxes, number and the WhatsApp-code "Verify" button are not shown at all.
     var waLive = !!(global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.liveChannels && global.SUPABASE_CONFIG.liveChannels.whatsapp);
-    // R129: the "Verify" code comes from HELM's own number (send-phone-code) - its own switch, off until Helm's secrets exist
-    var helmWaLive = !!(global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.liveChannels && global.SUPABASE_CONFIG.liveChannels.whatsappHelm);
     // verify (0055)
     var vBtn = el("button", { type: "button", class: "hau-btn hpf-vbtn", "aria-describedby": idp + "_vstate" }, "Verify");
     var vState = el("span", { class: "hpf-vstate", id: idp + "_vstate", role: "status", "aria-live": "polite" });
@@ -1256,7 +1315,9 @@
     cbRow.appendChild(same); cbRow.appendChild(el("label", { for: idp + "_wa_same" }, "WhatsApp is on this number"));
     sA.appendChild(cbRow);
     if (!waLive) { vBtn.hidden = true; cbRow.hidden = true; }
-    if (!helmWaLive) vBtn.hidden = true;
+    // R129 / R284 (0466): the "Verify" code comes from HELM's own number (send-phone-code) and follows the ONE HQ switch
+    // "WhatsApp codes": hidden until the server says it is on (PV.refresh below; vPaint keeps it hidden while off)
+    vBtn.hidden = true;
     var wa = field(sA, "whatsapp", "WhatsApp number", { type: "tel", ac: "off", max: 24, mobile: true, wide: true,
       value: P.whatsapp_same === false && P.whatsapp ? P.whatsapp : "" });
     function syncWa() { wa.wrap.hidden = same.checked || !waLive; if (same.checked && binds.whatsapp) binds.whatsapp.reset(); }
@@ -1434,12 +1495,12 @@
       alertBox.textContent = msg || ""; alertBox.hidden = !msg;
     }
 
-    // ---- phone verification (0055) — dormant until WhatsApp is live
+    // ---- phone verification (0055) — dormant until the HQ switch "WhatsApp codes" is on (R284 / 0466: PV.refresh asks the server)
     var PV = st.profile && st.profile.phoneVerify, verifiedPhone = null, cool = 0, coolT = null;
     function vPaint() {
       var cur = inputs.phone.value;
       var ok = !!(verifiedPhone && cur && cur === verifiedPhone);
-      vBtn.hidden = ok || !cur;
+      vBtn.hidden = ok || !cur || !(PV && PV.available && PV.available());
       vState.textContent = "";
       vState.className = "hpf-vstate" + (ok ? " is-ok" : "");
       if (ok) { vState.appendChild(pathIcon(IC_CHECK, "hpf-vic")); vState.appendChild(doc.createTextNode("Verified on WhatsApp")); }
@@ -1458,7 +1519,7 @@
     function codePanel(e164) {
       vPanel.hidden = false; vPanel.textContent = "";
       var shown = global.HelmPhone && global.HelmPhone.display ? global.HelmPhone.display(e164) : e164;
-      vPanel.appendChild(el("p", { class: "hpf-vinfo", id: idp + "_vlead" }, "We sent a 6-digit code on WhatsApp to " + shown + ". It expires in 10 minutes."));
+      vPanel.appendChild(el("p", { class: "hpf-vinfo", id: idp + "_vlead" }, "We sent a 6-digit code on WhatsApp to " + shown + ". It expires in 5 minutes."));
       var boxes = el("div", { class: "hpf-otp", role: "group", "aria-labelledby": idp + "_vlead" });
       var cells = [];
       for (var i = 0; i < 6; i++) {
@@ -1517,7 +1578,14 @@
       var b = binds.phone, r = b ? b.check(true) : { ok: !!inputs.phone.value };
       if (!r.ok) { try { inputs.phone.focus(); } catch (x) {} return; }
       var e164 = inputs.phone.value;
-      if (!PV || !PV.available || !PV.available()) { vInfo("Phone verification will be available shortly — you can continue."); return; }
+      if (!PV || !PV.available) { vInfo("Phone verification will be available shortly — you can continue."); return; }
+      if (!PV.available()) {
+        // R284: the switch may have been turned on since this page opened - ask once more before saying no
+        vBtn.disabled = true;
+        Promise.resolve(PV.refresh ? PV.refresh(true) : false).then(function (on) { vBtn.disabled = false; if (on) sendCode(again); else vInfo("Phone verification will be available shortly — you can continue."); },
+          function () { vBtn.disabled = false; vInfo("Phone verification will be available shortly — you can continue."); });
+        return;
+      }
       vBtn.disabled = true;
       if (!again) vInfo("Sending a code on WhatsApp…");
       PV.send(e164).then(function () { codePanel(e164); }, function (e) {
@@ -1527,7 +1595,11 @@
     }
     vBtn.addEventListener("click", function () { sendCode(false); });
     inputs.phone.addEventListener("input", function () { vPaint(); if (!vPanel.hidden && verifiedPhone !== inputs.phone.value) { /* keep an open code panel only for the same number */ } });
-    if (PV && PV.available && PV.available() && PV.status) PV.status().then(function (s) { if (s && s.verified_at && s.phone) { verifiedPhone = s.phone; vPaint(); } });
+    // R284: the "Verified on WhatsApp" tick shows only while the HQ switch is on (refresh asks the server once)
+    if (PV && PV.refresh && PV.status) Promise.resolve(PV.refresh()).then(function (on) {
+      vPaint();
+      if (on) PV.status().then(function (s) { if (s && s.verified_at && s.phone) { verifiedPhone = s.phone; vPaint(); } });
+    }, function () {});
 
     // ---- inline validation (on blur; live once touched) + phone component
     function wire() {
@@ -1871,6 +1943,7 @@
         offGo.addEventListener("click", offSubmit);
         offInp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); offSubmit(); } });
         var row = el("div", { class: "hau-row" }); row.appendChild(off); box.appendChild(row); box.appendChild(offArea); box.appendChild(er);
+        renderWaTwoStep(box, st, setPill, null, function () { renderMfaSection(box, pill); });
       } else {
         var offP = el("p", { class: "hau-muted" }, noPw ? "Off. Turn it on so a Google account someone else gets into still can't open Helm without your code."
           : "Off. Turn it on so a stolen password alone can't open your account.");
@@ -1884,8 +1957,64 @@
         var area = el("div", { class: "hau-enroll-area" });
         on.addEventListener("click", function () { on.hidden = true; renderEnroll(area, function () { hideBanner(); setPill(true); try { doc.dispatchEvent(new global.CustomEvent("helm:two-step-on")); } catch (e) {} try { offP.remove(); } catch (e) {} setTimeout(function () { renderMfaSection(box, pill); }, 1500); }); });
         var r2 = el("div", { class: "hau-row" }); r2.appendChild(on); box.appendChild(r2); box.appendChild(area);
+        renderWaTwoStep(box, st, setPill, offP, function () { renderMfaSection(box, pill); });
       }
     }, function (e) { box.textContent = ""; box.appendChild(el("p", { class: "hau-err" }, errText(e, "load two-step settings"))); });
+  }
+
+  // R284 (0466): the optional WhatsApp two-step, under the authenticator app. Drawn ONLY when the server offers it
+  // (phone_verify_status().two_step: the HQ switch "WhatsApp codes" is on, the mobile is verified, not a Helm HQ person)
+  // or this account already has it (so it can be turned off). While the switch is off nothing is drawn.
+  function renderWaTwoStep(box, st, setPill, offP, redraw) {
+    var M = st && st.auth && st.auth.mfa;
+    if (!M || !M.phoneTwoStep) return;
+    M.phoneTwoStep().then(function (w) {
+      if (!w || (!w.available && !w.factor)) return;
+      var shown = function (ph) { return ph && global.HelmPhone && global.HelmPhone.display ? global.HelmPhone.display(ph) : (ph || "your verified mobile"); };
+      var sec = el("div", { class: "hau-wa2", id: "hauWa2" });
+      sec.appendChild(el("p", { class: "hau-lbl2" }, "WhatsApp code (optional)"));
+      var er = el("div", { class: "hau-err", role: "alert" });
+      var area = el("div", { class: w.factor ? "hau-offarea" : "hau-waarea", hidden: "" });
+      var lab = el("label", { for: "hauWaCode", class: "hau-lbl" }, "Enter the 6-digit code we sent on WhatsApp");
+      var inp = otpInput("hauWaCode");
+      var go = el("button", { type: "button", class: "hau-btn primary" }, "Confirm");
+      var cancel = el("button", { type: "button", class: "hau-btn" }, "Cancel");
+      var codeRow = el("div", { class: "hau-coderow" }); codeRow.appendChild(inp);
+      var actRow = el("div", { class: "hau-row" }); actRow.appendChild(go); actRow.appendChild(cancel);
+      area.appendChild(lab); area.appendChild(codeRow); area.appendChild(actRow);
+      var state = null, finish = null;
+      var main = el("button", { type: "button", class: w.factor ? "hau-btn danger" : "hau-btn" }, w.factor ? "Turn off WhatsApp code" : "Use WhatsApp codes too");
+      if (w.factor) {
+        setPill(true);
+        if (offP) offP.textContent = "Authenticator app: not set up. You sign in with a WhatsApp code.";
+        sec.appendChild(el("p", { class: "hau-ok" }, "On — you can sign in with a code sent on WhatsApp to " + shown(w.factor.phone || w.phone) + "."));
+        if (!w.on) { sec.appendChild(el("p", { class: "hau-muted hau-small" }, "Helm has paused WhatsApp codes for now. Set up an authenticator app, or contact Helm support (security@helm.events) if you can't sign in.")); box.appendChild(sec); return; }
+      } else {
+        sec.appendChild(el("p", { class: "hau-muted" }, "Get your sign-in code on WhatsApp at " + shown(w.phone) + " when you don't have the app to hand. Your authenticator app keeps working."));
+      }
+      var start = function () {
+        if (main.disabled) return;
+        er.textContent = ""; main.disabled = true;
+        var p = w.factor ? M.challengePhoneStart().then(function (c) { state = c; })
+          : M.enrollPhone().then(function (r) { return M.sendPhoneCode(r.factorId).then(function (c) { state = { factorId: r.factorId, challengeId: c.challengeId }; }); });
+        p.then(function () { main.hidden = true; area.hidden = false; inp.value = ""; setTimeout(function () { try { inp.focus(); } catch (x) {} }, 30); },
+          function (e) { er.textContent = errText(e, "send a WhatsApp code"); }).then(function () { main.disabled = false; });
+      };
+      finish = function () {
+        if (go.disabled || !state) return;
+        er.textContent = ""; go.disabled = true;
+        var p = w.factor ? M.disablePhone(state.factorId, state.challengeId, inp.value) : M.verifyPhone(state.factorId, state.challengeId, inp.value);
+        p.then(function () { if (!w.factor) { setPill(true); try { doc.dispatchEvent(new global.CustomEvent("helm:two-step-on")); } catch (x) {} } if (redraw) redraw(); },
+          function (e) { er.textContent = errText(e, "check the WhatsApp code"); try { inp.select(); } catch (x) {} go.disabled = false; });
+      };
+      main.addEventListener("click", start);
+      go.addEventListener("click", finish);
+      cancel.addEventListener("click", function () { area.hidden = true; main.hidden = false; er.textContent = ""; state = null; });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); finish(); } });
+      var r = el("div", { class: "hau-row" }); r.appendChild(main);
+      sec.appendChild(r); sec.appendChild(area); sec.appendChild(er);
+      box.appendChild(sec);
+    }, function () {});
   }
 
   /* ------------------------------------------ admin two-step banner/gate */
@@ -1986,8 +2115,8 @@
      Replaces the old "Account" button + role/e-mail/Log out chip on signed-in studio
      pages (never HQ, never client pages). Like GitHub: a round avatar button opens a
      menu (role=menu) with the identity header, Profile, Account settings (profile,
-     password, two-step verification), User manual (opens /manual in a new tab; only while
-     config.js HELM_FEATURES.manual is true - hidden for now) and Sign out - for every role, free trial included. R19: Settings, Insights and
+     password, two-step verification), User manual (opens /manual in a new tab; R287: shown again as before R284 -
+     /manual shows the new manual while HQ has it on, else the old one) and Sign out - for every role, free trial included. R19: Settings, Insights and
      Customize dashboard left the menu (the sidebar and the dashboard already have them). Keyboard: Enter/Space/ArrowDown open, arrows/Home/End move, Esc closes
      and returns focus, Tab stays inside the open menu. Click outside closes.
      #helm-topbar-search is an empty slot left of the avatar for the studio search. */
@@ -2014,7 +2143,8 @@
     ];
     // r20 coord: the user manual follows config.js HELM_FEATURES.manual ("admin" = studio admin only)
     var manualFlag = typeof window !== "undefined" && window.HELM_FEATURES ? window.HELM_FEATURES.manual : false;
-    if (manualFlag === true || (manualFlag === "admin" && role === "admin"))
+    // R287: "hq" = shown again as before R284 - /manual shows the new manual when HQ has it on, else the OLD manual
+    if (manualFlag === true || manualFlag === "hq" || (manualFlag === "admin" && role === "admin"))
       items.push({ id: "manual", label: "User manual", href: "manual.html", newTab: true });
     // r24 (0271): the suggestions box - every role (goes to Helm HQ -> Requests -> Suggestions)
     items.push({ id: "suggest", label: "Send a suggestion" });
@@ -2169,10 +2299,25 @@
       paintAvatar(m.avatarPath);
     });
   }
+  // R284b: a few app pages never render the old "Log out" chip (#logoutBtn) - Approvals, Client, Integrations,
+  // Refer - so the profile avatar never reached the rail there. On the app layout (html[data-shell=b]) only, once the
+  // page had time to draw its own chip, the hidden #account (made if missing) becomes the host. Sign out then uses
+  // BPStore.auth.signOut (runItem's fallback). A page that later draws #logoutBtn takes over (the host moves there).
+  var acctFallback = false;
+  function fallbackHost() {
+    if (!acctFallback || doc.documentElement.getAttribute("data-shell") !== "b") return null;
+    var a = doc.getElementById("account");
+    if (!a) {
+      a = el("span", { id: "account", class: "account" }); a.hidden = true;
+      var hd = doc.querySelector("header"); (hd || doc.body).appendChild(a);
+    }
+    return a;
+  }
   function placeAccountButton() {
     var lo = doc.getElementById("logoutBtn");
-    if (!lo || !lo.parentNode || menuHidden()) return;
-    var host = lo.parentNode;
+    if (lo && !lo.parentNode) lo = null;
+    var host = lo ? lo.parentNode : fallbackHost();
+    if (!host || menuHidden()) return;
     // the role / e-mail chip and Log out live in the menu now (Log out stays in the DOM,
     // hidden, so "Sign out" still runs the page's own handler)
     Array.prototype.forEach.call(host.children, function (c) {
@@ -2212,7 +2357,7 @@
         for (var n = 1; n <= it.length; n++) { var c = it[(i + n) % it.length]; if (c.textContent.trim().toLowerCase().charAt(0) === k) { c.focus(); break; } }
       }
     });
-    host.insertBefore(root, lo);
+    host.insertBefore(root, lo || null);
     refreshMenuIdentity();
   }
   /* ------------------------------- Helm subscription (0045): read-only banner + Settings card */
@@ -2454,6 +2599,7 @@
   function mountAppChrome() {
     if (chromeMounted) return; chromeMounted = true;
     placeAccountButton();
+    setTimeout(function () { acctFallback = true; placeAccountButton(); }, 2500);   // R284b: pages without a Log out chip
     try {
       var pending = false;
       new MutationObserver(function () {
@@ -2473,6 +2619,11 @@
       if (global.location && global.location.hash === "#two-step-setup") {
         try { global.history.replaceState(null, "", global.location.pathname + global.location.search); } catch (e) {}
         setTimeout(function () { openTwoStepSetup(); }, 400);
+      }
+      // R284: "Manage e-mail preferences" in Helm's e-mails links to <page>#email-preferences
+      if (global.location && global.location.hash === "#email-preferences") {
+        try { global.history.replaceState(null, "", global.location.pathname + global.location.search); } catch (e) {}
+        setTimeout(function () { openAccount({ section: "settings", focus: "emailprefs" }); }, 400);
       }
     } catch (e) {}
     if (hqPage()) return;   // r126: the HQ pages are not a studio - these four ask the studio app's server calls, and HQ staff are refused

@@ -222,3 +222,19 @@ html.hb-priv-on body.bz-body .bz :is(.bz-li, .bz-val) > .bz-num[data-money]::aft
 }
 /* r24: Business keeps only the monthly profit table when Insights shows the per-event list */
 .bz-grid-one { grid-template-columns: minmax(0, 1fr); }
+
+/* R290 (app audit #12) ------------------------------------------------------------------------------------------
+   - the page column matches every other app page (was 1280 px wide, the widest page in the app)
+   - "GST & TDS by month" sits outside .bz, so its bz-card had no --bz-* tokens: no card. Card + plain headers here.
+   - "Save reminders" / "Copy for WhatsApp" were bare browser buttons (no .btn style on this page). */
+.bz-page { max-width: 1240px; }
+.bz { max-width: 1192px; }
+.bz-card.mlk-biz { max-width: 1192px; margin-left: auto; margin-right: auto; box-sizing: border-box; background: var(--hb-bg, var(--panel, #fff)); border: 1px solid var(--hb-line, var(--line, #e3e8f2)); border-radius: 14px; padding: 16px 18px 18px; }
+.mlk-biz .bz-head h3 { margin: 0 0 4px; font-size: 15px; }
+.mlk-biz .mlk-table thead th { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--hb-ink3, var(--ink-3, #5f6b88)); }
+.vb-row-act .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 9px;
+  border: 1px solid var(--hb-line, var(--line, #e3e8f2)); background: var(--hb-bg, var(--panel, #fff)); color: var(--hb-ink2, var(--ink-2, #34405c));
+  font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.vb-row-act .btn:hover { border-color: var(--hb-acc, var(--accent, #047857)); }
+.vb-row-act .btn.primary { background: var(--hb-acc, var(--accent, #047857)); border-color: var(--hb-acc, var(--accent, #047857)); color: var(--hb-acc-ink, #fff); }
+.vb-row-act .btn:disabled { opacity: .5; cursor: default; }

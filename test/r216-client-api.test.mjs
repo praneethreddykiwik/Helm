@@ -54,7 +54,7 @@ t('client-api.js is exactly what scripts/gen-client-api.mjs builds from store-ap
 /* ------------------------------------------------------------------ 3. surface */
 const ALLOWED_RPCS = ['approval_check_shown', 'create_payment', 'public_booklet_choose', 'public_booklet_otp_request', 'public_booklet_packages',
   'public_booklet_pay_terms', 'public_booklet_studio', 'public_event_site', 'public_get_booklet', 'public_get_booklet_image', 'public_get_portal',
-  'public_get_proposal', 'public_get_quote', 'public_invite_info', 'public_invite_reveal', 'public_invite_rsvp', 'public_link_opened', 'public_link_studio',
+  'public_get_proposal', 'public_get_quote', 'public_invite_info', 'public_invite_reveal', 'public_invite_rsvp', 'public_invite_unlock', 'public_link_opened', 'public_link_studio',
   'public_link_viewed', 'public_payment_claim', 'public_payment_code_verify', 'public_payment_schedule', 'public_payment_steps', 'public_portal_extras', 'public_quote_paid_status', 'public_quote_ready', 'public_quote_validity',
   'public_request_new_quote', 'public_trial_approval_mode', 'public_trial_payment_sim', 'public_trial_sim_payments', 'public_trial_simulation',
   'public_trial_simulation_for_proposal', 'request_otp', 'trial_simulate_payment', 'trial_test_approve', 'trial_test_approve_code',
@@ -322,7 +322,7 @@ t('the pages ask independent questions together (studio check + data; follow-up 
   assert.ok(/Promise\.allSettled\(\[BPStore\.links\.require\(LINK\), BPStore\.approval\.getByToken\(token\)\]\)/.test(a), 'approve: link check + quote together');
   assert.ok(/Promise\.allSettled\(\[BPStore\.links\.require\(LINK\), BPStore\.portal\.get\(token\)\]\)/.test(p), 'portal: link check + portal together');
   assert.ok(/Promise\.allSettled\(\[BPStore\.links\.require\(LINK\), BPStore\.proposal\.getByToken\(token\)\]\)/.test(v), 'proposal: link check + proposal together');
-  assert.ok(/Promise\.allSettled\(\[BPStore\.links\.require\(LINK\), BPStore\.sites\.public\(slug\)\]\)/.test(i), 'invite: link check + site together');
+  assert.ok(/Promise\.allSettled\(\[BPStore\.links\.require\(LINK\), BPStore\.sites\.public\(slug,PASS\)\]\)/.test(i), 'invite: link check + site together (R284: + the passcode proof)');
   assert.ok(/Promise\.all\(\[infoP, revealP, photosP\]\)/.test(i), 'invite: studio name, reply reveal and photos together');
   assert.ok(/Promise\.allSettled\(\[pretty \? global\.BPStore\.booklet\.studioOk\(token, pretty\.studio\) : true, global\.BPStore\.booklet\.get\(token\)\]\)/.test(b), 'booklet: studio check + booklet together');
   assert.ok(/PRE_PAID = BPStore\.approval\.paidStatus\(token\)/.test(p) && /PRE_SCHED = BPStore\.paySchedule\.publicGet\(token\)/.test(p), 'portal: payment reads start together');

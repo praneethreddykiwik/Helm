@@ -411,11 +411,13 @@ t("STYLE-01: no 'unsafe-inline' in style-src / style-src-elem anywhere; only sty
   }
 });
 t('STYLE-01: runtime CSS uses constructable sheets, not new inline <style> elements', () => {
-  for (const f of ['manual.js', 'tour.js', 'hq-invoice.js', 'store-api.js']) {
+  for (const f of ['tour.js', 'hq-invoice.js', 'store-api.js']) {
     const src = read('public/' + f);
     assert.match(src, /function __helmAdoptCss\(doc, css\)/, f);
     assert.equal((src.match(/createElement\(["']style["']\)/g) || []).length, 1, f + ': only the fallback may create <style>');
   }
+  // R284 (0467): manual.js adds no CSS at run time any more (the per-role chapters use manual.css only)
+  assert.doesNotMatch(read('public/manual.js'), /createElement\(["']style["']\)|adoptedStyleSheets/);
 });
 t('SIM-01: /sim-pay is redirected to /404 on every production host (staging + local keep it)', () => {
   for (const host of ['helm.events', 'www.helm.events', 'helm-alpha-nine.vercel.app']) {

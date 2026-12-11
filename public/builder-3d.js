@@ -43,7 +43,25 @@
 
   const cv = document.getElementById('scene3d');
   let shadowDirty=3;                               // live-loop shadow refresh frames left (see loop())
-  function markShadows(){ shadowDirty=3; }
+  function markShadows(){ shadowDirty=3; invalidate(); }
+  /* R99 on-demand rendering: the loop runs only while something is changing (camera damping, zoom glide,
+     gizmo drag, shadow refresh, a scene edit) and then STOPS - an idle 3D view draws 0 frames. Anything
+     that changes what is on screen calls invalidate(); markShadows() (every scene/light edit) does too. */
+  let needsRender=0, ptrDown=0;
+  function invalidate(n){ needsRender=Math.max(needsRender, n||2); if(active && !raf) raf=requestAnimationFrame(loop); }
+  // ?debug3d=1 only: frame counters for the perf smoke test (never exposed to normal users)
+  const PERF=/[?&]debug3d=1(&|$)/.test(location.search) ? (window.__helm3DPerf={renders:0, loops:0}) : null;
+  /* R99: 3D failures go to HQ monitoring only (telemetry.js -> Sentry), never to the client. First error of
+     each kind per page session is sent with a count; no scene / layout / names are ever included. */
+  const errSeen={};
+  function report3D(kind, e){
+    try{ const k=String(kind).replace(/[^a-z0-9_-]/gi,'').slice(0,32)||'error', r=errSeen[k]||(errSeen[k]={n:0});
+      r.n++; if(r.n!==1 && r.n!==10 && r.n!==100) return;     // first, then a couple of count milestones only
+      const msg=String((e && (e.message||e.name)) || e || 'unknown').slice(0,160);
+      const err=new Error('builder-3d '+k+' (x'+r.n+'): '+msg); if(e && e.stack) err.stack=String(e.stack).slice(0,2000);
+      if(window.HelmTelemetry && typeof HelmTelemetry.report==='function') HelmTelemetry.report('builder3d', err);
+    }catch(_){} }
+  window.__report3D=report3D;
   const stage = document.getElementById('stage3d');
   const viewport = document.querySelector('.viewport');
 
@@ -1873,15 +1891,19 @@
 
     // select on a click, not when the drag was really an orbit
     let down=null;
-    cv.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY}; });
+    cv.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY}; ptrDown++; invalidate(); });
+    ['pointermove','wheel','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>invalidate(),{passive:true}));
+    controls.addEventListener('change',()=>invalidate());
+    transform.addEventListener('change',()=>invalidate());
+    try{ THREE.DefaultLoadingManager.onLoad=()=>invalidate(); }catch(_){}
     cv.addEventListener('pointerup',e=>{ if(down && !transform.dragging && Math.hypot(e.clientX-down.x,e.clientY-down.y)<5) doPick(e); down=null; });
     // R255: the selected item can be dragged by its body too (Move mode), not only by the small arrows
     cv.addEventListener('pointerdown',e=>{ bodyDrag=startBodyDrag(e); if(bodyDrag) controls.enabled=false; });   // after OrbitControls / the gizmo: they saw the press first
     cv.addEventListener('pointermove',e=>{ if(bodyDrag && e.pointerId===bodyDrag.pid) moveBodyDrag(e); });
     const endBody=e=>{ if(!bodyDrag || e.pointerId!==bodyDrag.pid) return; const m=bodyDrag.moved; bodyDrag=null; controls.enabled=true; if(m){ commit(); renderAll(); } };
     cv.addEventListener('pointerup',endBody); cv.addEventListener('pointercancel',endBody);
-    cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); });          // allow the browser to restore it
-    cv.addEventListener('webglcontextrestored',()=>{ try{ needsBuild=true; if(active) build(); }catch(_){} });
+    cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); report3D('contextlost', new Error('WebGL context lost')); });          // allow the browser to restore it
+    cv.addEventListener('webglcontextrestored',()=>{ try{ needsBuild=true; if(active) build(); invalidate(); }catch(e){ report3D('restore', e); } });
     built=true;
   }
   // (Re)build the ground plane, grid, floor border and shadow frustum for the CURRENT hall size.
@@ -1913,7 +1935,7 @@
     if(R) applyProfile();                           // re-apply Render-mode material tweaks to the new ground
   }
   const curItem=()=> store.items.find(i=>i.id===store.selectedId)||null;
-  function setTMode(m){ tmode=m; if(!transform) return;
+  function setTMode(m){ tmode=m; invalidate(); if(!transform) return;
     transform.setMode(m==='scale'?'scale':m==='rotate'?'rotate':'translate');
     // constrain to the floor plane: no vertical translate, yaw-only rotate, planar scale
     if(m==='rotate'){ transform.showX=false; transform.showY=true; transform.showZ=false; }
@@ -2047,24 +2069,34 @@
   function selectId(id){ if(store.selectedId===id && store.selectedIds.length===1) return; setSelection([id]); renderAll(); /* refreshes inspector + 3D */ }
 
   /* ---------------- loop / resize / activation ---------------- */
-  function resize(){ if(!R) return; const w=stage.clientWidth,h=stage.clientHeight; R.setSize(w,h,false); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); }
+  function resize(){ if(!R) return; const w=stage.clientWidth,h=stage.clientHeight; R.setSize(w,h,false); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); invalidate(); }
   // perf (2026-10d): the sun is fixed in the world, so orbiting / zooming never changes a shadow. The live loop
   // re-renders the shadow map only for a few frames after the scene, lights or a dragged object changed
   // (shadowDirty) instead of every frame — halves the draw calls on big layouts. Every other render (captures,
   // exports) runs with autoUpdate on, exactly as before.
-  function loop(){ if(!active) return; raf=requestAnimationFrame(loop);   // schedule first: a throwing frame (lost context) must not kill the loop
-    try{ stepZoom(); controls.update(); walkGuardStep(); refreshSel();
-      R.shadowMap.autoUpdate=false; if(shadowDirty>0 || (transform && transform.dragging)){ R.shadowMap.needsUpdate=true; if(shadowDirty>0) shadowDirty--; }
-      R.render(scene,camera); }catch(e){ /* skip this frame */ }
-    finally{ if(R) R.shadowMap.autoUpdate=true; } }
+  function loop(){ raf=null; if(!active) return;
+    let busy=false;
+    try{ if(PERF) PERF.loops++;
+      const zooming=zoomGoal!=null; stepZoom();
+      const moved=controls.update();                       // true while the orbit damping is still settling
+      walkGuardStep(); const selChanged=refreshSel();
+      const dragging=!!(transform && transform.dragging);
+      busy = moved || zooming || dragging || shadowDirty>0;
+      if(busy || selChanged || needsRender>0){
+        R.shadowMap.autoUpdate=false; if(shadowDirty>0 || dragging){ R.shadowMap.needsUpdate=true; if(shadowDirty>0) shadowDirty--; }
+        R.render(scene,camera); if(PERF) PERF.renders++;
+        if(needsRender>0) needsRender--;
+      } }catch(e){ report3D('frame', e); }                  // HQ only; the frame is skipped, the app keeps going
+    finally{ if(R) R.shadowMap.autoUpdate=true; }
+    if(active && !raf && (busy || needsRender>0 || ptrDown>0)) raf=requestAnimationFrame(loop); }   // idle -> stop; invalidate() restarts
   let selHelper=null, selKey='';
   function refreshSel(){
     const it=store.items.find(i=>i.id===store.selectedId);
     const key = it ? it.id+':'+it.x+':'+it.y+':'+it.width+':'+it.height+':'+it.rotation+':'+it.type : '';
-    if(key===selKey) return;                 // only rebuild when the selection/geometry/rotation changed
+    if(key===selKey) return false;           // only rebuild when the selection/geometry/rotation changed
     selKey=key;
     if(selHelper){ scene.remove(selHelper); selHelper.geometry.dispose(); selHelper.material&&selHelper.material.dispose(); selHelper=null; }
-    if(!it) return;
+    if(!it) return true;
     const isSeat=['seatblock','chairrow'].indexOf(it.type)>-1;
     const hy=objTopY(it)+(isSeat?2:1);
     // rotated wireframe box that hugs the object (matches the 2D selection outline for rotated items)
@@ -2074,7 +2106,7 @@
     bg.dispose();
     selHelper.position.set(sx(it.x+it.width/2), hy/2, sz(it.y+it.height/2));
     selHelper.rotation.y=-(it.rotation||0)*Math.PI/180;
-    scene.add(selHelper);
+    scene.add(selHelper); return true;
   }
 
   /* ---- ✦ Render profile: image-based lighting + tone mapping for a realistic look ---- */
@@ -2117,6 +2149,7 @@
     active=true; viewport.classList.add('is3d'); viewport.classList.toggle('isRender',renderMode); stage.hidden=false;
     try{ if(!built) initScene(); applyProfile(); build(); resize(); }
     catch(e){
+      report3D('init', e);
       try{ if(R && !built){ R.dispose(); R=null; } }catch(_){}
       deactivate();
       const sg=document.getElementById('viewSeg');
@@ -2124,10 +2157,25 @@
       BPUI.toast('3D view isn’t supported on this device — the 2D plan still works.',{type:'err'});
       return;
     }
-    if(!raf) loop();
+    startNet(); invalidate(3);
     if(renderMode) toast('Realistic render — image-based lighting on');
   }
-  function deactivate(){ active=false; renderLegendCard(null); renderMode=false; viewport.classList.remove('is3d','isRender'); stage.hidden=true; if(transform) transform.detach(); if(raf){ cancelAnimationFrame(raf); raf=null; } }
+  /* R99 page-level hooks, live ONLY while the 3D view is on (added by activate, removed by deactivate), so the
+     read-only layout viewer's generated copy of this file leaves nothing behind when it closes:
+     - a press released anywhere ends the "finger/mouse is down" redraw window
+     - a stage resize / a return to the tab redraws once
+     - R99 safety net: a cheap 2 Hz check so a selection / label / theme change made outside the hooks never leaves a
+       stale frame (it only draws when refreshSel actually changed something) */
+  let netTimer=null, netRO=null;
+  const netUp=()=>{ ptrDown=0; invalidate(); }, netVis=()=>{ if(!document.hidden) invalidate(); };
+  function startNet(){ if(netTimer) return;
+    document.addEventListener('pointerup',netUp,true); document.addEventListener('pointercancel',netUp,true); document.addEventListener('visibilitychange',netVis);
+    try{ netRO=new ResizeObserver(()=>{ if(active){ resize(); invalidate(); } }); netRO.observe(stage); }catch(_){ netRO=null; }
+    netTimer=setInterval(()=>{ if(active && !raf && !document.hidden){ try{ if(refreshSel()) invalidate(); }catch(_){} } }, 500); }
+  function stopNet(){ if(!netTimer) return; clearInterval(netTimer); netTimer=null; ptrDown=0;
+    document.removeEventListener('pointerup',netUp,true); document.removeEventListener('pointercancel',netUp,true); document.removeEventListener('visibilitychange',netVis);
+    if(netRO){ try{ netRO.disconnect(); }catch(_){} netRO=null; } }
+  function deactivate(){ active=false; stopNet(); renderLegendCard(null); renderMode=false; viewport.classList.remove('is3d','isRender'); stage.hidden=true; if(transform) transform.detach(); if(raf){ cancelAnimationFrame(raf); raf=null; } }
 
   /* R2: "Update client images" - a clean three-quarter render of the venue for the client booklet.
      Offscreen-sized (maxW px wide, 16:9), realistic profile, no grid / gizmo / selection box;
@@ -2214,7 +2262,7 @@
       if(keep.fov!=null) camera.fov=keep.fov;
       renderMode=keep.render; applyProfile();               // restores tone mapping / background / fog
       R.setPixelRatio(keep.pr); camera.far=keep.far; camera.position.copy(keep.cam); controls.target.copy(keep.tgt); camera.aspect=keep.aspect; camera.updateProjectionMatrix();
-      if(active){ resize(); updateGizmo(); controls.update(); try{ R.render(scene,camera); }catch(e){} } else R.setSize(keep.size.x,keep.size.y,false);
+      if(active){ resize(); updateGizmo(); controls.update(); try{ R.render(scene,camera); }catch(e){ report3D('capture', e); } invalidate(); } else R.setSize(keep.size.x,keep.size.y,false);
     }
   }
   window.__capture3D=capture3D;
@@ -2302,14 +2350,17 @@
     setLabelsHidden,
     setEvening, isEvening:()=>!!evening,
   };
+  // R99: every mutating walkthrough hook (setView, setFlying, setHighlight, ...) changes the picture -> redraw
+  Object.keys(window.__helm3D).forEach(k=>{ const f=window.__helm3D[k];
+    if(typeof f==='function' && /^set/.test(k)) window.__helm3D[k]=function(){ try{ return f.apply(this,arguments); } finally{ invalidate(); } }; });
   window.__capture3D=async function(maxW,opts){ const ev=!!evening; if(ev) setEvening(false);
     try{ return await capture3D(maxW,opts); } finally{ if(ev) setEvening(true); } };
 
   // public hooks
   window.__on3DStateChange=function(){ if(active && !transform?.dragging) requestBuild();
     const w=window.HelmWalkthrough && window.HelmWalkthrough._ui; if(w && w.layoutChanged) w.layoutChanged(); };   // R49: the walkaround re-plans
-  window.__on3DSnapChange=function(){ syncGizmoSnap(); if(scene) syncFloor(); };
-  window.__on3DGridChange=function(){ if(grid) grid.visible=store.grid.show!==false; };
+  window.__on3DSnapChange=function(){ syncGizmoSnap(); if(scene) syncFloor(); invalidate(); };
+  window.__on3DGridChange=function(){ if(grid) grid.visible=store.grid.show!==false; invalidate(); };
   window.__is3DDragging=function(){ return !!(transform && transform.dragging) || !!(bodyDrag && bodyDrag.moved); };
   // R255: the floor point (plan ft) in the middle of the 3D view, and under a screen point - where a clicked / dropped tool goes
   const planPt=p=>({ x:p.x+WORLD.w/2, y:p.z+WORLD.h/2 }), inHall=p=>Math.abs(p.x)<=WORLD.w/2 && Math.abs(p.z)<=WORLD.h/2;
@@ -2335,12 +2386,12 @@
     const lim=span*0.75, t=controls.target.clone().add(d);
     t.x=Math.max(-lim,Math.min(lim,t.x)); t.z=Math.max(-lim,Math.min(lim,t.z));
     d.subVectors(t, controls.target);
-    controls.target.add(d); camera.position.add(d); controls.update();
+    controls.target.add(d); camera.position.add(d); controls.update(); invalidate();
   }
   function recenter3D(){
     if(!camera || !controls) return;
     const off=new THREE.Vector3().subVectors(camera.position, controls.target);
-    controls.target.set(0,0,0); camera.position.copy(off); controls.update();
+    controls.target.set(0,0,0); camera.position.copy(off); controls.update(); invalidate();
   }
   /* ---------------- smooth zoom (wheel / pinch / +- buttons / fit) ----------------
      A zoom sets a GOAL distance; every frame the camera closes 22% of the remaining (log) gap, so the
@@ -2362,13 +2413,14 @@
     const L=walkKeep ? {min:controls.minDistance, max:controls.maxDistance} : zoomLimits(), cur=zoomGoal!=null ? zoomGoal : camera.position.distanceTo(controls.target);   // R49: per-stop limits during the walkaround
     zoomGoal=Math.max(L.min, Math.min(L.max, cur*scale)); zoomFit=null;
     zoomAnchor = anchor && anchor.distanceTo(controls.target) < Math.max(floorW,floorH) ? anchor : null;
+    invalidate();
   }
   function onWheel3D(e){ if(!active || !controls || !controls.enabled) return; e.preventDefault();
     zoomBy(wheelScale(e), floorPoint(e.clientX, e.clientY)); }
   function zoomFit3D(){ if(!active||!camera||!controls) return;
     const W2=floorW||WORLD.w, H2=floorH||WORLD.h, a=camera.aspect||1.6, t=Math.tan(camera.fov*Math.PI/360);
     const d=Math.hypot(W2,H2)/2/(Math.min(t, t*a)*0.85)+4, L=zoomLimits();
-    zoomFit={target:new THREE.Vector3(0,0,0)}; zoomAnchor=null; zoomGoal=Math.max(L.min, Math.min(L.max, d)); }
+    zoomFit={target:new THREE.Vector3(0,0,0)}; zoomAnchor=null; zoomGoal=Math.max(L.min, Math.min(L.max, d)); invalidate(); }
   function stepZoom(){
     if(zoomGoal==null || !controls) return;
     if(!controls.enabled){ zoomGoal=null; zoomAnchor=null; zoomFit=null; return; }   // a walkthrough glide took over
@@ -2392,6 +2444,7 @@
   window.addEventListener('keydown',e=>{ if(!active) return;
     if(typeof anyModalOpen==='function' && anyModalOpen()) return;
     if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    invalidate();
     if(e.key==='g') setTMode('translate'); else if(e.key==='t') setTMode('rotate'); else if(e.key==='y') setTMode('scale');
   });
 

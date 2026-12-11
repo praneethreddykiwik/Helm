@@ -14,3 +14,8 @@
   @media (prefers-reduced-motion:reduce){ html:not([data-shell]) *{transition:none!important;animation:none!important} }
   html:not([data-shell]) .toolbar{gap:8px;flex-wrap:wrap}
   html:not([data-shell]) .when,html:not([data-shell]) .code{font-variant-numeric:tabular-nums}
+
+/* R290 (app audit #47): phone cards - an entry with no event no longer gets a lone "—" (or empty) card title */
+@media (max-width: 639.98px) {
+  #rows td.tm-primary:has(> span.muted:only-child), #rows td.tm-primary:empty { display: none; }
+}

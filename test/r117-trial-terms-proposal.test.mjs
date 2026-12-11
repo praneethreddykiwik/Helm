@@ -53,7 +53,7 @@ t('1 terms.html free-trial section: "Client messages: the trial is a simulation"
   assert.match(sec, /<li><b>Client messages:<\/b> the trial is a simulation\. Nothing is sent to your clients by e-mail, WhatsApp or SMS, and no link is made for your clients, guests, crew or vendors; you see previews inside your signed-in studio instead, your own staff can try the approval with the test code 000000, and payments are simulated \(TEST receipts, no real money\)\./);
   assert.match(sec, /Your own account e-mails \(welcome, security, login codes, billing and teammate invitations\) still work\./);
   assert.doesNotMatch(sec, /E-mail to clients:|really reach|recorded by hand/);
-  assert.match(h, /Last updated: <time datetime="2026-11-05">November 5, 2026<\/time>/);
+  assert.match(h, /Last updated: <time datetime="2026-12-07">December 7, 2026<\/time>/);
 });
 t('1 re-acceptance uses the EXISTING flow: must_agree per version -> the one-time "Agree and continue" window (no lock-out)', () => {
   const s207 = read('supabase/migrations/0207_trial_terms_acceptance.sql');

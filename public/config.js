@@ -13,12 +13,15 @@
 // Local preview (owner 2026-10-17): the WhatsApp number + e-mail setup is ON on localhost only, still off on live sites.
 // R129: ON everywhere - studios connect their own WhatsApp number there (the Payments card stays hidden while liveChannels.pay is off)
 window.HELM_FEATURES = Object.assign({ integrationsPage: true }, window.HELM_FEATURES || {});
-// manual (owner 2026-10-18, r20 coord; r23 2026-10-19: back on for everyone): ONE flag for the user manual.
-// true = every signed-in studio role sees "User manual" (profile menu, Settings Help, search) and /manual shows
-// the chapters for their role (manual.js data-areas filter). "admin" = only the studio admin; false = nobody
-// (/manual says "coming soon", no storage fetch).
-window.HELM_FEATURES = Object.assign({ manual: true }, window.HELM_FEATURES);
-window.helmManualFor = function (role) { var f = window.HELM_FEATURES && window.HELM_FEATURES.manual; return f === true || (f === "admin" && String(role || "") === "admin"); };
+// manual (owner 2026-10-18, r20 coord; r23 2026-10-19; R284 2026-12-10): ONE flag for the user manual.
+// "hq" (R284, now) = the per-role manual from the database (0467) appears ONLY while Helm HQ -> Settings -> User manual
+// is switched on (or the studio is on the HQ preview list); the server answers per person (BPStore.manual.on()), and
+// /manual shows the chapters for their role. true = always shown, "admin" = only the studio admin, false = nobody
+// (/manual says "coming soon").
+// R287: while the new manual is off, /manual shows the OLD manual again (as before R284), so with "hq" the "User manual"
+// links are shown again exactly as before R284 (every signed-in studio role) - /manual itself picks the new or the old one.
+window.HELM_FEATURES = Object.assign({ manual: "hq" }, window.HELM_FEATURES);
+window.helmManualFor = function (role) { var f = window.HELM_FEATURES && window.HELM_FEATURES.manual; return f === true || f === "hq" || (f === "admin" && String(role || "") === "admin"); };
 // payNow (owner 2026-10-19, r24): ONE switch for every "Pay now" button inside the app - the sign-up "How would you
 // like to start?" plan cards and the /checkout "Choose a plan" cards. false (now) = no Pay now anywhere: each plan
 // offers "Contact sales" (+ "Try free" where a trial is possible), a ?mode=paid link reads as Contact sales, and

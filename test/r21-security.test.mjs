@@ -154,14 +154,15 @@ await t("3b config.toml: every function declared exactly once; verify_jwt=false 
   const map = new Map(sections);
   assert.equal(map.size, sections.length, "no duplicates");
   assert.deepEqual([...map.keys()].sort(), fns.sort(), "config.toml lists exactly the functions in supabase/functions");
-  assert.equal(fns.length, 26);   // R129: + wa-connect (verify_jwt = true); R156: + wa-template-worker (cron)
+  assert.equal(fns.length, 27);   // R129: + wa-connect (verify_jwt = true); R156: + wa-template-worker (cron); R284: + wa-auth-hook (hook)
   const AUTH = {
     jwt: /auth\.getUser\(jwt\)/, cron: /secretMatches\(req\.headers\.get\("x-helm-cron-secret"\)/,
-    rzp: /x-razorpay-signature/, meta: /x-hub-signature-256/, token: /admin\.rpc\("(booklet_snapshot_path|email_unsub_status|invite_account_state)"/,
+    rzp: /x-razorpay-signature/, meta: /x-hub-signature-256/, token: /admin\.rpc\((v2 \? "email_unsub2_status" : )?"(booklet_snapshot_path|email_unsub_status|invite_account_state)"/,   // R284: v2 tokens -> email_unsub2_status
+    hook: /const okSig = await verifyHookSignature\(secret, /,
   };
   const want = { "captcha-verify": "jwt", "client-mailer": "jwt", "invite-mailer": "jwt", "invite-signup": "token", "booklet-snapshot": "token",
     "email-unsubscribe": "token", "billing-reminder": "cron", "comms-dispatch": "cron", "pkg-client-notify": "cron", "security-alert-mailer": "cron",
-    "verify-upload": "cron", "welcome-mailer": "cron", "wa-template-worker": "cron", "razorpay-webhook": "rzp", "razorpay-subscription-webhook": "rzp", "wa-webhook": "meta" };
+    "verify-upload": "cron", "welcome-mailer": "cron", "wa-template-worker": "cron", "razorpay-webhook": "rzp", "razorpay-subscription-webhook": "rzp", "wa-webhook": "meta", "wa-auth-hook": "hook" };
   for (const [fn, on] of map) {
     if (on) continue;
     const src = r("supabase/functions/" + fn + "/index.ts");
@@ -181,18 +182,28 @@ await t("4a legal pages: no raw [OWNER TO FILL] / [BRACKETED] placeholder; every
   for (const p of pages) {
     const s = r("public/" + p);
     assert.doesNotMatch(stripComments(s), /OWNER TO FILL/, p);
+    marks += (s.match(/ data-fact="/g) || []).length;   // r282: filled facts are baked into the HTML (scripts/bake-legal-facts.mjs); only empty ones stay marked
     if (!/class="lg-ph"/.test(s)) continue;
     assert.doesNotMatch(s, /<span class="lg-ph">\[/, p + " has an unconverted placeholder");
     for (const m of s.matchAll(/<span class="lg-ph" data-fact="([^"]+)">([^<]*)<\/span>/g)) {
-      marks++;
       for (const k of m[1].split(",")) assert.ok(Object.prototype.hasOwnProperty.call(LF.FACTS, k), p + ": unknown key " + k);
       assert.equal(m[2], LF.CONFIRM[m[1]] ? "To be confirmed" : "To be updated", p + " " + m[1]);
     }
     assert.equal((s.match(/class="lg-ph"/g) || []).length, (s.match(/class="lg-ph" data-fact=/g) || []).length, p + ": every mark is data-driven");
     assert.match(s, /<script src="\/legal-facts\.js\?v=\d+" defer><\/script>\n  <script src="\/legal\.js\?v=\d+" defer><\/script>/, p);
   }
-  assert.ok(marks >= 80, "all 84 spots converted (" + marks + ")");
-  for (const v of Object.values(LF.FACTS)) assert.equal(v, "", "no legal fact is invented - every value starts empty");
+  assert.ok(marks >= 80, "all fact spots data-driven (" + marks + ")");
+  // r282: the baked text must match legal-facts.js (no page left with stale or missing facts)
+  require("node:child_process").execFileSync(process.execPath, ["scripts/bake-legal-facts.mjs", "--check"], { cwd: new URL("..", import.meta.url).pathname, stdio: "pipe" });
+  // d298cb100: the owner filled the company facts for the Meta / WhatsApp review - only these keys may hold a value; every other fact stays empty
+  // r282: + the Kiwik Consulting Services facts (from the sister product fooducia.in): grievance officer, DPO, hosting, payments, contacts, EU/UK rep
+  const OWNER_FILLED = new Set(["legalEntityName", "registeredAddress", "jurisdictionLaw", "jurisdictionSeat", "privacyEmail", "supportEmail", "legalEmail",
+    "paymentProcessor", "hostingRegion", "grievanceOfficerName", "grievanceOfficerDesignation", "grievanceOfficerEmail", "grievanceOfficerAddress", "dpoName",
+    "securityEmail", "billingEmail", "legalNotices", "euRepresentative", "ukRepresentative", "accessibilityEmail", "copyrightAgent"]);
+  for (const [k, v] of Object.entries(LF.FACTS)) {
+    if (OWNER_FILLED.has(k)) { assert.equal(typeof v, "string", k); assert.doesNotMatch(v, /\[|OWNER|TO FILL|TODO/i, k + " is a real value, not a placeholder"); continue; }
+    assert.equal(v, "", "no legal fact is invented - " + k + " starts empty");
+  }
 });
 await t("4b legal-facts resolve/apply: empty -> To be updated; e-mail -> mailto link; composite keys; confirm notes", () => {
   const LF = require("../public/legal-facts.js");

@@ -3,9 +3,8 @@
  * client e-mail SAVED ON THE QUOTE; the address shown here is only a preview.
  * Result line: "Emailed to a***@b.com" / "Not sent: <reason>".
  * allowUnknown: page has no e-mail field (event page) - the server still checks the address.
- * Free trial (0212, owner decision): e-mail WORKS in an ACTIVE trial - the e-mail really reaches the client
- * (capped: 30 a day per studio, 5 a day to one address; the server counts, client-mailer + trial_email_gate).
- * The line under the button says so (TRIAL_EMAIL). WhatsApp and SMS unlock on a paid plan. An ended trial, the
+ * Free trial: since R114 (0322-0325) a trial is a full SIMULATION - nothing is e-mailed to the client (trial_email_gate
+ * refuses; see below). The line under the button says so (TRIAL_EMAIL). WhatsApp and SMS unlock on a paid plan. An ended trial, the
  * owner switch off or a database without 0212 (BPStore.subscription.messaging() -> email false / null): nothing
  * is sent - the button is off with the test-mode line (the server answers status "test_mode" too).
  * R114 (0323, owner decision: a free trial is a full SIMULATION): in a trial the button is "Preview e-mail (trial)":

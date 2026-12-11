@@ -46,6 +46,7 @@
     var e = (ov && ov.email) || {};
     var sent = n(e.sent_30d), failed = n(e.failed_30d), pending = n(e.pending);
     var counts = sent ? " " + sent + " invite e-mail" + (sent === 1 ? "" : "s") + " sent in the last 30 days" + (failed ? ", " + failed + " could not be delivered" : "") + "." : "";
+    if (srv && srv.checkFailed) return { state: "wait", label: "Couldn't check", meta: "Helm couldn't reach its e-mail service just now, so the status is unknown. Reload the page to check again." + counts };
     if (srv && srv.email && srv.email.live) return { state: "on", label: "Live", meta: "Helm sends your studio's e-mails (invites, payment reminders, follow-ups)." + counts + (pending ? " " + pending + " waiting to go out." : "") };
     if (srv && srv.email) return { state: "wait", label: "Simulated", meta: "Client e-mails are simulated – nothing is sent to clients yet. Teammate invites still go out through Helm's sign-in e-mail." + counts };
     if (ov && ov.has_invite_mailer && sent > 0) return { state: "on", label: "Live", meta: "Teammate invites are e-mailed by Helm." + counts };
@@ -112,6 +113,9 @@
   async function load() {
     var doc = global.document, S = global.BPStore;
     await S.init();
+    // R290 (app audit #25): this page never called the sign-in gate, so the shared signed-in chrome (studio search in the
+    // top bar, profile menu, idle time-out) never loaded here. Start it like every other studio page (no-op signed out).
+    try { if (S.auth && S.auth.sessionLimits && S.auth.sessionLimits.start) S.auth.sessionLimits.start(); } catch (e) {}
     var boot = doc.getElementById("boot"); if (boot) boot.hidden = true;
     var ov = null, denied = false;
     try { ov = S.integrations ? await S.integrations.overview() : null; }
@@ -128,7 +132,8 @@
     var srv = null, es = null;
     // manager-1019: the two reads run side by side (they were one after the other)
     var both = await Promise.all([
-      Promise.resolve().then(function () { return I.channelStatus ? I.channelStatus() : null; }).catch(function () { return null; }),
+      // R290: a failed / timed-out check is not "Not connected" (desktop said that while the phone said "Simulated")
+      Promise.resolve().then(function () { return I.channelStatus ? I.channelStatus() : null; }).catch(function () { return { checkFailed: true }; }),
       Promise.resolve().then(function () { return I.emailSettings ? I.emailSettings() : null; }).catch(function () { return null; })]);
     srv = both[0]; es = both[1];
     var state = { ov: ov || {}, srv: srv, es: es };

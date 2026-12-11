@@ -17,33 +17,33 @@
   "use strict";
   var FACTS = {
     // ---- the company -----------------------------------------------------------------------
-    legalEntityName: "",          // e.g. "Helm Events Private Limited" (exactly as registered)
-    registeredAddress: "",        // full registered office address
+    legalEntityName: "Kiwik Consulting Services",          // e.g. "Helm Events Private Limited" (exactly as registered)
+    registeredAddress: "753, Prashanth Nagar, Block A, Near Sai Baba Temple, Vanasthalipuram, Hyderabad, Ranga Reddy District, Telangana 500070, India",        // full registered office address
     cin: "",                      // Company Identification Number (India) / trade licence no.
     gstin: "",                    // GSTIN shown on tax invoices
     uaeTrn: "",                   // UAE VAT TRN - only if registered, else leave "" and confirm below
     sacCode: "",                  // SAC code on invoices (terms say "e.g. 998314 / 998431"): your SAC, or true to confirm that text
-    jurisdictionLaw: "",          // governing law, e.g. "the laws of India"
-    jurisdictionSeat: "",         // courts / arbitration seat, e.g. "Hyderabad, India"
-    paymentProcessor: "",         // e.g. "Razorpay Software Private Limited"
-    hostingRegion: "",            // where the database runs, e.g. "AWS ca-central-1 (Canada)" or "ap-south-1 (Mumbai)"
+    jurisdictionLaw: "the laws of India",          // governing law, e.g. "the laws of India"
+    jurisdictionSeat: "Hyderabad, India",         // courts / arbitration seat, e.g. "Hyderabad, India"
+    paymentProcessor: "Razorpay Software Private Limited",         // e.g. "Razorpay Software Private Limited"
+    hostingRegion: "Canada (Amazon Web Services, ca-central-1)",            // where the database runs, e.g. "AWS ca-central-1 (Canada)" or "ap-south-1 (Mumbai)"
     // ---- contacts ----------------------------------------------------------------------------
-    grievanceOfficerName: "",     // a real person (DPDP Act s. 8(10), IT Rules 2021)
-    grievanceOfficerDesignation: "",
-    grievanceOfficerEmail: "",
+    grievanceOfficerName: "Praneeth Ramaswamy",     // a real person (DPDP Act s. 8(10), IT Rules 2021)
+    grievanceOfficerDesignation: "Grievance Officer",
+    grievanceOfficerEmail: "notifications@helm.events",
     grievanceOfficerPhone: "",
-    grievanceOfficerAddress: "",  // an address IN INDIA
-    dpoName: "",                  // Data Protection Officer / privacy contact name
-    privacyEmail: "",             // e.g. "privacy@helm.events"
-    supportEmail: "",             // e.g. "support@helm.events"
-    billingEmail: "",             // e.g. "billing@helm.events"
-    legalEmail: "",               // e.g. "legal@helm.events"
-    legalNotices: "",             // legal notices e-mail AND postal address (one line)
-    securityEmail: "",            // e.g. "security@helm.events" (also in /.well-known/security.txt)
-    accessibilityEmail: "",
-    euRepresentative: "",         // GDPR Art. 27 - name and address, or "Not required" once confirmed by counsel
-    ukRepresentative: "",         // UK GDPR Art. 27 - name and address, or "Not required"
-    copyrightAgent: "",           // DMCA designated agent: name, e-mail, postal address
+    grievanceOfficerAddress: "753, Prashanth Nagar, Block A, Near Sai Baba Temple, Vanasthalipuram, Hyderabad, Ranga Reddy District, Telangana 500070, India",  // an address IN INDIA
+    dpoName: "Praneeth Ramaswamy",                  // Data Protection Officer / privacy contact name
+    privacyEmail: "notifications@helm.events",             // e.g. "privacy@helm.events"
+    supportEmail: "notifications@helm.events",             // e.g. "notifications@helm.events"
+    billingEmail: "notifications@helm.events",             // e.g. "billing@helm.events"
+    legalEmail: "notifications@helm.events",               // e.g. "legal@helm.events"
+    legalNotices: "notifications@helm.events · Kiwik Consulting Services, 753, Prashanth Nagar, Block A, Near Sai Baba Temple, Vanasthalipuram, Hyderabad, Ranga Reddy District, Telangana 500070, India",             // legal notices e-mail AND postal address (one line)
+    securityEmail: "security@helm.events",            // e.g. "security@helm.events" (also in /.well-known/security.txt)
+    accessibilityEmail: "notifications@helm.events",
+    euRepresentative: "Not appointed",         // GDPR Art. 27 - name and address, or "Not required" once confirmed by counsel
+    ukRepresentative: "Not appointed",         // UK GDPR Art. 27 - name and address, or "Not required"
+    copyrightAgent: "Praneeth Ramaswamy, Kiwik Consulting Services, notifications@helm.events, 753, Prashanth Nagar, Block A, Vanasthalipuram, Hyderabad, Telangana 500070, India",           // DMCA designated agent: name, e-mail, postal address
     dmcaDesignation: "",          // US Copyright Office DMCA designation number
     // ---- operations ----------------------------------------------------------------------------
     supportHours: "",             // e.g. "Mon-Sat 10:00-19:00 IST"

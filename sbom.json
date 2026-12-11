@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "version": 1,
-  "serialNumber": "urn:uuid:7946acca-4fee-4240-b1ce-967d4b604e0a",
+  "serialNumber": "urn:uuid:e9f90fef-a60b-4d2b-b6cd-755f6009b311",
   "metadata": {
-    "timestamp": "2026-11-28T18:10:35.577Z",
+    "timestamp": "2026-12-10T22:42:04.399Z",
     "tools": {
       "components": [
         {
@@ -448,10 +448,10 @@
     {
       "type": "library",
       "name": "terser",
-      "version": "5.51.2",
+      "version": "5.51.3",
       "scope": "excluded",
-      "bom-ref": "build-tool:terser@5.51.2",
-      "purl": "pkg:npm/terser@5.51.2",
+      "bom-ref": "build-tool:terser@5.51.3",
+      "purl": "pkg:npm/terser@5.51.3",
       "licenses": [
         {
           "license": {
@@ -462,13 +462,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6d69e348db1c9ae23e189cdee99ba99c73fc1bf71372c245f9b5c279092793648742c81b3499cbaea887f636765b84933d55c7da60ca2915f78b03e173d0a7fd"
+          "content": "8f98cf659e92cf4120dae9eeb0a85d4735215251d7277070d809085f227a02a6a35b08a152564e7494be2929d9ce6b5593a98519d9b7847834f8cdac832133e5"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/terser/-/terser-5.51.2.tgz"
+          "url": "https://registry.npmjs.org/terser/-/terser-5.51.3.tgz"
         }
       ],
       "properties": [

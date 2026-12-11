@@ -95,6 +95,8 @@ html[data-theme="dark"] .mf-acc-t{fill:var(--mf-acc-t)}
 .mf-hero{padding:72px 0 24px}
 .mf-hero h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 1rem;font-weight:800;color:var(--mf-ink);overflow-wrap:anywhere}
 .mf-hero h1 em{font-style:normal;color:var(--mf-acc-t)}
+/* r290: Plus Jakarta Sans 800 draws the full stop with a wide left side-bearing, which reads as "size ." in big tight headings */
+.mf-dot{margin-left:-.12em}
 .mf-ctabox{background:var(--mf-soft);border:1px solid var(--mf-line);border-radius:22px;padding:36px 28px;text-align:center}
 .mf-ctabox h2{margin:0 0 .5rem;font-size:clamp(1.4rem,3vw,2rem);color:var(--mf-ink);overflow-wrap:anywhere}
 .mf-ctabox p{margin:0 auto 1.2rem;max-width:56ch;color:var(--mf-ink2)}
@@ -113,3 +115,14 @@ html[data-theme="dark"] .mf-acc-t{fill:var(--mf-acc-t)}
 /* keep the comparison table's sideways scroll inside its box on phones (page itself must never scroll sideways) */
 .mf-cmp-wrap{max-width:100%;min-width:0;width:100%;position:relative}   /* relative: contains the absolutely-positioned .sr-only labels inside the scroller */
 #compare,#compare>*,.mf-block{min-width:0;max-width:100%}
+
+/* r290: phone comparison table - the Helm column stays pinned on the right (it is the point of the table) and the
+   first column stays pinned on the left; the middle tool columns scroll between them. The legend stays readable. */
+@media (max-width:700px){
+  .mf-cmp{min-width:560px;font-size:.86rem}
+  .mf-cmp th,.mf-cmp td{padding:10px 10px}
+  .mf-cmp th[scope="row"]{width:128px;min-width:128px;z-index:1;box-shadow:6px 0 8px -6px rgba(16,21,17,.18)}
+  .mf-cmp thead th:first-child{position:sticky;left:0;z-index:1;background:var(--mf-panel)}
+  .mf-cmp .mf-h{position:sticky;right:0;z-index:1;background:#e3f4ed;box-shadow:-6px 0 8px -6px rgba(16,21,17,.22)}
+  .mf-cmp caption{position:sticky;left:0;max-width:calc(100vw - 34px);box-sizing:border-box}
+}

@@ -28,7 +28,7 @@ t('/try shows copyright and links both legal pages, including when regenerated',
   for (const h of [r('public/try.html'), buildTry(r('public/builder.html'))]) {
     const m = h.match(/<p class="try-legal">[\s\S]*?<\/p>/);
     assert.ok(m, 'notice present');
-    assert.match(m[0], /© 2026 Helm Events\. All rights reserved\./);
+    assert.match(m[0], /© 2026 Helm Events, a product of Kiwik Consulting Services\. All rights reserved\./);
     assert.match(m[0], /href="\/terms"/);
     assert.match(m[0], /href="\/acceptable-use"/);
   }

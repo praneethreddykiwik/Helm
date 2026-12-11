@@ -274,7 +274,7 @@
 
     function renderEditor() {
       ed.textContent = "";
-      var r = rowOf(cur); if (!r) { ed.appendChild(el("p", "lrx-note", "No layout rules yet.")); return; }
+      var r = rowOf(cur); if (!r) { ed.appendChild(el("p", "lrx-note lrx-empty", canEdit ? "No layout rules yet. Press \u201c+ Add event type\u201d to set the room layout Helm starts from for that kind of event." : "No layout rules yet.")); return; }
       var d = draftOf(r);
       var head = el("div", "lrx-head");
       head.appendChild(el("h4", "lrx-title", title(r.event_type)));

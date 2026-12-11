@@ -90,12 +90,12 @@
   .err{background:#fdecec;color:#b42318;border-radius:8px;padding:8px 12px;font-size:12px;margin-top:10px}
   .lsheet{width:min(400px,96vw);text-align:center} .lsheet input{width:100%}
 </style>
-<link rel="stylesheet" href="staff-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="staff-polish.css?v=5">
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
-<link rel="stylesheet" href="crew-shifts.css?v=8"><link rel="stylesheet" href="team-status.css?v=5">
+<link rel="stylesheet" href="crew-shifts.css?v=9"><link rel="stylesheet" href="team-status.css?v=5">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -195,16 +195,16 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="form-validate.js?v=6"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script>
 <script src="xlsx-lite.js?v=2"></script>
 <script src="smart-import-core.js?v=7"></script>
 <script src="smart-import.js?v=6"></script>
-<script src="page-tours.js?v=89"></script>
-<script src="tour.js?v=103"></script>
+<script src="page-tours.js?v=93"></script>
+<script src="tour.js?v=108"></script>
 <script src="team-status.js?v=6"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -232,7 +232,7 @@
   function phoneTxt(p){ const c=String(p==null?"":p).replace(/[\s\-().]/g,""); try{ if(window.HelmPhone&&HelmPhone.display&&/^\+\d{7,15}$/.test(c)) return HelmPhone.display(c); }catch(e){} return String(p==null?"":p); }
   // 0106: role shown on the card — a defined role's label, or the old free text as "Custom: …"
   // B29: a trial SAMPLE row's role is shown as written (no "Custom:" on every sample card)
-  function roleText(s){ if(!s.role) return "—"; if(BPStore.staff.isDemo&&BPStore.staff.isDemo(s)) return esc(s.role); return BPStore.staff.matchRole(s.role)?esc(s.role):`<span title="Not one of the studio's roles yet — edit to pick one">Custom: ${esc(s.role)}</span>`; }
+  function roleText(s){ if(!s.role) return "No role yet";   /* R290: was a bare "—" subtitle */ if(BPStore.staff.isDemo&&BPStore.staff.isDemo(s)) return esc(s.role); return BPStore.staff.matchRole(s.role)?esc(s.role):`<span title="Not one of the studio's roles yet — edit to pick one">Custom: ${esc(s.role)}</span>`; }
   // R199: plain pills - "Active user · Role" (signs in), "Invited – not signed up" (sent / link expires), "Invite expired",
   // "No login" (a record only: they get their work through their task link)
   function inviteNewest(email){
@@ -346,7 +346,7 @@
       </div>
       ${skills.length?`<div class="tags">${skills.map(k=>`<span class="tag">${esc(k)}</span>`).join("")}</div>`:""}
       ${(()=>{ const al=typeof HelmImportCore!=="undefined"?HelmImportCore.attrList("staff",s.attributes,attrDefs).filter(a=>showPay||!BPStore.staff.payAttr(a.key,a.label)):[]; return al.length?`<div class="tags attrs">${al.slice(0,6).map(a=>`<span class="tag" title="${esc(a.label)}: ${esc(a.value)}"><b>${esc(a.label)}:</b> ${esc(a.value.slice(0,40))}</span>`).join("")}${al.length>6?`<span class="tag">+${al.length-6} more</span>`:""}</div>`:""; })()}
-      <div class="meta">${[s.phone?phoneTxt(s.phone):"",s.email].filter(Boolean).map(esc).join(" · ")}${showPay&&s.day_rate?`<br>${BPStore.studioMoney(s.day_rate)}/day`:""}</div>
+      <div class="meta">${[s.phone?phoneTxt(s.phone):"",s.email].filter(Boolean).map(esc).join(" · ")}${showPay&&s.day_rate?`<br><span data-money>${BPStore.studioMoney(s.day_rate)}/day</span>`:""}</div>
       <div class="acts">
         ${canCal?`<a class="ic" href="calendar.html?staff=${encodeURIComponent(s.id)}#schedule" title="See ${esc(s.name||"this person")}'s event schedule (week / month)">Schedule</a>`:""}
         ${canEdit?`<button class="ic" data-act="edit">Edit</button>
@@ -824,6 +824,6 @@
   });
 </script>
 <script src="saved-filters.js?v=6"></script>
-<script src="crew-shifts.js?v=8"></script>
+<script src="crew-shifts.js?v=9"></script>
 </body>
 </html>

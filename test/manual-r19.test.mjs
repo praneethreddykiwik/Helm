@@ -49,7 +49,7 @@ await t('dashboard tour: step 2 targets the pin; getting-started falls back to t
   assert.match(block, /\{sel:\['\[data-tour="setup"\]','\[data-tour="checklist"\]','#hdGetSet'\], trial:false, title:"Getting started checklist"/);
   assert.match(read('public/shell-b-dash.js'), /getSet\.id = "hdGetSet"/);
   // r20 coord (e): the manual is hidden for now - the step only mentions it while HELM_FEATURES.manual is true
-  assert.match(block, /title:"Your profile menu", get desc\(\)\{ return \(window\.HELM_FEATURES&&window\.HELM_FEATURES\.manual===true\)\?"Your account, settings, the user manual and sign out live here\.":"Your account, settings and sign out live here\."; \}\}/);
+  assert.match(block, /title:"Your profile menu", get desc\(\)\{ return \(window\.helmManualFor&&window\.helmManualFor\(\)\)\?"Your account, settings, the user manual and sign out live here\.":"Your account, settings and sign out live here\."; \}\}/);
 });
 
 // ---------------------------------------------------------------- 2. profile menu
@@ -85,7 +85,7 @@ await t('Settings: Help -> User manual (new tab, #control), visible on phones to
   assert.match(CS, /var help=el\("div","cs-help"\); help\.appendChild\(el\("h4","cs-group-h","Help"\)\);/);
   assert.match(CS, /hl\.href="manual\.html#control"; hl\.target="_blank"; hl\.rel="noopener noreferrer";/);
   // r20 coord (e): the Help group is only added while HELM_FEATURES.manual is true (hidden for now)
-  assert.match(CS, /if\(f===true\)\{ aside\.appendChild\(help\); return; \} if\(f!=="admin"\) return;/);
+  assert.match(CS, /if\(f===true\|\|f==="hq"\)\{ aside\.appendChild\(help\); return; \}\n\s+if\(f!=="admin"\) return;/);   // R287: "hq" = new or old manual, shown
   assert.match(CSS_CS, /\.cs-help\{display:flex/);
   const mobile = CSS_CS.slice(CSS_CS.indexOf('@media (max-width:820px)'));
   assert.doesNotMatch(mobile, /\.cs-help\{display:none/);
@@ -128,10 +128,11 @@ await t('manual: real pictures exist; every placeholder is in the capture TODO l
   assert.doesNotMatch(cap, /\.fill\(|\.type\(|password/i, 'the owner signs in by hand: the script never types');
   assert.match(cap, /new URL\('\.\.\/docs\/manual\/screenshots\/', import\.meta\.url\)/);
 });
-await t('/manual swaps a placeholder for its uploaded picture (bucket names only), after sanitising', () => {
-  assert.match(MJS, /doc\.querySelectorAll\("\[data-shot\]"\)\.forEach/);
-  assert.match(MJS, /\/\^\[\\w\.-\]\+\\\.\(webp\|png\|jpe\?g\)\$\/i\.test\(name\) \? res\.files\["screenshots\/" \+ name\] : null/);
-  assert.ok(MJS.indexOf('sanitize(doc);') < MJS.indexOf('querySelectorAll("[data-shot]")'), 'swap runs after sanitize');
+// R284 (0467): /manual no longer downloads USER-MANUAL.html (or its screenshots) from the bucket - it shows the per-role
+// chapters from the database, which carry no pictures (a screenshot ages fast; "Tour this page" shows the real page)
+await t('/manual (R284) loads no pictures and nothing from the storage bucket; sanitising drops images', () => {
+  assert.doesNotMatch(MJS, /data-shot|createSignedUrls|storage\.from|manual\.load\(/);
+  assert.match(MJS, /script,style,iframe,frame,object,embed,link,meta,base,form,noscript,template,img,svg,video,audio/);
   assert.doesNotMatch(MJS, /innerHTML/);
 });
 await t('manual: one-line link targets and labels used by the app', () => {

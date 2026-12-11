@@ -43,7 +43,7 @@
     grp.value = cfg.chat_conversation_id || "";
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
     var save = h("button", { type: "button", cls: "btn", id: "dl_save", text: "Save reminder settings" });
-    var trial = cfg.trial_email === true ? h("p", { cls: "mnote", text: "Free trial: reminder e-mails count toward the trial's e-mail limit (30 a day, 5 a day to one address)." })
+    var trial = cfg.trial_email === true ? h("p", { cls: "mnote", text: "Free trial: nothing is sent during the trial - reminder e-mails are not sent to anyone; every send button shows a preview instead." })
       : cfg.trial_email === false ? h("p", { cls: "mnote", text: "Reminder e-mails are not sent from this studio right now (trial e-mail is off)." }) : null;
     while (card.firstChild) card.removeChild(card.firstChild);
     card.appendChild(h("h3", { text: "Delivery & arrival reminders" }));

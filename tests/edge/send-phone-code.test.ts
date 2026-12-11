@@ -14,7 +14,9 @@ const CONFIGURED = {
   SUPABASE_SERVICE_ROLE_KEY: "service-role-secret",
   WHATSAPP_TOKEN: "meta-secret-token",
   WHATSAPP_PHONE_ID: "123456",
+  WHATSAPP_WABA_ID: "987654321",   // R284: Helm's WABA - the template approval is checked there
 };
+let SWITCH_ON = true;   // R284 (0466): the HQ switch, as phone_verify_status reports it
 
 function signedIn(opts: { confirmed?: boolean; org?: string | null; uid?: string } = {}) {
   const { confirmed = true, org = ORG, uid = "u1" } = opts;
@@ -22,10 +24,16 @@ function signedIn(opts: { confirmed?: boolean; org?: string | null; uid?: string
     ? ({ data: { user: { id: uid, email_confirmed_at: confirmed ? "2026-10-01T00:00:00Z" : null } } }) : ({ data: { user: null } });
   g.__supaResolver = (table: string) => table === "profiles" ? ({ data: { org_id: org }, error: null }) : ({ data: null, error: null });
   g.__supaRpc = (name: string, args: any) => name === "phone_verify_request"
-    ? ({ data: { code: "123456", phone: args.p_phone, expires_in: 600, resend_after: 60 }, error: null }) : ({ data: null, error: null });
+    ? ({ data: { code: "123456", phone: args.p_phone, expires_in: 300, resend_after: 60 }, error: null })
+    : name === "phone_verify_status" ? ({ data: { on: SWITCH_ON }, error: null }) : ({ data: null, error: null });
 }
+let TEMPLATE_STATUS = "APPROVED";   // R284: what Meta says about helm_auth_code
 const meta = () => { const sent: string[] = []; const r = installFetch((url, init) => {
   assert(url.startsWith("https://graph.facebook.com/"), "only Meta Graph may be called");
+  if ((init?.method || "GET") === "GET") {
+    assert(url.includes("/987654321/message_templates"), "template check on Helm's WABA");
+    return jsonResponse({ data: [{ name: "helm_auth_code", language: "en", status: TEMPLATE_STATUS }] });
+  }
   sent.push(JSON.parse(String(init?.body)).to); return jsonResponse({ messages: [{ id: "wamid.1" }] }); }); return { sent, restore: r }; };
 
 Deno.test("send-phone-code: happy path sends one code", async () => {
@@ -150,4 +158,47 @@ Deno.test("r57 A-10: a banned login or a deactivated studio member gets no code 
       assert(!supaLog().some((e) => e.rpc === "phone_verify_request"), kind);
     } finally { m.restore(); rEnv(); }
   }
+});
+
+// ---- R284 (0466): the HQ switch + the approved template ----
+Deno.test("R284: HQ switch OFF -> 503 before anything else runs (no Meta call, no code minted)", async () => {
+  resetSupaMock(); signedIn(); SWITCH_ON = false;
+  const rEnv = setEnv(CONFIGURED); const m = meta();
+  try {
+    const h = await loadHandler(FN);
+    assertEquals((await h(post({ phone: "+919800000001" }, AUTH))).status, 503);
+    assertEquals(m.sent.length, 0);
+    assert(!supaLog().some((e) => e.rpc === "phone_verify_request"));
+    assert(!supaLog().some((e) => e.table === "profiles"), "nothing else read while off");
+  } finally { SWITCH_ON = true; m.restore(); rEnv(); }
+});
+Deno.test("R284: template not approved -> 503, no code minted, nothing sent", async () => {
+  resetSupaMock(); signedIn(); TEMPLATE_STATUS = "PENDING";
+  const rEnv = setEnv(CONFIGURED); const m = meta();
+  try {
+    const h = await loadHandler(FN);
+    assertEquals((await h(post({ phone: "+919800000001" }, AUTH))).status, 503);
+    assertEquals(m.sent.length, 0);
+    assert(!supaLog().some((e) => e.rpc === "phone_verify_request"));
+  } finally { TEMPLATE_STATUS = "APPROVED"; m.restore(); rEnv(); }
+});
+Deno.test("R284: no WABA id -> not configured (503)", async () => {
+  resetSupaMock(); signedIn();
+  const rEnv = setEnv({ ...CONFIGURED, WHATSAPP_WABA_ID: "" }); const m = meta();
+  try {
+    const h = await loadHandler(FN);
+    assertEquals((await h(post({ phone: "+919800000001" }, AUTH))).status, 503);
+    assertEquals(m.sent.length, 0);
+  } finally { m.restore(); rEnv(); }
+});
+Deno.test("R284: the database refusing with HL503 (switch turned off meanwhile) -> 503", async () => {
+  resetSupaMock(); signedIn();
+  g.__supaRpc = (name: string) => name === "phone_verify_status" ? ({ data: { on: true }, error: null })
+    : name === "phone_verify_request" ? ({ data: null, error: { code: "HL503", message: "phone verification is not available" } }) : ({ data: null, error: null });
+  const rEnv = setEnv(CONFIGURED); const m = meta();
+  try {
+    const h = await loadHandler(FN);
+    assertEquals((await h(post({ phone: "+919800000001" }, AUTH))).status, 503);
+    assertEquals(m.sent.length, 0);
+  } finally { m.restore(); rEnv(); }
 });

@@ -95,7 +95,7 @@ test('14 extras on the money pages: which, where they stand, the warning; never 
   const X = require('../public/extras-bill.js')._pure, id = (n) => '3333333' + n + '-3333-4333-8333-333333333333';
   const list = { items: [{ id: id(1), what: 'Dessert', qty: 1, cost: 12000, decision: 'bill' }, { id: id(2), what: 'Tables', qty: 2, decision: null }, { id: id(3), what: 'Ice', decision: 'our_cost' }, { id: id(4), what: 'Gone', decision: 'bill', cancelled_at: 'x' }] };
   let r = X.rows(list, []); assert.deepEqual(r.map((z) => [z.x.what, z.state]), [['Dessert', 'bill'], ['Tables', 'decide']]);
-  assert.equal(X.warnText(r), '1 extra marked “Bill to client” is not on the bill yet. 1 extra is not decided (bill to client or our cost). You can still close.');
+  assert.equal(X.warnText(r), '1 extra marked “To bill later” is not on the bill yet. 1 extra is not decided (bill to client or our cost). You can still close.');
   r = X.rows(list, [{ detail: 'Added on the day. Extra ref ' + X.ref(list.items[0]), status: 'requested' }]); assert.equal(r[0].state, 'asked'); r = X.rows(list, [{ detail: 'Extra ref ' + X.ref(list.items[0]), status: 'approved' }]); assert.equal(r[0].state, 'billed');
   r = X.rows(list, [{ detail: 'Extra ref ' + X.ref(list.items[0]), status: 'rejected' }]); assert.equal(r[0].state, 'refused'); assert.equal(X.warnText(X.rows({ items: [] }, [])), ''); assert.equal(X.title(list.items[1]), 'Tables × 2');
   const J = read('public/extras-bill.js'); assert.doesNotMatch(J, /addChange|milestones\.|record\(|innerHTML/); assert.match(J, /l\.see_cost !== true\) return null/);

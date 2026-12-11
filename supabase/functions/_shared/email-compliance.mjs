@@ -45,11 +45,18 @@ export const TX_REASONS = {
   delivery: "a studio on Helm scheduled a delivery or arrival with you for an event",
 };
 
+// R284: must-send mail to a Helm account holder may carry a "Manage e-mail preferences" link (Account settings ->
+// E-mail preferences, auth-ui.js opens it from this hash). Never an unsubscribe link, never a List-Unsubscribe header.
+export const PREFS_PATH = "/dashboard#email-preferences";
+export function prefsUrl(app) { return appBase(app) + PREFS_PATH; }
+
 export function txFooter(reasonKey, o = {}) {
   const reason = TX_REASONS[reasonKey] || oneLine(reasonKey, 200) || TX_REASONS.auth;
   const app = appBase(o.app);
   const addr = o.address || POSTAL_PLACEHOLDER;
   const privacy = app + "/privacy";
+  // o.prefs: add "Manage e-mail preferences" (R284; must-send mail to signed-up people only - billing, trial deletion, plan)
+  const pu = o.prefs && !o.noLinks ? prefsUrl(o.app) : "";
   // o.noLinks: security alerts carry no links at all (anti-phishing) - privacy is named, not linked
   if (o.noLinks) {
     const host = app.replace(/^https:\/\//, "") + "/privacy";
@@ -58,9 +65,10 @@ export function txFooter(reasonKey, o = {}) {
                ". &middot; Privacy: " + esc(host) + " &middot; Helm Events, " + esc(addr) + "</p>" };
   }
   return {
-    text: "\n\n--\nYou received this because " + reason + ".\nPrivacy: " + privacy + "\nHelm Events, " + addr,
+    text: "\n\n--\nYou received this because " + reason + ".\nPrivacy: " + privacy + (pu ? "\nManage e-mail preferences: " + pu : "") + "\nHelm Events, " + addr,
     html: '<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#6b7280">You received this because ' + esc(reason) +
-      '. &middot; <a href="' + esc(privacy) + '" style="color:#6b7280">Privacy</a> &middot; Helm Events, ' + esc(addr) + "</p>",
+      '. &middot; <a href="' + esc(privacy) + '" style="color:#6b7280">Privacy</a>' +
+      (pu ? ' &middot; <a href="' + esc(pu) + '" style="color:#6b7280">Manage e-mail preferences</a>' : "") + " &middot; Helm Events, " + esc(addr) + "</p>",
   };
 }
 
@@ -93,8 +101,12 @@ export function listUnsubHeaders(httpsUrl, mailto) {
   };
 }
 
-// Tokens are made by the database (email_unsub_token, HMAC-signed, 0165) - only the shape is checked here.
-export const UNSUB_TOKEN_RE = /^v1\.[0-9a-f]{32}\.[0-9a-f]{2,520}\.[0-9a-f]{64}$/;
+// Tokens are made by the database - only the shape is checked here.
+//   v1 (0165, still accepted - already in people's inboxes): "v1.<org>.<address hex>.<hmac>" = everything optional from a sender
+//   v2 (R284 / 0464, every new e-mail): "v2.<random id>.<hmac>" - NO address in it; one address + sender + topic
+export const UNSUB_TOKEN_V1_RE = /^v1\.[0-9a-f]{32}\.[0-9a-f]{2,520}\.[0-9a-f]{64}$/;
+export const UNSUB_TOKEN_V2_RE = /^v2\.[0-9a-f]{32}\.[0-9a-f]{64}$/;
+export const UNSUB_TOKEN_RE = /^(?:v1\.[0-9a-f]{32}\.[0-9a-f]{2,520}\.[0-9a-f]{64}|v2\.[0-9a-f]{32}\.[0-9a-f]{64})$/;
 
 // visible link -> the public page; header link -> the one-click POST endpoint
 export function unsubLinks(token, o = {}) {
@@ -115,4 +127,53 @@ export function withFooter(body, footer) {
     out.html = /<\/body>/i.test(h) ? h.replace(/<\/body>/i, footer.html + "</body>") : h + footer.html;
   }
   return out;
+}
+
+// ---- R284 (0464): what Helm sends, and which e-mails are optional ------------------------------------------------------
+// Topics of OPTIONAL e-mail. scope "helm" = Helm's own mail (sender key = zero uuid), "studio" = a studio's mail.
+export const EMAIL_TOPICS = {
+  trial: { scope: "helm", label: "free-trial reminders and follow-ups" },
+  welcome: { scope: "helm", label: "welcome and getting-started e-mails" },
+  activity: { scope: "helm", label: "inbox e-mail digests" },
+  follow_up: { scope: "studio", label: "follow-up e-mails about your enquiry" },
+  greetings: { scope: "studio", label: "greetings (birthdays, anniversaries and similar)" },
+};
+// must = must-send (the person needs it for a service they use, or the law requires the notice): never an unsubscribe link,
+//        never List-Unsubscribe; prefs = also "Manage e-mail preferences" (a Helm account holder).
+// optional = can be stopped: visible Unsubscribe link + RFC 8058 one-click headers, sender checks the opt-out first.
+// docs/ops/EMAIL-COMPLIANCE.md section 2 is this table in words; test/r284-unsubscribe.test.mjs keeps them in step.
+export const EMAIL_CATALOG = [
+  { id: "auth", name: "Sign-up confirmation, magic link, password reset, change e-mail, re-authentication", sender: "Supabase Auth templates", cls: "must" },
+  { id: "team_invite", name: "Team invitation", sender: "invite-mailer", cls: "must" },
+  { id: "client_link", name: "Approval / booklet / invitation-site / payment links to a client", sender: "client-mailer, comms-dispatch", cls: "must" },
+  { id: "otp", name: "One-time code to approve an event", sender: "send-otp", cls: "must" },
+  { id: "package", name: "Package chosen (client + staff notices)", sender: "pkg-client-notify", cls: "must" },
+  { id: "payment", name: "Payment received / needs attention", sender: "razorpay-webhook", cls: "must" },
+  { id: "pay_reminder", name: "Client payment reminder, quote-expiry reminder", sender: "comms-dispatch", cls: "must" },
+  { id: "billing", name: "Subscription renews soon / payment past due", sender: "billing-reminder", cls: "must", prefs: true },
+  { id: "security", name: "Security alerts, studio security notices, team safety", sender: "security-alert-mailer, comms-dispatch", cls: "must" },
+  { id: "plan_active", name: "Plan activated", sender: "comms-dispatch (helm notices)", cls: "must", prefs: true },
+  { id: "trial_deletion", name: "Trial data deletion warnings (30 / 7 / 1 days)", sender: "comms-dispatch (trial retention)", cls: "must", prefs: true },
+  { id: "work", name: "Staff task / shift / run-sheet / delivery / vendor / vendor-bill / can't-work / enquiry-reply e-mails", sender: "comms-dispatch", cls: "must" },
+  { id: "account_notices", name: "Upgrade ask, close request / decision, studio name change, HQ staff changes, sales requests + thank-you, suggestions", sender: "comms-dispatch (helm notices)", cls: "must" },
+  { id: "integrations_test", name: "Integrations \"send test\"", sender: "integrations-test", cls: "must" },
+  { id: "welcome", name: "Welcome to Helm / you joined a studio", sender: "comms-dispatch (welcome lane), welcome-mailer", cls: "optional", topic: "welcome" },
+  { id: "trial_nudge", name: "Free-trial reminders (ends in 7 / 3 / 1 days, ended; day 5 / 7 / 8)", sender: "comms-dispatch, billing-reminder", cls: "optional", topic: "trial" },
+  { id: "trial_followup", name: "Trial follow-ups after the trial ended (day 0 / 2 / 7 / 14)", sender: "comms-dispatch (trial retention)", cls: "optional", topic: "trial" },
+  { id: "inbox_digest", name: "Inbox e-mail digest / instant important unread items", sender: "comms-dispatch (helm notices)", cls: "optional", topic: "activity" },
+  { id: "follow_up", name: "A studio's sales follow-up to an enquiry", sender: "comms-dispatch", cls: "optional", topic: "follow_up" },
+  { id: "greetings", name: "A studio's greetings (birthday, anniversary ...)", sender: "notifications (no real sender yet)", cls: "optional", topic: "greetings" },
+];
+export function emailClass(id) { const e = EMAIL_CATALOG.find((x) => x.id === id); return e ? e.cls : null; }
+
+// footer + one-click headers for an OPTIONAL e-mail from the database's answer u = { ok, opted_out, token }, or why not:
+//   { skip: "opted_out" } - the person left this topic (or everything from this sender): do not send, never retry
+//   { skip: "no_link" }   - no valid token (database not ready): do not send (fail closed: never optional mail without a way out)
+export function optionalExtra(u, o = {}) {
+  if (u && u.ok === true && u.opted_out === true) return { skip: "opted_out" };
+  if (!u || u.ok !== true) return { skip: "no_link" };
+  const links = unsubLinks(String(u.token ?? ""), { app: o.app, functionsUrl: o.functionsUrl });
+  if (!links) return { skip: "no_link" };
+  return { extra: { footer: mktFooter(links.page, { app: o.app, address: o.address, sender: o.sender, reason: o.reason }),
+                    headers: listUnsubHeaders(links.oneClick, o.mailto) } };
 }

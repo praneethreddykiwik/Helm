@@ -35,3 +35,24 @@
   #vApp .st th:nth-child(6),#vApp .st td:nth-child(6){display:none}
   #vApp .st th,#vApp .st td{padding-left:10px;padding-right:10px}
 }
+
+/* R282 (0461): Studios -> Free-trial deletion. The studio name opens the studio page (a plain-looking button). */
+#vApp button.lnk{border:0;background:transparent;padding:0;min-height:0;min-width:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+#vApp button.lnk:hover,#vApp button.lnk:focus-visible{text-decoration:underline}
+#vApp .td td{vertical-align:top}
+#vApp .td td .muted{font-size:12.5px}
+#pane-studios>.subtabs{margin-bottom:var(--s3)}
+
+/* R282 (0462): the sign-up bell is hard to miss - green when something is unread; a toast that stays in view while you
+   scroll (bottom-right; above the phone bottom bar); search results say why a studio matched */
+#vApp .bellbtn.has-new{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2)}
+.signtoast{position:fixed;right:var(--s5);bottom:var(--s5);z-index:60;display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3);max-width:min(460px,calc(100vw - 32px));
+  background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-left:4px solid var(--accent);border-radius:var(--r);box-shadow:var(--shadow-pop);padding:var(--s3) var(--s4);font-size:14px;font-weight:600}
+.signtoast .sti{width:20px;height:20px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.signtoast #signToastText{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.gres .gline{display:block;font-size:12.5px;overflow-wrap:anywhere}
+.gres button>span:first-child{min-width:0}
+@media (max-width:719px){
+  /* above the bottom bar AND the "? Tour" button (74px + its 44px), so neither covers "See new sign-ups" */
+  .signtoast{left:var(--s4);right:var(--s4);max-width:none;bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+}

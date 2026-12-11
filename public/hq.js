@@ -345,8 +345,16 @@
       if (Date.now() - lastInput > idleMs) { sessionOver(S ? S.friendly("idle") : ""); return; }
       if (MYS && MYS.hard_end_at && Date.now() > Date.parse(MYS.hard_end_at)) { sessionOver(S ? S.friendly("expired") : ""); return; }
       paintSession();
-      if (Date.now() - lastInput < 120000 && document.visibilityState === "visible") beat(curTab, false);
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastInput < 120000) beat(curTab, false);
+      pollSign(false);   // r282 (0462): the bell, about once a minute while HQ is on screen (after the idle check above)
     }, 30000);
+    // r282 (0462): back to the HQ tab -> ask the bell at once (at most every 15 s)
+    try { document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible" || !ME || blockedNow || Date.now() - signPolled < 15000) return;
+      if (Date.now() - Math.max(lastInput, sharedRead()) > Math.max(5, Number(ME.idle_minutes) || 30) * 60000) return;   // idle: the watch signs out, no ask
+      pollSign(true);
+    }); } catch (e) {}
   }
   // r118 (F-09): Data & privacy rule 3 states the REAL sign-in rules (HQ team -> Sign-in rules), not fixed numbers
   function paintPrivacyRules() {
@@ -358,13 +366,18 @@
   // pure (r118 F-08): the tab an address asks for (/hq#studios, #billing, #plans, #activity ... from the Referrals menu);
   // null for none / unknown (exported for tests)
   function hashTab(h) { var t = String(h || "").replace(/^#/, "").toLowerCase(); return TABS.indexOf(t) >= 0 ? t : null; }
+  // r282: the address follows what is on screen (/hq#billing, #signups, #trial-deletion, #studio=<id>) so it can be copied or
+  // bookmarked; replaceState only - the Back button is not filled with every click
+  function setHash(h) { try { if (h && location.hash !== "#" + h && window.history && history.replaceState) history.replaceState(null, "", "#" + h); } catch (e) {} }
+  // pure (r282, exported for tests): the studio a #studio=<id> address asks for (a uuid only), else null
+  function hashStudio(h) { var m = /^#?studio=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(String(h || "")); return m ? m[1].toLowerCase() : null; }
   // hide every page / control the role can't use (the database refuses them anyway)
   function applyPerms() {
     Array.prototype.slice.call(document.querySelectorAll("[data-perm]")).forEach(function (n) { if (!can(n.getAttribute("data-perm"))) n.hidden = true; });
     TABS.forEach(function (t) { var b = $("#tab-" + t); if (b && b.parentNode) b.parentNode.hidden = !canTab(t); });
     $("#navgBiz").hidden = !["overview", "studios", "requests", "billing", "plans"].some(canTab);
     $("#navgTeam").hidden = !["people", "activity", "staff", "settings", "privacy", "account"].some(canTab);
-    if (!can("studios.read") && !can("people.read")) { var gs = document.querySelector(".gs"); if (gs) gs.hidden = true; }
+    // r282: the search box also finds HQ pages, so every HQ role keeps it (studios / people results only with those rights)
     var rc = $("#whoRole"); if (rc && ME) { rc.textContent = ME.role_label || ""; rc.hidden = !ME.role_label; }
   }
   function statusPill(s) {
@@ -390,7 +403,7 @@
     people: "People", activity: "Security & activity", staff: "HQ team", settings: "Settings", privacy: "Data & privacy",
     account: "Where you’re logged in" };
   var SUBS = { overview: "Studios, people and Helm subscriptions. Never a studio’s clients, quotes or prices.",
-    studios: "Every studio on Helm: plan, status, people and what they paid Helm.", billing: "Money studios paid Helm, invoices, past due and settings.",
+    studios: "Every studio on Helm: plan, status, people and what they paid Helm. Free-trial deletion: who is scheduled, warned, on hold or deleted.", billing: "Money studios paid Helm, invoices, past due and settings.",
     requests: "Plan requests, sales enquiries and suggestions in one inbox.", plans: "The plans studios can buy, their prices and tax rules.",
     people: "Studio teams and Helm staff with a login, their studio and two-step.", activity: "What the HQ team did, and security events across studios.",
     staff: "Who can use Helm HQ, what they can do, and when they last used it.",
@@ -399,7 +412,7 @@
     account: "Every device signed in to Helm HQ with your account. Sign out the ones you don’t recognise." };
   function showTab(name) {
     if (!canTab(name)) return;
-    curTab = name; beat(name, true);
+    curTab = name; beat(name, true); setHash(name);
     var cr = $("#crumbTitle"); if (cr) cr.textContent = TITLES[name] || "Helm HQ";
     var ps = $("#pageSub"); if (ps) ps.textContent = SUBS[name] || "";
     TABS.forEach(function (t) {
@@ -572,8 +585,9 @@
   function inrOf(list) { var t = 0; (Array.isArray(list) ? list : []).forEach(function (m) { if ((m.currency || "INR") === "INR") t += num(m.amount); }); return t; }
   function failedEmails(m) { return ((m && m.health && m.health.queues) || []).reduce(function (s, q) { return s + num(q.failed_7d); }, 0); }
   function openRequests(m) { var a = (m && m.attention) || {}; return num(a.new_plan_requests) + num(a.new_sales_enquiries) + num(a.new_suggestions); }
-  function renderOverview(o, m, ops) {
-    o = o || {};
+  var LASTOV = null;
+  function renderOverview(o, m, ops, td) {
+    o = o || {}; LASTOV = [o, m];
     var s = o.studios || {}, u = o.users || {}, b = o.billing || {}, bs = s.by_status || {};
     var k = clear($("#kpis"));
     if (m && m.studios) {
@@ -597,7 +611,7 @@
       if (o.auth_logins_7d != null) k.appendChild(kpi("Sign-ins", int(o.auth_logins_7d), "last 7 days"));
     }
     renderCharts(o, m);
-    renderAttention(o, m);
+    renderAttention(o, m, td);
     renderHealth(m, ops);
     renderTop(m);
     var st = clear($("#byStatus"));
@@ -649,6 +663,7 @@
     alert: "M12 3l9.5 17h-19zM12 10v4M12 17.5h.01",
     quiet: "M3 6l6 6 4-4 8 8M21 11v5h-5",
     check: "M5 12.5l4.5 4.5L19 7.5",
+    user: "M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6",   // r282: a new sign-up
     shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"   // r118 (F-12): the Security table's line icon (was an emoji)
   };
   function attIcon(name) {
@@ -662,15 +677,58 @@
     if (go) { var b = el("button", { cls: "btn sm", type: "button", text: btnText || "Open" }); b.addEventListener("click", go); li.appendChild(b); }
     return li;
   }
-  function renderAttention(o, m) {
+  // pure (r282, exported for tests): "today" / "tomorrow" / "in 5 days" for a whole number of days left
+  function daysWord(d) { d = Math.round(num(d)); return d <= 0 ? "today" : d === 1 ? "tomorrow" : "in " + int(d) + " days"; }
+  // pure (r282, exported for tests): the "new sign-ups" line of Today - "Lotus Lane (free trial), Utsav (paid plan) and 1 more"
+  function signNames(recent, unread) {
+    var list = (Array.isArray(recent) ? recent : []).filter(function (x) { return x && x.studio; }).slice(0, 3);
+    var t = list.map(function (x) { return x.studio + " (" + (x.kind === "upgraded" ? "paid plan started" : (SIGN_KIND_WORD[x.plan_type] || "plan not known yet")) + ")"; }).join(", ");
+    var more = num(unread) - list.length;
+    return t ? t + (more > 0 ? " and " + int(more) + " more" : "") : "";
+  }
+  function goTrialDel(show, q) {
+    if (!canTab("studios")) return null;
+    return function () { showTab("studios"); var f = $("#fTrialDel"), s = $("#qTrialDel");
+      if (f) f.value = show || "all"; if (s) s.value = q || ""; studioTab("trialdel"); };   // studioTab loads the list
+  }
+  // r282: a new sign-up came in while Overview is open -> only the Today list is asked again
+  function refreshToday() {
+    var p = $("#pane-overview"); if (!LASTOV || !p || p.hidden || !canSign()) return;
+    call("hq_today_panel").then(function (td) { if (td && !Array.isArray(td) && td.signups) renderAttention(LASTOV[0], LASTOV[1], td); }).catch(function () {});
+  }
+  function openSignups() { if (!canTab("requests")) return; showTab("requests"); reqTab("signups"); loadRequestsTab(); }
+  // r282 (0462): Overview -> Today: new sign-ups, trials ending within 3 days, free-trial deletions due within 7 days
+  // (hq_today_panel; a database without it shows the older list)
+  function renderToday(td, add, open) {
+    var seen = {};
+    if (!td || typeof td !== "object") return seen;
+    var sg = td.signups || {}, un = num(sg.unread);
+    if (un > 0) add(attRow("user", "warn", plural(un, "new sign-up", "new sign-ups") + " you haven't opened",
+      (signNames(sg.recent, un) || "see New sign-ups") + " · " + int(sg.week) + " new studios in 7 days", canSign() ? openSignups : null, "See them"));
+    ((td.trials_3d || {}).rows || []).forEach(function (x) {
+      seen[x.org_id] = true;
+      add(attRow("clock", "bad", (x.studio || "Studio") + " — free trial ends " + trialDay(x.ends_at, x.timezone), "ends within 3 days: talk to them now", open(x.org_id), "Open"));
+    });
+    var dl = td.deletions || null;
+    if (dl) {
+      (dl.soon || []).slice(0, 5).forEach(function (x) {
+        add(attRow("alert", num(x.days_left) <= 1 ? "bad" : "warn", (x.studio || "Studio") + " — free-trial data deleted " + daysWord(x.days_left),
+          "on " + date(x.delete_on) + (dl.enabled ? "" : " (deletion is switched off)") + " · put it on hold if they are about to pay", goTrialDel("scheduled", x.studio), "See"));
+      });
+      if (num(dl.failed) > 0) add(attRow("alert", "bad", plural(dl.failed, "free-trial deletion", "free-trial deletions") + " did not finish", "see Studios > Free-trial deletion", goTrialDel("failed"), "See"));
+    }
+    return seen;
+  }
+  function renderAttention(o, m, td) {
     var ul = clear($("#attList")), a = (m && m.attention) || {}, n = 0, add = function (li) { ul.appendChild(li); n++; };
     var open = function (id) { return canTab("studios") ? function () { openStudio(id); } : null; };
+    var seen = renderToday(td, add, open);
     var reqs = [["new_plan_requests", "plan request", "plan requests", "plan"], ["new_sales_enquiries", "sales enquiry", "sales enquiries", "sales"],
       ["new_suggestions", "suggestion", "suggestions", "sugg"]];
     reqs.forEach(function (r) { var c = num(a[r[0]]); if (c > 0) add(attRow("mail", "warn", int(c) + " new " + (c === 1 ? r[1] : r[2]), "waiting for a reply",
       canTab("requests") ? function () { showTab("requests"); reqTab(r[3]); loadRequestsTab(); } : null, "Reply")); });
     (a.past_due || []).forEach(function (x) { add(attRow("payment", "bad", (x.name || "Studio") + " — payment pending", "plan period ended " + date(x.period_end), open(x.org_id), "Open")); });
-    (a.trials_ending || []).forEach(function (x) { add(attRow("clock", "warn", (x.name || "Studio") + " — trial ends " + trialDay(x.ends_at, x.timezone), "talk to them before it ends", open(x.org_id), "Open")); });
+    (a.trials_ending || []).forEach(function (x) { if (seen[x.org_id]) return; add(attRow("clock", "warn", (x.name || "Studio") + " — trial ends " + trialDay(x.ends_at, x.timezone), "talk to them before it ends", open(x.org_id), "Open")); });
     var nf = failedEmails(m); if (nf > 0) add(attRow("alert", "bad", int(nf) + " e-mail" + (nf === 1 ? "" : "s") + " failed in 7 days", "see System health", null));
     (a.at_risk || []).forEach(function (x) { add(attRow("quiet", "", (x.name || "Studio") + " — paying, quiet", "no sign-in " + (x.last_sign_in ? "since " + date(x.last_sign_in) : "yet"), open(x.org_id), "Open")); });
     if (!m) { var pd = num((o.billing || {}).past_due_count); if (pd) add(attRow("payment", "bad", int(pd) + " studio" + (pd === 1 ? "" : "s") + " past due", "see Billing", goTab("billing"))); }
@@ -887,6 +945,180 @@
     return meMissing(e) ? soonText : "Couldn't load this part: " + String((e && e.message) || "unknown error").slice(0, 200);
   }
 
+  /* ---------------- r282 (0461): Studios -> Free-trial deletion. Read the list, search, filter, and put ONE studio on hold or
+     release it (hq_trial_deletion_hold, Owner + Admin, a reason, confirmed first). HQ can never delete a studio: there is no
+     "delete now" here and the database has no such call for HQ. No e-mail or phone is in this list. ---------------- */
+  var STABS = ["all", "trialdel"], TD = { rows: [], total: 0, settings: null, counts: null, loaded: false }, tdTimer = null, tdSeq = 0;
+  function studioTab(name) {
+    name = STABS.indexOf(name) >= 0 ? name : "all";
+    STABS.forEach(function (t) {
+      var b = $("#st-" + t), p = $("#sp-" + t);
+      if (b) b.setAttribute("aria-selected", t === name ? "true" : "false");
+      if (p) p.hidden = t !== name;
+    });
+    if (curTab === "studios") setHash(name === "trialdel" ? "trial-deletion" : "studios");
+    if (name === "trialdel") loadTrialDel(false).catch(tdErr);
+  }
+  // pure: the plain-English line at the top of the list (exported for tests)
+  function tdHintText(s) {
+    s = s || {}; var days = num(s.retention_days) || 60;
+    var base = "When a free trial ends and the studio has not paid, Helm keeps its data for " + days + " days. The studio owner gets a warning e-mail 30, 7 and 1 day before. " +
+      "Then the studio's work (events, quotes, clients, leads, stock, vendors, staff, chat) is deleted for good, and its uploaded files are removed automatically soon after. The studio name, logins and billing records are kept. " +
+      "Paying at any time cancels the deletion. A studio on hold is never deleted until you release it.";
+    return s.delete_enabled === false ? "Deletion is switched OFF: nothing is scheduled, no warning is sent and nothing is deleted. The dates below show what would happen once it is switched on. " + base : base;
+  }
+  var TD_STATE = { scheduled: ["Scheduled", "warn"], deleting: ["Deleting now", "warn"], held: ["On hold", ""], deleted: ["Deleted", "bad"],
+    failed: ["Not finished", "bad"], waiting: ["Not scheduled yet", ""], cancelled: ["Called off", "ok"] };
+  var TD_WHY = { has_payment: "they paid", paid: "they paid", had_paid_period: "they paid", checkout_subscription: "they started a paid plan",
+    status_active: "they are on a paid plan", not_expired: "the trial was extended", status_suspended: "the studio is paused", status_cancelled: "the plan was cancelled",
+    sample_master: "it is Helm's sample studio", already_deleted: "it is already deleted" };
+  // pure: the status words, their colour and the small line under them (exported for tests)
+  function tdState(x, s) {
+    x = x || {}; var st = TD_STATE[x.state] || [String(x.state || "—"), ""], sub = "";
+    if (x.state === "held") sub = x.hold_reason ? "Reason: " + x.hold_reason : "";
+    else if (x.state === "cancelled") sub = x.why_not ? "Not deleted: " + (TD_WHY[x.why_not] || "it is no longer an ended free trial") + "." : "Hold released: gets a new deletion date at the next hourly check.";
+    else if (x.state === "failed") sub = "The deletion did not finish (" + plural(x.failures, "try", "tries") + "). Nothing was deleted; Helm leaves it alone.";
+    else if (x.state === "waiting") sub = s && s.delete_enabled ? "Gets its deletion date at the next hourly check." : "Deletion is off.";
+    else if (x.state === "scheduled") sub = x.wait === "no_warning_email_sent" ? "Waits until a warning e-mail has really gone out." :
+      x.wait === "final_notice_pending" ? "Waits for the final (1-day) warning." : /^not_eligible_/.test(String(x.wait || "")) ? "Paid or extended: called off at the next check." : "";
+    return { label: st[0], tone: st[1], sub: sub };
+  }
+  // pure: one warning e-mail ("sent 9 Dec 2026" / "waiting to send" / "not sent" / "not yet") - the latest of that kind
+  function tdNoticeText(notices, kind) {
+    var list = (Array.isArray(notices) ? notices : []).filter(function (n) { return n && n.kind === kind; });
+    if (!list.length) return "not yet";
+    var n = list[list.length - 1];
+    return n.email === "sent" ? "sent " + date(n.sent_at || n.at) : n.email === "pending" ? "waiting to send" : "not sent";
+  }
+  // pure: the deletion date cell
+  function tdDateText(x, s) {
+    x = x || {};
+    if (x.state === "held") return "Paused (on hold)";
+    if (x.state === "cancelled") return "—";
+    if (!x.delete_on) return "—";
+    var t = date(x.delete_on);
+    if (x.state === "deleted" || x.state === "failed") return t;
+    if (x.projected) t = "about " + t + (s && s.delete_enabled === false ? " (if switched on)" : "");
+    if (x.days_left != null) t += " · " + (num(x.days_left) <= 0 ? "due now" : "in " + plural(x.days_left, "day", "days"));
+    return t;
+  }
+  // pure: the Deleted cell ("9 Dec 2026 · 12 rows · by hand")
+  function tdDeletedText(x) {
+    x = x || {}; if (x.state !== "deleted") return "";
+    return [date(x.deleted_at), x.rows_deleted != null ? plural(x.rows_deleted, "row", "rows") : null, x.manual ? "by hand" : "automatic"].filter(Boolean).join(" · ");
+  }
+  // pure: r282 (0463) the uploaded files of a deleted studio ("Files: 7 removed automatically, 0 left · checked 9 Dec 2026, 2:05 pm");
+  // before the first automatic check, the count the deletion itself recorded
+  function tdFilesText(x, bare) {
+    x = x || {}; if (x.state !== "deleted") return "";
+    var p = bare ? "" : "Files: ";
+    if (x.files_checked_at) return p + int(x.files_removed) + " removed automatically, " + int(x.files_left) + " left · checked " + dateTime(x.files_checked_at);
+    if (num(x.files_left) > 0) return p + int(x.files_left) + " left, not checked by the automatic removal yet";
+    return "";
+  }
+  // pure: which button a row gets (true = Put on hold, false = Release hold, null = none)
+  function tdHoldKind(x) {
+    x = x || {};
+    if (x.state === "held") return false;
+    if (["scheduled", "waiting", "failed"].indexOf(x.state) >= 0 || (x.state === "cancelled" && x.eligible === true)) return true;
+    return null;
+  }
+  function tdHoldButton(x, after) {
+    var hold = can("studios.edit") ? tdHoldKind(x) : null;
+    if (hold === null) return null;
+    var b = el("button", { cls: "btn sm" + (hold ? "" : " primary"), type: "button", text: hold ? "Put on hold" : "Release hold" });
+    b.addEventListener("click", function (e) { if (e) e.stopPropagation(); tdHold(x, hold, b, after); });
+    return b;
+  }
+  function tdHold(x, hold, b, after) {
+    var name = x.studio || "this studio";
+    var why = ask(hold ? "Put " + name + " on hold? Its trial data will NOT be deleted until someone releases the hold.\n\nReason (kept in the HQ log):"
+      : "Release the hold on " + name + "? If it is still an ended, unpaid free trial it gets a new deletion date at least 30 days away, and new warning e-mails.\n\nReason (kept in the HQ log):");
+    if (why == null) return;
+    if (why.length < 5) { showErr(new Error("Write a reason of at least 5 characters.")); return; }
+    if (!window.confirm((hold ? "Put on hold: " : "Release the hold: ") + name + "\nReason: " + why + "\n\nThis is recorded in Security & activity.")) return;
+    busy(b, function () {
+      return call("hq_trial_deletion_hold", { p_org: x.org_id, p_hold: hold, p_reason: why }).then(function () {
+        okMsg(hold ? name + " is on hold. Its trial data will not be deleted." : "Hold released for " + name + ".");
+        if (TD.loaded) loadTrialDel(false).catch(tdErr);
+        if (after) after();
+      });
+    });
+  }
+  async function loadTrialDel(more) {
+    if (!canTab("studios")) return;
+    var my = ++tdSeq, off = more ? TD.rows.length : 0, q = String(($("#qTrialDel") && $("#qTrialDel").value) || "").trim();
+    var r = await call("hq_trial_deletion_list", { p_search: q || null, p_show: ($("#fTrialDel") && $("#fTrialDel").value) || "all", p_org: null, p_limit: 100, p_offset: off });
+    if (my !== tdSeq) return;
+    r = r && !Array.isArray(r) ? r : {};
+    var rows = Array.isArray(r.rows) ? r.rows : [];
+    TD.rows = more ? TD.rows.concat(rows) : rows; TD.total = num(r.total); TD.settings = r.settings || {}; TD.counts = r.counts || {}; TD.loaded = true;
+    paintTrialDel();
+  }
+  function tdFilter(v) { return function () { var f = $("#fTrialDel"); if (f) f.value = v; loadTrialDel(false).catch(tdErr); }; }
+  function paintTrialDel() {
+    var s = TD.settings || {}, c = TD.counts || {};
+    var sw = $("#tdSwitch"); if (sw) { sw.textContent = s.delete_enabled ? "Deletion is ON" : "Deletion is OFF"; sw.className = "pill " + (s.delete_enabled ? "warn" : ""); }
+    var h = $("#tdHint"); if (h) h.textContent = tdHintText(s);
+    var jb = $("#tdJobs"), jobs = s.jobs;
+    if (jb) { var stuck = s.delete_enabled && jobs && (!jobs.check || !jobs["delete"]);
+      jb.textContent = stuck ? "Deletion is on, but the hourly check or the daily deletion job is not running: no new dates, warnings or deletions happen until it is." : "";
+      jb.hidden = !stuck; }
+    var cnt = $("#tdCnt"); if (cnt) cnt.textContent = int(c.scheduled);
+    var k = $("#tdCards");
+    if (k) { clear(k);
+      k.appendChild(kpi("Scheduled", int(c.scheduled), c.next_delete_on ? "next on " + date(c.next_delete_on) : "none waiting", num(c.scheduled) ? "warn" : "", tdFilter("scheduled")));
+      k.appendChild(kpi("On hold", int(c.held), "never deleted while on hold", "", tdFilter("held")));
+      k.appendChild(kpi("Deleted", int(c.deleted), "trial data already deleted", "", tdFilter("deleted")));
+      if (num(c.waiting)) k.appendChild(kpi("Not scheduled yet", int(c.waiting), "ended trials without a date", "", tdFilter("waiting")));
+      if (num(c.failed)) k.appendChild(kpi("Not finished", int(c.failed), "a deletion that did not finish", "bad", tdFilter("failed")));
+    }
+    var ct = $("#tdCount"); if (ct) ct.textContent = plural(TD.total, "studio", "studios") + " in this list";
+    var tb = clear($("#tTrialDel"));
+    TD.rows.forEach(function (x) {
+      var st = tdState(x, s), name = el("button", { cls: "lnk", type: "button", text: x.studio || "—", title: "Open this studio" });
+      name.addEventListener("click", function () { openStudio(x.org_id); });
+      tb.appendChild(el("tr", null, [
+        el("td", null, [name, x.slug ? el("div", { cls: "muted", text: "helm.events/" + x.slug }) : null]),
+        el("td", { text: x.trial_last_day ? date(x.trial_last_day) : "—" }),
+        el("td", { text: tdDateText(x, s) }),
+        el("td", null, [el("div", { text: "30 days: " + tdNoticeText(x.notices, "del30") }), el("div", { text: "7 days: " + tdNoticeText(x.notices, "del7") }),
+          el("div", { text: "1 day: " + tdNoticeText(x.notices, "del1") })]),
+        el("td", null, [el("span", { cls: "pill " + st.tone, text: st.label }), st.sub ? el("div", { cls: "muted", text: st.sub }) : null]),
+        el("td", null, [tdDeletedText(x) || "—", tdFilesText(x) ? el("div", { cls: "muted", text: tdFilesText(x) }) : null]),   // r282 (0463)
+        el("td", null, [tdHoldButton(x, null)])]));
+    });
+    if (!tb.firstChild) tb.appendChild(el("tr", null, [el("td", { colspan: "7", cls: "empty", text: "No studios here." })]));
+    var more = $("#btnTdMore"); if (more) more.hidden = !(TD.rows.length < TD.total);
+  }
+  // a database without 0461: the list says so instead of an error box
+  function tdErr(e) {
+    if (meMissing(e) && !(S && S.errKind(e))) {
+      var sw = $("#tdSwitch"); if (sw) { sw.textContent = "Not available yet"; sw.className = "pill"; }
+      var tb = $("#tTrialDel"); if (tb) clear(tb).appendChild(el("tr", null, [el("td", { colspan: "7", cls: "empty", text: "Not available yet: this database needs the latest Helm update." })]));
+      return;
+    }
+    showErr(e);
+  }
+  // the studio page (Overview): its deletion status, when it is in the list
+  function loadDetailTrialDel(org, box, my) {
+    call("hq_trial_deletion_list", { p_search: null, p_show: "all", p_org: org, p_limit: 1, p_offset: 0 }).then(function (r) {
+      if (my !== detailSeq) return;
+      var x = r && Array.isArray(r.rows) ? r.rows[0] : null, s = (r && r.settings) || {};
+      clear(box); box.hidden = !x; if (!x) return;
+      var st = tdState(x, s), pill = el("span", { cls: "pill " + st.tone, text: st.label });
+      box.appendChild(el("h2", { text: "Free-trial deletion" }));
+      box.appendChild(kvList([["Status", el("span", null, [pill, st.sub ? " " + st.sub : ""])], ["Deletion is", s.delete_enabled ? "On" : "Off"],
+        ["Trial ended", x.trial_last_day ? date(x.trial_last_day) : null], ["Deletion date", tdDateText(x, s)],
+        ["Warning e-mails", "30 days: " + tdNoticeText(x.notices, "del30") + " · 7 days: " + tdNoticeText(x.notices, "del7") + " · 1 day: " + tdNoticeText(x.notices, "del1")],
+        ["Deleted", tdDeletedText(x) || null], ["Uploaded files", tdFilesText(x, true) || null]]));   // r282 (0463)
+      var hb = tdHoldButton(x, function () { loadDetailTrialDel(org, box, detailSeq); });
+      var go = el("button", { cls: "btn", type: "button", text: "See the whole list" });
+      go.addEventListener("click", function () { closeDrawer(); showTab("studios"); studioTab("trialdel"); });
+      box.appendChild(el("div", { cls: "actions" }, [hb, go]));
+    }).catch(function () { box.hidden = true; });
+  }
+
   /* ---------------- r25: studio drawer (Overview · Plan & billing · People · Name & link · Activity) ---------------- */
   var DTABS = ["overview", "plan", "people", "ident", "activity"], curDTab = "overview", lastFocus = null;
   function dTab(name) {
@@ -899,13 +1131,14 @@
     var body = $("#studioDetail"); if (body) body.scrollTop = 0;
   }
   function openDrawer() {
-    var dr = $("#studioDrawer"); if (!dr.hidden) return;
+    var dr = $("#studioDrawer"); if (openOrg) setHash("studio=" + openOrg); if (!dr.hidden) return;
     lastFocus = document.activeElement; dr.hidden = false; $("#studioScrim").hidden = false;
     if (!dr.dataset.trap) { dr.dataset.trap = "1"; dr.addEventListener("keydown", function (e) { trapTab(dr, e); }); }   // r122 (I): focus stays in the drawer
     try { $("#btnDClose").focus(); } catch (e) {}
   }
   function closeDrawer() {
     $("#studioDrawer").hidden = true; $("#studioScrim").hidden = true; openOrg = null;
+    if (hashStudio(location.hash)) setHash(curTab);
     try { if (lastFocus && lastFocus.focus) lastFocus.focus(); } catch (e) {}
   }
   function openStudio(org, tab) { if (!org || !canTab("studios")) return; loadDetail(org, tab || "overview").catch(showErr); }
@@ -953,6 +1186,9 @@
     // r28 (owner): use of Helm - numbers only (hq_studio_usage), filled when it answers
     var useBox = el("div", { cls: "facts" }, [fact("Using Helm", since == null ? "—" : int(since) + " day" + (since === 1 ? "" : "s"))]);
     wrap.appendChild(useBox);
+    // r282 (0461): free-trial deletion status of this studio (shown only when it is in the deletion list)
+    var tdBox = el("div", { cls: "card", id: "dTrialDel", hidden: "hidden" }); wrap.appendChild(tdBox);
+    if (canTab("studios")) loadDetailTrialDel(org, tdBox, my);
 
     var bName = el("button", { cls: "btn primary", type: "button", text: "Change studio name & link" });
     bName.addEventListener("click", function () { dTab("ident"); });
@@ -1447,24 +1683,28 @@
   }
 
   /* ---------------- r25: Requests = one inbox with tabs; click a row to read it, reply by e-mail, mark it ---------------- */
-  var RTABS = ["plan", "sales", "sugg", "alerts"];
+  var RTABS = ["plan", "sales", "sugg", "signups", "alerts"];
   function reqTab(name) {
     RTABS.forEach(function (t) {
       var b = $("#rt-" + t), p = $("#rp-" + t);
       if (b) b.setAttribute("aria-selected", t === name ? "true" : "false");
       if (p) p.hidden = t !== name;
     });
+    if (curTab === "requests") setHash(name === "signups" ? "signups" : "requests");
   }
-  var REQ_NEW = { plan: 0, sales: 0, sugg: 0 }, ALERT_TO = "";
+  var REQ_NEW = { plan: 0, sales: 0, sugg: 0, sign: 0 }, ALERT_TO = "";
   function paintReqCounts() {
     $("#rcPlan").textContent = int(REQ_NEW.plan); $("#rcSales").textContent = int(REQ_NEW.sales); $("#rcSugg").textContent = int(REQ_NEW.sugg);
     var k = clear($("#reqCards"));
     k.appendChild(kpi("New plan requests", int(REQ_NEW.plan), "from studios on a trial", REQ_NEW.plan ? "warn" : "", function () { reqTab("plan"); }));
     k.appendChild(kpi("New sales enquiries", int(REQ_NEW.sales), "from the Contact sales form", REQ_NEW.sales ? "warn" : "", function () { reqTab("sales"); }));
     k.appendChild(kpi("New suggestions", int(REQ_NEW.sugg), "from the app and the website", REQ_NEW.sugg ? "warn" : "", function () { reqTab("sugg"); }));
+    // r275 (0459): unread new studios (free trial / paid / plan started) for this HQ person
+    if (canSign()) { var rs = $("#rcSign"); if (rs) rs.textContent = int(REQ_NEW.sign);
+      k.appendChild(kpi("New sign-ups", int(REQ_NEW.sign), "unread - new studios and first payments", REQ_NEW.sign ? "warn" : "", function () { reqTab("signups"); })); }
     // r122 (I): the card opens the E-mail alerts form only for a role that may change it
     k.appendChild(kpi("Alerts go to", ALERT_TO || "—", can("settings.write") ? "change in E-mail alerts" : "set by an HQ admin", "mail", can("settings.write") ? function () { reqTab("alerts"); } : null));
-    var nb = $("#navReqCount"), n = REQ_NEW.plan + REQ_NEW.sales + REQ_NEW.sugg;
+    var nb = $("#navReqCount"), n = REQ_NEW.plan + REQ_NEW.sales + REQ_NEW.sugg + (canSign() ? REQ_NEW.sign : 0);
     if (nb) { nb.textContent = n > 99 ? "99+" : String(n); nb.hidden = !(n > 0); }
     paintBnav();
   }
@@ -1742,37 +1982,257 @@
     busy($("#btnSeSet"), function () { return call("hq_set_sales_enquiry_settings", { p_notify_email: em, p_auto_reply: $("#seAck").checked, p_form_open: $("#seOpen").checked })
       .then(function () { ALERT_TO = em; paintReqCounts(); okMsg("Saved. Alerts go to " + em + "."); }); });
   }
-  function loadRequestsTab() { loadRequests().catch(showErr); loadSales().catch(showErr); loadSuggestions().catch(showErr); }
+  function loadRequestsTab() { loadRequests().catch(showErr); loadSales().catch(showErr); loadSuggestions().catch(showErr); if (canSign()) loadSignups(false).catch(signErr); }
+
+  /* ---------------- r275 (0459): New sign-ups - every new studio + the first paid plan; the HQ bell counts the unread ---------------- */
+  // who sees it: an HQ role with "See studios" that can open Requests (the database checks studios.read again)
+  function canSign() { return can("studios.read") && canTab("requests"); }
+  var SIGN_PLAN = { free_trial: "Free trial", paid: "Paid plan", not_chosen: "No plan chosen yet" };
+  var SIGN_METHOD = { email: "E-mail and password", google: "Google", invite: "Invitation" };
+  var SIGN_FROM = { free_trial: "was on the free trial", direct_signup: "chose this plan at sign-up", no_plan: "had no plan before" };
+  // pure (exported for tests): what happened, in one line ("New studio signed up" / "Paid plan started")
+  function signupWhatText(x) {
+    x = x || {};
+    if (x.kind === "upgraded") { var d = x.detail || {}; return "Paid plan started" + (d.plan ? ": " + d.plan + (d.interval ? " (" + d.interval + ")" : "") : "") + (SIGN_FROM[d.from] ? " - " + SIGN_FROM[d.from] : ""); }
+    return "New studio signed up";
+  }
+  // pure (exported for tests): "Free trial - ends 9 Dec 2026" / "Paid plan: Studio (yearly) - waiting for the first payment"
+  function signupPlanText(x) {
+    x = x || {}; var t = SIGN_PLAN[x.plan_type] || "—";
+    if (x.plan_type === "paid" && (x.plan_name || x.plan_code)) t += ": " + (x.plan_name || x.plan_code) + (x.interval ? " (" + x.interval + ")" : "");
+    if (x.plan_type === "free_trial" && x.trial_ends_on) t += " - ends " + date(x.trial_ends_on);
+    if (x.payment_pending) t += " - waiting for the first payment";
+    return t;
+  }
+  // pure (exported for tests): "Google" / "E-mail and password - code FRIEND26 (typed)"
+  function signupMethodText(x) {
+    x = x || {}; var t = SIGN_METHOD[x.method] || "—", r = x.referral;
+    if (r && r.code) t += " - " + (r.kind === "partner" ? "partner " : "") + "code " + r.code + (r.partner ? " (" + r.partner + ")" : "") + (r.via === "link" ? " via link" : "");
+    return t;
+  }
+  function signupWhere(x) { return [x.city, x.state, x.country].filter(function (v) { return v; }).join(", ") || "—"; }
+  var SIGN = { rows: [], total: 0 }, signSeen = -1, signPolled = 0, signSince = null, signPulse = true, toastTimer = null;
+  function paintSignBell(n) {
+    var b = $("#btnSignBell"), c = $("#signBellCount");
+    if (!b || !c) return;
+    b.hidden = !canSign();
+    c.textContent = n > 99 ? "99+" : String(n); c.hidden = !(n > 0);
+    b.setAttribute("aria-label", "New sign-ups: " + int(n) + " unread");
+    if (b.classList) b.classList.toggle("has-new", n > 0);
+    // r282 (0462): the browser tab says it too - "(3) Helm HQ" - so a new sign-up is seen from another tab
+    if (typeof document.title === "string" && /^(\(\d+\+?\) )?Helm HQ$/.test(document.title)) document.title = hqTitle(n);
+  }
+  // pure (r282, exported for tests): the page title with the unread sign-ups in front
+  function hqTitle(n) { n = num(n); return n > 0 ? "(" + (n > 99 ? "99+" : String(n)) + ") Helm HQ" : "Helm HQ"; }
+  // pure (r282, exported for tests): what the toast says for the sign-ups that just came in (newest first)
+  //   "New studio: Lotus Lane (free trial)" / "Paid plan started: Utsav (paid plan)" / "... and 2 more"
+  var SIGN_KIND_WORD = { free_trial: "free trial", paid: "paid plan", not_chosen: "no plan chosen yet" };
+  function signToastText(recent, newCount) {
+    var list = Array.isArray(recent) ? recent.filter(function (x) { return x && typeof x === "object"; }) : [];
+    if (!list.length) return "";
+    var x = list[0], name = String(x.studio || "").trim() || "A studio";
+    var head = (x.kind === "upgraded" ? "Paid plan started: " : "New studio: ") + name + " (" + (SIGN_KIND_WORD[x.plan_type] || (x.kind === "upgraded" ? "paid plan" : "plan not known yet")) + ")";
+    var more = Math.max(num(newCount), list.length) - 1;
+    return more > 0 ? head + " and " + int(more) + " more" : head;
+  }
+  function hideSignToast() { var t = $("#signToast"); if (t) t.hidden = true; clearTimeout(toastTimer); }
+  function showSignToast(text) {
+    var t = $("#signToast"), tx = $("#signToastText");
+    if (!text) return;
+    if (!t || !tx) { okMsg(text); return; }
+    tx.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(hideSignToast, 15000);
+  }
+  // r282 (0462): recent = the unread sign-ups that came in since the last ask (hq_signup_pulse) -> a toast with the name;
+  // without 0462 (recent not given) the older "the count went up" sentence stays
+  function setSignUnread(n, recent, newCount) {
+    n = num(n);
+    if (Array.isArray(recent)) { if (recent.length) { showSignToast(signToastText(recent, newCount)); refreshToday(); } }
+    else if (signSeen >= 0 && n > signSeen) showSignToast(n - signSeen === 1 ? "A new studio signed up - see Requests > New sign-ups." : int(n - signSeen) + " new sign-ups - see Requests > New sign-ups.");
+    signSeen = n; REQ_NEW.sign = n; paintSignBell(n);
+    var sc = $("#signCounts"); if (sc && sc.textContent) sc.textContent = plural(SIGN.total, "sign-up", "sign-ups") + " here · " + int(n) + " unread for you";
+    if ($("#reqCards")) paintReqCounts();
+  }
+  // r282 (0462): the bell asks about once a minute while HQ is on screen (tab visible), and again when you come back to the
+  // tab. Idle sign-out is unchanged: it counts YOUR clicks and keys (lastInput), never these asks, so an HQ left open and
+  // untouched still signs out after the idle minutes. A database without 0462 keeps the 0459 count-only ask.
+  function pollSign(force) {
+    if (!canSign() || blockedNow) return;
+    var t = Date.now(); if (!force && t - signPolled < 60000) return; signPolled = t;
+    if (!signPulse) { call("hq_signup_unread").then(function (r) { setSignUnread(r && r.unread); }).catch(function () {}); return; }
+    var first = signSince === null;
+    call("hq_signup_pulse", { p_since: signSince }).then(function (r) {
+      r = r && !Array.isArray(r) ? r : {};
+      signSince = r.latest_at || r.now || signSince || new Date().toISOString();
+      setSignUnread(r.unread, first ? [] : (Array.isArray(r.recent) ? r.recent : []), r.new_count);
+    }).catch(function (e) {
+      if (meMissing(e) && !(S && S.errKind(e))) { signPulse = false; signPolled = 0; pollSign(true); }
+    });
+  }
+  async function loadSignups(more) {
+    if (!canSign()) return;
+    var off = more ? SIGN.rows.length : 0;
+    var r = await call("hq_signup_feed", { p_show: ($("#fSign") && $("#fSign").value) || "all", p_limit: 50, p_offset: off }); r = r && !Array.isArray(r) ? r : {};
+    var rows = Array.isArray(r.rows) ? r.rows : [];
+    SIGN.rows = more ? SIGN.rows.concat(rows) : rows; SIGN.total = num(r.total);
+    setSignUnread(r.unread);
+    paintSignups();
+  }
+  function markSign(ids, read) {
+    return call("hq_signup_mark", { p_ids: ids, p_read: !!read }).then(function (r) {
+      SIGN.rows.forEach(function (x) { if (ids.indexOf(x.id) >= 0) x.read = !!read; });
+      setSignUnread(r && r.unread);
+    });
+  }
+  function paintSignups() {
+    var tb = clear($("#tSign"));
+    $("#signCounts").textContent = plural(SIGN.total, "sign-up", "sign-ups") + " here · " + int(REQ_NEW.sign) + " unread for you";
+    SIGN.rows.forEach(function (x) {
+      var gone = x.studio_exists === false, who = gone ? null : (x.owner_name || "—");
+      var tr = el("tr", { cls: x.read ? "" : "unread" }, [
+        el("td", null, [x.read ? null : el("span", { cls: "udot", title: "Unread", "aria-label": "Unread" }), ist(x.kind === "upgraded" ? x.at : (x.signup_at || x.at))]),
+        el("td", null, [el("strong", { text: gone ? "Studio no longer exists" : (x.studio || "—") }), el("div", { cls: "muted", text: signupWhatText(x) })]),
+        el("td", { text: gone ? "—" : signupPlanText(x) }),
+        el("td", null, gone ? ["—"] : [who, contactLine(x.owner_email, null, "member", x.owner_user_id), x.phone ? el("div", { cls: "muted cline" }, [masked(x.phone, "phone", "studio", x.org_id, "phone")]) : null]),
+        el("td", { text: gone ? "—" : signupWhere(x) }),
+        el("td", { text: gone ? "—" : signupMethodText(x) })]);
+      rowWithDetail(tb, tr, 6, function (td) {
+        if (!x.read) markSign([x.id], true).then(function () { tr.classList.remove("unread"); var dt = tr.querySelector(".udot"); if (dt) dt.remove(); }).catch(showErr);
+        var open = !gone && canTab("studios") ? el("button", { cls: "btn primary", type: "button", text: "Open studio" }) : null;
+        if (open) open.addEventListener("click", function () { openStudio(x.org_id); });
+        var un = el("button", { cls: "btn", type: "button", text: "Mark unread" });
+        un.addEventListener("click", function () { busy(un, function () { return markSign([x.id], false).then(paintSignups); }); });
+        var d = x.detail || {};
+        detailBox(td, gone ? [["What", signupWhatText(x)], ["When", ist(x.at)]] : [
+          ["What", signupWhatText(x)], ["Studio", x.studio], ["Started as", signupPlanText(x)],
+          ["Signed up (studio time)", x.signup_local ? x.signup_local + " (" + (x.tz || "studio zone") + ")" : null],
+          ["Signed up (India time)", x.signup_ist ? x.signup_ist + " IST" : null],
+          ["Plan started", x.kind === "upgraded" ? ist(x.at) + (d.period_start ? " · period " + date(d.period_start) + " - " + date(d.period_end) : "") : null],
+          ["Owner", who], ["Owner e-mail", masked(x.owner_email, "email", "member", x.owner_user_id, "email")],
+          ["Phone", x.phone ? masked(x.phone, "phone", "studio", x.org_id, "phone") : "Not given"],
+          ["Country / city", signupWhere(x)], ["Signed up with", signupMethodText(x)],
+          ["Trial ends", x.trial_ends_on ? date(x.trial_ends_on) : null], ["Status now", statusPill(x.status)]],
+          gone ? "This studio was removed after it signed up." : (x.studio || "A studio") + " - " + signupWhatText(x).toLowerCase() + " on " + (x.signup_ist || "") + " IST.",
+          null, [open, un], null);
+      });
+    });
+    if (!tb.firstChild) tb.appendChild(el("tr", null, [el("td", { colspan: "6", cls: "empty", text: "No sign-ups here." })]));
+    var more = $("#btnSignMore"); if (more) more.hidden = !(SIGN.rows.length < SIGN.total);
+  }
+  // a database without 0459: the list says so instead of an error box
+  function signErr(e) {
+    if (/hq_signup_feed|PGRST202|does not exist|schema cache|not find the function/i.test(String((e && e.message) || "")) && !(S && S.errKind(e))) {
+      var tb = $("#tSign"); if (tb) { clear(tb).appendChild(el("tr", null, [el("td", { colspan: "6", cls: "empty", text: "Not available on this database yet (needs 0459)." })])); }
+      return;
+    }
+    showErr(e);
+  }
+  function markAllSign() {
+    busy($("#btnSignAll"), function () { return call("hq_signup_mark_all").then(function (r) { setSignUnread(r && r.unread); return loadSignups(false); }); });
+  }
 
   /* ---------------- r25: search across studios + people (top bar) ---------------- */
   var gTimer = null, gSeq = 0;
   function closeSearch() { var r = $("#gResults"); if (r) { r.hidden = true; clear(r); } }
+  // r282 (0462): one box for everything - HQ pages ("billing", "trial deletion", "sign-ups"...), studios by name, link, city /
+  // country or e-mail (hq_find says why each matched; a database without it uses the studio list search), people by e-mail.
+  // Keys: "/" jumps to the box, arrow keys move through the results, Enter opens the first one, Esc closes.
+  var PAGES = [
+    ["overview", null, "Overview", "home dashboard today attention numbers mrr income charts health switches"],
+    ["studios", "all", "All studios", "studios studio customers accounts list"],
+    ["studios", "trialdel", "Free-trial deletion", "trial deletion delete deleted retention hold free-trial ended trials"],
+    ["requests", "signups", "New sign-ups", "sign-ups signups signup new studios joined bell notifications"],
+    ["requests", "plan", "Plan requests", "requests plan requests upgrade inbox"],
+    ["requests", "sales", "Sales enquiries", "sales enquiries leads contact sales"],
+    ["requests", "sugg", "Suggestions", "suggestions ideas feedback"],
+    ["requests", "alerts", "Request e-mail alerts", "alerts e-mail email notify notifications address"],
+    ["billing", null, "Billing", "billing invoices invoice payments past due unpaid money paid record payment csv"],
+    ["plans", null, "Plans & prices", "plans prices pricing tax gst checkout"],
+    ["people", null, "People", "people users members logins two-step 2-step mfa"],
+    ["activity", null, "Security & activity", "security activity audit log logs events reveal"],
+    ["staff", null, "HQ team", "hq team staff roles access invite"],
+    ["settings", null, "Settings", "settings currency dollars rupees addresses seller invoice"],
+    ["privacy", null, "Data & privacy", "privacy data dpdp gdpr retention personal data breach"],
+    ["account", null, "Your devices", "devices sessions logged in sign out where"]];
+  // pure (exported for tests): the HQ pages a search matches (label or a key word starting with what was typed), at most 4
+  function pageMatches(q, allowed) {
+    q = String(q || "").trim().toLowerCase(); if (q.length < 2) return [];
+    return PAGES.filter(function (p) {
+      if (typeof allowed === "function" && !allowed(p[0])) return false;
+      return p[2].toLowerCase().indexOf(q) >= 0 || p[3].split(" ").some(function (w) { return w.indexOf(q) === 0; }) || p[3].indexOf(q) >= 0;
+    }).slice(0, 4).map(function (p) { return { tab: p[0], sub: p[1], label: p[2] }; });
+  }
+  var FIND_WHY = { name: "", link: "matched the link", place: "matched the place", email: "matched an e-mail" };
+  // pure (exported for tests): the grey line under a studio in the results
+  function findLine(s) {
+    s = s || {};
+    return [s.slug ? "helm.events/" + s.slug : "", [s.city, s.country].filter(Boolean).join(", "), FIND_WHY[s.why] || ""].filter(Boolean).join(" · ");
+  }
+  function goPage(p) {
+    if (!canTab(p.tab)) return;
+    var b = $("#tab-" + p.tab); if (b) b.click(); else showTab(p.tab);
+    if (p.tab === "studios" && p.sub) studioTab(p.sub);
+    if (p.tab === "requests" && p.sub) reqTab(p.sub);
+  }
+  var findOff = false;
+  function findStudios(q) {
+    if (!can("studios.read")) return Promise.resolve([]);
+    var old = function () { return call("hq_studios", { p_search: q, p_status: null, p_limit: 6, p_offset: 0 }).then(function (r) { return Array.isArray(r) ? r : []; }); };
+    if (findOff) return old().catch(function () { return []; });
+    return call("hq_find", { p_q: q, p_limit: 6 }).then(function (r) { return r && Array.isArray(r.rows) ? r.rows : []; }, function (e) {
+      if (meMissing(e) && !(S && S.errKind(e))) { findOff = true; return old(); }
+      throw e;
+    }).catch(function () { return []; });
+  }
+  function resultButtons() { var box = $("#gResults"); return box && typeof box.querySelectorAll === "function" ? Array.prototype.slice.call(box.querySelectorAll("button")) : []; }
   function runSearch() {
     var q = String($("#gSearch").value || "").trim(), box = $("#gResults"), my = ++gSeq;
     if (q.length < 2) { closeSearch(); return; }
-    Promise.all([can("studios.read") ? call("hq_studios", { p_search: q, p_status: null, p_limit: 5, p_offset: 0 }).catch(function () { return []; }) : [],
+    var pages = pageMatches(q, canTab);
+    Promise.all([findStudios(q),
       can("people.read") ? call("hq_users", { p_search: q, p_limit: 5, p_offset: 0 }).catch(function () { return []; }) : []]).then(function (r) {
       if (my !== gSeq) return;
       var st = Array.isArray(r[0]) ? r[0] : [], us = Array.isArray(r[1]) ? r[1] : [];
       clear(box);
-      box.appendChild(el("h4", { text: "Studios" }));
-      st.forEach(function (s) {
-        var b = el("button", { type: "button" }, [el("span", null, [el("strong", { text: s.name || "—" }), s.slug ? el("span", { cls: "muted", text: "  helm.events/" + s.slug }) : null]), statusPill(s.status)]);
-        b.addEventListener("click", function () { closeSearch(); openStudio(s.org_id); });
-        box.appendChild(b);
-      });
-      if (!st.length) box.appendChild(el("div", { cls: "empty", text: "  No studio matches." }));
-      box.appendChild(el("h4", { text: "People" }));
-      us.forEach(function (u) {
-        var b = el("button", { type: "button" }, [el("span", { text: maskEmail(u.email) || "—" }), el("span", { cls: "muted", text: [u.studio, roleWord(u)].filter(Boolean).join(" · ") })]);
-        // r122 (C): the People search gets what was TYPED (the list e-mail is masked - searching for it finds nobody)
-        b.addEventListener("click", function () { closeSearch(); if (!canTab("people")) return; showTab("people"); $("#qUsers").value = q; loadUsers(0).catch(showErr); });
-        box.appendChild(b);
-      });
-      if (!us.length) box.appendChild(el("div", { cls: "empty", text: "  Nobody matches." }));
+      if (pages.length) {
+        box.appendChild(el("h4", { text: "Pages" }));
+        pages.forEach(function (p) {
+          var b = el("button", { type: "button" }, [el("strong", { text: p.label }), el("span", { cls: "muted", text: "Go to page" })]);
+          b.addEventListener("click", function () { closeSearch(); $("#gSearch").value = ""; goPage(p); });
+          box.appendChild(b);
+        });
+      }
+      if (can("studios.read")) {
+        box.appendChild(el("h4", { text: "Studios" }));
+        st.forEach(function (s) {
+          var line = findLine(s);
+          var b = el("button", { type: "button" }, [el("span", null, [el("strong", { text: s.name || "—" }), line ? el("span", { cls: "muted gline", text: line }) : null]), statusPill(s.status)]);
+          b.addEventListener("click", function () { closeSearch(); openStudio(s.org_id); });
+          box.appendChild(b);
+        });
+        if (!st.length) box.appendChild(el("div", { cls: "empty", text: "  No studio matches. Try part of the name, the link, the city or an e-mail." }));
+      }
+      if (can("people.read")) {
+        box.appendChild(el("h4", { text: "People" }));
+        us.forEach(function (u) {
+          var b = el("button", { type: "button" }, [el("span", { text: maskEmail(u.email) || "—" }), el("span", { cls: "muted", text: [u.studio, roleWord(u)].filter(Boolean).join(" · ") })]);
+          // r122 (C): the People search gets what was TYPED (the list e-mail is masked - searching for it finds nobody)
+          b.addEventListener("click", function () { closeSearch(); if (!canTab("people")) return; showTab("people"); $("#qUsers").value = q; loadUsers(0).catch(showErr); });
+          box.appendChild(b);
+        });
+        if (!us.length) box.appendChild(el("div", { cls: "empty", text: "  Nobody matches." }));
+      }
       box.hidden = false;
     });
   }
+  // r282: keys in the search box and its results
+  function searchKeys(e) {
+    var bs = resultButtons(), i = bs.indexOf(document.activeElement), inBox = e.target === $("#gSearch");
+    if (e.key === "ArrowDown" && bs.length) { e.preventDefault(); bs[Math.min(bs.length - 1, i + 1)].focus(); }
+    else if (e.key === "ArrowUp" && bs.length) { e.preventDefault(); if (i <= 0) $("#gSearch").focus(); else bs[i - 1].focus(); }
+    else if (e.key === "Enter" && inBox && bs.length && !$("#gResults").hidden) { e.preventDefault(); bs[0].click(); }
+  }
+  function typingIn(t) { return !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") || t.isContentEditable); }
 
   /* ---------------- 0186 free-trial extension ---------------- */
   // pure: validated args for hq_extend_trial (exported for tests). The database checks the same.
@@ -1976,6 +2436,55 @@
     if (!String(s.gstin || "").trim()) out.push("GSTIN");
     if (!String(s.address || "").trim()) out.push("address");
     return out;
+  }
+  /* ---------------- R284 (0467): the per-role user manual - ONE switch (OFF by default), preview studios, fast-reading flags ---------------- */
+  // pure (exported for tests): the preview box -> studio link names (lower case, no repeats, at most 20)
+  function manualSlugs(text) {
+    var out = [];
+    String(text == null ? "" : text).split(/[\s,]+/).forEach(function (x) { x = x.trim().toLowerCase(); if (x && out.indexOf(x) < 0) out.push(x); });
+    if (out.length > 20) throw new Error("At most 20 preview studios");
+    out.forEach(function (x) { if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(x)) throw new Error("Studio link names use letters, numbers and - only: " + x); });
+    return out;
+  }
+  // pure (exported for tests): one flag row in plain words
+  function manualFlagText(f) {
+    var d = (f && f.detail) || {};
+    if (f && f.kind === "burst") return "Opened " + int(d.chapters) + " chapters within " + int(d.seconds) + " seconds";
+    if (f && f.kind === "limit") return "Reached the limit (" + int(d.opens) + " openings in " + int(d.minutes) + " min) - paused for a few minutes";
+    return String((f && f.kind) || "");
+  }
+  function paintManual(s) {
+    s = s && !Array.isArray(s) ? s : {};
+    $("#manOn").checked = !!s.enabled;
+    $("#manPreview").value = (s.preview || []).map(function (p) { return p.slug; }).filter(Boolean).join(", ");
+    var w = s.week || {};
+    $("#manState").textContent = (s.enabled ? "ON for every studio" : "OFF" + ((s.preview || []).length ? " (preview: " + s.preview.map(function (p) { return p.name || p.slug; }).join(", ") + ")" : " - nobody sees it")) +
+      " · " + plural(s.chapters, "chapter", "chapters") + " (" + int(s.trial_chapters) + " in the free-trial manual) · last 7 days: " + plural(w.opens, "opening", "openings") +
+      " by " + plural(w.people, "person", "people") + " in " + plural(w.studios, "studio", "studios") + " · limit " + int(s.open_limit) + " per " + int(s.window_minutes) + " min per person";
+    var tf = clear($("#tManFlags"));
+    (s.flags || []).forEach(function (f) { tf.appendChild(el("tr", null, [el("td", { text: ist(f.at) }), el("td", { text: f.studio || "—" }), el("td", { text: (f.person || "") + (f.email ? " · " + f.email : "") }), el("td", { text: manualFlagText(f) })])); });
+    if (!tf.firstChild) tf.appendChild(el("tr", null, [el("td", { colspan: "4", cls: "empty", text: "Nothing flagged." })]));
+    var tr = clear($("#tManRecent"));
+    (s.recent || []).forEach(function (r) { tr.appendChild(el("tr", null, [el("td", { text: ist(r.at) }), el("td", { text: r.studio || "—" }), el("td", { text: (r.person || "") + (r.role ? " (" + r.role + ")" : "") }), el("td", { text: r.chapter || "" }),
+      el("td", { text: r.outcome === "ok" ? (r.trial ? "Opened (trial)" : "Opened") : r.outcome === "limited" ? "Paused (too fast)" : "Not for their role" })])); });
+    if (!tr.firstChild) tr.appendChild(el("tr", null, [el("td", { colspan: "5", cls: "empty", text: "Nobody has opened the manual yet." })]));
+  }
+  function manualErr(e) {
+    if (/hq_manual_admin|PGRST202|does not exist|schema cache|not find the function/i.test(String((e && e.message) || "")) && !(S && S.errKind(e))) {
+      $("#manState").textContent = "Database update pending: paste APPLY-0467 first."; $("#manOn").disabled = true; $("#btnManSave").disabled = true; return;
+    }
+    showErr(e);
+  }
+  async function loadManual() { paintManual(await call("hq_manual_admin")); }
+  function saveManual() {
+    var slugs; try { slugs = manualSlugs($("#manPreview").value); } catch (e) { showErr(e); return; }
+    var on = $("#manOn").checked;
+    if (on && !window.confirm("Show the user manual to EVERY studio now? Turn it on only after you have read it in a preview studio.")) { $("#manOn").checked = false; return; }
+    busy($("#btnManSave"), function () { return call("hq_manual_set", { p_enabled: on, p_preview_slugs: slugs }).then(function (s) {
+      paintManual(s);
+      var unk = (s && s.unknown_slugs) || [];
+      okMsg("User manual " + (on ? "ON for every studio." : "off" + (slugs.length ? " (preview studios saved)." : ".")) + (unk.length ? " Not found: " + unk.join(", ") : ""));
+    }); });
   }
   /* ---------------- 0056 studio checkout switches ---------------- */
   function showCheckoutSettings(s) {
@@ -2182,7 +2691,8 @@
     organization: "Studio", organizations: "Studio", studio: "Studio", member: "Studio member", person: "Person", request: "Plan request", enquiry: "Sales enquiry", suggestion: "Suggestion",
     billing: "Billing", subscription_payments: "Payment", studio_subscriptions: "Subscription", helm_plans: "Plan", helm_plan_prices: "Plan price", platform_admins: "HQ team",
     staff_email_allowlist: "Staff allowlist", reserved_email_domains: "Reserved domains", hq_staff_settings: "Sign-in rules", helm_tax_rules: "Tax rules", sales_requests: "Plan request",
-    sales_enquiries: "Sales enquiry", suggestions: "Suggestion", studio_account: "Business details", trial_extensions: "Trial" };
+    sales_enquiries: "Sales enquiry", suggestions: "Suggestion", studio_account: "Business details", trial_extensions: "Trial",
+    hq_trial_deletion: "Free-trial deletion list" };   // r282 (0461)
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   // pure (r126): one log row -> "Studio page · Org A" / "Studio member · email" / "Billing · 2026-11-01 to 2026-11-05" (exported for tests)
   function auditWhat(x) {
@@ -2219,7 +2729,7 @@
     "hq.staff.restore": "gave access back", "hq.staff.remove": "removed someone", "hq.staff.signout": "signed someone out", "hq.staff.settings": "changed sign-in rules",
     "hq.studio.suspend": "paused a studio", "hq.studio.reactivate": "restarted a studio", "hq.studio.identity": "changed a studio name / link",
     "hq.subscription.activate": "activated a plan", "hq.payment.record": "recorded a payment", "hq.payment.void": "voided a payment",
-    "hq.trial.extend": "extended a trial", "hq.mfa.reset": "reset someone's two-step", "hq.sales_request.status": "answered a plan request",
+    "hq.trial.extend": "extended a trial", "hq.trial_deletion.hold": "put a trial deletion on hold", "hq.trial_deletion.release": "released a trial deletion hold", "hq.mfa.reset": "reset someone's two-step", "hq.sales_request.status": "answered a plan request",
     "hq.sales_enquiry.update": "answered a sales enquiry", "hq.suggestion.update": "marked a suggestion", "hq.reveal": "showed a masked detail", "hq.credit.grant": "added a studio credit",
     "hq.self.signout_others": "logged out of all other devices", "hq.self.signout_one": "signed out one of their devices",
     "hq.subscription.set": "changed a subscription by hand", "hq.subscription.activated": "activated a plan", "hq.studio_account.set": "saved a studio's business details",
@@ -2230,7 +2740,7 @@
     "hq.referral.approve": "approved a referral", "hq.referral.attach": "attached a referral", "hq.referral.code_off": "turned a referral code off", "hq.referral.code_on": "turned a referral code on",
     "hq.referral.partner_code": "saved a partner code", "hq.referral.reject": "rejected a referral", "hq.referral.settings": "changed referral settings", "hq.referral.tick": "checked referrals (automatic)",
     "hq.reserved_domain.add": "reserved a domain", "hq.reserved_domain.remove": "released a domain", "hq.sales_enquiry.settings": "changed e-mail alerts", "hq.settings.require_mfa": "changed the two-step rule",
-    "hq.settings.rpc_captcha": "changed the bot check", "hq.staff.google_only": "changed Google-only sign-in", "hq.staff_allowlist.add": "added to the staff allowlist",
+    "hq.settings.rpc_captcha": "changed the bot check", "hq.staff.google_only": "changed Google-only sign-in", "hq.phone_otp.set": "changed WhatsApp codes", "hq.manual.switch": "changed the user manual switch", "hq.staff_allowlist.add": "added to the staff allowlist",
     "hq.staff_allowlist.remove": "removed from the staff allowlist", "hq.stage_machine.set": "changed a studio stage setting" };
   function actWord(a) { return ACT_WORDS[a] || String(a || "").replace(/^hq\./, "").replace(/[._]/g, " "); }
   function when(v) { return v ? ago2(v) : "never"; }
@@ -2424,6 +2934,31 @@
       loadGoogleOnly().catch(showErr); loadTeam().catch(showErr);
     }).catch(showErr);
   }
+  /* ---- R284 (0466): WhatsApp codes (phone verification + optional WhatsApp two-step). Owner only; the database decides ---- */
+  async function loadPhoneOtp() {
+    var card = $("#poCard"); if (!card) return;
+    if (!ME || ME.role !== "owner") { card.hidden = true; return; }
+    var r;
+    try { r = await call("hq_phone_otp"); } catch (e) { card.hidden = true; return; }   // a database without 0466
+    r = r && typeof r === "object" ? r : {}; card.hidden = false;
+    var on = !!r.on, st = $("#poState");
+    st.textContent = on ? "On" : "Off"; st.className = "pill" + (on ? " ok" : "");
+    $("#poMe").textContent = int(num(r.verified_members)) + " verified mobile" + (num(r.verified_members) === 1 ? "" : "s") + " · " + int(num(r.sends_today))
+      + " WhatsApp two-step code" + (num(r.sends_today) === 1 ? "" : "s") + " in the last 24 hours"
+      + (r.changed_at ? " · last changed " + when(r.changed_at) + (r.changed_by ? " by " + plainBy(r.changed_by) : "") : "");
+    $("#btnPoOn").hidden = on; $("#btnPoOff").hidden = !on; $("#poReadyRow").hidden = on;
+  }
+  function setPhoneOtp(want) {
+    if (want) {
+      if (!$("#poReady").checked) { showErr(new Error("Tick \u201cMeta approved the template and the set-up steps are done\u201d first.")); return; }
+      if (!window.confirm("Turn on WhatsApp codes?\n\nStudio people can verify their mobile on WhatsApp and may choose a WhatsApp code for two-step. You will be asked for a fresh two-step code.")) return;
+    } else if (!window.confirm("Turn off WhatsApp codes?\n\nNo more codes are sent. People who use ONLY a WhatsApp code for two-step can't finish signing in until it is back on, they set up the authenticator app, or you reset their two-step.")) return;
+    call("hq_set_phone_otp", { p_on: !!want }).then(function (r) {
+      $("#poReady").checked = false;
+      okMsg(r && r.on ? "WhatsApp codes are ON." : "WhatsApp codes are OFF.");
+      loadPhoneOtp().catch(showErr);
+    }).catch(showErr);
+  }
   // pure (r122 F): the sign-in rules, checked against the same limits as the database (idle 5-240 min, longest sign-in
   // 1-24 h, fresh code 5-240 min) - a blank or out-of-range value is an error, never a silent default (exported for tests)
   function teamSettingsArgs(idle, maxH, reauth, ipOn, ips) {
@@ -2526,8 +3061,11 @@
   // r25: hq_overview (always) + hq_metrics (0272; a database without it shows the older tiles and "appears after SQL 0272")
   async function loadOverview() {
     // R236: + hq_ops_health (= ops_health, 0402; a database without it keeps the older 7-queue card)
-    var r = await Promise.all([call("hq_overview"), call("hq_metrics").catch(function () { return null; }), call("hq_ops_health").catch(function () { return null; })]);
-    renderOverview(r[0] || {}, r[1] && !Array.isArray(r[1]) && r[1].studios ? r[1] : null, r[2] && !Array.isArray(r[2]) ? r[2] : null);
+    // r282 (0462): + hq_today_panel (new sign-ups, trials ending within 3 days, deletions due within 7 days) for "See studios" roles
+    var r = await Promise.all([call("hq_overview"), call("hq_metrics").catch(function () { return null; }), call("hq_ops_health").catch(function () { return null; }),
+      canSign() ? call("hq_today_panel").catch(function () { return null; }) : null]);
+    renderOverview(r[0] || {}, r[1] && !Array.isArray(r[1]) && r[1].studios ? r[1] : null, r[2] && !Array.isArray(r[2]) ? r[2] : null,
+      r[3] && !Array.isArray(r[3]) && r[3].signups ? r[3] : null);
   }
   async function loadAll() {
     $("#err").hidden = true;
@@ -2567,7 +3105,7 @@
   }
   function loadDemo() {
     return new Promise(function (resolve, reject) {
-      var sc = document.createElement("script"); sc.src = "hq-demo.js?v=5";
+      var sc = document.createElement("script"); sc.src = "hq-demo.js?v=9";
       sc.addEventListener("load", resolve); sc.addEventListener("error", reject); document.head.appendChild(sc);
     });
   }
@@ -2616,21 +3154,27 @@
     var first = TABS.filter(canTab)[0] || "overview";
     var askTab = hashTab(location.hash);
     if (location.hash === "#requests" && canTab("requests")) { showTab("requests"); reqTab("plan"); loadRequestsTab(); }
+    else if (location.hash === "#trial-deletion" && canTab("studios")) { showTab("studios"); studioTab("trialdel"); }   // r282 (0461)
+    else if (location.hash === "#signups" && canTab("requests")) { showTab("requests"); reqTab("signups"); loadRequestsTab(); }   // r282 (0462)
+    else if (hashStudio(location.hash) && canTab("studios")) { var hs = hashStudio(location.hash); showTab(canTab("overview") ? "overview" : "studios"); openStudio(hs); }   // r282
     else if (askTab && askTab !== "requests" && canTab(askTab)) showTab(askTab);   // r118 (F-08): /hq#studios etc. (its loaders run once the tabs are wired, below)
-    else { showTab(canTab("overview") ? "overview" : first); if (first === "requests" && !canTab("overview")) loadRequestsTab(); if (!canTab("overview") && first === "staff") { loadTeam().catch(showErr); loadStaff().catch(showErr); loadGoogleOnly().catch(showErr); } }
+    else { showTab(canTab("overview") ? "overview" : first); if (first === "requests" && !canTab("overview")) loadRequestsTab(); if (!canTab("overview") && first === "staff") { loadTeam().catch(showErr); loadStaff().catch(showErr); loadGoogleOnly().catch(showErr); loadPhoneOtp().catch(showErr); } }
     startWatch();
 
     TABS.forEach(function (t) { on("#tab-" + t, "click", function () {
       showTab(t);
       if (t === "activity") { loadAudit().catch(showErr); loadSecurity().catch(showErr); }
       if (t === "settings" && can("billing.read")) loadSettings().catch(showErr);
+      if (t === "settings" && can("settings.read")) loadManual().catch(manualErr);   // R284 (0467)
       if (t === "requests") loadRequestsTab();
-      if (t === "staff") { loadTeam().catch(showErr); loadStaff().catch(showErr); loadGoogleOnly().catch(showErr); }
+      if (t === "staff") { loadTeam().catch(showErr); loadStaff().catch(showErr); loadGoogleOnly().catch(showErr); loadPhoneOtp().catch(showErr); }
       if (t === "account") loadDevices(0).catch(showErr);
+      if (t === "studios" && !TD.loaded) loadTrialDel(false).catch(tdErr);   // r282 (0461): the count on Free-trial deletion
     }); });
     if (askTab && askTab !== "requests" && canTab(askTab)) { var tb0 = $("#tab-" + askTab); if (tb0) tb0.click(); }
-    on("#btnRefresh", "click", function () { loadAll().catch(showErr); if (!$("#pane-requests").hidden) loadRequestsTab(); if (!$("#pane-staff").hidden) { loadTeam().catch(showErr); loadStaff().catch(showErr); loadGoogleOnly().catch(showErr); }
-      if (!$("#pane-activity").hidden) { loadAudit().catch(showErr); loadSecurity().catch(showErr); } if (!$("#pane-account").hidden) loadDevices(dvOff).catch(showErr); if (!$("#pane-settings").hidden && can("billing.read")) loadSettings().catch(showErr); });
+    on("#btnRefresh", "click", function () { loadAll().catch(showErr); if (!$("#pane-requests").hidden) loadRequestsTab(); if (!$("#pane-staff").hidden) { loadTeam().catch(showErr); loadStaff().catch(showErr); loadGoogleOnly().catch(showErr); loadPhoneOtp().catch(showErr); }
+      if (!$("#pane-activity").hidden) { loadAudit().catch(showErr); loadSecurity().catch(showErr); } if (!$("#pane-account").hidden) loadDevices(dvOff).catch(showErr); if (!$("#pane-settings").hidden && can("billing.read")) loadSettings().catch(showErr); if (!$("#pane-settings").hidden && can("settings.read")) loadManual().catch(manualErr);
+      if (TD.loaded && canTab("studios")) loadTrialDel(false).catch(tdErr); });
     // r28: phone menu + bottom bar + Settings shortcuts
     on("#btnMenu", "click", function () { var va = $("#vApp"); navOpen(!(va && va.classList && va.classList.contains("nav-open"))); });
     on("#navScrim", "click", function () { navOpen(false); });
@@ -2654,6 +3198,18 @@
     on("#studioScrim", "click", closeDrawer);
     DTABS.forEach(function (t) { on("#dt-" + t, "click", function () { dTab(t); }); });
     RTABS.forEach(function (t) { on("#rt-" + t, "click", function () { reqTab(t); }); });
+    // r282 (0461): Studios -> All studios / Free-trial deletion (search waits 300 ms like the studio list)
+    STABS.forEach(function (t) { on("#st-" + t, "click", function () { studioTab(t); }); });
+    on("#qTrialDel", "input", function () { clearTimeout(tdTimer); tdTimer = setTimeout(function () { loadTrialDel(false).catch(tdErr); }, 300); });
+    on("#fTrialDel", "change", function () { loadTrialDel(false).catch(tdErr); });
+    on("#btnTdMore", "click", function () { var b = $("#btnTdMore"); busy(b, function () { return loadTrialDel(true); }, tdErr); });
+    // r275 (0459): the HQ bell + New sign-ups
+    pollSign(true);   // the bell shows once the database answers (a database without 0459: no bell)
+    on("#btnSignBell", "click", function () { showTab("requests"); reqTab("signups"); loadRequestsTab(); });
+    on("#btnSign", "click", function () { loadSignups(false).catch(signErr); });
+    on("#fSign", "change", function () { loadSignups(false).catch(signErr); });
+    on("#btnSignMore", "click", function () { var b = $("#btnSignMore"); busy(b, function () { return loadSignups(true); }); });
+    on("#btnSignAll", "click", markAllSign);
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       if (!$("#gResults").hidden) { closeSearch(); return; }
@@ -2662,6 +3218,16 @@
     });
     on("#gSearch", "input", function () { clearTimeout(gTimer); gTimer = setTimeout(runSearch, 250); });
     on("#gSearch", "focus", function () { if (String($("#gSearch").value || "").trim().length >= 2) runSearch(); });
+    // r282: arrow keys / Enter in the search, "/" from anywhere (not while typing) jumps to it
+    on("#gSearch", "keydown", searchKeys); on("#gResults", "keydown", searchKeys);
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
+      var g = $("#gSearch"); if (!g || g.offsetParent === null) return;
+      e.preventDefault(); try { g.focus(); g.select(); } catch (x) {}
+    });
+    // r282 (0462): the sign-up toast - "See new sign-ups" opens the list, x closes it
+    on("#signToastGo", "click", function () { hideSignToast(); openSignups(); });
+    on("#signToastX", "click", hideSignToast);
     document.addEventListener("click", function (e) { if (e.target && e.target.closest && !e.target.closest(".gs")) closeSearch(); });
     on("#btnMfaEnroll", "click", startMfaEnroll);
     on("#btnOut", "click", function () { Promise.resolve(BPStore.auth.signOut && BPStore.auth.signOut()).finally(function () { location.replace("login.html"); }); });
@@ -2680,6 +3246,7 @@
     on("#btnSettings", "click", saveSettings);
     on("#btnPlan", "click", savePlan);
     on("#btnCheckout", "click", saveCheckoutSettings);
+    on("#btnManSave", "click", saveManual);   // R284 (0467): the user manual switch
     on("#btnPlanCo", "click", savePlanCheckout);
     on("#pcCur", "change", function () { var p = planCo.filter(function (x) { return x.code === $("#pcCode").value; })[0]; if (p) fillPlanCoForm(p, $("#pcCur").value); });
     on("#btnTax", "click", saveTaxRule);
@@ -2691,6 +3258,8 @@
     on("#btnTmSet", "click", saveTeamSettings);
     on("#btnSgOn", "click", function () { setGoogleOnly(true); });
     on("#btnSgOff", "click", function () { setGoogleOnly(false); });
+    on("#btnPoOn", "click", function () { setPhoneOtp(true); });
+    on("#btnPoOff", "click", function () { setPhoneOtp(false); });
     on("#tmRemoved", "change", function () { loadTeam().catch(showErr); });
     on("#btnStAdd", "click", addStaff);
     on("#btnStDom", "click", addDomain);

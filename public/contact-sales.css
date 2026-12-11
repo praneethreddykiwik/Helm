@@ -26,10 +26,10 @@ a{color:var(--acc)}
 .cs-form textarea{resize:vertical;min-height:110px}
 .cs-form input:focus,.cs-form select:focus,.cs-form textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-s)}
 .cs-form [aria-invalid="true"]{border-color:var(--bad)}
-.cs-consent{display:flex!important;align-items:flex-start;gap:10px;font-weight:500!important;font-size:15px!important;cursor:pointer;margin:2px 0 0}
+.cs-consent{display:flex!important;align-items:flex-start;gap:10px;font-weight:500!important;font-size:15px!important;cursor:pointer;margin:2px 0 0;min-height:44px;padding-block:8px}
 .cs-consent input{width:24px;height:24px;min-height:0;margin:1px 0 -2px;flex:0 0 auto;accent-color:var(--acc);padding:0}
 .cs-trap{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
-.cs-btn{align-self:flex-start;min-height:50px;padding:12px 28px;border-radius:99px;border:0;background:var(--ink);color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer;margin-top:4px}
+.cs-btn{align-self:flex-start;min-height:50px;padding:12px 28px;border-radius:99px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:16px;line-height:1;font-family:inherit;cursor:pointer;margin-top:4px}
 .cs-btn:hover{background:var(--acc-d)}
 .cs-btn:disabled{opacity:.6;cursor:wait}
 .cs-err{color:var(--bad);font-size:14px;margin:0}

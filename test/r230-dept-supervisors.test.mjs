@@ -44,7 +44,7 @@ await t('2b each department card: + Add task (opens Add & assign on that section
   assert.match(BRD, /text: "Email"[\s\S]{0,200}P\(\)\.mail\(e\.currentTarget, t\.id, false\)/);
   assert.match(BRD, /text: "WhatsApp"[\s\S]{0,200}P\(\)\.wa\(e\.currentTarget, t\.id\)/);
   assert.match(BRD, /text: "Assign"/);
-  assert.match(BRD, /"No tasks yet:"/);
+  assert.match(BRD, /"No tasks yet in:"/);
 });
 await t('2d R257: no plan lock; a closed event takes no new tasks; the supervisor picker stays', () => {
   assert.match(BRD, /function addIn\(cat\) \{[\s\S]{0,200}if \(planClosed\(\)\) \{ toast\(LOCK_ADD, "err", 8000\); return; \}/);

@@ -1293,7 +1293,7 @@
     var u = A.user(); if (!u) return;
     var role = await A.role();
     box.appendChild(h("span", { cls: "role", text: role || "" })); box.appendChild(h("span", { text: u.email || "" }));
-    var b = h("button", { type: "button", text: "Log out" });
+    var b = h("button", { type: "button", id: "logoutBtn", text: "Log out" });   /* R284b: id = auth-ui hosts the profile avatar here */
     b.addEventListener("click", async function () { await A.signOut(); location.href = "dashboard.html"; }); box.appendChild(b);
   }
   // another step: draw it, then fetch what only these show (the issues: Pre-event and On the event)

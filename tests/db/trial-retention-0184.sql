@@ -172,6 +172,8 @@ create or replace function pg_temp.nnot(p_org uuid, p_kind text) returns int lan
 \ir ../../supabase/migrations/0448_r260_vendor_items.sql
 -- 0454 (R271) adds link_offs (links turned off in Settings) to the purge list
 \ir ../../supabase/migrations/0454_r271_links.sql
+-- 0459 (R275) adds hq_signup_notices (the HQ sign-up record) to the KEEP list after 0184 is pasted again
+\ir ../../supabase/migrations/0459_r275_hq_signup_notices.sql
 \o
 -- 0435 (R252) adds quote_advance_log (the event's own advance percentage, booked by advance) to the purge list before payment_schedule_quote_prefs
 \ir ../../supabase/migrations/0435_r252_payment_plan.sql
@@ -182,6 +184,30 @@ create or replace function pg_temp.nnot(p_org uuid, p_kind text) returns int lan
 -- 0450 (R261): event_vendor_charges joins the purge list
 \o /dev/null
 \ir ../../supabase/migrations/0450_r261_vendor_money.sql
+\o
+-- 0458 (R274): money_recovery_clears (0457) joins the purge list beside event_refunds
+\o /dev/null
+\ir ../../supabase/migrations/0458_r274_recovery_clears_guards.sql
+\o
+-- 0459 (R275): hq_signup_notices (HQ's note of a new sign-up) joins the KEEP list
+\o /dev/null
+\ir ../../supabase/migrations/0459_r275_hq_signup_notices.sql
+\o
+-- 0460 (R280): eve_reminder_outbox + eve_reminder_events join the purge list before vendor_offers, eve_reminder_settings the keep list
+\o /dev/null
+\ir ../../supabase/migrations/0460_r280_eve_reminders.sql
+\o
+-- 0465 (R284): chat_file_retention joins the keep list (studio setting), chat_media_removals the purge list (with the chat)
+\o /dev/null
+\ir ../../supabase/migrations/0465_r284_chat_file_retention.sql
+\o
+-- 0467 (R284): the manual reading log joins the purge list, the HQ manual flags the keep list
+\o /dev/null
+\ir ../../supabase/migrations/0467_r284_role_manual.sql
+\o
+-- 0468 (R284): event_site_passcodes (the optional invitation passcode) joins the purge list before event_sites
+\o /dev/null
+\ir ../../supabase/migrations/0468_r284_invite_passcode.sql
 \o
 
 -- ---- fixtures -----------------------------------------------------------------------------------------

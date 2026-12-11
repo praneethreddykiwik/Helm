@@ -168,7 +168,7 @@ t('two-step: only admins are reminded / forced; everyone can turn it on in Accou
   assert.match(fn, /if \(role !== "admin"\) return;/, 'non-admins: no nudge, no forced set-up');
   assert.ok(fn.indexOf('role !== "admin"') < fn.indexOf('forceEnroll()'), 'role check comes before forced enrolment');
   assert.match(AUI, /var mf = el\("div", \{ class: "hau-sec", id: "hauMfaSec" \}\);/);
-  assert.match(AUI, /var jumpTo = \{ mfa: mf, password: pw, devices: dv \}\[opts && opts\.focus\];/);
+  assert.match(AUI, /var jumpTo = \{ mfa: mf, password: pw, devices: dv, emailprefs: ep \}\[opts && opts\.focus\];/);   // R284: + E-mail preferences
   assert.match(CS, /\(CAT\?CAT\.ACCOUNT:\[\]\)\.map\(function\(a\)\{ return \{text:a\.text,kw:a\.kw,run:function\(\)\{ openAcc\(a\.open\); \}\}; \}\)/);
   assert.deepEqual(CAT.ACCOUNT.find((a) => a.id === 'mfa').open, { section: 'settings', focus: 'mfa' });
   const gs = r('public/getting-started.js');

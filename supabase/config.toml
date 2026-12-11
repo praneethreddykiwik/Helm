@@ -69,6 +69,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.wa-webhook]   # Meta HMAC (x-hub-signature-256) + verify token - Meta never sends a JWT
 verify_jwt = false
+[functions.wa-auth-hook]   # R284 (0466): Supabase Auth Send SMS hook - Standard Webhooks signature (SEND_SMS_HOOK_SECRET); dormant
+verify_jwt = false
 [functions.csp-report]   # browser CSP reports (no auth possible); r21 monitoring, nothing stored
 verify_jwt = false
 

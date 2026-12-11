@@ -7,7 +7,7 @@
 .ap-header .mark{width:30px;height:30px;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;flex:0 0 auto}
 .ap-header h1{font-size:16px;margin:0;font-weight:700}.ap-header small{display:block;font-size:11px;color:var(--ink-3,#566b64);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .ap-header .spacer{margin-left:auto}
-.ap-main{padding-top:8px}
+.ap-main{padding-top:24px}   /* R290 (app audit #28): breathing room under the top bar (the intro sat flush against it) */
 .ap-pad{padding:18px;display:grid;gap:10px;justify-items:start}
 .ap-pad .tc-h2{margin:0}
 .ap-lead{margin:0 0 12px;color:var(--tc-ink-2);font-size:14px;max-width:68ch}

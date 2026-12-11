@@ -24,7 +24,9 @@
   }
   function split(items) { var a = (items || []).filter(Boolean); return { live: a.filter(function (x) { return !x.cancelled_at; }), gone: a.filter(function (x) { return x.cancelled_at; }) }; }
   function title(x) { var q = numText(x.qty); return (x.what || "Extra") + (q && q !== "1" ? " × " + q : ""); }
-  var DEC = { bill: "Bill to client", our_cost: "Our cost" };
+  var DEC = { bill: "To bill later", our_cost: "Our cost" };
+  // R274 (owner, 1 Dec 2026: "Bill to client" read as if it billed the client - it only marks it): the button says what it does
+  var BTN = { bill: "Mark to bill later", our_cost: "Our cost" };
   var pure = { readForm: readForm, split: split, title: title, numText: numText, DEC: DEC };
   var api = global.HelmEventExtras = { _pure: pure };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -101,13 +103,13 @@
       n.appendChild(h("ul", { cls: "hwd-list" }, live.map(function (x) {
         var acts = h("span", { cls: "hwd-acts", role: "group", "aria-label": title(x) });
         ["bill", "our_cost"].forEach(function (k) {
-          if (!d.can_decide) return; var on = x.decision === k, b = btn(DEC[k], "x:" + k + ":" + x.id, function () {
-            U.run(S, env, "extras", "save the mark", async function () { var r = await B().extras.decide(x.id, on ? null : k); return r && r.changed === false ? { type: "err", text: "This changed meanwhile - the new state is shown." } : title(x) + (on ? ": not decided." : ": " + DEC[k].toLowerCase() + ". The bill is not changed."); }); }, { main: on, ghost: !on, off: off });
+          if (!d.can_decide) return; var on = x.decision === k, b = btn(BTN[k], "x:" + k + ":" + x.id, function () {
+            U.run(S, env, "extras", "save the mark", async function () { var r = await B().extras.decide(x.id, on ? null : k); return r && r.changed === false ? { type: "err", text: "This changed meanwhile - the new state is shown." } : title(x) + (on ? ": not decided." : k === "bill" ? ": to bill later. Add it to the client's bill in Settlement (Payments & invoice)." : ": " + DEC[k].toLowerCase() + ". The bill is not changed."); }); }, { main: on, ghost: !on, off: off });
           b.setAttribute("aria-pressed", String(on)); acts.appendChild(b);
         });
         return h("li", { cls: "hwd-row" }, [h("span", { cls: "hwd-main" }, [h("b", { text: title(x) }), h("small", { text: line(env.ctx, x) })]), x.decision && !d.can_decide ? h("span", { cls: "hwd-pill is-left", text: DEC[x.decision] }) : !x.decision ? h("span", { cls: "hwd-pill is-arrived", text: "To decide" }) : null, d.can_decide ? acts : null]);
       })));
-      n.appendChild(h("p", { cls: "hwd-why", text: "A mark for the people who do the money. Nothing is added to the bill by itself." + (d.can_decide ? "" : " Marking needs Budget - Can change.") }));
+      n.appendChild(h("p", { cls: "hwd-why", text: "Only a mark: \"Mark to bill later\" does not change the bill. Add it to the client's bill in Settlement (Payments & invoice), or mark it as our cost." + (d.can_decide ? "" : " Marking needs Budget - Can change.") }));
     });
     return true;
   });

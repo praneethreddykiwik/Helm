@@ -2883,6 +2883,14 @@ function setBlockSeats(items, it, T){
   if(rem) items.splice(idx+1,0,makeItem('chairrow', it.x, it.y, {y:it.y+it.height+0.02, width:it.width*rem/c, height:Math.max(0.1,rowH-0.04),
     rotation:it.rotation||0, properties:{rows:1, cols:rem}, label:(it.label||'Seating')+' · last row'}));
 }
+// R274: a free spot for seats that are left over - searched from the back of the hall, centred (was: the first one from the top-left
+// corner, which dropped a "Seating" block beside the stage)
+function freeSpot(w,h,taken){
+  const W=WORLD.w, H=WORLD.h, x0=Math.round((W-w)/2), xs=[];
+  for(let d=0; d<=W; d++){ if(x0-d>=0 && x0-d+w<=W) xs.push(x0-d); if(d && x0+d>=0 && x0+d+w<=W) xs.push(x0+d); }
+  for(let y=Math.floor(H-h-1); y>=0; y--) for(const x of xs){ const r={x,y,w,h}; if(!taken.some(t=>rectsHit(r,t,0.5))) return r; }
+  return null;
+}
 let _packFit=null;   // R9: set by exactSeats' tiny-hall fallback — {fit} or {fit:false, free sq ft}
 function exactSeats(items, N){
   N=Math.round(+N||0); if(!(N>0)) return items;
@@ -2922,11 +2930,11 @@ function exactSeats(items, N){
       for(const cols of [Math.ceil(Math.sqrt(N*2)), Math.ceil(Math.sqrt(N)), N, Math.ceil(N/2), 1]){
         const c=Math.max(1,Math.min(N,cols)), w=c*P, h=Math.ceil(N/c)*P; if(w<=WORLD.w && h<=WORLD.h) comfy.push([w,h]); }
       for(const [w,h] of comfy){
-        for(let y=0;!spot && y+h<=WORLD.h;y+=1) for(let x=0;!spot && x+w<=WORLD.w;x+=1){ const r={x,y,w,h}; if(!taken.some(t=>rectsHit(r,t,0.5))) spot=r; }
+        spot=freeSpot(w,h,taken);
         if(spot) break; }
       _packFit = spot ? { fit:true } : { fit:false, free:0 };
       if(!spot) for(const [w,h] of [[Math.min(40,WORLD.w-4),Math.min(20,WORLD.h-4)],[20,8],[12,5],[6,2.4],[3,2]]){
-        for(let y=0;!spot && y+h<=WORLD.h;y+=1) for(let x=0;!spot && x+w<=WORLD.w;x+=1){ const r={x,y,w,h}; if(!taken.some(t=>rectsHit(r,t,0.5))) spot=r; }
+        spot=freeSpot(w,h,taken);
         if(spot) break; }
       if(!_packFit.fit && spot) _packFit.free=Math.round(spot.w*spot.h);
       spot=spot||{x:2,y:Math.max(0,WORLD.h-4),w:Math.max(2,WORLD.w-4),h:2};
@@ -2981,6 +2989,7 @@ function eventFamily(type){ const k=String(type||'').toLowerCase().trim(); retur
 // registration tucked in a back corner beside an exit, wedding buffet + photo booth on the side walls.
 function eventDefaultItems(fam, o){
   o=o||{}; const it=[], W=WORLD.w, H=WORLD.h, cx=W/2, N=o.guests!=null?o.guests:0;
+  if(fam==='wedding') return weddingDefaultItems(N||80);   // R274: planned with real distances (weddingDefaultItems)
   const sc=(v,lo,hi)=>Math.round(clamp(v,lo,hi)*2)/2;
   // place an item so its DRAWN rect (after rotation) starts at rx,ry
   const put=(t, rx, ry, ov)=>{ ov=ov||{}; const a=ASSETS[t], w=ov.width!=null?ov.width:a.w, h=ov.height!=null?ov.height:a.h, rot=ov.rotation||0;
@@ -3069,6 +3078,123 @@ function eventDefaultItems(fam, o){
     it.push(makeItem('seatblock', cx+aisle/2, by, {width:bw,height:bh,properties:{rows,cols},label:'Right Seating'}));
   }
   return it;
+}
+/* R274 (owner, 30 Nov 2026: "the default layout is generating something random - it should be properly placed considering all the
+   distance"): the wedding-family default is PLANNED, not packed. Distances (feet) a banquet planner uses:
+     a 6 ft (72") round table with its chairs takes a 10 ft circle; table centres 12-13 ft apart (10.5 at the tightest = chair backs
+     still clear); a 5 ft carpet aisle from the back entrance to the dance floor with 3 ft clear each side; 3 ft round the stage,
+     dance floor, DJ, photo booth and exits; the buffet on the right wall with 8 ft of queue space in front of it; the photo booth by
+     the entrance (or on the left wall in a narrow hall); 2 ft walkway along the walls.
+   Tables are mirrored on both sides of the aisle, filled front to back and inside-out (a part row sits by the aisle), and the block is
+   spread (up to 14 ft) and centred in the floor behind the dance floor. Only when the tables do not fit behind it do they also flank
+   the dance floor, then 10 to a table, then a smaller dance floor. Seats are spread evenly over the tables (exactly N). */
+function weddingDefaultItems(N){
+  N=Math.max(1, Math.round(+N||80));
+  const W=WORLD.w, H=WORLD.h, cx=W/2, half=v=>Math.round(v*2)/2;
+  const T=ASSETS.table.w, F=T+4, WALL=2, CARPET=5, CLR=3, QUEUE=6, PMAX=14;
+  const fixed=[];
+  const put=(t, rx, ry, ov)=>{ ov=ov||{}; const a=ASSETS[t], w=ov.width!=null?ov.width:a.w, h=ov.height!=null?ov.height:a.h, rot=ov.rotation||0;
+    const q=(((rot%180)+180)%180), sw=(q>45&&q<135)?h:w, sh=(q>45&&q<135)?w:h;
+    const m=makeItem(t, rx+sw/2-w/2, ry+sh/2-h/2, ov); fixed.push(m); return m; };
+  // ---- front wall: floral backdrop, stage, DJ right / chandelier left of it ----
+  const sw=half(clamp(Math.min(W*0.3, 16+N*0.12),12,60)), sd=half(clamp(Math.min(H*0.14, 8+N*0.03),6,16));   // sized to the hall AND the crowd
+  const fw=half(clamp(sw*0.5,6,16));
+  put('floralarch', cx-fw/2, 0.5, {width:fw, label:'Floral Backdrop'});
+  const sy=3; put('stage', cx-sw/2, sy, {width:sw, height:sd, label:'Stage'});
+  const stageBot=sy+sd;
+  const dj=ASSETS.dj, ch=ASSETS.chandelier;
+  const ex=ASSETS.exit, sideExit=H>150;
+  const backY=H-ex.h-1;                         // the exits' top edge (back corners)
+  const plan=(cfg)=>{
+    const items=[]; const P=(t,rx,ry,ov)=>{ const a=ASSETS[t], ov2=ov||{}, w=ov2.width!=null?ov2.width:a.w, h=ov2.height!=null?ov2.height:a.h, rot=ov2.rotation||0;
+      const q=(((rot%180)+180)%180), sw2=(q>45&&q<135)?h:w, sh2=(q>45&&q<135)?w:h; const m=makeItem(t, rx+sw2/2-w/2, ry+sh2/2-h/2, ov2); items.push(m); return m; };
+    // DJ and chandelier beside the stage when there is room, else beside the dance floor
+    const room=cx-sw/2-CLR-WALL;
+    const djSide=room>=dj.w, chSide=room>=ch.w;
+    // dance floor in front of the stage, sized to the crowd
+    let ds=Math.round(clamp(Math.sqrt(N*2.5),12,24)*cfg.dance);
+    ds=Math.max(8, Math.min(ds, Math.round(W*0.3), Math.round((H-stageBot)*0.3)));
+    const dy=stageBot+CLR, dBot=dy+ds;
+    P('dancefloor', cx-ds/2, dy, {width:ds, height:ds, label:'Dance Floor'});
+    if(djSide) P('dj', cx+sw/2+CLR, sy+Math.max(0,(sd-dj.h)/2), {label:'DJ'}); else P('dj', cx+ds/2+CLR, dy, {label:'DJ'});
+    if(chSide) P('chandelier', cx-sw/2-CLR-ch.w, sy+Math.max(0,(sd-ch.h)/2), {label:'Chandelier'}); else P('chandelier', cx-ds/2-CLR-ch.w, dy, {label:'Chandelier'});
+    // aisle carpet: back entrance -> dance floor
+    P('redcarpet', cx-CARPET/2, dBot+1, {width:CARPET, height:Math.max(4, H-0.5-(dBot+1)), label:'Aisle Carpet'});
+    // exits in the back corners (+ a side emergency exit in a long hall)
+    P('exit', 1, backY, {label:'Exit'}); P('exit', W-ex.w-1, backY, {label:'Exit'});
+    if(sideExit) P('exit', 1, Math.round(H*0.55), {rotation:90, label:'Emergency Exit'});
+    // photo booth: by the entrance (back band, right of the left exit) or on the left wall
+    const pb=ASSETS.photobooth, pbBack=cfg.pb==='back';
+    let pbItem=null;
+    if(pbBack){ const px=1+ex.w+CLR; if(px+pb.w > cx-CARPET/2-CLR) return null; pbItem=P('photobooth', px, H-1-pb.h, {label:'Photo Booth'}); }
+    // the floor the tables may use
+    const left=pbBack ? WALL+1 : WALL+pb.w+CLR, right=W-WALL-ASSETS.buffet.h-QUEUE;   // footprint limits (x)
+    const top=cfg.beside ? stageBot+CLR : dBot+CLR;                                   // footprint top limit
+    const bottom=H-WALL-4;                                                           // footprint bottom limit (exits + photo booth are blockers)
+    const blockers=items.filter(i=>i.type!=='redcarpet').map(i=>{ const r=genRect(i), c=(i.type==='exit'||i.type==='photobooth'||i.type==='dancefloor'||i.type==='dj')?CLR:2; return {x:r.x-c, y:r.y-c, w:r.w+2*c, h:r.h+2*c}; });
+    blockers.push((()=>{ const r=genRect(fixed[1]); return {x:r.x-CLR, y:r.y-CLR, w:r.w+2*CLR, h:r.h+2*CLR}; })());   // the stage
+    const inner=CARPET/2+CLR+F/2;                                                    // aisle centre -> first table centre
+    const p=cfg.p;
+    const maxK=(lim)=>Math.max(0, Math.floor((lim-inner-F/2)/p)+1);
+    const kL=maxK(cx-left), kR=maxK(right-cx), rowsMax=Math.max(0, Math.floor((bottom-top-F)/p)+1);
+    if(!kL || !kR || !rowsMax) return { items, tables:[], cap:0, cfg, pbItem };
+    const ok=(x,y)=>{ const r={x:x-F/2, y:y-F/2, w:F, h:F}; return r.x>=left-1e-6 && r.x+r.w<=right+1e-6 && r.y>=top-1e-6 && r.y+r.h<=bottom+1e-6 && !blockers.some(b=>rectsHit(r,b,0)); };
+    // pair slots (one each side of the aisle), row by row, inside-out
+    let need=Math.ceil(N/cfg.spt);
+    const slots=(px,py,y0)=>{ const out=[]; for(let j=0;j<rowsMax*3;j++){ const y=y0+F/2+j*py; if(y+F/2>bottom+1e-6) break;
+        for(let k=0;k<Math.max(kL,kR);k++){ const dx=inner+k*px, L=ok(cx-dx,y), R=ok(cx+dx,y); if(L||R) out.push({j,k,y,dx,L,R}); } } return out; };
+    let all=slots(p,p,top); const capPairs=all.reduce((a,s)=>a+(s.L&&s.R?1:0),0), cap=all.reduce((a,s)=>a+(s.L?1:0)+(s.R?1:0),0);
+    // an odd count gets one more table (the room stays mirrored); the seats are spread over them
+    if(need%2===1 && capPairs*2>=need+1 && N/(need+1)>=cfg.spt-3) need++;
+    const pairs=Math.ceil(need/2);
+    if(cap<need){ const tables=all.flatMap(s=>[].concat(s.L?[[cx-s.dx,s.y]]:[], s.R?[[cx+s.dx,s.y]]:[])).sort((a,b)=>a[1]-b[1]||a[0]-b[0]); return { items, tables, cap, cfg, pbItem, full:false }; }
+    // columns per side: the fewest that hold the pairs, so the block stays compact; then spread rows / columns into the free floor
+    let cols=1; for(;cols<=Math.max(kL,kR);cols++){ if(all.filter(s=>s.k<cols&&s.L&&s.R).length>=pairs) break; }
+    // a compact block (about as deep as it is wide), never a thin column
+    if(!cfg.beside) for(let c=Math.max(cols, Math.round(Math.sqrt(pairs*1.2))); c>cols; c--){ if(c<=Math.min(kL,kR) && all.filter(s=>s.k<c&&s.L&&s.R).length>=pairs){ cols=c; break; } }
+    cols=Math.min(cols, Math.max(kL,kR));
+    let px=p, py=p, y0=top;
+    if(!cfg.beside){
+      const used=all.filter(s=>s.k<cols&&s.L&&s.R).slice(0,pairs), rows=used.length?Math.max(...used.map(s=>s.j))+1:1;
+      const sideRoom=Math.min(cx-left, right-cx)-inner-F/2;
+      if(cols>1) px=clamp(sideRoom/(cols-1), p, p+1);
+      const depth=bottom-top-F; if(rows>1) py=clamp(depth/(rows-1), p, p+1);
+      const blockH=F+(rows-1)*py; y0=top+Math.max(0,(bottom-top-blockH)/2);
+      const again=slots(px,py,y0); if(again.filter(s=>s.k<cols&&s.L&&s.R).length>=pairs) all=again; else { px=p; py=p; y0=top; }
+    }
+    const pick=[]; const byRow=all.filter(s=>s.k<cols).sort((a,b)=>a.j-b.j||a.k-b.k);
+    for(const s of byRow){ if(pick.length>=need) break; if(s.L&&s.R){ pick.push([cx-s.dx,s.y]); if(pick.length<need) pick.push([cx+s.dx,s.y]); } }
+    if(pick.length<need && cfg.sym) return { items, tables:[], cap, cfg, pbItem, full:false };
+    if(pick.length<need){ const rest=all.filter(s=>!(s.k<cols&&s.L&&s.R)).sort((a,b)=>a.j-b.j||a.k-b.k);
+      for(const s of rest){ if(pick.length>=need) break; if(s.L && !pick.some(q=>q[0]===cx-s.dx&&q[1]===s.y)) pick.push([cx-s.dx,s.y]); if(pick.length<need && s.R && !pick.some(q=>q[0]===cx+s.dx&&q[1]===s.y)) pick.push([cx+s.dx,s.y]); } }
+    const tables=pick.slice(0,need).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+    return { items, tables, cap, cfg, pbItem, full:tables.length>=need };
+  };
+  const SP=[[8,13],[8,12],[8,11],[10,12],[10,11],[8,10.5],[10,10.5]], pbs=W>=60?['back','wall']:['wall','back'];
+  let best=null, fallback=null;
+  outer: for(const sym of [true,false]) for(const dance of [1,0.7]) for(const [spt,p] of SP) for(const beside of [false,true]) for(const pb of pbs){
+    const r=plan({spt,p,beside,pb,dance,sym}); if(!r) continue;
+    if(r.full){ best=r; break outer; }
+    if(!fallback || r.cap*spt>fallback.cap*fallback.cfg.spt) fallback=r;
+  }
+  const r=best||fallback||plan({spt:10,p:10.5,beside:true,pb:'wall',dance:0.7})||plan({spt:10,p:10.5,beside:true,pb:'back',dance:0.7})||{ items:[], tables:[], cap:0, cfg:{spt:10} };
+  const out=fixed.concat(r.items);
+  const ds0=(rr)=>{ const d=(rr.items||[]).find(i=>i.type==='dancefloor'||i.type==='dj'); return d?Math.max(...(rr.items||[]).filter(i=>i.type==='dancefloor'||i.type==='dj').map(i=>{ const g=genRect(i); return g.x+g.w-cx; })):0; };
+  // buffet counters on the right wall, centred on the tables (1 per 150 guests, up to 3), clear of the exits
+  const b=ASSETS.buffet, nb=clamp(Math.ceil(N/150),1,3), ys=r.tables.map(t=>t[1]);
+  const midY=ys.length?(Math.min(...ys)+Math.max(...ys))/2:(stageBot+backY)/2, run=nb*b.w+(nb-1)*3;
+  const minY=stageBot+CLR, maxY=backY-CLR-run; let by=clamp(midY-run/2, minY, Math.max(minY,maxY));
+  for(let i=0;i<nb;i++){ const it=makeItem('buffet', 0,0, {rotation:90, label:nb>1?'Buffet '+(i+1):'Buffet'}); const g=genRect(it);
+    const dxs=r.tables.map(t=>Math.abs(t[0]-cx)), bx=Math.min(W-WALL-g.w, Math.max(cx+ds0(r)+3, dxs.length?cx+Math.max(...dxs)+F/2+QUEUE:W));   // the wall, or beside the tables in a wide hall
+    it.x+= bx-g.x; it.y+= (by+i*(b.w+3))-g.y; if(genRect(it).y+genRect(it).h<=backY-1) out.push(it); }
+  if(!out.some(i=>i.type==='buffet')){ const it=makeItem('buffet',0,0,{rotation:90,label:'Buffet'}); const g=genRect(it); it.x+=(W-WALL-g.w)-g.x; it.y+=minY-g.y; out.push(it); }
+  // the photo booth on the left wall when it is not by the entrance
+  if(!r.pbItem){ const pb=ASSETS.photobooth; const ys2=r.tables.map(t=>t[1]); const py=ys2.length?clamp(Math.max(...ys2)-pb.h/2, stageBot+CLR, backY-CLR-pb.h):clamp(backY-CLR-pb.h,0,H-pb.h);
+    out.push(makeItem('photobooth', WALL, py, {label:'Photo Booth'})); }
+  // tables: seats spread evenly (exactly N when they all fit; exactSeats places what is left otherwise)
+  const n=r.tables.length, spt=r.cfg.spt, even=r.full && n>0, base=even?Math.floor(N/n):0, extra=even?N%n:0; let leftS=N;
+  r.tables.forEach(([x,y],i)=>{ const seats=even?base+(i<extra?1:0):Math.min(spt,leftS); leftS-=seats; out.push(makeItem('table', x-T/2, y-T/2, {properties:{seats}, label:'T'+(i+1)})); });
+  return out;
 }
 // the finished default: clamp → no overlaps → exactly N seats; required pieces re-checked by the tests
 function buildEventDefault(fam, N){
@@ -4064,6 +4190,41 @@ scrollEl.addEventListener('wheel',e=>{
   const anchor={x:scrollEl.scrollLeft+sx, y:scrollEl.scrollTop+sy, sx, sy};
   setZoom(store.view.zoom*(e.deltaY<0?1.12:1/1.12), anchor);
 },{passive:false});
+
+/* R99: iPad / phone two-finger pinch-zoom + pan on the 2D plan. Only TOUCH pointers count (mouse, trackpad and
+   Apple Pencil are untouched); one finger keeps today's behaviour (select / drag / native scroll). When the
+   second finger lands, any drag the first finger started is undone, then the plan zooms around the pinch
+   midpoint (clamped by setZoom to the usual min/max) and pans with the midpoint. */
+const pinch2D=(function(){
+  const pts=new Map(); let g=null;
+  const mid=()=>{ const a=[...pts.values()]; return {x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2, d:Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y)||1}; };
+  function cancelDrag(){ if(!drag) return; const d=drag; drag=null;
+    try{ if(d.mode==='move') d.group.forEach(m=>{ const it=store.items.find(i=>i.id===m.id); if(it){ it.x=m.ox; it.y=m.oy; } });
+      else if(d.mode==='marquee') setSelection(d.prev);
+      else if(d.mode==='margin') store.margins={...d.orig};
+      else if(d.orig && d.id!=null){ const it=store.items.find(i=>i.id===d.id); if(it) Object.assign(it, d.orig); }
+    }catch(_){}
+    renderSceneOnly(); }
+  function down(e){ if(e.pointerType!=='touch') return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size>=2) e.stopPropagation();   // the 2nd finger never starts a marquee / move of its own
+    if(pts.size===2){ cancelDrag(); const m=mid(); g={d:m.d, x:m.x, y:m.y, z:store.view.zoom}; } }
+  function move(e){ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(!g || pts.size!==2) return;
+    e.preventDefault(); e.stopPropagation();
+    const m=mid(), r=scrollEl.getBoundingClientRect(), sx=g.x-r.left, sy=g.y-r.top;
+    // zoom around where the pinch midpoint WAS, then scroll so that point follows the fingers (= two-finger pan)
+    setZoom(g.z*(m.d/g.d), {x:scrollEl.scrollLeft+sx, y:scrollEl.scrollTop+sy, sx, sy});
+    scrollEl.scrollLeft-=m.x-g.x; scrollEl.scrollTop-=m.y-g.y;
+    g={d:m.d, x:m.x, y:m.y, z:store.view.zoom}; }
+  function up(e){ if(!pts.delete(e.pointerId)) return; if(pts.size<2) g=null; }
+  scrollEl.addEventListener('pointerdown',down,{capture:true, passive:true});
+  scrollEl.addEventListener('pointermove',move,{capture:true, passive:false});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>scrollEl.addEventListener(t,up,{capture:true, passive:true}));
+  // iOS Safari: stop the browser's own two-finger scroll / page zoom so it never steals (pointercancel) the pinch
+  scrollEl.addEventListener('touchmove',e=>{ if(e.touches && e.touches.length>=2) e.preventDefault(); },{passive:false});
+  return { active:()=>!!g };
+})();
+window.__pinch2D=pinch2D;
 
 /* ===================================================================
    HEADER CONTROLS

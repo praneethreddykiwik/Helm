@@ -5,7 +5,7 @@
 // (placeholders {{ name }} / {{ studio }}) — re-render them if you change this file.
 
 export const SITE = "https://www.helm.events";
-export const SUPPORT = "support@helm.events";
+export const SUPPORT = "notifications@helm.events";
 export const LINKS = {
   leads: `${SITE}/leads`,
   floorPlan: `${SITE}/builder`,

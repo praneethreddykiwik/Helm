@@ -122,16 +122,23 @@ if (!__HELM_CLIENT_FULL__) {
   const gate = (p) => { linkGate = Promise.resolve(p).then((ok) => !!ok, () => false); return p; };
 
   // one session-less client per invitation slug (0048: the signing request carries x-helm-site-slug)
+  // R284 (0468): + the passcode proof (x-helm-invite-pass) when the invitation asks for a passcode
+  /*@@decl INVITE_PASS_RE@@*/
   const guestMediaClients = new Map();
-  function guestMediaClient(slug) {
+  function guestMediaClient(slug, pass) {
     slug = String(slug || "").trim();
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(slug)) return null;
-    if (guestMediaClients.has(slug)) return guestMediaClients.get(slug);
+    pass = INVITE_PASS_RE.test(String(pass || "")) ? String(pass) : "";
+    const key = slug + (pass ? "|" + pass : "");
+    if (guestMediaClients.has(key)) return guestMediaClients.get(key);
     if (!supaConfigured()) return null;
-    const c = makeClient({ "x-helm-site-slug": slug });
-    guestMediaClients.set(slug, c);
+    const headers = { "x-helm-site-slug": slug };
+    if (pass) headers["x-helm-invite-pass"] = pass;
+    const c = makeClient(headers);
+    guestMediaClients.set(key, c);
     return c;
   }
+  /*@@decl guestRpcClient@@*/
   // no signed-in session can exist in this mode (a stored one switches to full mode), so an auth error never
   // has a session to refresh or a sign-in page to go to - the same "nothing to do" store-api.js reaches on these pages
   function onAuthFailure() { return Promise.resolve(false); }
@@ -189,7 +196,7 @@ if (!__HELM_CLIENT_FULL__) {
     /*@@members proposal: getByToken@@*/
   };
   const sites = {
-    /*@@members sites: mediaUrls, public, publicInfo, rsvp, reveal@@*/
+    /*@@members sites: mediaUrls, public, unlock, isPasscodeError, publicInfo, rsvp, reveal@@*/
   };
   /*@@decl portal@@*/
   const paySchedule = {

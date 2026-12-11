@@ -16,7 +16,7 @@
    the free-trial flag gets the full store-api.js exactly as before ("full mode"): its calls then go through
    supabase-js with that member's session, so nothing changes for studio members either.
    ========================================================================= */
-var STORE_API_V = "421";   // the store-api.js ?v= of the staff pages (filled in by the generator)
+var STORE_API_V = "427";   // the store-api.js ?v= of the staff pages (filled in by the generator)
 var __HELM_CLIENT_FULL__ = (function () {
   try {
     // a sign-in / auth-link return (?code=, #access_token=...) is store-api.js's job
@@ -303,16 +303,23 @@ if (!__HELM_CLIENT_FULL__) {
   const gate = (p) => { linkGate = Promise.resolve(p).then((ok) => !!ok, () => false); return p; };
 
   // one session-less client per invitation slug (0048: the signing request carries x-helm-site-slug)
+  // R284 (0468): + the passcode proof (x-helm-invite-pass) when the invitation asks for a passcode
+  const INVITE_PASS_RE = /^p1\.[0-9]{9,11}\.[0-9a-f]{64}$/;
   const guestMediaClients = new Map();
-  function guestMediaClient(slug) {
+  function guestMediaClient(slug, pass) {
     slug = String(slug || "").trim();
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(slug)) return null;
-    if (guestMediaClients.has(slug)) return guestMediaClients.get(slug);
+    pass = INVITE_PASS_RE.test(String(pass || "")) ? String(pass) : "";
+    const key = slug + (pass ? "|" + pass : "");
+    if (guestMediaClients.has(key)) return guestMediaClients.get(key);
     if (!supaConfigured()) return null;
-    const c = makeClient({ "x-helm-site-slug": slug });
-    guestMediaClients.set(slug, c);
+    const headers = { "x-helm-site-slug": slug };
+    if (pass) headers["x-helm-invite-pass"] = pass;
+    const c = makeClient(headers);
+    guestMediaClients.set(key, c);
     return c;
   }
+  function guestRpcClient(slug, pass) { return (pass && INVITE_PASS_RE.test(String(pass)) && guestMediaClient(slug, pass)) || supa; }
   // no signed-in session can exist in this mode (a stored one switches to full mode), so an auth error never
   // has a session to refresh or a sign-in page to go to - the same "nothing to do" store-api.js reaches on these pages
   function onAuthFailure() { return Promise.resolve(false); }
@@ -486,7 +493,7 @@ if (!__HELM_CLIENT_FULL__) {
       : Promise.resolve((readLs(PROP_LS).find((p) => p.share_token === token && p.published)) || null)),
   };
   const sites = {
-    async mediaUrls(urls, seconds, slug) {
+    async mediaUrls(urls, seconds, slug, pass) {
       const list = Array.isArray(urls) ? urls.slice() : [];
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa || !list.length) return list;
@@ -495,36 +502,42 @@ if (!__HELM_CLIENT_FULL__) {
       list.forEach((u, i) => { const m = re.exec(String(u || "")); if (m) { idx.push(i); paths.push(decodeURIComponent(m[1])); } });
       if (!paths.length) return list;
       try {
-        const client = slug ? (guestMediaClient(slug) || supa) : supa;
+        const client = slug ? (guestMediaClient(slug, pass) || supa) : supa;
         const { data, error } = await client.storage.from("invite-media").createSignedUrls(paths, seconds || 3600);
         if (error || !Array.isArray(data)) return list;
         data.forEach((r, k) => { if (r && r.signedUrl && !r.error) list[idx[k]] = r.signedUrl; });
       } catch (e) {}
       return list;
     },
-    async public(slug) {                                                                  // display fields of a PUBLISHED site only
+    async public(slug, pass) {                                                            // display fields of a PUBLISHED site only
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa) throw new Error("Supabase not configured");
-      const { data, error } = await supa.rpc("public_event_site", { p_slug: slug });
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_event_site", { p_slug: slug });
       if (error) throw error; return (data && data[0]) || null; },
-    async publicInfo(slug) {
+    async unlock(slug, code) {
+      if (!supa) { try { await BPStore.init(); } catch (e) {} }
+      if (!supa) throw new Error("Supabase not configured");
+      const { data, error } = await supa.rpc("public_invite_unlock", { p_slug: String(slug || "").slice(0, 200), p_code: String(code == null ? "" : code).slice(0, 100) });
+      if (error) throw error; return data || { ok: false }; },
+    isPasscodeError: (e) => /needs a passcode/i.test(String((e && e.message) || "")),
+    async publicInfo(slug, pass) {
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa) return null;
-      const { data, error } = await supa.rpc("public_invite_info", { p_slug: String(slug || "").slice(0, 200) });
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_invite_info", { p_slug: String(slug || "").slice(0, 200) });
       if (error) { if (global.BPUI && global.BPUI.isMissingFunction && global.BPUI.isMissingFunction(error)) return null; throw error; }
       return data || null; },
-    async rsvp(slug, form) {
+    async rsvp(slug, form, pass) {
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa) throw new Error("Supabase not configured");
       const f = form || {};
-      const { data, error } = await supa.rpc("public_invite_rsvp", { p_slug: String(slug || "").slice(0, 200), p: {
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_invite_rsvp", { p_slug: String(slug || "").slice(0, 200), p: {
         name: String(f.name || "").slice(0, 200), attending: String(f.attending || ""), guests: String(f.guests == null ? "" : f.guests).slice(0, 4),
         message: String(f.message || "").slice(0, 2000), token: String(f.token || "").slice(0, 64), website: String(f.website || "").slice(0, 200) } });
       if (error) throw error; return data || { ok: false }; },
-    async reveal(slug, token) {
+    async reveal(slug, token, pass) {
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa || !/^[0-9a-f]{64}$/.test(String(token || ""))) return { ok: false };
-      const { data, error } = await supa.rpc("public_invite_reveal", { p_slug: String(slug || "").slice(0, 200), p_token: String(token) });
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_invite_reveal", { p_slug: String(slug || "").slice(0, 200), p_token: String(token) });
       if (error) return { ok: false }; return data || { ok: false }; },
   };
   const portal = { get: (token) => rpc("public_get_portal", { p_token: token }).then((r) => { linkOpened("quote", token, "portal"); return r; }),
@@ -1485,9 +1498,29 @@ if (!__HELM_CLIENT_FULL__) {
         doc.body.appendChild(overlay);
       });
     }, o.delay == null ? 150 : o.delay);
+    // R290: a page whose data never arrives (staging 500s / a hung request) no longer shimmers forever. After
+    // o.slowMs (default 20 s) the skeleton / spinner gains a "Still loading - Try again" note. Nothing is cancelled:
+    // if the data then arrives, clear() removes the note with the skeleton.
+    var slowNote = null, slowTimer = setTimeout(function () {
+      whenBody(function () {
+        if (finished) return;
+        // the page's content is already showing (theme.css hid the skeleton) - no note over a usable page
+        try { if (bootEl && bootEl.isConnected && getComputedStyle(bootEl).display === "none" && !bootEl.hidden) return; } catch (e) {}
+        slowNote = h("div", { class: "bpui-card bpui-slow", role: "status", "data-bpui-keep": "" });
+        slowNote.appendChild(h("p", null, "This is taking longer than usual. Your data is safe - the page is still waiting for the server."));
+        var again = h("button", { type: "button", class: "bpui-btn bpui-primary" }, "Try again");
+        again.addEventListener("click", function () { location.reload(); });
+        var row = h("div", { class: "bpui-actions" }); row.style.justifyContent = "center"; row.appendChild(again);
+        slowNote.appendChild(row);
+        if (bootEl && bootEl.isConnected) { bootEl.hidden = false; bootEl.appendChild(slowNote); }
+        else if (overlay) overlay.appendChild(slowNote);
+        else slowNote = null;
+      });
+    }, o.slowMs == null ? 20000 : o.slowMs);
     function clear() {
-      finished = true; clearTimeout(timer);
+      finished = true; clearTimeout(timer); clearTimeout(slowTimer);
       try { if (global.performance && performance.mark) performance.mark("helm:boot-done"); } catch (e) {}
+      if (slowNote && slowNote.parentNode) slowNote.parentNode.removeChild(slowNote);
       if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (bootEl) { bootEl.hidden = true; bootEl.removeAttribute("aria-busy"); }
     }

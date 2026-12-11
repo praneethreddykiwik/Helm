@@ -1073,9 +1073,14 @@
    "why": "Onboarding wizard body: output of renderInput/Map/Preview/Result/Finish, which escape every CSV/user value with esc() or Number() (reviewed after PR #50)."
   },
   {
-   "file": "public/manual.js",
+   "file": "public/manual-old.js",
    "expr": "res.html",
-   "why": "DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/iframe/object/embed/link/meta/base/form/template removed, every on* / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page. The manual HTML itself is the studio's own published copy."
+   "why": "R287: the OLD manual (pre-R284 renderer, the fallback while the new per-role manual is off). DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/iframe/object/embed/link/meta/base/form/template removed, every on* / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page. The manual HTML itself is the studio's own published copy in the private helm-manual bucket."
+  },
+  {
+   "file": "public/manual.js",
+   "expr": "String(r.html || \"\")",
+   "why": "R284 (0467): one chapter from manual_chapter (Helm's own text from docs/manual/roles, written by the migration; only the reader's escaped name / studio watermark is added by the server). DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/style/iframe/object/embed/link/meta/base/form/template/img/svg/video/audio removed, every on* / style / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page."
   },
   {
    "file": "public/crew-schedule.js",

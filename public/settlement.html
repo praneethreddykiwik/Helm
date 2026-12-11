@@ -68,12 +68,12 @@
   :root{--neg:#b42318} html[data-theme="dark"]{--neg:#f87171}
   html[data-theme="dark"] .tile.bal .n.due,html[data-theme="dark"] .tile.margin .n.neg{color:var(--neg)} html[data-theme="dark"] .tile.bal .n.clear,html[data-theme="dark"] .tile.margin .n.pos,html[data-theme="dark"] .btn.go{color:var(--safe-text)}
 </style>
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/vendor-flow.css?v=3"><link rel="stylesheet" href="/vendor-charges.css?v=1">
 <link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="money-lock.css?v=2"><link rel="stylesheet" href="money-header.css?v=2"><link rel="stylesheet" href="extras-bill.css?v=1"><link rel="stylesheet" href="/vendor-items.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -183,9 +183,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script><script src="extras-bill.js?v=1"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=2"></script><script src="money-header-ui.js?v=5"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=14"></script><script src="money-lock-ui.js?v=3"></script><script src="money-safety-ui.js?v=1"></script><script src="trial-test-note.js?v=5"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script><script src="extras-bill.js?v=2"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=2"></script><script src="money-header-ui.js?v=5"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=14"></script><script src="money-lock-ui.js?v=3"></script><script src="money-safety-ui.js?v=1"></script><script src="trial-test-note.js?v=5"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -251,6 +251,7 @@
       <tr><td>Invoice total (quote + approved changes)</td><td class="num" data-money>${inr(s.revenue)}</td></tr>
       <tr><td>Payments received</td><td class="num" data-money style="color:var(--safe-text,#0f7a43)">− ${inr(s.refundedOut>0?s.receivedGross:s.received)}</td></tr>
       ${s.refundedOut>0?`<tr><td>Refunded to client <span class="muted">(paid back - not owed again)</span></td><td class="num" data-money>${inr(s.refundedOut)}</td></tr>`:""}
+      ${s.recoveryDue>0?`<tr><td>Recover from the client <span class="muted">(approved damage / loss - see Refunds &amp; recovery)</span></td><td class="num" data-money>+ ${inr(s.recoveryDue)}</td></tr>`:""}
       ${s.clientTds>0?`<tr><td>TDS deducted by the client <span class="muted">(counts as received - Form 16A below)</span></td><td class="num" data-money>− ${inr(s.clientTds)}</td></tr>`:""}
       ${s.balance<0
         ? `<tr><td><b>Overpaid — credit due to client</b></td><td class="num"><b data-money style="color:var(--warn-text,#946200)">${inr(-s.balance)}</b></td></tr>`
@@ -347,6 +348,25 @@
     // The server refuses any payment above the balance (overpayment cap), so only explain it (OK) instead of offering to record it anyway.
     // R239 (0404, PAY-05): more than the balance = the balance as the receipt + the extra as a CREDIT ON ACCOUNT (never revenue;
     // apply it later or mark it given back). The ledger still never goes over the invoice (0110 cap).
+    // R274 (0457): an approved recovery is part of the balance, but the 0110 cap keeps receipts within the invoice - so a payment
+    // past the invoice part goes through record_payment_with_credit, which clears the recovery (and only the rest is a credit)
+    const recDue=s&&isFinite(+s.recoveryDue)?+s.recoveryDue:0, invRoom=bal!=null?Math.round((bal-recDue)*100)/100:null;
+    if(over<=0.5 && recDue>0.5 && invRoom!=null && amt>Math.max(0,invRoom)+0.5 && BPStore.moneySafety){
+      const toRec=Math.round((amt-Math.max(0,invRoom))*100)/100; let ok=false;
+      try{ ok=await BPUI.confirm(`Record ${inr(amt)} from the client: ${inr(Math.max(0,invRoom))} against the invoice and ${inr(toRec)} for the approved recovery (damage / loss)? A recovery is marked collected only when this covers it in full; anything not used is kept as a credit on account.`,{title:"Record payment?",okLabel:"Record payment",reveal:true}); }
+      finally{ paying=false; }
+      if(!ok) return;
+      const rScope="settle-credit:"+id, rKey=BPStore.moneySafety.key.get(rScope,paySig);
+      await BPUI.guard($("#pay_btn"),async()=>{
+        msg.style.color="var(--safe-text,#0f7a43)"; msg.textContent="Recording…";
+        try{ const r=await BPStore.moneySafety.recordWithCredit(id, amt, "cash", "Settlement payment", rKey); BPStore.moneySafety.key.done(rScope);
+          $("#pay_amt").value=""; payNeg=false; await load();
+          const rec=r&&isFinite(+r.recovered)?+r.recovered:0, cr=r&&r.credit?+r.credit.amount:0;
+          putMoney(msg, "Saved ✓ Recovery collected ", M$(rec), cr>0.005?[" · credit on account ", M$(cr)]:""); }
+        catch(e){ msg.textContent=""; showBlock(BPUI.friendlyError(e,{action:"record the payment"})); }
+      });
+      return;
+    }
     if(over>0.5){
       const canCredit=!!(BPStore.moneySafety&&bal!=null);
       let ok=false;

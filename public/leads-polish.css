@@ -66,3 +66,11 @@ html[data-shell] .btn:focus-visible,html[data-shell] .search:focus-visible{outli
 
 /* r22 ui audit: the card's budget line hugs its amount (a hidden amount is a small dotted pill, not a full-width bar) */
 .lead .amt{width:fit-content;max-width:100%}
+
+/* R290 (app audit #8): at desktop widths the six stage columns share the row (WON was cut mid-word at 1440 with
+   later columns hidden). Below ~1280 px of board they keep 200 px and the board scrolls, with an edge shadow hint. */
+@media (min-width:900px){
+  #board.board > .col{flex:1 1 0;min-width:200px}
+  #board.board .lead-acts, #board.board .lead .acts{flex-wrap:wrap}
+}
+#board.board{background:linear-gradient(to right,var(--bg,#fff) 30%,transparent) left/24px 100% no-repeat local,linear-gradient(to left,var(--bg,#fff) 30%,transparent) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.12),transparent) left/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.12),transparent) right/10px 100% no-repeat scroll}

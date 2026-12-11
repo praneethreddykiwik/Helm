@@ -241,7 +241,7 @@
 
     /* --- chart: revenue / cost / profit per event (grouped columns) --- */
     function chartGroups(host, rows, c) {
-      var box = H("div", "ic-chart", null, host), W = Math.max(300, Math.round(host.clientWidth || 640)), Hh = 230, padL = hidden() ? 12 : 54, padB = 34, padT = 10;
+      var box = H("div", "ic-chart", null, host), W = Math.max(260, Math.round(host.clientWidth || 640)), Hh = 230, padL = hidden() ? 12 : 54, padB = 34, padT = 10;
       var gw = Math.max(62, Math.min(96, (W - padL - 8) / Math.max(rows.length, 1)));
       var vw = Math.max(W, Math.round(padL + gw * rows.length + 8));
       if (vw > W) box.classList.add("ic-scroll");
@@ -262,7 +262,8 @@
           S("rect", { x: gx + j * (bw + 2), y: y0, width: bw, height: Math.max(1, y1 - y0), rx: 2, class: "ic-bar " + b[2] }, svg);
         });
         var t = S("text", { x: padL + gw * i + gw / 2, y: Hh - padB + 16, class: "ic-xl", "text-anchor": "middle" }, svg);
-        var code = String(r.code || "Event"); t.textContent = code.length > 11 ? code.slice(0, 10) + "…" : code;
+        var code = String(r.code || "Event"), fit = Math.max(5, Math.min(11, Math.floor((gw - 6) / 6.4)));   // R290: never wider than its slot (phone labels ran together)
+        t.textContent = code.length > fit ? code.slice(0, fit - 1) + "…" : code;
         var hit = S("rect", { x: padL + gw * i, y: padT, width: gw, height: Hh - padT - 4, class: "ic-hit" }, svg);
         var m = marginOf(r);
         hook(hit, host, [label(r) + (r.date ? " · " + ctx.fmtDate(r.date) : ""), ["Revenue", M(r.revenue, c), "k-rev"], ["Cost", M(costOf(r), c), "k-cost"],
@@ -321,7 +322,7 @@
     function chartTrend(host, rows, c) {
       var tr = trend(rows, st.from, st.to), bk = tr.buckets;
       if (bk.filter(function (b) { return b.n; }).length < 2) { H("div", "ic-empty", "Pick a longer period (or one with events in two or more " + tr.unit + "s) to see a trend.", host); return; }
-      var W = Math.max(300, Math.round(host.clientWidth || 640)), Hh = 210, padL = hidden() ? 12 : 54, padB = 30, padT = 10, ih = Hh - padT - padB;
+      var W = Math.max(260, Math.round(host.clientWidth || 640)), Hh = 210, padL = hidden() ? 12 : 54, padB = 30, padT = 10, ih = Hh - padT - padB;
       var svg = S("svg", { viewBox: "0 0 " + W + " " + Hh, width: W, height: Hh, role: "img", "aria-label": "Revenue, cost and profit by " + tr.unit, class: "ic-svg" }, H("div", "ic-chart", null, host));
       var max = 0, min = 0; bk.forEach(function (b) { max = Math.max(max, b.revenue, b.cost, b.profit); min = Math.min(min, b.profit); });
       var tk = ticks(min, max), top = tk.hi, bot = tk.lo;

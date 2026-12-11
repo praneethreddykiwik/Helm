@@ -39,7 +39,7 @@
     {key:"data",     group:"Sales",      label:"Import & custom fields", icon:"upload",hash:"#data",          desc:"Bring catalogues and clients in from Excel, and add your own fields.", kw:"excel import xlsx csv custom field"},
     {key:"users",    group:"People",     label:"Users & invites",        icon:"users", hash:"#users",         desc:"Add teammates, change roles and send join links.", kw:"team member invite role user users details staff login people accounts add remove"},
     {key:"access",   group:"People",     label:"Roles & access",         icon:"key",   hash:"#access",        desc:"Choose what each role can see and edit.", kw:"access matrix permission role view edit rbac"},
-    {key:"compliance",group:"People",    label:"Data & compliance",      icon:"shield",hash:"#compliance",    desc:"Download a portable archive of your studio's data.", kw:"gdpr dpdp export archive download privacy security"},
+    {key:"compliance",group:"People",    label:"Data & compliance",      icon:"shield",hash:"#compliance",    desc:"Download a portable archive of your studio's data, and choose how long team-chat files are kept.", kw:"gdpr dpdp export archive download privacy security chat files photos voice notes auto delete automatically retention keep old"},
     {key:"notify",   group:"Communication",label:"Notifications",        icon:"bell",  hash:"#notifications", desc:"Who on the team hears about what, in the bell and by text or e-mail, plus per-person overrides.", kw:"bell notification sms email override mute alert"},
     {key:"reminders",group:"Communication",label:"Reminders & client messages",icon:"clock",hash:"#reminders",desc:"Event reminders for the team, payment reminders and follow-ups for clients, stock warnings and WhatsApp forwarding.", kw:"event reminder payment reminder client follow-up follow up whatsapp inventory stock automatic message"},
     {key:"automations",group:"Communication",label:"Automations",       icon:"bolt",  hash:"#automations",   desc:"Everything Helm does by itself in one list - switch each on or off. Run-sheet reminders and your public enquiry form.", kw:"automation automatic auto on off run-sheet runsheet reminder owner enquiry inquiry form lead leads website auto reply first reply"},
@@ -52,7 +52,7 @@
   function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
   var BYKEY={}, SECHASH={}, HASH={}; SECTIONS.forEach(function(x){ BYKEY[x.key]=x; SECHASH[x.key]=x.hash; HASH[x.hash]=x.key; });
   // legacy deep links (dashboard checklist, old bookmarks) -> section
-  Object.assign(HASH,{"#account":"general","#studio":"general","#team":"users","#notify":"notify","#security":"links","#link-expiry":"links","#pricing-packages":"pricing","#target-margin":"pricing","#catalog":"catalog","#event-reminders":"reminders","#client-reminders":"reminders","#payment-reminders":"reminders","#payment-schedule":"payments","#quote-validity":"links","#whatsapp":"reminders","#enquiry-form":"automations","#runsheet-reminders":"automations","#privacy":"privacy","#hide-amounts":"privacy","#pin":"privacy","#ltemplates":"ltemplates","#storage":"general","#links-out":"outlinks"});
+  Object.assign(HASH,{"#account":"general","#studio":"general","#team":"users","#notify":"notify","#security":"links","#link-expiry":"links","#pricing-packages":"pricing","#target-margin":"pricing","#catalog":"catalog","#event-reminders":"reminders","#client-reminders":"reminders","#payment-reminders":"reminders","#payment-schedule":"payments","#quote-validity":"links","#whatsapp":"reminders","#enquiry-form":"automations","#runsheet-reminders":"automations","#privacy":"privacy","#hide-amounts":"privacy","#pin":"privacy","#ltemplates":"ltemplates","#storage":"general","#links-out":"outlinks","#chat-files":"compliance"});
   var OLDKEY={studio:"general",team:"users",security:"links"};
   function h3(c){ var h=c.querySelector("h3"); return h?h.textContent.trim():""; }
   function paneKey(c){ var p=c.closest("[id^='pane-']"); return p?p.id.slice(5):""; }
@@ -67,7 +67,7 @@
     if(id==="menuCard"||/chair types|plate types|dishes catalog/.test(t)) return "catalog";
     if(/default layout rules/.test(t)) return "rules";
     if(id==="cfCard"||/import from excel/.test(t)) return "data";
-    if(c.classList.contains("compliance")) return "compliance";
+    if(c.classList.contains("compliance")||id==="cfrCard") return "compliance";   // R284 (0465): chat files auto-delete
     if(/^access control/.test(t)) return "access";
     if(id==="evrCard"||id==="commsCard") return "reminders";
     if(id==="pstCard") return "payments";
@@ -120,12 +120,17 @@
   hl.title="Open the Helm user manual in a new tab";
   // r20 coord (e): the user manual is hidden for now - the Help group only appears while config.js HELM_FEATURES.manual is true
   // r20 coord: HELM_FEATURES.manual "admin" = only the studio admin gets the Help link (role read once BPStore is up)
-  (function(){ var f=window.HELM_FEATURES&&window.HELM_FEATURES.manual; if(f===true){ aside.appendChild(help); return; } if(f!=="admin") return;
+  // R287: "hq" shows the link again as before R284 - /manual shows the new manual when HQ has it on, else the OLD manual
+  (function(){ var f=window.HELM_FEATURES&&window.HELM_FEATURES.manual; if(f===true||f==="hq"){ aside.appendChild(help); return; }
+    if(f!=="admin") return;
     var B=window.BPStore; if(!B||!B.auth||typeof B.auth.role!=="function") return;
     Promise.resolve().then(function(){ return B.auth.role(); }).then(function(r){ if(r==="admin" && !help.parentNode) aside.appendChild(help); }).catch(function(){}); })();
   // page header, empty state and unsaved-changes bar live in the main column
   var head=el("div","cs-head"), hT=el("h2",null,""), hD=el("p",null,""); head.appendChild(hT); head.appendChild(hD);
   main.insertBefore(head, main.firstChild);
+  // R290: Settings' own notice slot (auth-ui.js [data-hau-notes-slot]) under the section header: the two-step "Protect your
+  // studio" notice sits in the page flow here instead of floating over the form fields (both screen sizes)
+  var noteSlot=el("div","cs-notes"); noteSlot.setAttribute("data-hau-notes-slot",""); noteSlot.hidden=true; main.insertBefore(noteSlot, head.nextSibling);
   // R228: a section's page-level button (e.g. Users & invites -> "Invite people") sits on the right of this header. The
   // pane marks it data-cs-head-for="<section>"; it is moved here once (id + listeners intact) and shown only on its
   // own section. Its own `hidden` (permissions) is never touched - cs-off hides it on other sections.
@@ -211,7 +216,7 @@
     if(vis){ clearTimeout(emptyTimer); emptyTimer=null; return; }
     if(emptyTimer) return;
     setText(empty,"Loading\u2026");
-    emptyTimer=setTimeout(function(){ setText(empty,"Nothing to set here yet. This section opens for studio admins, or once your studio has this feature switched on."); },4000);
+    emptyTimer=setTimeout(function(){ setText(empty,"Nothing to set here yet. This section opens for studio admins, or once your studio has this feature switched on."); },15000);   // R290: was 4 s - on a slow connection an ADMIN saw "opens for studio admins" before the cards arrived
   }
   // cards added later (event reminders, demo card...) or revealed by their own scripts
   new MutationObserver(function(muts){

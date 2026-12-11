@@ -75,7 +75,7 @@ t('one RPC pair: automation_overview (Settings view) + automation_switch (edit, 
 
 t('Settings: no second on / off switch on the feature cards - each links to Automations', () => {
   for (const id of ['cm_pay_on', 'cm_fu_on', 'cm_low_on', 'cm_wa_on', 'qv_cli', 'qv_stu', 'pst_auto', 'pst_bell']) assert.ok(!CC.includes('id="' + id + '"'), id + ' removed');
-  assert.ok((CC.match(/class="mnote au-onoff"/g) || []).length >= 6, 'on / off notes link to Automations');
+  assert.ok((CC.match(/class="mnote au-onoff[" ]/g) || []).length >= 6, 'on / off notes link to Automations');
   for (const f of ['link-views.js', 'inbox-settings.js', 'crew-shifts.js', 'delivery-settings.js']) assert.match(read('public/' + f), /href: "#automations"/, f);
   assert.ok(!/pay_enabled: \$\("cm_pay_on"\)|low_stock_enabled:|wa_forward_enabled:/.test(read('public/comms-settings.js')), 'comms card never sends a switch');
   assert.ok(!/enabled: on\.input\.checked/.test(read('public/delivery-settings.js')), 'delivery card never sends the switch');

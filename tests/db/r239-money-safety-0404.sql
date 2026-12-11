@@ -169,7 +169,7 @@ set client_min_messages = warning;
 do $$ declare q1 uuid := 'a0000000-0000-4000-8000-00000000da01'; v_new text[]; v_def text; v_old text; begin
   perform pg_temp.su();
   select array_agg(p.proname::text order by p.proname) into v_new from pg_proc p
-   where p.pronamespace = 'public'::regnamespace and p.prosrc like '%r239-money-0404%' and p.proname not like '%\_\_pre0404';
+   where p.pronamespace = 'public'::regnamespace and p.prosrc like '%r239-money-0404%' and p.proname !~ '__pre[0-9]{4}$';   -- R274: later kept copies (e.g. record_payment_with_credit__pre0457) still carry the marker
   v_def := pg_get_functiondef('public._pkg_tg_payment()'::regprocedure); v_old := pg_get_functiondef('public._pkg_tg_payment__pre0404()'::regprocedure);
   perform pg_temp.res('01 applied twice: no money row rewritten, every total of an existing event the same',
     pg_temp.rows_hash() = pg_temp.get('h0') and pg_temp.answers(q1)::text = pg_temp.get('a_q1_0'), pg_temp.answers(q1)::text);

@@ -64,7 +64,53 @@
   }
   function toCsv(rows) { return (rows || []).map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
 
+  // R284 (0468): the optional passcode. A share link may carry it in the #fragment ("#passcode=..."), which browsers never send to a
+  // server (unlike a ?query); the guest page reads it once, unlocks, and removes it from the address bar.
+  var PASS_KEY = "passcode";
+  function passProblem(code) {
+    var c = String(code == null ? "" : code).trim();
+    if (!c) return "Type a passcode (4 to 20 characters).";
+    if (c.length < 4 || c.length > 20) return "The passcode must be 4 to 20 characters.";
+    if (/[\u0000-\u001f\u007f]/.test(c)) return "Please use letters, numbers and spaces only.";
+    return "";
+  }
+  // the link with the passcode in its #fragment (any old fragment replaced); no passcode -> the plain link
+  function passcodeLink(link, code) {
+    var l = String(link == null ? "" : link).split("#")[0], c = String(code == null ? "" : code).trim();
+    if (!l || !c) return l;
+    return l + "#" + PASS_KEY + "=" + encodeURIComponent(c);
+  }
+  function hashParams(hash) {
+    return String(hash == null ? "" : hash).replace(/^#/, "").split("&").filter(Boolean);
+  }
+  // the passcode carried by a location.hash ("" when none / unreadable / too long)
+  function passcodeFromHash(hash) {
+    var parts = hashParams(hash), i, kv, v;
+    for (i = 0; i < parts.length; i++) {
+      kv = parts[i].split("=");
+      if (kv[0] !== PASS_KEY || kv.length < 2) continue;
+      try { v = decodeURIComponent(kv.slice(1).join("=").replace(/\+/g, " ")); } catch (e) { return ""; }
+      v = v.trim();
+      return v.length >= 1 && v.length <= 40 && !/[\u0000-\u001f\u007f]/.test(v) ? v : "";
+    }
+    return "";
+  }
+  // the hash without the passcode part ("" when nothing else is left), for history.replaceState
+  function hashWithoutPasscode(hash) {
+    var rest = hashParams(hash).filter(function (p) { return p.split("=")[0] !== PASS_KEY; });
+    return rest.length ? "#" + rest.join("&") : "";
+  }
+  // the default message with the one-tap link; the passcode is also written out for guests whose app drops the #part
+  // (the same words comms-dispatch sends: supabase/functions/comms-dispatch/invite-site.mjs)
+  function passcodeMessage(greeting, link, code) {
+    var c = String(code == null ? "" : code).trim(), g = String(greeting == null ? "" : greeting);
+    if (!c) return g + " " + String(link == null ? "" : link);
+    return g + " " + passcodeLink(link, c) + " (passcode: " + c + ")";
+  }
+
   global.HelmInviteX = Object.freeze({
+    passProblem: passProblem, passcodeLink: passcodeLink, passcodeFromHash: passcodeFromHash,
+    hashWithoutPasscode: hashWithoutPasscode, passcodeMessage: passcodeMessage, PASS_KEY: PASS_KEY,
     THEMES: THEMES, KEYS: KEYS, LIMITS: LIMITS,
     has: function (k) { return KEYS.indexOf(k) >= 0; },
     settings: settings, cityOf: cityOf, formProblem: formProblem, csvCell: csvCell, toCsv: toCsv

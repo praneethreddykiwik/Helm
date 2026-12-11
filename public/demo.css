@@ -3,7 +3,7 @@
    leaks into other pages. No inline styles anywhere (CSP). */
 html.helm-demo { --hb-bg:#ffffff; --hb-bg2:#f5f7fc; --hb-line:#e3e8f2; --hb-ink:#0b1b3f; --hb-ink2:#34405c; --hb-ink3:#5f6b88; --hb-acc:#2450f0; --hb-acc-ink:#ffffff; --hb-acc-soft:#eaeffe; --hb-acc-text:#1d44d8;
   --ok:#0f7a43; --ok-bg:#e7f6ee; --wt:#8f5f00; --wt-bg:#fdf3e1; --rk:#b42318; --rk-bg:#fdecec;
-  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; color-scheme:light; }
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; color-scheme:light; }
 html.helm-demo[data-pt="emerald"]  { --hb-bg:#ffffff; --hb-bg2:#f4f8f6; --hb-line:#e0eae5; --hb-ink:#0b2a22; --hb-ink2:#2f4a42; --hb-ink3:#5a7068; --hb-acc:#047857; --hb-acc-ink:#ffffff; --hb-acc-soft:#e3f4ed; --hb-acc-text:#036b4d; }
 /* MIDNIGHT: parked R98, owner may restore. These rules are kept but unused - no allow-list (shell-proto.js, public-theme.js, the picker) can set midnight any more. */
 html.helm-demo[data-pt="midnight"] { --hb-bg:#ffffff; --hb-bg2:#f5f5fb; --hb-line:#e4e4f0; --hb-ink:#12133a; --hb-ink2:#3a3c5e; --hb-ink3:#62658a; --hb-acc:#4338ca; --hb-acc-ink:#ffffff; --hb-acc-soft:#eeedfc; --hb-acc-text:#3f34c2; }
@@ -25,7 +25,10 @@ html.helm-demo :focus-visible { outline: 2px solid var(--hb-acc); outline-offset
 /* banner */
 .dm-banner { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between;
   padding: 10px 20px; background: var(--hb-acc); color: var(--hb-acc-ink); }
-.dm-msg { margin: 0; font-size: 13px; }
+.dm-msg { margin: 0; font-size: 13px; flex: 1 1 auto; min-width: 0; }
+/* r290: the HELM wordmark on a white chip, readable on every demo theme */
+.dm-logo { display: inline-flex; align-items: center; background: #fff; border-radius: 8px; padding: 4px 8px; flex: 0 0 auto; }
+.dm-logo img { display: block; height: 20px; width: auto; }
 .dm-acts { display: flex; align-items: center; gap: 8px; }
 .dm-theme select, .dm-mode { height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: inherit; font: 600 12px var(--font); padding: 0 8px; cursor: pointer; }
 html.helm-demo[data-pt="graphite"][data-theme="dark"] .dm-theme select, html.helm-demo[data-pt="graphite"][data-theme="dark"] .dm-mode { border-color: rgba(0,0,0,.4); }
@@ -88,6 +91,15 @@ html.helm-demo .dm-theme select option { color: #111; background: #fff; }
 .dm-chart .bar { fill: var(--hb-acc); }
 .dm-chart .bar2 { fill: var(--hb-acc-soft); }
 .dm-chart text { fill: var(--hb-ink3); font: 11px var(--font); }
+/* r290: month labels are HTML under the chart (the stretched SVG squashed SVG text on phones) */
+.dm-chart-x { position: relative; height: 18px; margin-top: 2px; font-size: 11px; color: var(--hb-ink3); }
+.dm-chart-x span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.dm-chart-x span:nth-child(1) { left: 8.33%; }
+.dm-chart-x span:nth-child(2) { left: 24.50%; }
+.dm-chart-x span:nth-child(3) { left: 40.67%; }
+.dm-chart-x span:nth-child(4) { left: 56.83%; }
+.dm-chart-x span:nth-child(5) { left: 73.00%; }
+.dm-chart-x span:nth-child(6) { left: 89.17%; }
 
 /* leads board */
 .dm-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 6px; }

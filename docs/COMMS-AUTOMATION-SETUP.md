@@ -132,3 +132,25 @@ Times are the studio's local time (`organizations.timezone`, see 0287). A window
 setting applies to messages queued afterwards. `public.send_window_next(org, 'client' | 'staff', at)` (service role)
 answers "when would a message queued at `at` go out?". The test harness (`scripts/db-test/run-all.sh`) sets
 `helm.send_window=off` so older suites keep their timing; `tests/db/r41-send-window-0290.sql` turns it on.
+
+## Event tomorrow - vendors & crew (0460, R280)
+
+The day before each CONFIRMED event, at the studio's hour (default 10:00 studio time, 6-21, never after 22:00):
+- every confirmed vendor (accepted vendor request, not replaced, booking not cancelled) gets ONE e-mail: what they confirmed
+  (products + quantities, never a price), delivery time and place, the event TYPE (never the client's title), date, start time,
+  venue and a fresh link to their vendor page;
+- every crew member with a given or accepted task on the event gets ONE e-mail: their tasks with times, which still wait for
+  their Accept, and their permanent task link;
+- WhatsApp too, from the studio's OWN connected number only, with the existing `helm_event_reminder` template (no new Meta
+  template): crew ON by default, vendors OFF by default (vendor WhatsApp still waits for the boss answer, Q3).
+
+**OFF by default** (like every message that leaves Helm, 0274): Settings -> Automations -> "Event tomorrow - vendors & crew".
+Hour / who / WhatsApp: Settings -> Notifications card "Event tomorrow - vendors & crew". Never for a free trial, an ended
+trial, the sample studio, a demo event, a cancelled / closed event or a deactivated team member. One message per person per
+channel per event date (a moved date reminds again). The team gets one bell + one event chat line; the Day before checklist
+shows "Event tomorrow reminders: 3 of 3 vendors reminded · 4 of 5 crew reminded".
+
+Owner steps: run `supabase/APPLY-0460.sql` on STAGING, then production (check rows all true; row 10 shows the pg_cron job
+`helm-eve-reminders` at minute 5 of every hour - on a database without pg_cron run `select public.eve_reminders_tick()` hourly).
+Then deploy `comms-dispatch` (new lane `eve_reminder_claim` / `eve_reminder_mark`; it keeps `--no-verify-jwt` as today - pg_cron calls it with the shared secret). Until
+both are done nothing is queued or sent. Switch everywhere off: `update public.eve_reminder_settings set enabled = false where enabled`.

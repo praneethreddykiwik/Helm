@@ -29,7 +29,7 @@
   function warnText(rs) {
     var n = function (k) { return rs.filter(function (r) { return k.indexOf(r.state) >= 0; }).length; }, b = n(["bill", "refused"]), a = n(["asked"]), d = n(["decide"]), out = [];
     var e = function (k) { return k + (k === 1 ? " extra" : " extras"); };
-    if (b) out.push(e(b) + " marked “Bill to client” " + (b === 1 ? "is" : "are") + " not on the bill yet");
+    if (b) out.push(e(b) + " marked “To bill later” " + (b === 1 ? "is" : "are") + " not on the bill yet");
     if (a) out.push(e(a) + " " + (a === 1 ? "waits" : "wait") + " as a change request that is not approved");
     if (d) out.push(e(d) + " " + (d === 1 ? "is" : "are") + " not decided (bill to client or our cost)");
     return out.length ? out.join(". ") + ". You can still close." : "";
@@ -68,7 +68,7 @@
       var c = el("span", "xb-c", x.cost != null ? money(x.cost) : "no cost typed"); if (x.cost != null) c.setAttribute("data-money", ""); li.appendChild(c);
       li.appendChild(el("span", "xb-st " + w[1], w[0]));
       var a = el("span", "xb-a");
-      if (r.state === "decide" && d.list.can_decide) [["bill", "Bill to client"], ["our_cost", "Our cost"]].forEach(function (k) {
+      if (r.state === "decide" && d.list.can_decide) [["bill", "Mark to bill later"], ["our_cost", "Our cost"]].forEach(function (k) {
         var b = el("button", "btn sm", k[1]); b.type = "button"; b.setAttribute("aria-label", k[1] + ": " + title(x));
         b.addEventListener("click", async function () {
           if (b.disabled) return; Array.prototype.forEach.call(a.querySelectorAll("button"), function (z) { z.disabled = true; });

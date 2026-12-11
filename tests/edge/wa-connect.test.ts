@@ -4,15 +4,16 @@
 // are mocked: no network, no DB. The saved token goes only to graph.facebook.com and is never in an answer or a log.
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { setEnv, installFetch, jsonResponse, loadHandler, post, resetSupaMock, supaLog, captureConsoleError, fetchLog } from "./harness.ts";
+import { GRAPH_API_VERSION } from "../../supabase/functions/_shared/wa-studio.mjs";   // R283: the one shared version
 
 const FN = "../../supabase/functions/wa-connect/index.ts";
 const g = globalThis as any;
-const ENV = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon-key", SUPABASE_SERVICE_ROLE_KEY: "service-role-secret", WHATSAPP_API_VERSION: "v21.0" };
+const ENV = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon-key", SUPABASE_SERVICE_ROLE_KEY: "service-role-secret", WHATSAPP_API_VERSION: GRAPH_API_VERSION };
 const AUTH = { authorization: "Bearer user-jwt" };
 const ORG = "a0000000-0000-4000-8000-000000000001";
 const TOKEN = "studio-wa-token-r154h-0123456789abcdef";
 const PHONE = "2000000353", WABA = "1000000353";
-const G = "https://graph.facebook.com/v21.0/";
+const G = `https://graph.facebook.com/${GRAPH_API_VERSION}/`;
 
 type Meta = { phone?: [number, unknown]; list?: [number, unknown] };
 function db(opts: { admin?: boolean; creds?: unknown } = {}) {

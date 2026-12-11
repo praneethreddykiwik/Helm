@@ -127,3 +127,5 @@
 html[data-shell="b"][data-hb-theme]:not([data-hb-theme="emerald"]){--hx-tint:var(--hb-acc);--cs-acc-soft:color-mix(in srgb,var(--hx-tint) 10%,var(--panel,#fff));--cs-acc-text:var(--hb-acc-text,var(--accent));
   --cs-acc-line:color-mix(in srgb,var(--hx-tint) 36%,var(--panel,#fff));--cs-wait-bg:color-mix(in srgb,var(--hx-tint) 8%,var(--panel,#fff));--cs-wait:var(--ink-2,var(--hb-ink2))}
 html[data-shell="b"][data-hb-theme][data-hb-theme="graphite"]{--hx-tint:#6b6b6b}
+/* R290: phone - one compact row per person, scrolls sideways inside the card (name pinned, narrower) */
+@media (max-width:640px){.cs-grid th.nm,.cs-grid td.nm{min-width:92px;max-width:110px}.cs-tablewrap{max-width:100%;overscroll-behavior-x:contain}}

@@ -78,6 +78,7 @@ function wireDb(rows = ROWS) {
   g.__supaRpc = (name: string, args: any) => {
     if (name === "comms_outbox_claim") return { data: rows, error: null };
     if (name === "comms_outbox_email_identity") return { data: { from_name: "Sparkle Weddings", reply_to: "hello@sparkle.in" }, error: null };
+    if (name === "comms_outbox_unsub2") return { data: null, error: { code: "PGRST202", message: "not found" } };   // R284: a database without 0464 -> the 0165 call
     if (name === "comms_outbox_unsub") return { data: { ok: true, opted_out: false, token: TOKEN }, error: null };
     if (name === "comms_outbox_mark") { marks[args.p_id] = args.p_status; return { data: null, error: null }; }
     return { data: [], error: null };
@@ -238,6 +239,7 @@ function wireFollowups(opted = false) {
   g.__supaRpc = (name: string, args: any) => {
     if (name === "trial_retention_email_claim") return { data: [row(F7, "x7", null), row(W7, "del7", "2026-12-09")], error: null };
     if (name === "trial_followup_email_claim") return { data: [row(F0, "x0", null)], error: null };
+    if (name === "email_unsub_link") return { data: null, error: { code: "PGRST202", message: "not found" } };   // R284: a database without 0464 -> the 0165 calls
     if (name === "email_is_opted_out") return { data: opted, error: null };
     if (name === "email_unsub_token") return { data: TOKEN, error: null };
     if (name === "trial_retention_email_mark") { marks[args.p_id] = args.p_status; return { data: null, error: null }; }
@@ -264,7 +266,7 @@ Deno.test("R124 handler, SMTP: designed HTML + text, one Unsubscribe in the card
       assert(p.text.includes("Unsubscribe: https://www.helm.events/unsubscribe?t=" + TOKEN));
       assert(/(^|\s)https:\/\/www\.helm\.events\/checkout(\s|$)/.test(p.text));
       assert(/List-Unsubscribe-Post: List-Unsubscribe=One-Click/.test(p.headers));
-      assert(/Reply-To: <support@helm\.events>/.test(p.headers));
+      assert(/Reply-To: <notifications@helm\.events>/.test(p.headers));
     }
     assert(!/List-Unsubscribe/.test(del.headers), "deletion warning is a service notice");
     assert(!del.text.includes("Unsubscribe"));
@@ -283,7 +285,7 @@ Deno.test("R124 handler, Resend: the same message, footer once, headers + reply-
     assertEquals(x0.subject, "Your Helm free trial has ended. Sita Events is safe.");
     assertEquals(x0.html.split(">Unsubscribe<").length, 2);
     assert(x0.text.includes("Unsubscribe: "));
-    assertEquals(x0.reply_to, "support@helm.events");
+    assertEquals(x0.reply_to, "notifications@helm.events");
     assertEquals(x0.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
   } finally { f(); smtp.restore(); }
 });

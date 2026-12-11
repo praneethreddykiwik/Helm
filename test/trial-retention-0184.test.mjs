@@ -31,6 +31,21 @@ t('deletion warnings: owner sentence verbatim, DD/MM/YYYY, checkout link, read-o
   assert.match(m.trialRetentionEmail('del1', 'x', { deleteOn: '2026-12-09' }, '').subject, /^Final notice: .*tomorrow/);
   assert.match(m.trialRetentionEmail('del7', 'x', { deleteOn: '2026-12-09' }, '').subject, /^Reminder: /);
 });
+t('R282g: deletion warnings come in the branded card: full date, facts, button, footer slot, escaped studio name', () => {
+  for (const k of ['del30', 'del7', 'del1']) {
+    const e = m.trialRetentionEmail(k, 'SparkV', { deleteOn: '2027-01-08' }, 'https://www.helm.events');
+    assert.ok(e.html && e.html.startsWith('<!DOCTYPE html>'), k);
+    assert.ok(e.html.includes('Friday, 8 January 2027'), k);
+    assert.ok(e.html.includes('Your trial data is scheduled for permanent deletion on 08/01/2027.'), k);
+    assert.ok(e.html.includes('href="https://www.helm.events/checkout"'), k);
+    assert.ok(e.html.includes(m.FOOTER_SLOT), k);
+    assert.match(e.text, /cancels the deletion/);
+  }
+  const x = m.trialRetentionEmail('del30', '<b>A&B</b>', { deleteOn: '2027-01-08' }, '');
+  assert.ok(!x.html.includes('<b>A&B</b>') && x.html.includes('&lt;b&gt;A&amp;B&lt;/b&gt;'));
+  assert.equal(m.longDate('2027-01-08'), 'Friday, 8 January 2027');
+  assert.equal(m.longDate('2026-02-30'), '');
+});
 t('a warning without a usable date is never sent; unknown kinds -> null', () => {
   assert.equal(m.trialRetentionEmail('del30', 'x', { deleteOn: '' }, ''), null);
   assert.equal(m.trialRetentionEmail('del7', 'x', { deleteOn: '2026-02-30' }, ''), null);
@@ -67,7 +82,8 @@ t('comms-dispatch: claims + marks retention rows after the kill switch; warnings
   assert.match(FN, /mark\("trial_retention", id, res === "sent", "trial_retention_email_mark", \{ p_id: id, p_status: markStatus\(res\) \}\)/);
   assert.match(FN, /RETENTION_NOTICE_KINDS\.includes\(kind\)\) extra = \{ footer: txFooter\(RETENTION_TX_REASON/);
   assert.match(FN.slice(at), /extra = marketingExtra\(u, "Helm", FOLLOWUP_REASON, origin\)/);
-  assert.match(FN.slice(at), /const res: Res = already\("trial_retention", id\) \? "sent" : msg && extra \? await sendEmail\(id, to, msg\.subject, msg\.text, "Helm", follow \? \{ reply_to: FOLLOWUP_REPLY_TO \} : \{\}, extra, html\) : "skipped"/);
+  assert.match(FN.slice(at), /const wentOut = already\("trial_retention", id\);/);   // R284: read once (the opt-out lookup is skipped for a replay)
+  assert.match(FN.slice(at), /const res: Res = wentOut \? "sent" : msg && extra \? await sendEmail\(id, to, msg\.subject, msg\.text, "Helm", follow \? \{ reply_to: FOLLOWUP_REPLY_TO \} : \{\}, extra, html\) : "skipped"/);
   assert.match(FN, /admin\.rpc\("trial_retention_mail_settings"\)/);
   assert.match(FN, /String\(r\?\.timezone \?\? ""\), origin, retention\)/);
   assert.ok(!/console\.(log|error)\([^)]*\bto\b[,)]/.test(FN), 'no address in logs');

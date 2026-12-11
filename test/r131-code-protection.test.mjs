@@ -20,7 +20,7 @@ t('HTML is copied unchanged (CSP hashes stay valid); vendor files untouched', ()
 });
 t('pinned exact build tools', () => {
   const p = JSON.parse(r('tools/build/package.json'));
-  assert.equal(p.dependencies.terser, '5.51.2'); assert.equal(p.dependencies['clean-css'], '5.3.3');
+  assert.equal(p.dependencies.terser, '5.51.3'); assert.equal(p.dependencies['clean-css'], '5.3.3');
   assert.ok(!('terser' in (JSON.parse(r('package.json')).devDependencies || {})), 'not in the app packages');
 });
 t('dist/ never committed; CI builds it on every PR', () => {

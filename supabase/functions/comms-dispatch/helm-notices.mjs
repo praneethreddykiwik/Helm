@@ -150,7 +150,7 @@ export function helmNoticeEmail(kind, data, appUrl) {
         nameChanged ? "Studio name: " + nf + " -> " + nt : "",
         linkChanged ? "Studio link: " + host + "/" + lf + " -> " + host + "/" + lt : "",
         linkChanged ? "Links you already sent (quotes, portals, booklets, invitations, crew links) keep working and open under the new link." : "",
-        "If you did not ask for this, reply to this e-mail or write to support@helm.events straight away.",
+        "If you did not ask for this, reply to this e-mail or write to notifications@helm.events straight away.",
         "Open your studio: " + app + "/" + lt + "/dashboard",
         "- The Helm team",
       ].filter(Boolean).join("\n\n"),

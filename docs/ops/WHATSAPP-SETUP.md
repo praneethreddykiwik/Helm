@@ -197,7 +197,6 @@ supabase link --project-ref xizehqgeyjcfpzrdymly
 supabase secrets set --project-ref xizehqgeyjcfpzrdymly \
   WHATSAPP_TOKEN="<permanent token from step 4>" \
   WHATSAPP_PHONE_ID="<phone number ID from step 3>" \
-  WHATSAPP_API_VERSION="v21.0" \
   WHATSAPP_TEMPLATES="event_update,payment_reminder,event_reminder,crew_assignment,helm_task_assigned" \
   WHATSAPP_APP_SECRET="<app secret from step 4>" \
   WHATSAPP_WEBHOOK_VERIFY_TOKEN="<any long random string you invent>" \
@@ -214,6 +213,10 @@ supabase functions deploy comms-dispatch  --project-ref xizehqgeyjcfpzrdymly --n
 supabase functions deploy pkg-client-notify --project-ref xizehqgeyjcfpzrdymly --no-verify-jwt
 supabase functions deploy integrations-test --project-ref xizehqgeyjcfpzrdymly
 ```
+
+R283: `WHATSAPP_API_VERSION` is no longer set here. The code uses `GRAPH_API_VERSION` in
+`supabase/functions/_shared/wa-studio.mjs` (v27.0). If an older setup set it to `v21.0`, remove it:
+`supabase secrets unset WHATSAPP_API_VERSION --project-ref <ref>` (Meta removes v21.0 on 21 Jan 2027).
 
 For production repeat the same commands with `nqltzgiwznphugcfhmbm` and `APP_URL="https://www.helm.events"`.
 (Check `supabase/functions/README.md` for the exact `--no-verify-jwt` list if it differs.)

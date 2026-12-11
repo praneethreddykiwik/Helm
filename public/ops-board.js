@@ -708,7 +708,7 @@
     var em = v.querySelector(".tc-empty"); if (em) em.remove();
     var by = {}, stats = byStep(), hint = allocHint(), keepRows = {}, keepGrps = {}, at = 0;
     ts.forEach(function (t) { var w = stepOfTask(t); (by[w] = by[w] || []).push(t); });
-    var none = v.querySelector(".tc-none-here"), noneTxt = !by[S.win] && !S.q && !S.chip ? "No " + winWord(S.win) + " tasks yet." : "";   // one row, the other steps' work stays below
+    var none = v.querySelector(".tc-none-here"), noneTxt = !by[S.win] && !S.q && !S.chip ? "No tasks for \u201c" + winWord(S.win) + "\u201d yet." : "";   // one row, the other steps' work stays below
     if (!noneTxt && none) none.remove();
     if (noneTxt) { if (!none) { none = h("p", { cls: "tc-none-here" }); } if (none.textContent !== noneTxt) none.textContent = noneTxt; if (v.firstChild !== none) v.insertBefore(none, v.firstChild); at = 1; }
     TS.WINDOWS.forEach(function (W) {
@@ -900,7 +900,7 @@
     if (!rest.length) { if (strip) strip.remove(); S.sigs.more = ""; return; }
     if (!strip || S.sigs.more !== es) {
       if (strip) strip.remove();
-      strip = h("div", { cls: "tc-dept-more" }, [h("span", { cls: "tc-sub", text: "No tasks yet:" })]);
+      strip = h("div", { cls: "tc-dept-more" }, [h("span", { cls: "tc-sub", text: "No tasks yet in:" })]);
       rest.forEach(function (c) { strip.appendChild(h("button", { type: "button", cls: "tc-chip", "data-key": "more:" + c, text: "+ " + c, "aria-label": "Add a task in " + c, on: { click: function () { addIn(c); } } })); });
       S.sigs.more = es;
     }

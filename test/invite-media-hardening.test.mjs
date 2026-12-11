@@ -98,7 +98,7 @@ t('public invitation signs photos before render (load + studio preview)', () => 
   assert.match(invite, /const photosP=signPhotos\(site\)\.catch\(\(\)=>site\);[\s\S]{0,200}await Promise\.all\(\[infoP, revealP, photosP\]\);[\s\S]{0,120}site=signed;\s*render\(site\)/, 'load() must sign before render');
   assert.match(invite, /site=await signPhotos\(m\.site\)/, 'preview message must sign before render');
   assert.match(invite, /if\(seq!==pvSeq\) return;/, 'stale preview renders must be dropped');
-  assert.match(invite, /BPStore\.sites\.mediaUrls\(need,undefined,\(site&&site\.slug\)\|\|getSlug\(\)\)/, "guest signing is slug-bound (0048)");
+  assert.match(invite, /BPStore\.sites\.mediaUrls\(need,undefined,\(site&&site\.slug\)\|\|getSlug\(\),PASS\)/, "guest signing is slug-bound (0048) + carries the passcode proof (R284)");
 });
 t('invite studio thumbnails render signed URLs, store references', () => {
   const studio = read('public/invite-studio.html');

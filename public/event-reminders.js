@@ -29,6 +29,7 @@
       if (!r || document.getElementById("evrCard")) return;
       cacheDays(r.days);
       var card = el("div", "card"); card.id = "evrCard";
+      card.setAttribute("data-au-key", "event_reminders");   // R287: automations.js shows On / Off + "Change in Automations" at the top
       card.appendChild(el("h3", null, "Event reminders"));
       card.appendChild(el("p", "mnote", "Once switched on in Settings → Automations (“Event reminders”, off until you do), Helm reminds your whole team in the bell (and in the event's chat group, when it has one) before every confirmed event, and again the day before. Nothing is sent to clients."));
       var row = el("div", "evr-row");

@@ -70,9 +70,9 @@ t('grants: ops_health / hq_ops_health signed-in (HQ gate inside); sender calls s
     assert.ok(SQL.includes(`grant execute on function public.${f} to service_role`), f);
 });
 t('comms-dispatch: every lane marks through the retried mark + ledger; ledger read once per run; heartbeat each run', () => {
-  assert.equal((CD.match(/await mark\("[a-z_]+", id, (res|st) === "sent", "[a-z_]+_mark"/g) || []).length, 15);   // R259: + the vendor flow lane
+  assert.equal((CD.match(/await mark\("[a-z_]+", id, (res|st) === "sent", "[a-z_]+_mark"/g) || []).length, 16);   // R259: + the vendor flow lane; R280: + the day-before lane
   assert.ok(!/admin\.rpc\("[a-z_]+_mark"/.test(CD), 'no direct mark left');
-  assert.equal((CD.match(/already\("[a-z_]+", id\)/g) || []).length, 15);
+  assert.equal((CD.match(/already\("[a-z_]+", id\)/g) || []).length, 16);   // R280: + the day-before lane
   assert.equal((CD.match(/ledgerOpen\(admin\)/g) || []).length, 1);
   assert.match(CD, /await beat\(admin, mailOn \? "ok" : "no_provider"/);
   assert.match(CD, /if \(err && sent && !await ledgerNote\(admin, lane, id, ref, waits\)\)/);
@@ -88,7 +88,7 @@ t('MSG-01: a refused token / permission waits (held = retry), only for a studio 
 t('HQ card: hq_ops_health with a fallback to the old card; pills ok / warn / bad', () => {
   assert.match(J, /call\("hq_ops_health"\)\.catch\(function \(\) \{ return null; \}\)/);
   assert.match(J, /if \(ops && typeof ops === "object" && Array\.isArray\(ops\.checks\)\) \{ renderOpsHealth\(box, st, ops\); return; \}/);
-  assert.match(H, /hq\.js\?v=45/);
+  assert.match(H, /hq\.js\?v=49/);
   const cx = { String, Number, isFinite, Math, Date };
   vm.createContext(cx);
   const src = (name) => { const i = J.indexOf('function ' + name + '('); let d = 0; const j = J.indexOf('{', i); for (let k = j; k < J.length; k++) { if (J[k] === '{') d++; else if (J[k] === '}') { d--; if (d === 0) return J.slice(i, k + 1); } } };

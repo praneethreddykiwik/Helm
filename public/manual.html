@@ -9,19 +9,37 @@
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="preload" href="/vendor/supabase-js-2.119.0.min.js" as="script" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <link rel="stylesheet" href="/fonts/g/ibm-plex-sans-a050c888.css">
-<link rel="stylesheet" href="/manual.css?v=2">
-<link rel="stylesheet" href="/public-pages-v2.css?v=6">
+<link rel="stylesheet" href="/manual.css?v=4">
+<link rel="stylesheet" href="/public-pages-v2.css?v=7">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
 <script src="/public-theme.js?v=4"></script>
 </head>
-<body>
+<body class="mpage">
+<a class="mskip" href="#mMain">Skip to the chapter</a>
 <div id="mState" class="mstate" role="status" aria-live="polite"><p>Loading…</p></div>
-<div id="mDoc" hidden></div>
+<div id="mApp" class="mapp" hidden>
+  <nav id="mNav" class="mnav" aria-label="Manual chapters">
+    <p class="mbrand">Helm user manual</p>
+    <p id="mWho" class="mwho"></p>
+    <ol id="mToc" class="mtoc"></ol>
+    <p id="mTrial" class="mnote" hidden></p>
+    <button id="mLogBtn" class="mlink" type="button" hidden>Reading log</button>
+    <a class="mback" href="dashboard">← Back to Helm</a>
+  </nav>
+  <main id="mMain" class="mmain" tabindex="-1">
+    <p id="mMsg" class="mmsg" role="status" aria-live="polite"></p>
+    <article id="mDoc" class="mdoc"></article>
+    <div id="mWm" class="mwm-layer" aria-hidden="true"></div>
+  </main>
+</div>
+<div id="mOld" hidden></div>
+<div id="mPrintOff" class="mprintoff" aria-hidden="true">Printing the manual is turned off.</div>
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script>
-<script src="manual.js?v=7"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script>
+<script src="manual-old.js?v=1"></script>
+<script src="manual.js?v=9"></script>
 </body>
 </html>

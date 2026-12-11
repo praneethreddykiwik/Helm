@@ -24,8 +24,8 @@ const G = new Function([
   line('const DESIGN_PITCH='), 'let _packFit = null; let uid = 1; const nid = () => "o" + (uid++); const catColor = () => "#000";',
   line('const GEN_OVERLAY = '), line('const SEAT_SQFT_FALLBACK='), line('const SEAT_UNIT = '), line('const FLOOR_SEATS = '), line('const GEN_SEATING = '),
   decl('const EVENT_FAMILY = {'), decl('const EVENT_DEFAULT_REQUIRED = {'), decl('const EVENT_DEFAULT_NAME = {'),
-  ...['makeItem', 'genSeats', 'sumSeats', 'setBlockSeats', 'exactSeats', 'seatSqftFor', 'seatFitWarning', 'seatBottom', 'countSeats', 'tally', 'frontZone', 'supportZone', 'seatTheatre', 'seatRounds', 'seatBanquetLong', 'seatBanquetRounds', 'boothGrid',
-    'seatPerimeter', 'seatCocktail', 'seatHalfRoundsTheatre', 'clampItem', 'genRect', 'rectsHit', 'resolveOverlaps', 'eventFamily', 'eventDefaultItems', 'buildEventDefault'].map(fn),
+  ...['makeItem', 'genSeats', 'sumSeats', 'setBlockSeats', 'freeSpot', 'exactSeats', 'seatSqftFor', 'seatFitWarning', 'seatBottom', 'countSeats', 'tally', 'frontZone', 'supportZone', 'seatTheatre', 'seatRounds', 'seatBanquetLong', 'seatBanquetRounds', 'boothGrid',
+    'seatPerimeter', 'seatCocktail', 'seatHalfRoundsTheatre', 'clampItem', 'genRect', 'rectsHit', 'resolveOverlaps', 'eventFamily', 'weddingDefaultItems', 'eventDefaultItems', 'buildEventDefault'].map(fn),
   'return { WORLD, ASSETS, EVENT_DEFAULT_REQUIRED, eventFamily, buildEventDefault, sumSeats, genRect, rectsHit, GEN_OVERLAY, clampItem };',
 ].join('\n'))();
 const cx = { window: {} }; cx.globalThis = cx; vm.createContext(cx);

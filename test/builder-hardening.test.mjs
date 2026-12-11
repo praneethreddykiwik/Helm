@@ -23,7 +23,8 @@ ok(/MAX_CHAIRS_3D/.test(js3d) && /chairs\.push=function/.test(js3d), 'B2 3D stop
   const t = f({ type: 'seatblock', properties: { rows: 10, cols: 14 } }); ok(t.properties.cols === 14, 'normal block untouched');
 }
 ok(/try\{ if\(!built\) initScene\(\);[\s\S]*?catch\(e\)[\s\S]*?deactivate\(\);/.test(js3d), 'B3 initScene guarded, falls back to 2D');
-ok(/raf=requestAnimationFrame\(loop\);[^\n]*\n\s*try\{[^}]*controls\.update/.test(js3d), 'B4 loop reschedules first');
+// R284 (R99 on-demand loop): a throwing frame is caught (reported to HQ) and the re-arm sits AFTER try/finally, so it still runs
+ok(/\}catch\(e\)\{ report3D\('frame', e\); \}[^\n]*\n\s*finally\{[^\n]*\}\n\s*if\(active && !raf && \(busy \|\| needsRender>0 \|\| ptrDown>0\)\) raf=requestAnimationFrame\(loop\);/.test(js3d), 'B4 a throwing frame cannot kill the loop');
 ok(/webglcontextlost/.test(js3d) && /webglcontextrestored/.test(js3d), 'B4 context handlers');
 ok(/if\(mod\|\|e\.altKey\) return;[^\n]*\n\s*const step=/.test(js), 'B5 modifier guard before r/d');
 ok(/addEventListener\("pageshow"/.test(flow) && /leaving=false/.test(flow), 'B6 pageshow resets leaving');

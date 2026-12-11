@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=131"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=136"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -1819,6 +1819,7 @@ window.HelmUrl = HelmUrl;
      Nothing here changes the session's assurance level (aal). */
   const MFA_MAX_TRIES = 5, MFA_FALLBACK_LOCK = 60000;
   let mfaLock = { uid: null, until: 0, n: 0 };
+  let pvOn = null;   // R284 (0466): the HQ "WhatsApp codes" switch as phone_verify_status() last said (null = not asked yet)
   function mfaLockFor(uid, ms) { if (mfaLock.uid !== uid) mfaLock = { uid: uid, until: 0, n: 0 }; mfaLock.until = Date.now() + ms; return ms; }
   function mfaLockLeft(uid) { return (uid && mfaLock.uid === uid) ? Math.max(0, mfaLock.until - Date.now()) : 0; }
   function mfaLockClear() { mfaLock = { uid: null, until: 0, n: 0 }; }
@@ -1847,6 +1848,30 @@ window.HelmUrl = HelmUrl;
     return Math.max(0, mfaLock.until - Date.now());
   }
   // r22: Supabase Auth refusals during set-up / turn-off, in plain words (code mfa_unavailable / mfa_aal2_required)
+  // R284: the r22 verify() body for the WhatsApp code: lock check, one attempt, wrong-code strike / lock,
+  // network trouble is not a strike; success -> refresh the user, record success, re-check the sign-in gate
+  async function mfaVerifyWith(attempt, wrongMsg) {
+    const uid = currentUser && currentUser.id;
+    let wait = mfaLockLeft(uid);
+    if (wait <= 0) { const sv = await mfaLockFetch(uid); wait = sv || 0; }
+    if (wait > 0) throw mfaLockedError(wait);
+    let error = null;
+    try { error = (await attempt()).error; } catch (x) { error = x; }
+    if (error) {
+      // Network trouble is not a wrong code (no lockout strike; friendlyError explains it)
+      if (global.BPUI && global.BPUI.isNetworkError && global.BPUI.isNetworkError(error)) throw error;
+      const st = Number(error.status) || 0, msg = String(error.message || "") + " " + String(error.code || "");
+      const left = (st === 429 || /rate.?limit|too many/i.test(msg)) ? mfaLockFor(uid, 60000) : await mfaStrike(uid);
+      if (left > 0) throw mfaLockedError(left, error);
+      // one generic message: never says whether the factor, the challenge or the code was the problem
+      const e = new Error(wrongMsg); e.code = "mfa_invalid"; e.cause = error; throw e;
+    }
+    mfaLockClear();
+    const { data: s } = await supa.auth.getSession(); if (s && s.session) currentUser = s.session.user;
+    try { await supa.rpc("mfa_record_success"); } catch (e) {}   // server clears the counter only at aal2
+    await evaluateGate();
+    return true;
+  }
   function mfaSetupError(error) {
     const msg = String((error && error.message) || "") + " " + String((error && error.code) || "");
     let e = null;
@@ -1979,7 +2004,7 @@ window.HelmUrl = HelmUrl;
     loadAuthUi();
   }
   // Account menu / two-step banner live in auth-ui.js (loaded on signed-in staff pages only).
-  const AUTH_UI_VERSION = "67";
+  const AUTH_UI_VERSION = "69";
   let authUiLoading = null;
   function loadAuthUi() {
     if (authUiLoading || typeof document === "undefined") return authUiLoading;
@@ -1995,7 +2020,7 @@ window.HelmUrl = HelmUrl;
   // 0061 universal search (top-bar trigger + Cmd/Ctrl+K palette). Studio pages only:
   // never on HQ / public client pages; studio-search.js re-checks the role (no clients).
   // verify-166: PR #166 merged four branches that each shipped a different store-api.js as v=232 (and shell-b as 114) - re-bumped so no browser keeps a stale copy
-  const STUDIO_SEARCH_VERSION = "23";
+  const STUDIO_SEARCH_VERSION = "25";
   // nav trail (breadcrumbs + Recent records). Pages may call HelmTrail.setCurrent before
   // nav-trail.js loads: this stub queues the calls; nav-trail.js replays them after boot.
   const NAV_TRAIL_VERSION = "8";
@@ -3152,6 +3177,63 @@ window.HelmUrl = HelmUrl;
         return (data && (data.all || data.totp)) || [];
       },
       async verifiedTotp() { return (await this.factors()).filter((f) => f.factor_type === "totp" && f.status === "verified"); },
+      // R284 (0466): the optional WhatsApp two-step (Supabase phone factor; the code is sent by the wa-auth-hook edge function
+      // from Helm's own number). Offered ONLY when the server says so (phone_verify_status().two_step: the HQ switch is on,
+      // the mobile is verified, not a Helm HQ person). The authenticator app stays the main way; HQ uses only the app.
+      async verifiedPhone() { return (await this.factors()).filter((f) => f.factor_type === "phone" && f.status === "verified"); },
+      async phoneTwoStep() {
+        if (!supa || !currentUser) return { available: false, on: false, phone: null, factor: null };
+        let s = null; try { s = await rpc("phone_verify_status", {}); } catch (e) { s = null; }
+        let fs = []; try { fs = await this.verifiedPhone(); } catch (e) { fs = []; }
+        return { available: !!(s && s.two_step === true), on: !!(s && s.on === true), phone: s && s.verified_at ? s.phone || null : null, factor: fs[0] || null };
+      },
+      // add the WhatsApp factor for my VERIFIED mobile -> { factorId } (then sendPhoneCode + verifyPhone finish it)
+      async enrollPhone() {
+        if (!supa) throw new Error("Supabase not configured");
+        const st = await this.phoneTwoStep();
+        if (!st.available || !st.phone) { const e = new Error("WhatsApp codes aren't available for this account. Use your authenticator app."); e.code = "wa_unavailable"; throw e; }
+        for (const f of await this.factors()) {
+          if (f.factor_type === "phone" && f.status !== "verified") { try { await supa.auth.mfa.unenroll({ factorId: f.id }); } catch (e) {} }
+        }
+        const { data, error } = await supa.auth.mfa.enroll({ factorType: "phone", phone: st.phone, friendlyName: "WhatsApp " + new Date().toISOString().slice(0, 10) });
+        if (error) throw mfaSetupError(error);
+        return { factorId: data.id };
+      },
+      // ask for a WhatsApp code for this factor -> { challengeId }
+      async sendPhoneCode(factorId) {
+        if (!supa) throw new Error("Supabase not configured");
+        let res; try { res = await supa.auth.mfa.challenge({ factorId }); } catch (x) { res = { error: x }; }
+        const { data, error } = res || {};
+        if (error || !data || !data.id) {
+          if (global.BPUI && global.BPUI.isNetworkError && global.BPUI.isNetworkError(error)) throw error;
+          const st = Number(error && error.status) || 0, m = String((error && error.message) || "");
+          const e = new Error(st === 429 || /too many|wait/i.test(m) ? "Please wait a minute before asking for another WhatsApp code."
+            : "We couldn't send a WhatsApp code right now. Use your authenticator app, or try again later.");
+          e.code = "wa_send_failed"; e.cause = error; throw e;
+        }
+        return { challengeId: data.id };
+      },
+      // finish enrolment / step up with the WhatsApp code (same lockout as the app code)
+      async verifyPhone(factorId, challengeId, code) {
+        if (!supa) throw new Error("Supabase not configured");
+        const c = String(code || "").replace(/\s+/g, "");
+        if (!/^\d{6}$/.test(c)) throw new Error("Enter the 6-digit code from WhatsApp.");
+        return mfaVerifyWith(() => supa.auth.mfa.verify({ factorId, challengeId, code: c }),
+          "That code didn't work. Enter the newest code from WhatsApp, or ask for a new one.");
+      },
+      // sign-in: send a code to my verified WhatsApp factor -> { factorId, challengeId }
+      async challengePhoneStart() {
+        const f = (await this.verifiedPhone())[0];
+        if (!f) { const e = new Error("WhatsApp codes aren't set up for this account."); e.code = "wa_unavailable"; throw e; }
+        const r = await this.sendPhoneCode(f.id);
+        return { factorId: f.id, challengeId: r.challengeId };
+      },
+      // turning the WhatsApp two-step off needs a CURRENT WhatsApp code (like the app: a signed-in browser is not enough)
+      async disablePhone(factorId, challengeId, code) {
+        await this.verifyPhone(factorId, challengeId, code);
+        for (const f of await this.verifiedPhone()) await this.unenroll(f.id);
+        return true;
+      },
       // Start enrolment → { factorId, qr (SVG data URI for <img src>), secret, uri (otpauth:// link, r22) }.
       // Unfinished earlier attempts are removed first (Supabase refuses duplicates).
       async enrollTotp() {
@@ -7436,21 +7518,30 @@ window.HelmUrl = HelmUrl;
   }
 
   // one anon client per invitation slug; no session is stored or read (guests never sign in here)
+  // R284 (0468): + the invitation's passcode proof (x-helm-invite-pass) when the site asks for a passcode - the server checks it on
+  // every guest call (the invitation, link state, RSVP, reveal and the photo signing). The proof, never the passcode.
+  const INVITE_PASS_RE = /^p1\.[0-9]{9,11}\.[0-9a-f]{64}$/;
   const guestMediaClients = new Map();
-  function guestMediaClient(slug) {
+  function guestMediaClient(slug, pass) {
     slug = String(slug || "").trim();
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(slug)) return null;
-    if (guestMediaClients.has(slug)) return guestMediaClients.get(slug);
+    pass = INVITE_PASS_RE.test(String(pass || "")) ? String(pass) : "";
+    const key = slug + (pass ? "|" + pass : "");
+    if (guestMediaClients.has(key)) return guestMediaClients.get(key);
     if (!(global.supabase && global.supabase.createClient) || !supaConfigured()) return null;
+    const headers = { "x-helm-site-slug": slug };
+    if (pass) headers["x-helm-invite-pass"] = pass;
     let c = null;
     try {
       c = global.supabase.createClient(CFG.url, CFG.anonKey, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "helm-guest-media" },
-        global: { headers: { "x-helm-site-slug": slug } } });
+        global: { headers } });
     } catch (e) { c = null; }
-    if (c) guestMediaClients.set(slug, c);
+    if (c) guestMediaClients.set(key, c);
     return c;
   }
+  // R284: the client for a guest call - the passcode-proof client when the page holds a proof, else the shared one
+  function guestRpcClient(slug, pass) { return (pass && INVITE_PASS_RE.test(String(pass)) && guestMediaClient(slug, pass)) || supa; }
 
   const sites = {
     INVITE_IMG_LABEL: "PNG, JPG, WEBP or GIF, up to 8 MB",
@@ -7507,7 +7598,7 @@ window.HelmUrl = HelmUrl;
     // original reference (still works on a DB whose bucket hasn't been made private yet).
     // slug (guest invitation page): 0048 binds a guest's read to the invitation it holds —
     // the signing request carries x-helm-site-slug on its own session-less client.
-    async mediaUrls(urls, seconds, slug) {
+    async mediaUrls(urls, seconds, slug, pass) {
       const list = Array.isArray(urls) ? urls.slice() : [];
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa || !list.length) return list;
@@ -7516,7 +7607,7 @@ window.HelmUrl = HelmUrl;
       list.forEach((u, i) => { const m = re.exec(String(u || "")); if (m) { idx.push(i); paths.push(decodeURIComponent(m[1])); } });
       if (!paths.length) return list;
       try {
-        const client = slug ? (guestMediaClient(slug) || supa) : supa;
+        const client = slug ? (guestMediaClient(slug, pass) || supa) : supa;
         const { data, error } = await client.storage.from("invite-media").createSignedUrls(paths, seconds || 3600);
         if (error || !Array.isArray(data)) return list;
         data.forEach((r, k) => { if (r && r.signedUrl && !r.error) list[idx[k]] = r.signedUrl; });
@@ -7528,37 +7619,52 @@ window.HelmUrl = HelmUrl;
     async liveUntil(siteId) { if (!supa) return null;
       const { data, error } = await supa.rpc("event_site_live_until", { p_site_id: siteId });
       if (error) throw error; return data ? new Date(data) : null; },
-    async public(slug) {                                                                  // display fields of a PUBLISHED site only
+    async public(slug, pass) {                                                            // display fields of a PUBLISHED site only
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa) throw new Error("Supabase not configured");
-      const { data, error } = await supa.rpc("public_event_site", { p_slug: slug });
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_event_site", { p_slug: slug });
       if (error) throw error; return (data && data[0]) || null; },
+    // R284 (0468): the invitation asks for a passcode -> {ok:true, token, expires_at} (a server-signed proof for this device) |
+    // {ok:true, open:true} (no passcode needed) | {ok:false, reason: wrong | rate | closed | not_found, message, retry_after?}
+    async unlock(slug, code) {
+      if (!supa) { try { await BPStore.init(); } catch (e) {} }
+      if (!supa) throw new Error("Supabase not configured");
+      const { data, error } = await supa.rpc("public_invite_unlock", { p_slug: String(slug || "").slice(0, 200), p_code: String(code == null ? "" : code).slice(0, 100) });
+      if (error) throw error; return data || { ok: false }; },
+    isPasscodeError: (e) => /needs a passcode/i.test(String((e && e.message) || "")),
     // r34 (0284) guest side: what to say about a link {state: live (+ studio name) | off | moved | none}; the RSVP form
     // (-> {ok, token, reveal?} | {ok:false, reason, message}); the reveal on a device that already replied (guest token)
-    async publicInfo(slug) {
+    async publicInfo(slug, pass) {
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa) return null;
-      const { data, error } = await supa.rpc("public_invite_info", { p_slug: String(slug || "").slice(0, 200) });
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_invite_info", { p_slug: String(slug || "").slice(0, 200) });
       if (error) { if (global.BPUI && global.BPUI.isMissingFunction && global.BPUI.isMissingFunction(error)) return null; throw error; }
       return data || null; },
-    async rsvp(slug, form) {
+    async rsvp(slug, form, pass) {
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa) throw new Error("Supabase not configured");
       const f = form || {};
-      const { data, error } = await supa.rpc("public_invite_rsvp", { p_slug: String(slug || "").slice(0, 200), p: {
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_invite_rsvp", { p_slug: String(slug || "").slice(0, 200), p: {
         name: String(f.name || "").slice(0, 200), attending: String(f.attending || ""), guests: String(f.guests == null ? "" : f.guests).slice(0, 4),
         message: String(f.message || "").slice(0, 2000), token: String(f.token || "").slice(0, 64), website: String(f.website || "").slice(0, 200) } });
       if (error) throw error; return data || { ok: false }; },
-    async reveal(slug, token) {
+    async reveal(slug, token, pass) {
       if (!supa) { try { await BPStore.init(); } catch (e) {} }
       if (!supa || !/^[0-9a-f]{64}$/.test(String(token || ""))) return { ok: false };
-      const { data, error } = await supa.rpc("public_invite_reveal", { p_slug: String(slug || "").slice(0, 200), p_token: String(token) });
+      const { data, error } = await guestRpcClient(slug, pass).rpc("public_invite_reveal", { p_slug: String(slug || "").slice(0, 200), p_token: String(token) });
       if (error) return { ok: false }; return data || { ok: false }; },
     // r34 (0284) studio side: guest replies (Quotes view), a new random link (Quotes edit; the old one says "moved"),
     // the site's retired links
     rsvpList: (siteId) => rpc("event_site_rsvp_list", { p_site: siteId }),
     newLink: (siteId) => rpc("event_site_new_link", { p_site: siteId }),
     oldLinks: (siteId) => rpc("event_site_old_links", { p_site: siteId }).then((r) => (Array.isArray(r) ? r : [])),
+    // R284 (0468) studio side: the optional passcode - is it on ({on, set, can_show, version, changed_at}; Quotes view), show it
+    // ({on, passcode | null}: decrypted from Vault, own studio, Quotes view), switch it on (a new passcode, or null = the saved one) /
+    // off / change it (Quotes edit; a change = the kill switch: old proofs and old share links stop working). Audited on the server.
+    passcodeState: (siteId) => rpc("event_site_passcode_state", { p_site: siteId }),
+    passcodeReveal: (siteId) => rpc("event_site_passcode_reveal", { p_site: siteId }),
+    setPasscode: (siteId, on, code) => rpc("event_site_set_passcode", { p_site: siteId, p_on: !!on,
+      p_code: (code == null || String(code).trim() === "") ? null : String(code).slice(0, 100) }),
   };
 
   /* ---------------- Build 4: event files (private bucket 'event-docs') ---------------- */
@@ -8044,21 +8150,36 @@ window.HelmUrl = HelmUrl;
       noteProfileComplete(true);
       return row;
     },
-    // 0055 phone verification by WhatsApp code. DORMANT while config.liveChannels.whatsapp
-    // is false: available() says so and the page lets the member continue unverified.
-    // The code is minted + sent server-side (send-phone-code edge function); it is never
-    // returned to the browser, in any mode.
+    // 0055 phone verification by WhatsApp code (Helm's OWN number). R284 (0466): DORMANT while the HQ switch
+    // helm_hq_settings.phone_otp_on is off - the server says so in phone_verify_status().on, refresh() reads it,
+    // available() answers from that (false until read), and the page lets the member continue unverified. The
+    // database and the edge function refuse too, so this is only what the page shows. (config.liveChannels.whatsappHelm
+    // is no longer read: ONE switch, in HQ.) The code is minted + sent server-side (send-phone-code edge function);
+    // it is never returned to the browser, in any mode.
     phoneVerify: {
-      // R129: Helm's OWN number sends this code -> liveChannels.whatsappHelm (studio numbers are liveChannels.whatsapp)
-      available: () => mode === "supabase" && !!LIVE.whatsappHelm,
+      available: () => mode === "supabase" && pvOn === true,
+      // ask the server once per page (or again with force) -> the switch (true / false)
+      async refresh(force) {
+        if (mode !== "supabase" || !supa || !currentUser) { pvOn = false; return false; }
+        if (pvOn !== null && !force) return pvOn;
+        try { const s = await rpc("phone_verify_status", {}); pvOn = !!(s && s.on === true); } catch (e) { pvOn = false; }
+        return pvOn;
+      },
       async send(e164) {
-        if (!(mode === "supabase" && LIVE.whatsappHelm)) { const e = new Error("Phone verification will be available shortly — you can continue."); e.code = "verify_unavailable"; throw e; }
+        if (!(mode === "supabase" && pvOn === true)) { const e = new Error("Phone verification will be available shortly — you can continue."); e.code = "verify_unavailable"; throw e; }
         if (!/^\+[1-9][0-9]{6,14}$/.test(String(e164 || ""))) { const e = new Error("Enter a valid mobile number first."); e.code = "profile_invalid"; throw e; }
         return callFn("send-phone-code", { phone: e164 });
       },
       async check(code) {
         if (!/^[0-9]{6}$/.test(String(code || ""))) return { ok: false, reason: "format", remaining: null };
-        return rpc("phone_verify_check", { p_code: String(code) });
+        const r = await rpc("phone_verify_check", { p_code: String(code) });
+        if (r && r.reason === "off") pvOn = false;   // R284: switched off meanwhile
+        return r;
+      },
+      // R284: staff records - ids of members of my studio with a verified mobile ([] while the switch is off / not admin)
+      async verifiedIds() {
+        if (mode !== "supabase" || !supa) return [];
+        try { const r = await rpc("phone_verified_ids", {}); return Array.isArray(r) ? r.map(String) : []; } catch (e) { return []; }
       },
       async status() { try { return await rpc("phone_verify_status", {}); } catch (e) { return null; } },
     },
@@ -9934,7 +10055,10 @@ window.HelmUrl = HelmUrl;
       // retest-1018: what the CLIENT owes is total - everything they paid (gross). A processed
       // refund is money we gave back, it never creates a new debt - same rule as the server
       // close gate (closure.blockers: paid = ledger receipts). Received above stays net.
-      const revenue = b.revenue, balance = Math.round((revenue - gross) * 100) / 100;   // the client's balance includes tax
+      // R274 (0457, owner 1 Dec 2026): an APPROVED recovery from the client (damage / loss) is owed too - pending ones are not agreed yet,
+      // deductions from a deposit move no money, voided rows are hidden by refunds.list. Same rule as the server (_r457_recovery_due).
+      const recoveryDue = Math.round((refs || []).filter((r) => r && r.kind === "recovery" && r.status === "approved" && !r.voided_at).reduce((a, r) => a + Number(r.amount || 0), 0) * 100) / 100;
+      const revenue = b.revenue, balance = Math.round((revenue - gross + recoveryDue) * 100) / 100;   // the client's balance includes tax (+ approved recoveries)
       const vend = bk.filter((x) => x.status !== "cancelled");
       const vendorCost = vend.reduce((a, x) => a + Number(x.cost || 0), 0);
       const vendorAdvance = vend.reduce((a, x) => a + Number(x.advance || 0), 0);
@@ -9943,7 +10067,7 @@ window.HelmUrl = HelmUrl;
       const expPaid = exp.filter((e) => e.status === "paid").reduce((a, e) => a + Number(e.amount || 0), 0);
       const out = { revenue, revenueExTax: b.revenueExTax != null ? b.revenueExTax : revenue, tax: b.tax || 0, received, balance, pricingMissing: !!b.pricingMissing, estCost: b.estCost, actCost: b.actCost, finalCost: b.finalCost,
         estMargin: b.estMargin, actMargin: b.actMargin, finalMargin: b.finalMargin,
-        milestones: ms, bookings: vend, expenses: exp, vendorCost, vendorAdvance, vendorOutstanding, expTotal, expPaid, receivedGross: gross, refundedOut, clientTds: 0 };
+        milestones: ms, bookings: vend, expenses: exp, vendorCost, vendorAdvance, vendorOutstanding, expTotal, expPaid, receivedGross: gross, refundedOut, clientTds: 0, recoveryDue };
       // R189 (0372): TDS the client deducted counts as settled (same rule as the server close gate); 0 on an older database
       try { const t = await moneyLock.tds(quoteId); const tds = t && isFinite(+t.total) ? Number(t.total) : 0;
         if (tds) { out.clientTds = tds; out.balance = Math.round((balance - tds) * 100) / 100; } } catch (_) { /* older database: no TDS */ }
@@ -10655,6 +10779,7 @@ window.HelmUrl = HelmUrl;
       if (/^(pay_details_|flag_cleared|sessions_ended)/.test(ev)) return "control.html#payment-schedules";
       if (/^(reply_to_|razorpay_)/.test(ev)) return "integrations.html";
       if (ev === "business_email_changed") return "control.html#general";
+      if (ev === "chat_file_retention") return "control.html#chat-files";   // R284 (0465): chat files auto-delete changed
       if (ev === "two_step_intro") return "dashboard.html#two-step-setup";   // r44 (0291): opens the guided set-up
       return "control.html#users";
     }
@@ -10687,6 +10812,7 @@ window.HelmUrl = HelmUrl;
       return "quotes.html?focus=" + enc(has(n.event_code) ? n.event_code : q);
     if (k === "price_change") return "flow.html?id=" + enc(q) + "#sec-quote";
     if (k === "invite_site_link") return "invite-studio.html?quote=" + enc(q);
+    if (k === "invite_passcode_tries") return "invite-studio.html?quote=" + enc(q) + "#passBox";   // R284 (0468): many wrong passcode tries -> the passcode box
     if (k === "booklet_link") return "event.html?id=" + enc(q);
     if (k.indexOf("design_") === 0) return "design.html?quote=" + enc(q);
     if (/^pkg_(selected|accepted|declined)$/.test(k)) return "event.html?id=" + enc(q) + "#pkg-selections";
@@ -11107,6 +11233,8 @@ window.HelmUrl = HelmUrl;
       client_link_viewed: ["👁", String(d.label || "Your client opened their link") + (d.event_code ? " · " + d.event_code : "")],
       client_view_followup: ["⏳", String(d.label || "Viewed but not approved - send a nudge") + (d.event_code ? " · " + d.event_code : "")],
       // 0195: "Send to client" on the Invitation Studio
+      // R284 (0468): one network typed many wrong invitation passcodes (it is slowed down; the words come from the database)
+      invite_passcode_tries: ["🔐", String(d.label || "Many wrong passcode tries on an invitation")],
       invite_site_link: ["💌", trialPreview ? "Invitation link ready (trial preview — not sent)" : n.status === "suppressed"
         ? "Invitation link not sent" + (d.skipped === "demo" ? " (demo event)" : d.suppressed_by === "trial_cap" ? " (free trial e-mail limit)" : "")
         : n.status === "failed" ? "Invitation link could not be sent" : "Invitation link sent to the client"],
@@ -11195,6 +11323,22 @@ window.HelmUrl = HelmUrl;
     admin: {
       async get() { if (mode !== "supabase" || !supa) return null; try { return await rpc("admin_get_inbox_settings", {}); } catch (e) { if (rpcMissing(e)) return null; throw e; } },
       set: (patch) => rpc("admin_set_inbox_settings", { p: patch || {} }),
+    },
+  };
+
+  /* R284 (0464): my own e-mail preferences - Helm's OPTIONAL e-mails to my sign-in address (trial reminders, welcome,
+     inbox digests, or all of them). Must-send mail (sign-in, invitations, billing, security) is never listed here.
+     get() -> { ok, email, all_opted_out, topics: [{ topic, label, opted_out }] } or null (database without 0464). */
+  const EMAIL_PREF_TOPICS = ["all", "trial", "welcome", "activity"];
+  const emailPrefs = {
+    async get() {
+      if (mode !== "supabase" || !supa || !currentUser) return null;
+      try { return await rpc("my_email_prefs", {}); } catch (e) { if (rpcMissing(e)) return null; throw e; }
+    },
+    set(topic, optedOut) {
+      const t = String(topic || "");
+      if (EMAIL_PREF_TOPICS.indexOf(t) < 0) return Promise.reject(new Error("Unknown e-mail type."));
+      return rpc("set_my_email_pref", { p_topic: t, p_opt_out: optedOut === true });
     },
   };
 
@@ -11291,7 +11435,17 @@ window.HelmUrl = HelmUrl;
         try { chatItems = (chat && chat.notifications) ? (await chat.notifications(20)) : []; } catch (e) { chatItems = []; }
         if (chatOff) chatItems = chatItems.filter((c) => c && c.mention);
         if (muted.indexOf("chat_message") !== -1) chatItems = chatItems.filter((c) => c && c.mention); };
+      // R290 (app audit #13): the badge counted EVERY unread row on the server (bell_feed f.unread, e.g. 23 -> "9+") while
+      // the panel heading counted only the newest rows it had loaded ("10 new"). Both now show the same number: the
+      // heading uses the badge's total, and says when the list below holds only the newest of them.
+      let badgeTotal = 0, panelUnread = 0;
+      const paintCount = () => { const n = Math.max(badgeTotal, panelUnread);
+        if (n > 0) { countEl.hidden = false; countEl.textContent = (n > 99 ? "99+" : n) + (n > panelUnread && panelUnread >= 0 ? " unread" : " new");
+          countEl.title = n > panelUnread ? `${n} unread in all - the list shows the newest ${panelUnread}` : `${n} unread`; }
+        else { countEl.hidden = true; countEl.removeAttribute("title"); } };
       const setDot = (serverUnread) => { const chatN = Math.max(0, chatUnread() - chatReadCount()), total = (serverUnread || 0) + chatN;
+        // while the panel is open the heading keeps the count it opened with (opening marks rows seen -> setDot(0))
+        if (!isOpen || total > badgeTotal) badgeTotal = Math.max(0, total); if (isOpen) paintCount();
         if (total > 0) { dot.hidden = false; dot.textContent = total > 9 ? "9+" : total; } else dot.hidden = true;
         btn.setAttribute("aria-label", total > 0 ? `Notifications, ${total} unread` : "Notifications"); btn.title = total > 0 ? `${total} unread notification${total === 1 ? "" : "s"}` : "Notifications";
         // r52: one count for every badge on the page - the dashboard "N unread" follows the bell (it used to keep its own,
@@ -11303,7 +11457,7 @@ window.HelmUrl = HelmUrl;
         const v = bellPanelView(lastItems, { filter, now: Date.now(), label: bellLabel, muted, read: readKeys });
         filter = v.filter; tabsEl.innerHTML = v.tabsHtml; list.innerHTML = v.html;
         list.setAttribute("aria-labelledby", "bpBellTab-" + filter);
-        if (v.unread > 0) { countEl.hidden = false; countEl.textContent = (v.unread > 99 ? "99+" : v.unread) + " new"; } else countEl.hidden = true;
+        panelUnread = Math.max(0, v.unread || 0); paintCount();
         if (keepKey) { const sel = keepKey.indexOf("tab:") === 0 ? `[data-f="${keepKey.slice(4)}"]` : `[data-k="${String(keepKey).replace(/["\\]/g, "\\$&")}"]`;
           const t = root.querySelector(sel); if (t) try { t.focus(); } catch (e) {} }
       };
@@ -12751,7 +12905,7 @@ window.HelmUrl = HelmUrl;
     // 0150 integrations-test edge function: { email:{live}, whatsapp:{live,...} } or null when it is not deployed
     // manager-1019: capped at 5s - when the function is not deployed (CORS / preflight error) the page must not hang on it
     channelStatus: () => (supa && fnUrl("integrations-test")
-      ? Promise.race([callFn("integrations-test", { action: "status" }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 5000))])
+      ? Promise.race([callFn("integrations-test", { action: "status" }).catch(() => null), new Promise((r) => setTimeout(() => r({ checkFailed: true }), 5000))])   // R290: a slow answer is "couldn't check", not "not connected"
       : Promise.resolve(null)),
     // { mode: "live" | "simulated", sent, to, from?, reply_to?, reason?, error? }; throws when not deployed / refused
     sendTest: (channel) => (supa && fnUrl("integrations-test") ? callFn("integrations-test", { action: "test", channel: channel }) : Promise.reject(new Error("Needs a signed-in studio."))),
@@ -12774,6 +12928,15 @@ window.HelmUrl = HelmUrl;
     escalation: () => (supa ? rpc("task_escalation_settings_get", { p_ladder: "not_started" }).catch((e) => { if (rpcMissing(e)) return null; throw e; }) : Promise.resolve(null)),
     saveEscalation: (enabled, steps) => (supa ? rpc("task_escalation_settings_set", { p_ladder: "not_started", p_enabled: !!enabled,
       p_steps: (Array.isArray(steps) ? steps : []).map((x) => Math.round(Number(x))) }) : Promise.reject(new Error("Needs a signed-in studio."))),
+  };
+
+  // R280 (0460): the day before an event, "your event is tomorrow" to its confirmed vendors and crew. On / off is Settings -> Automations
+  // (key eve_reminders); here the hour, who gets it and WhatsApp. status(quote): the Day before line - counts only, never an address.
+  // null = server without 0460.
+  const eveReminders = {
+    settings: () => (supa ? rpc("eve_reminder_settings_get", {}).catch((e) => { if (rpcMissing(e)) return null; throw e; }) : Promise.resolve(null)),
+    saveSettings: (patch) => (supa ? rpc("eve_reminder_settings_set", { p: patch || {} }) : Promise.reject(new Error("Needs a signed-in studio."))),
+    status: (quoteId) => (supa && quoteId ? rpc("eve_reminder_status", { p_quote: quoteId }).catch((e) => { if (rpcMissing(e)) return null; throw e; }) : Promise.resolve(null)),
   };
 
   // R205 (0383): Settings -> Notifications -> Teammate sign-ins (admins). null = server without 0383.
@@ -13064,6 +13227,7 @@ window.HelmUrl = HelmUrl;
     };
   })();
 
+  let manualOnCache = null;   // R284 (0467): is the manual switched on for me (5-minute answer)
   const BPStore = {
     reservedEmailDomain, RESERVED_EMAIL_MESSAGE, preauthorisedHqEmail,
     isStaffEmail, STAFF_GOOGLE_MESSAGE, staffGoogleOnlyFor, staffGoogleSessionCheck,
@@ -13072,7 +13236,9 @@ window.HelmUrl = HelmUrl;
     moneyHeader, // R197 (0376)
     moneyCash, // R198 (0377)
     moneyOnce, // R249 (0431): want(quote, parts) - the money parts a page will show go out in one call
+    emailPrefs,      // R284 (0464)
     signinNotice,    // R205 (0383)
+    eveReminders,    // R280 (0460)
     taskReminders,   // R130 (0338)
     activityText, init, mode: () => mode, capacityStatus, shortageText, advanceIn, venueForQuote, auth, quotes, flowProgress, recents, approval, ops, config, vendors, coupons, chairTypes, plateTypes, dishCatalog, eventMenu, menuTemplates, quotationVersions, layoutRules, people, pricing, org, links, invitations, attendees, sites, leads, discovery, proposal, staff, inventory, resources, bookings, calendar, runsheet, budget, plan, checklist, milestones, readiness, dayops, guests, stockreq, issues, wrapRecords, vendorCharges, extras, expenses, refunds, media, templates, nurture, settlement, closure, vendorBills, moneyLedger, bell, inbox, audit, insights, dashboard, venues, layoutTemplates, portal, files, chat, presence, profile, quoteShelf, uploads, comms, paySchedule, deliveries, vendorRequests, linkViews, integrations, quoteValidity, automation,
     studioLinks,
@@ -13085,6 +13251,10 @@ window.HelmUrl = HelmUrl;
         if (!supa) { try { await init(); } catch (e) {} }
         if (!supa || !currentUser) { const e = new Error("Please sign in to read the manual."); e.code = "auth"; throw e; }
         const b = supa.storage.from("helm-manual"), ttl = seconds || 3600;
+        // R290: ask the (cheap, 200) listing first - downloading a file that isn't there logged a console 400 on /manual
+        try { const { data: top, error: le } = await b.list("", { limit: 100, search: "USER-MANUAL.html" });
+          if (!le && Array.isArray(top) && !top.some((o) => o && o.name === "USER-MANUAL.html")) { const e = new Error("The manual hasn't been published yet."); e.code = "manual_missing"; throw e; } }
+        catch (e) { if (e && e.code === "manual_missing") throw e; }
         const { data: d, error } = await b.download("USER-MANUAL.html");
         if (error || !d) { const e = new Error("The manual hasn't been published yet."); e.code = "manual_missing"; e.cause = error; throw e; }
         const html = await d.text();
@@ -13096,6 +13266,29 @@ window.HelmUrl = HelmUrl;
           (signed || []).forEach((r, k) => { if (r && r.signedUrl && !r.error) files[names[k]] = r.signedUrl; });
         }
         return { html, files };
+      },
+      // R284 (0467): the per-role manual from the DATABASE - never a file URL. status() = my contents list (or
+      // { enabled: false } while the HQ switch is off); chapter(key) = ONE chapter, checked + logged + rate limited by the
+      // server, with the reader's watermark baked into its HTML; readLog() = the studio admin's reading log.
+      async status() {
+        if (!supa) { try { await init(); } catch (e) {} }
+        if (!supa || !currentUser) { const e = new Error("Please sign in to read the manual."); e.code = "auth"; throw e; }
+        const r = await rpc("manual_status");
+        manualOnCache = { on: !!(r && r.enabled), at: Date.now() };
+        if (typeof window !== "undefined") window.__helmManualOn = manualOnCache.on;
+        return r || { enabled: false };
+      },
+      chapter: (key) => rpc("manual_chapter", { p_key: String(key || "").slice(0, 40) }),
+      readLog: (limit, offset) => rpc("manual_read_log", { p_limit: limit || 100, p_offset: offset || 0 }),
+      // is the manual on for me? (HELM_FEATURES.manual "hq" = the HQ switch decides). One answer per 5 minutes; any error = off.
+      async on() {
+        const f = typeof window !== "undefined" && window.HELM_FEATURES ? window.HELM_FEATURES.manual : false;
+        if (f !== "hq") return f === true;
+        if (manualOnCache && Date.now() - manualOnCache.at < 300000) return manualOnCache.on;
+        try { if (!supa) await init(); } catch (e) {}
+        if (!supa || !currentUser) return false;
+        try { return !!(await BPStore.manual.status()).enabled; }
+        catch (e) { manualOnCache = { on: false, at: Date.now() }; if (typeof window !== "undefined") window.__helmManualOn = false; return false; }
       },
     },
     // Phase 3 — personal dashboard feed: upcoming events + per-event task rollup + unread count.
@@ -13312,6 +13505,22 @@ window.HelmUrl = HelmUrl;
         ? rpc("storage_usage", {}).then((r) => (r && typeof r === "object" ? r : null))
             .catch((e) => { const c = e && e.code; if (rpcMissing(e) || c === "42501") return null; throw e; })
         : Promise.resolve(null)),
+    },
+    // R284 (0465): team-chat files deleted automatically - the studio opts in (Off by default), studio ADMINS only.
+    // get() -> { days: 0 | 30 | 90 | 365, grace, first_cleanup_date, preview_files, preview_bytes, removed_files, ... } (numbers
+    // only, never a file name); null = a database without 0465 / signed out / not an admin (the Settings card stays hidden).
+    // preview(days) -> { files, bytes, first_cleanup_date }. set(days, confirm) -> the new view; turning on or a shorter period
+    // needs confirm === true (the server refuses otherwise). The files are removed by the scheduled comms-dispatch job.
+    chatRetention: {
+      CHOICES: [0, 30, 90, 365],
+      get: () => (supa && mode === "supabase"
+        ? rpc("chat_file_retention_get", {}).then((r) => (r && typeof r === "object" ? r : null))
+            .catch((e) => { const c = e && e.code; if (rpcMissing(e) || c === "42501") return null; throw e; })
+        : Promise.resolve(null)),
+      preview: (days) => (supa && mode === "supabase" ? rpc("chat_file_retention_preview", { p_days: Number(days) || 0 }) : Promise.resolve(null)),
+      set: (days, confirm) => (supa && mode === "supabase"
+        ? rpc("chat_file_retention_set", { p_days: [0, 30, 90, 365].indexOf(Number(days)) >= 0 ? Number(days) : -1, p_confirm: confirm === true })
+        : Promise.reject(new Error("Not available offline."))),
     },
     // 0065 — client event booklet (public/booklet.html?t=<token>). Staff whose role may EDIT
     // quotes share / revoke; current() needs quotes VIEW. get() is the signed-out client read
@@ -14866,9 +15075,29 @@ window.HelmUrl = HelmUrl;
         doc.body.appendChild(overlay);
       });
     }, o.delay == null ? 150 : o.delay);
+    // R290: a page whose data never arrives (staging 500s / a hung request) no longer shimmers forever. After
+    // o.slowMs (default 20 s) the skeleton / spinner gains a "Still loading - Try again" note. Nothing is cancelled:
+    // if the data then arrives, clear() removes the note with the skeleton.
+    var slowNote = null, slowTimer = setTimeout(function () {
+      whenBody(function () {
+        if (finished) return;
+        // the page's content is already showing (theme.css hid the skeleton) - no note over a usable page
+        try { if (bootEl && bootEl.isConnected && getComputedStyle(bootEl).display === "none" && !bootEl.hidden) return; } catch (e) {}
+        slowNote = h("div", { class: "bpui-card bpui-slow", role: "status", "data-bpui-keep": "" });
+        slowNote.appendChild(h("p", null, "This is taking longer than usual. Your data is safe - the page is still waiting for the server."));
+        var again = h("button", { type: "button", class: "bpui-btn bpui-primary" }, "Try again");
+        again.addEventListener("click", function () { location.reload(); });
+        var row = h("div", { class: "bpui-actions" }); row.style.justifyContent = "center"; row.appendChild(again);
+        slowNote.appendChild(row);
+        if (bootEl && bootEl.isConnected) { bootEl.hidden = false; bootEl.appendChild(slowNote); }
+        else if (overlay) overlay.appendChild(slowNote);
+        else slowNote = null;
+      });
+    }, o.slowMs == null ? 20000 : o.slowMs);
     function clear() {
-      finished = true; clearTimeout(timer);
+      finished = true; clearTimeout(timer); clearTimeout(slowTimer);
       try { if (global.performance && performance.mark) performance.mark("helm:boot-done"); } catch (e) {}
+      if (slowNote && slowNote.parentNode) slowNote.parentNode.removeChild(slowNote);
       if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (bootEl) { bootEl.hidden = true; bootEl.removeAttribute("aria-busy"); }
     }

@@ -228,3 +228,5 @@ html.hb-priv-on #app .price .prow :is(.hbp-m,[data-money]){display:inline-block;
 /* R261: the event time reminder under step 1's time box */
 #c_timeHint{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--ink-2,#4b475f)}
 #c_timeHint[hidden]{display:none}
+/* R290: the "Create an event group?" prompt is an in-page banner at the top of the flow, never over the fields */
+.egbar.egbar-inline, html[data-shell="b"] .egbar.egbar-inline{position:static;left:auto;bottom:auto;transform:none;width:auto;max-width:none;margin:0 0 16px;z-index:auto;box-shadow:none}

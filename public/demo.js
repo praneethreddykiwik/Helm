@@ -39,21 +39,33 @@
   try { if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; }; } catch (e) {}
   if (W.WebSocket) W.WebSocket = function () { throw new TypeError('Demo: network request blocked'); };
 
-  /* ---- 2. fictional data (amounts in INR) ---- */
+  /* ---- 2. fictional data (amounts in INR) ----
+     r290: every date is RELATIVE to today, so "Upcoming events" are always upcoming: the first event is the Saturday at
+     least 5 days ahead, then +7, +14 and +20 days; payments, chart months and the calendar follow from it. */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+  function isoOf(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  var TODAY = (function () { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+  var E1 = addDays(TODAY, 5); while (E1.getDay() !== 6) E1 = addDays(E1, 1);
+  var E2 = addDays(E1, 7), E3 = addDays(E1, 14), E4 = addDays(E1, 20), NEXTM = addDays(E4, 30);
+  var MONTHS6 = (function () { var out = [], vals = [420000, 380000, 610000, 540000, 720000, 930000];
+    for (var i = 5; i >= 0; i--) out.push([MON[new Date(TODAY.getFullYear(), TODAY.getMonth() - i, 1).getMonth()], vals[5 - i]]); return out; })();
   var DATA = {
     studio: 'Marigold Events',
     kpis: { pipeline: 1865000, booked: 2340000, received: 1512000, events: 6 },
-    months: [['Jun', 420000], ['Jul', 380000], ['Aug', 610000], ['Sep', 540000], ['Oct', 720000], ['Nov', 930000]],
+    months: MONTHS6,
     upcoming: [
-      { name: 'Ananya & Rohan — Wedding reception', date: '2026-11-07', guests: 320, status: 'Confirmed' },
-      { name: 'Sterling Labs — Annual offsite dinner', date: '2026-11-14', guests: 140, status: 'Confirmed' },
-      { name: 'Meera turns 60 — Garden lunch', date: '2026-11-21', guests: 80, status: 'Advance due' },
-      { name: 'Kapoor family — Sangeet night', date: '2026-11-27', guests: 220, status: 'On hold' }
+      { name: 'Ananya & Rohan — Wedding reception', date: isoOf(E1), guests: 320, status: 'Confirmed' },
+      { name: 'Sterling Labs — Annual offsite dinner', date: isoOf(E2), guests: 140, status: 'Confirmed' },
+      { name: 'Meera turns 60 — Garden lunch', date: isoOf(E3), guests: 80, status: 'Advance due' },
+      { name: 'Kapoor family — Sangeet night', date: isoOf(E4), guests: 220, status: 'On hold' }
     ],
     tasks: [['Send revised quote to Kapoor family', 'Today'], ['Confirm florist for Ananya & Rohan', 'Tomorrow'], ['Collect advance — Meera turns 60', 'Fri']],
     leads: {
-      'New': [['Priya S.', 'Engagement · ~150 guests · Dec'], ['Northwind Foods', 'Product launch · 90 guests'], ['Arjun M.', 'Birthday · 60 guests']],
-      'Contacted': [['Kapoor family', 'Sangeet · 220 guests · 27 Nov'], ['Lakeview School', 'Annual day · 400 guests']],
+      'New': [['Priya S.', 'Engagement · ~150 guests · ' + MON[NEXTM.getMonth()]], ['Northwind Foods', 'Product launch · 90 guests'], ['Arjun M.', 'Birthday · 60 guests']],
+      'Contacted': [['Kapoor family', 'Sangeet · 220 guests · ' + E4.getDate() + ' ' + MON[E4.getMonth()]], ['Lakeview School', 'Annual day · 400 guests']],
       'Quote sent': [['Meera turns 60', 'Garden lunch · 80 guests'], ['Bluebird Tech', 'Team dinner · 70 guests']],
       'Won': [['Ananya & Rohan', 'Reception · 320 guests'], ['Sterling Labs', 'Offsite dinner · 140 guests']]
     },
@@ -65,19 +77,19 @@
       ['Q-1048', 'Bluebird Tech', 'Team dinner', 126000, 'Viewed']
     ],
     proposal: {
-      client: 'Ananya & Rohan', event: 'Wedding reception', date: 'Saturday, 7 November 2026', venue: 'Lotus Banquet Hall', guests: 320,
+      client: 'Ananya & Rohan', event: 'Wedding reception', date: WDAY[E1.getDay()] + ', ' + E1.getDate() + ' ' + MONTH[E1.getMonth()] + ' ' + E1.getFullYear(), venue: 'Lotus Banquet Hall', guests: 320,
       lines: [['Venue décor — floral stage + entrance arch', 1, 145000], ['Dinner buffet — 4 mains, 2 desserts (per plate)', 320, 650], ['Lighting & sound package', 1, 58000], ['Photo booth with props', 1, 22000], ['Event coordination team (6 people)', 1, 52000]],
       taxRate: 0.18
     },
     event: {
-      name: 'Ananya & Rohan — Wedding reception', date: 'Sat 7 Nov 2026 · 6:30 pm', venue: 'Lotus Banquet Hall', guests: 320,
+      name: 'Ananya & Rohan — Wedding reception', date: WDAY[E1.getDay()].slice(0, 3) + ' ' + E1.getDate() + ' ' + MON[E1.getMonth()] + ' ' + E1.getFullYear() + ' · 6:30 pm', venue: 'Lotus Banquet Hall', guests: 320,
       tasks: [['Final guest count from client', 1], ['Stage floral mock-up approved', 1], ['Lighting rig booked', 1], ['Seating plan (2D) shared with venue', 1], ['Menu tasting with couple', 0], ['Crew call sheet sent', 0], ['Day-of run sheet printed', 0]],
       runsheet: [['4:00 pm', 'Crew arrives, décor setup'], ['6:00 pm', 'Sound check, lights on'], ['6:30 pm', 'Guests arrive, welcome drinks'], ['7:30 pm', 'Couple entry'], ['8:15 pm', 'Dinner service opens'], ['11:00 pm', 'Wrap and load-out']],
       vendors: [['Petal House Florists', 'Décor', 'Confirmed'], ['BrightBeam Lights', 'Lighting & sound', 'Confirmed'], ['Saffron Kitchen', 'Catering', 'Tasting due']]
     },
     settlement: {
       quote: 485000,
-      payments: [['Advance', '2026-09-02', 150000, 1], ['Second instalment', '2026-10-10', 200000, 1], ['Balance (due after the event)', '2026-11-08', 135000, 0]],
+      payments: [['Advance', isoOf(addDays(E1, -66)), 150000, 1], ['Second instalment', isoOf(addDays(E1, -28)), 200000, 1], ['Balance (due after the event)', isoOf(addDays(E1, 1)), 135000, 0]],
       bills: [['Saffron Kitchen', 'Catering', 182000, 182000], ['Petal House Florists', 'Décor', 74000, 74000], ['BrightBeam Lights', 'Lighting & sound', 31000, 20000]],
       expenses: [['Crew travel & meals', 12500], ['Printing & signage', 6500]]
     }
@@ -141,17 +153,21 @@
     var k = DATA.kpis;
     var kpi = function (l, v, sub) { return card(null, [h('div', 'lbl', l), h('div', 'val', v), h('div', 'sub', sub)], 'dm-kpi'); };
     var max = Math.max.apply(null, DATA.months.map(function (m) { return m[1]; }));
-    var svg = s('svg', { 'class': 'dm-chart', viewBox: '0 0 600 160', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Booked revenue by month, June to November' });
+    var mFirst = DATA.months[0][0], mLast = DATA.months[DATA.months.length - 1][0];
+    var svg = s('svg', { 'class': 'dm-chart', viewBox: '0 0 600 140', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Booked revenue by month, ' + mFirst + ' to ' + mLast });
+    var xl = h('div', 'dm-chart-x');
+    xl.setAttribute('aria-hidden', 'true');
     DATA.months.forEach(function (m, i) {
       var bh = Math.round((m[1] / max) * 120), x = 20 + i * 97;
       svg.appendChild(s('rect', { 'class': 'bar', x: x, y: 130 - bh, width: 60, height: bh, rx: 6 }));
-      var t = s('text', { x: x + 30, y: 150, 'text-anchor': 'middle' }); t.textContent = m[0]; svg.appendChild(t);
+      // r290: label in HTML (not stretched SVG text), centred under its bar
+      xl.appendChild(h('span', null, m[0]));   // placed under bar i by demo.css (.dm-chart-x span:nth-child)
     });
     return [
       head('Good evening, Marigold', 'Here is your studio at a glance.', ['New quote', 'Add lead']),
       h('div', 'dm-grid dm-kpis', [kpi('Open pipeline', inr(k.pipeline), '7 open leads'), kpi('Booked', inr(k.booked), 'this season'), kpi('Received', inr(k.received), '65% of booked'), kpi('Upcoming events', String(k.events), 'next 45 days')]),
       h('div', 'dm-grid dm-two', [
-        card('Booked revenue', [svg, h('p', 'dm-note', 'Accepted quotes by event month.')]),
+        card('Booked revenue', [svg, xl, h('p', 'dm-note', 'Accepted quotes by event month.')]),
         card('Today', [h('ul', 'dm-list', DATA.tasks.map(function (t) { return h('li', null, [h('span', 't', t[0]), h('span', 's', t[1])]); }))])
       ]),
       h('div', 'dm-grid', [card('Upcoming events', [h('ul', 'dm-list', DATA.upcoming.map(function (e) {
@@ -199,17 +215,22 @@
     ];
   };
   V.calendar = function () {
-    var byDay = { 7: ['Ananya & Rohan', ''], 14: ['Sterling Labs', ''], 21: ['Meera turns 60', ''], 27: ['Kapoor sangeet', 'hold'], 3: ['Site visit — Lotus', ''], 18: ['Menu tasting', ''] };
+    // r290: the month of the next event (relative to today); entries that fall in another month are left out
+    var y = E1.getFullYear(), mo = E1.getMonth(), byDay = {};
+    [[E1, 'Ananya & Rohan', ''], [E2, 'Sterling Labs', ''], [E3, 'Meera turns 60', ''], [E4, 'Kapoor sangeet', 'hold'],
+      [addDays(E1, -4), 'Site visit — Lotus', ''], [addDays(E1, 11), 'Menu tasting', '']].forEach(function (e) {
+      if (e[0].getFullYear() === y && e[0].getMonth() === mo && !byDay[e[0].getDate()]) byDay[e[0].getDate()] = [e[1], e[2]];
+    });
     var cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) { return h('div', 'dow', d); });
-    // November 2026 starts on a Sunday → 6 leading days from October (26–31).
-    for (var i = 26; i <= 31; i++) cells.push(h('div', 'dm-day out', h('span', 'n', String(i))));
-    for (var d = 1; d <= 30; d++) {
+    var lead = (new Date(y, mo, 1).getDay() + 6) % 7, prevLast = new Date(y, mo, 0).getDate(), last = new Date(y, mo + 1, 0).getDate();
+    for (var i = prevLast - lead + 1; i <= prevLast; i++) cells.push(h('div', 'dm-day out', h('span', 'n', String(i))));
+    for (var d = 1; d <= last; d++) {
       var ev = byDay[d];
       cells.push(h('div', 'dm-day', [h('span', 'n', String(d)), ev ? h('span', 'dm-ev' + (ev[1] ? ' ' + ev[1] : ''), ev[0]) : null]));
     }
-    for (var j = 1; j <= 6; j++) cells.push(h('div', 'dm-day out', h('span', 'n', String(j))));
+    for (var j = 1; (lead + last + j - 1) % 7 !== 0; j++) cells.push(h('div', 'dm-day out', h('span', 'n', String(j))));
     return [
-      head('Calendar · November 2026', 'Events, holds and site visits in one view.', ['New event']),
+      head('Calendar · ' + MONTH[mo] + ' ' + y, 'Events, holds and site visits in one view.', ['New event']),
       h('div', 'dm-cal', cells),
       h('p', 'dm-note', 'Amber = date on hold. Helm warns you before you double-book a date or your stock.'),
       endCta('Never double-book a weekend again.')

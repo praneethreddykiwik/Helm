@@ -6,6 +6,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { setEnv, installFetch, jsonResponse, loadHandler, resetSupaMock, supaLog, fetchLog, captureConsoleError } from "./harness.ts";
 import { approveLink, render } from "../../supabase/functions/pkg-client-notify/templates.ts";
+import { GRAPH_API_VERSION } from "../../supabase/functions/_shared/wa-studio.mjs";   // R283: the one shared version
 
 const g = globalThis as any;
 const FN = "../../supabase/functions/pkg-client-notify/index.ts";
@@ -21,7 +22,7 @@ const noFetch = () => installFetch(() => { throw new Error("no fetch expected");
 
 const ORG = "b0000000-0000-4000-8000-00000000da02";
 const STUDIO_TOKEN = "studio-wa-token-0123456789abcdef", STUDIO_PHONE_ID = "1098765432";
-const STUDIO_MESSAGES = `https://graph.facebook.com/v21.0/${STUDIO_PHONE_ID}/messages`;
+const STUDIO_MESSAGES = `https://graph.facebook.com/${GRAPH_API_VERSION}/${STUDIO_PHONE_ID}/messages`;
 // connected = the rows' studio has its own WhatsApp number (R129); every outbox row belongs to ORG
 function db(rows: unknown[], connected = true) {
   g.__supaRpc = (name: string, args: any, key: string) => name === "pkg_outbox_claim" ? { data: rows, error: null }

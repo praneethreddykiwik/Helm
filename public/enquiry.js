@@ -24,7 +24,9 @@
       .then(function (r) { return r.json().then(function (j) { return r.ok ? { ok: true, data: j } : { ok: false, error: "" }; }, function () { return { ok: false, error: "" }; }); })
       .catch(function () { return { ok: false, error: "network" }; });
   }
-  function closed(title, msg) { $("eq-title").textContent = title; $("eq-msg").textContent = msg; $("eq-form").hidden = true; }
+  // r290: the "not available" state is a branded, centred Helm card with a way out (never says WHY it is closed)
+  function closed(title, msg) { $("eq-title").textContent = title; $("eq-msg").textContent = msg; $("eq-form").hidden = true;
+    $("eq-brand").hidden = false; $("eq-out").hidden = false; $("eq-foot-t").hidden = true; document.body.classList.add("eq-is-closed"); }
   function err(msg, field) {
     var e = $("eq-err"); e.textContent = msg || ""; e.hidden = !msg;
     ["eq-name", "eq-phone", "eq-email", "eq-date", "eq-guests", "eq-consent"].forEach(function (id) { $(id).removeAttribute("aria-invalid"); });

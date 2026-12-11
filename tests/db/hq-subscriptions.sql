@@ -325,6 +325,7 @@ do $$ declare missing text; begin perform pg_temp.su();
                            'upload_scans',  -- 0051: system scan metadata (scanner must work for suspended studios too)
                            'security_alert_events', 'security_alert_outbox',  -- 0054: system alert log (written by triggers only)
                            'hq_security_notices',  -- 0250: HQ-only security notices (written by triggers only, no client grants)
+                           'hq_signup_notices',  -- 0459: HQ-only sign-up record (definer triggers only, RLS on, no policy, no client grants). Not studio data: a studio becoming active from a read-only state must still be recorded; a guard would turn that notice into a skipped WARNING
                            'welcome_email_outbox',  -- 0057: system welcome outbox (triggers + service role only)
                            'a155_admin_created',  -- 0155: system record of admin-created accounts (release must work for a suspended creator)
                            'privacy_pin_attempts',  -- 0157: wrong-PIN counter (unlocking must work for a read-only studio)
@@ -339,7 +340,9 @@ do $$ declare missing text; begin perform pg_temp.su();
                            'quote_live_signals', 'storage_usage_alerts',  -- 0427 / 0429: written only by definer triggers / functions (no client write grants); a signal / usage check is not a studio change
                            'hq_studio_credits',  -- 0280: HQ-only credit records; definer-only, no client grants (HQ must record a credit for a suspended studio too)
                            'signin_notice_log',  -- 0383: system sign-in record written by the auth.users trigger (definer-only, no client grants; a sign-in to a read-only studio is still recorded)
-                           'pay_detail_changes', 'studio_security_events', 'studio_account_flags')  -- 0285: payment-details safety log + flags; definer-only, no client grants ("This wasn't us" must work for a read-only studio; a change itself touches the guarded payment_schedule_settings)
+                           'pay_detail_changes', 'studio_security_events', 'studio_account_flags',  -- 0285: payment-details safety log + flags; definer-only, no client grants ("This wasn't us" must work for a read-only studio; a change itself touches the guarded payment_schedule_settings)
+                           'manual_reads', 'hq_manual_flags',  -- 0467: the manual reading log (written only by the definer manual_chapter, client SELECT own studio only, no client writes - a read-only / ended-trial studio still reads its short manual) + HQ-only manual flags (no client grants)
+                           'chat_file_retention', 'chat_media_removals')  -- 0465: definer-only, no client grants (an admin must be able to turn chat file deletion OFF in a read-only studio; the removal record is written by the service-role job)
      and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'zzz_studio_read_only');
   perform pg_temp.res('54 every studio table has the read-only guard', missing is null, missing);
 end $$;

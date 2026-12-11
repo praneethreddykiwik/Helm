@@ -149,8 +149,9 @@ await t('site switches: studio WhatsApp on, Helm\'s own number off, payments off
   assert.match(c, /integrationsPage: true \}/);
 });
 await t('phone Verify uses Helm\'s own switch; the profile hides Verify without it', () => {
-  assert.match(r('public/store-api.js'), /available: \(\) => mode === "supabase" && !!LIVE\.whatsappHelm/);
-  assert.match(r('public/auth-ui.js'), /if \(!helmWaLive\) vBtn\.hidden = true;/);
+  // R284 (0466): phone verification follows the ONE HQ switch (phone_verify_status().on), not a browser flag
+  assert.match(r('public/store-api.js'), /available: \(\) => mode === "supabase" && pvOn === true/);
+  assert.match(r('public/auth-ui.js'), /vBtn\.hidden = ok \|\| !cur \|\| !\(PV && PV\.available && PV\.available\(\)\);/);
 });
 await t('approval page hides "Send code on WhatsApp" when the studio has no connected number', () => {
   assert.match(r('public/approve.html'), /if\(r\.wa===false\)\{ const w=\$\("#sendWa"\); if\(w\)\{ w\.hidden=true;/);

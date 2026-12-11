@@ -142,7 +142,7 @@ aside{background:var(--panel);flex:0 0 auto;display:flex;flex-direction:column;m
 #rulerTop,#rulerLeft{position:absolute;background:var(--ruler);z-index:5}
 #rulerTop{left:26px;top:0;right:0;height:26px;border-bottom:1px solid var(--line)}
 #rulerLeft{left:0;top:26px;bottom:0;width:26px;border-right:1px solid var(--line)}
-.scroll{position:absolute;left:26px;top:26px;right:0;bottom:0;overflow:auto}
+.scroll{position:absolute;left:26px;top:26px;right:0;bottom:0;overflow:auto;touch-action:pan-x pan-y}  /* R99: one-finger scroll stays native; two-finger pinch is ours (builder.js pinch2D) */
 #svg{display:block;background:var(--canvas)}
 /* r22 (live QA 375): a floor smaller than the plan area sits in its middle (it hugged the top-left corner, the fit's
    spare room all on one side, which read as a shifted view on a phone). Auto margins in a flex box fall back to 0

@@ -7,15 +7,16 @@
 // the number's health is read (read-only) and recorded; the token never leaves the Authorization header.
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { setEnv, installFetch, jsonResponse, loadHandler, resetSupaMock, supaLog, captureConsoleError, fetchLog } from "./harness.ts";
+import { GRAPH_API_VERSION } from "../../supabase/functions/_shared/wa-studio.mjs";   // R283: the one shared version
 
 const FN = "../../supabase/functions/wa-template-worker/index.ts";
 const g = globalThis as any;
 const SECRET = "cron-secret-r156-0123456789";
-const ENV = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-role-secret", HELM_WA_TEMPLATE_SECRET: SECRET, WHATSAPP_API_VERSION: "v21.0", APP_URL: "https://www.helm.events" };
+const ENV = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-role-secret", HELM_WA_TEMPLATE_SECRET: SECRET, WHATSAPP_API_VERSION: GRAPH_API_VERSION, APP_URL: "https://www.helm.events" };
 const ORG = "a0000000-0000-4000-8000-000000000001";
 const TOKEN = "studio-wa-token-r156-0123456789abcdef";
 const PHONE = "2000000356", WABA = "1000000356";
-const G = "https://graph.facebook.com/v21.0/";
+const G = `https://graph.facebook.com/${GRAPH_API_VERSION}/`;
 let n = 0;
 const job = (name: string, extra: Record<string, unknown> = {}) => ({ id: `0000000${++n % 10}-0000-4000-8000-${String(n).padStart(12, "0")}`, name, language: "en", action: "create", variant: "own", meta_id: null, attempts: 0, ...extra });
 
@@ -178,6 +179,20 @@ Deno.test("worker: a category change is reported once per template; nightly read
   assertEquals(r.db.health.warnings, ["quality_red", "payment", "limit_low", "blocked"]);
   assertEquals([r.db.health.quality, r.db.health.tier], ["RED", "TIER_250"]);
   assert(r.calls.every((c) => !c.init?.method || c.init.method === "GET"), "health is read-only");
+  assert(r.calls.some((c) => c.url.includes("fields=whatsapp_business_manager_messaging_limit")), "R283: the new limit field is asked first");
+  noSecret(r);
+});
+
+Deno.test("worker R283: the messaging limit comes from whatsapp_business_manager_messaging_limit (deprecated field not asked)", async () => {
+  const r = await run(() => db([], { healthAt: null }), [],
+    [(url) => url.startsWith(G + PHONE + "?fields=quality_rating") ? jsonResponse({ id: PHONE, quality_rating: "GREEN", status: "CONNECTED" }) : null,
+     (url) => url.startsWith(G + PHONE + "?fields=whatsapp_business_manager_messaging_limit") ? jsonResponse({ whatsapp_business_manager_messaging_limit: "TIER_2K", id: PHONE }) : null,
+     (url) => url.startsWith(G + PHONE + "?fields=health_status") ? jsonResponse({ health_status: { can_send_message: "AVAILABLE", entities: [] } }) : null],
+    { mode: "nightly" });
+  assertEquals(r.db.health.tier, "TIER_2K");
+  assertEquals(r.db.health.warnings, []);
+  assert(!r.calls.some((c) => c.url.includes("messaging_limit_tier")), "the deprecated field is not asked when the new one answers");
+  assert(r.calls.length > 0 && r.calls.every((c) => c.url.startsWith("https://graph.facebook.com/v27.0/")), "every Meta call is on v27.0");
   noSecret(r);
 });
 

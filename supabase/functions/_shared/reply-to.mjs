@@ -84,6 +84,7 @@ export const LANE_TABLES = {
   staffUpdate: "staff_update_outbox",   // R172 (0363): "your tasks changed" notices to staff
   cantwork: "cantwork_email_outbox",   // R187 (0370): day-off requests + decisions
   vendorBill: "vendor_bill_mail_outbox",   // R190 (0373): vendor bill due reminders
+  eve: "eve_reminder_outbox",   // R280 (0460): day-before reminders to vendors + crew
 };
 
 // Reply-To for a queued row: the row's own explicit reply-to when valid, else the studio's fallback.

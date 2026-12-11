@@ -26,8 +26,8 @@ const src = [
   line('const DESIGN_PITCH='), 'let _packFit = null; let uid = 1; const nid = () => "o" + (uid++); const catColor = () => "#000";',
   line('const GEN_OVERLAY = '), line('const SEAT_SQFT_FALLBACK='), line('const SEAT_UNIT = '), line('const FLOOR_SEATS = '), line('const GEN_SEATING = '),
   decl('const EVENT_FAMILY = {'), decl('const EVENT_DEFAULT_REQUIRED = {'), decl('const EVENT_DEFAULT_NAME = {'),
-  ...['makeItem', 'genSeats', 'sumSeats', 'setBlockSeats', 'exactSeats', 'seatSqftFor', 'seatFitWarning', 'seatBottom', 'countSeats', 'tally', 'frontZone', 'supportZone', 'seatTheatre', 'seatRounds', 'seatBanquetLong', 'seatBanquetRounds', 'boothGrid',
-    'seatPerimeter', 'seatCocktail', 'seatHalfRoundsTheatre', 'clampItem', 'genRect', 'rectsHit', 'resolveOverlaps', 'eventFamily', 'eventDefaultItems', 'buildEventDefault', 'generateVariants'].map(fn),
+  ...['makeItem', 'genSeats', 'sumSeats', 'setBlockSeats', 'freeSpot', 'exactSeats', 'seatSqftFor', 'seatFitWarning', 'seatBottom', 'countSeats', 'tally', 'frontZone', 'supportZone', 'seatTheatre', 'seatRounds', 'seatBanquetLong', 'seatBanquetRounds', 'boothGrid',
+    'seatPerimeter', 'seatCocktail', 'seatHalfRoundsTheatre', 'clampItem', 'genRect', 'rectsHit', 'resolveOverlaps', 'eventFamily', 'weddingDefaultItems', 'eventDefaultItems', 'buildEventDefault', 'generateVariants'].map(fn),
   'return { WORLD, ASSETS, EVENT_DEFAULT_REQUIRED, EVENT_DEFAULT_NAME, eventFamily, buildEventDefault, generateVariants, sumSeats, genRect, rectsHit, GEN_OVERLAY };',
 ].join('\n');
 const G = new Function(src)();
@@ -75,7 +75,7 @@ assert.match(bh, /<option value="product_launch">Corporate \/ product launch<\/o
 assert.match(bh, /<option value="political">Political \/ rally<\/option>/);
 assert.match(rd('public/event-name.js'), /"Product launch","Political"/);
 for (const f of ['public/builder.html', 'public/capture.html']) { const h = rd(f);
-  assert.match(h, /builder\.js\?v=100/, f); assert.match(h, /builder-3d\.js\?v=37/, f); assert.match(h, /capture-frame\.js\?v=15/, f); }
+  assert.match(h, /builder\.js\?v=102/, f); assert.match(h, /builder-3d\.js\?v=38/, f); assert.match(h, /capture-frame\.js\?v=15/, f); }
 
 // ---- 4. every new asset: toolbox entry, 2D drawing + icon, 3D model builder that runs ----
 const NEW = ['dj', 'speaker', 'generator', 'stage', 'lighting', 'truss', 'led', 'ledscreen', 'chandelier', 'photobooth', 'chocolatefountain', 'chariot', 'smoke',

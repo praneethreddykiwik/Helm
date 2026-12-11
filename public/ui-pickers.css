@@ -76,6 +76,9 @@ label > .uip-date-wrap, .field .uip-date-wrap, div > .uip-date-wrap { display: b
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.2'/%3E%3Cpath d='m9.2 9.2 3 3'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 10px center;
 }
+/* r284: a page-wide "input { width: 100% }" (login / sign-up) made the box wider than the popover and clipped it */
+.uip-pop .uip-search { width: auto !important; min-width: 0; max-width: none; height: auto; box-sizing: border-box; align-self: stretch; }
+.uip-pop .uip-search:focus { border-color: transparent; }
 .uip-search:focus { box-shadow: var(--focus-halo, 0 0 0 3px rgba(16, 122, 87, .22)); background-color: rgba(118, 118, 128, .08); }
 .uip-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px; flex: 1 1 auto; min-height: 0; }
 .uip-group { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #8a8f98); }
@@ -84,6 +87,8 @@ label > .uip-date-wrap, .field .uip-date-wrap, div > .uip-date-wrap { display: b
   padding: 8px 10px; border-radius: 8px; cursor: pointer; user-select: none;
 }
 .uip-opt-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* r284: a long choice (e.g. "Andaman and Nicobar Islands") wraps instead of being cut off with "..." */
+.uip-select-pop .uip-opt-t { white-space: normal; overflow-wrap: anywhere; }
 .uip-opt.uip-active { background: var(--accent-soft, #e3f4ed); }
 .uip-opt[aria-selected="true"] { font-weight: 600; color: var(--accent, #107a57); }
 .uip-opt[aria-selected="true"] .uip-tick {

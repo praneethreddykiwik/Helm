@@ -107,10 +107,12 @@ main{outline:none}
 
 /* footer (matches demo-9) */
 .foot{padding:90px 0 30px}
-.fgr{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:30px}
+.fgr{display:grid;grid-template-columns:1.5fr repeat(3,1fr) 1.4fr;gap:30px}
 .fb p{color:var(--mute);max-width:290px}
 .foot h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:6px 0 14px}
 .foot .fgr>*>a:not(.brand){display:block;text-decoration:none;padding:5px 0;font-weight:500;overflow-wrap:anywhere}
+/* r290: keep e-mail addresses whole (they may wrap only at the <wbr> before "@"); wider contact column */
+.foot .fgr a[href^="mailto:"]{overflow-wrap:normal;word-break:normal}
 .foot .fgr a:hover{color:var(--acc)}
 .foot .fgr a[aria-current=page]{color:var(--acc-d);font-weight:700}
 .copy{display:flex;flex-direction:column;margin-top:60px;color:var(--mute);font-size:14px}
@@ -134,6 +136,9 @@ main{outline:none}
   .lg-layout{padding-left:16px;padding-right:16px}
   .lg-doc{border-radius:22px}
   .foot{padding-top:64px}
+  /* r290: phone contents list - 44px tap rows, two columns so the list does not push the first section 1.5 screens down */
+  .lg-toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}.lg-toc b{grid-column:1/-1}
+  .lg-toc a{min-height:44px;display:flex;align-items:center;padding:6px 10px}
 }
 @media (max-width:420px){.fgr{grid-template-columns:1fr}.btn-pill{padding:8px 16px}}
 @media (prefers-reduced-motion:reduce){
@@ -145,3 +150,16 @@ main{outline:none}
 }
 /* Helm logo: brand-kit shape recoloured (Emerald): ink = H + ELM, acc = compass points, ring */
 .lockup{height:32px;width:auto;display:block}.hl-ink{fill:#0b5d44}.hl-acc{fill:#2fcf98;stroke:#2fcf98}.hl-ring{stroke:#1aa37a}
+
+/* r290: wide tables (5+ columns, e.g. sub-processors) were cramped in the 760px text column - rows grew ~400px tall.
+   On larger screens they use the same card-per-row layout as phones, with the fields in two columns. */
+@media (min-width:641px){
+  .lg-table-wrap:has(.lg-table thead th:nth-child(5)){overflow:visible;border:0;border-radius:0}
+  .lg-table:has(thead th:nth-child(5)){min-width:0}
+  .lg-table:has(thead th:nth-child(5)) thead{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  .lg-table:has(thead th:nth-child(5)),.lg-table:has(thead th:nth-child(5)) tbody{display:block;width:100%}
+  .lg-table:has(thead th:nth-child(5)) tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;border:1px solid var(--line);border-radius:16px;margin:0 0 10px;background:var(--bg);padding:12px 4px}
+  .lg-table:has(thead th:nth-child(5)) td{display:block;border-top:0;padding:4px 14px;overflow-wrap:anywhere}
+  .lg-table:has(thead th:nth-child(5)) td:first-child{grid-column:1/-1;color:var(--ink);font-weight:700;font-size:15px}
+  .lg-table:has(thead th:nth-child(5)) td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;color:var(--mute);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin:0 0 2px}
+}

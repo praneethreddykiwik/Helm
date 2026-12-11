@@ -196,7 +196,7 @@
   .agree.is-err{border-color:#d92d20}
   .su-step{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
   .su-link{margin-top:16px} .su-link a{color:var(--accent);font-weight:700;text-decoration:none} .su-link a:hover{text-decoration:underline}
-  .slugline{margin:-10px 0 16px;word-break:break-all} .slugline b{color:var(--ink);font-family:var(--mono);font-weight:500}
+  .slugline{margin:-10px 0 16px;overflow-wrap:break-word} .slugline b,#ob_slug2{word-break:break-all} .slugline b{color:var(--ink);font-family:var(--mono);font-weight:500}
   .types{border:0;padding:0;margin:0 0 16px;min-width:0}
   .types legend{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin:0 0 8px;padding:0}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -212,7 +212,7 @@
   .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:auto;height:auto}
   .seg label.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(27,25,48,.12)}
   .seg .save{font-size:11px;font-weight:700;color:#0f7a43;background:#e7f6ee;padding:2px 7px;border-radius:99px}
-  .st-rules{margin:0 0 12px;font-size:13.5px} .st-rules summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:44px;display:flex;align-items:center}
+  .st-rules{margin:0 0 12px;font-size:13.5px} .st-rules summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:44px;display:flex;align-items:center;width:fit-content;border-radius:6px} .st-rules summary:focus{outline:none} .st-rules summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .st-note{text-align:left}
   #salesDoneCard .helper{position:static;margin:10px 0;text-align:center} #salesDoneCard .hint{position:static;margin:14px 0 0;text-align:center}
   .ob-loc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px} .ob-loc>div{min-width:0} .ob-loc>div:last-child{grid-column:1/-1} .ob-loc select,.ob-loc input{width:100%;min-width:0}
@@ -228,8 +228,8 @@
   .plan-chip-x:hover{text-decoration:underline}
   .sales-note{margin:-8px 0 18px;font-size:13px;color:var(--ink-2)} .sales-note a{color:var(--accent);font-weight:700}
 </style>
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4" media="print" data-lazy-css><script type="text/plain" data-login-lazy src="/ui-pickers.js?v=5"></script>
-<link rel="stylesheet" href="/public-v2.css?v=10">
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5" media="print" data-lazy-css><script type="text/plain" data-login-lazy src="/ui-pickers.js?v=6"></script>
+<link rel="stylesheet" href="/public-v2.css?v=11">
 <meta name="bp-theme-toggle" content="off">
 <script src="/marketing-theme.js?v=3" defer></script>
 <link rel="stylesheet" href="/trial-terms.css?v=4" media="print" data-lazy-css>
@@ -256,7 +256,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <aside class="brandpane" aria-label="About Helm">
     <span class="glow g1"></span><span class="glow g2"></span>
-    <div class="logo"><svg class="lockup hl-logo" viewBox="-14 -10 1530 660" width="74" height="32" role="img" aria-label="Helm" focusable="false"><mask id="hlm-gap-l" maskUnits="userSpaceOnUse" x="-10" y="-10" width="600" height="660"><rect x="-10" y="-10" width="600" height="660" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="20" stroke-linejoin="round"><path d="M307 5 L256 272 L286 263 L307 102 L333 265 L356 272 Z"/><path d="M6 324 L269 260 L269 280 L114 323 Z"/><path d="M6 324 L269 368 L269 387 Z"/><path d="M280 365 L307 633 L340 365 Z"/></g></mask><g class="hl-ring" fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="round"><path d="M 124.37,175.11 A 235,235 0 0 1 290.61,88.57"/><path d="M 323.39,88.57 A 235,235 0 0 1 481.64,165.75"/><path d="M 494.68,181.57 A 235,235 0 0 1 489.63,470.89"/><path d="M 467.27,494.87 A 235,235 0 0 1 327.48,557.11"/><path d="M 286.52,557.11 A 235,235 0 0 1 140.83,489.17"/><path d="M 119.32,464.43 A 235,235 0 0 1 121.82,178.32"/></g><g class="hl-ring" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round"><path d="M 132.9 154.9 L 105.6 128.5"/><path d="M 481.1 154.9 L 508.4 128.5"/><path d="M 481.1 491.1 L 508.4 517.5"/><path d="M 132.9 491.1 L 105.6 517.5"/></g><path class="hl-ink" d="M148 153 H232 V284 H386 V153 H475 V486 H386 V363 H232 V486 H148 Z" fill="currentColor" mask="url(#hlm-gap-l)"/><g class="hl-acc" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><path d="M307 5 L256 272 L286 263 L307 102 L333 265 L356 272 Z"/><path d="M6 324 L269 260 L269 280 L114 323 Z"/><path d="M6 324 L269 368 L269 387 Z"/><path d="M280 365 L307 633 L340 365 Z"/></g><g class="hl-ink" fill="currentColor"><path d="M518 153 H790 V220 H607 V290 H765 V357 H607 V416 H792 V486 H518 Z"/><path d="M822 153 H910 V416 H1037 V486 H822 Z"/><path d="M1060 486 V153 H1147 L1272 354 L1397 153 H1505 V486 H1419 V296 L1288 447 H1254 L1146 295 V486 Z"/></g></svg><div><small>Event Operating System</small></div></div>
+    <div class="logo"><svg class="lockup hl-logo" viewBox="-14 -10 1530 660" width="74" height="32" role="img" aria-label="Helm" focusable="false"><mask id="hlm-gap-l" maskUnits="userSpaceOnUse" x="-10" y="-10" width="600" height="660"><rect x="-10" y="-10" width="600" height="660" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="20" stroke-linejoin="round"><path d="M307 5 L256 272 L286 263 L307 102 L333 265 L356 272 Z"/><path d="M6 324 L269 260 L269 280 L114 323 Z"/><path d="M6 324 L269 368 L269 387 Z"/><path d="M280 365 L307 633 L340 365 Z"/></g></mask><g class="hl-ring" fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="round"><path d="M 124.37,175.11 A 235,235 0 0 1 290.61,88.57"/><path d="M 323.39,88.57 A 235,235 0 0 1 481.64,165.75"/><path d="M 494.68,181.57 A 235,235 0 0 1 489.63,470.89"/><path d="M 467.27,494.87 A 235,235 0 0 1 327.48,557.11"/><path d="M 286.52,557.11 A 235,235 0 0 1 140.83,489.17"/><path d="M 119.32,464.43 A 235,235 0 0 1 121.82,178.32"/></g><g class="hl-ring" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round"><path d="M 132.9 154.9 L 105.6 128.5"/><path d="M 481.1 154.9 L 508.4 128.5"/><path d="M 481.1 491.1 L 508.4 517.5"/><path d="M 132.9 491.1 L 105.6 517.5"/></g><path class="hl-ink" d="M148 167 Q148 153 162 153 L218 153 Q232 153 232 167 L232 270 Q232 284 246 284 L372 284 Q386 284 386 270 L386 167 Q386 153 400 153 L461 153 Q475 153 475 167 L475 472 Q475 486 461 486 L400 486 Q386 486 386 472 L386 377 Q386 363 372 363 L246 363 Q232 363 232 377 L232 472 Q232 486 218 486 L162 486 Q148 486 148 472 Z" fill="currentColor" mask="url(#hlm-gap-l)"/><g class="hl-acc" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><path d="M307 5 L256 272 L286 263 L307 102 L333 265 L356 272 Z"/><path d="M6 324 L269 260 L269 280 L114 323 Z"/><path d="M6 324 L269 368 L269 387 Z"/><path d="M280 365 L307 633 L340 365 Z"/></g><g class="hl-ink" fill="currentColor"><path d="M518 165 Q518 153 530 153 L778 153 Q790 153 790 165 L790 208 Q790 220 778 220 L619 220 Q607 220 607 232 L607 278 Q607 290 619 290 L753 290 Q765 290 765 302 L765 345 Q765 357 753 357 L619 357 Q607 357 607 369 L607 404 Q607 416 619 416 L780 416 Q792 416 792 428 L792 474 Q792 486 780 486 L530 486 Q518 486 518 474 Z"/><path d="M822 165 Q822 153 834 153 L898 153 Q910 153 910 165 L910 404 Q910 416 922 416 L1025 416 Q1037 416 1037 428 L1037 474 Q1037 486 1025 486 L834 486 Q822 486 822 474 Z"/><path d="M1072 486 Q1060 486 1060 474 L1060 165 Q1060 153 1072 153 L1135 153 Q1147 153 1153.3 163.2 L1265.7 343.8 Q1272 354 1278.3 343.8 L1390.7 163.2 Q1397 153 1409 153 L1493 153 Q1505 153 1505 165 L1505 474 Q1505 486 1493 486 L1431 486 Q1419 486 1419 474 L1419 308 Q1419 296 1411.1 305.1 L1295.9 437.9 Q1288 447 1276 447 L1266 447 Q1254 447 1247 437.2 L1153 304.8 Q1146 295 1146 307 L1146 474 Q1146 486 1134 486 Z"/></g></svg><div><small>Event Operating System</small></div></div>
     <p class="tagline">Run every event, end to end.</p>
     <p>From first enquiry to final P&amp;L — leads, 2D/3D floor plans, quotes, resources, the event day, and closure, all in one place.</p>
     <div class="av" id="authVisual"></div>
@@ -437,6 +437,7 @@
       <input id="mfa_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required aria-describedby="mfaHint">
       <p class="hint" id="mfaHint">Codes refresh every 30 seconds — enter the newest one.</p>
       <button class="btn" id="mfa_submit" type="submit">Verify →</button>
+      <p class="hint" id="mfaWaRow" hidden><button type="button" class="linkbtn" id="mfa_wa">Send a code on WhatsApp instead</button></p>
       <p class="hint s-2d724d0">Lost access to your authenticator app? Email <b>security@helm.events</b> from this account's address — we confirm who you are, reset two-step verification, and you set it up again on your new phone at your next sign-in.</p>
       <div class="foot">Signed in as <b id="mfaEmail"></b> · <button type="button" class="linkbtn" id="mfa_signout">Use a different account</button></div>
     </form>
@@ -531,20 +532,20 @@
 
 <script src="/form-validate.js?v=6"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <!-- R224 speed: the app scripts (store-api + supabase-js, Google sign-in, the sign-up steps) are NOT fetched during the first
      paint: they are inert type="text/plain" data-login-lazy tags, and login-submit-guard.js loads them, in this
      order, right after the first paint, then fires "helm:login-ready". The page script below runs on that event - the same
      order as before (app scripts first, then the page), and a Sign in tapped meanwhile is held and replayed by the guard.
      config.js stays a normal script (it may add config.staging.js before them). -->
 <script type="text/plain" data-login-lazy src="event-name.js?v=9"></script>
-<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=421"></script>
-<script type="text/plain" data-login-lazy src="auth-ui.js?v=67"></script>
+<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=427"></script>
+<script type="text/plain" data-login-lazy src="auth-ui.js?v=69"></script>
 <script type="text/plain" data-login-lazy src="/auth-visual.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/trial-facts.js?v=9"></script>
 <script type="text/plain" data-login-lazy src="/trial-signup.js?v=14"></script>
 <script type="text/plain" data-login-lazy src="/plan-cards.js?v=4"></script>
-<script type="text/plain" data-login-lazy src="/signup-flow.js?v=9"></script>
+<script type="text/plain" data-login-lazy src="/signup-flow.js?v=10"></script>
 <script type="text/plain" data-login-lazy src="/referral-rules.js?v=2"></script>
 <script type="text/plain" data-login-lazy src="/referral-demo-gate.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/referral-signup.js?v=5"></script>
@@ -947,12 +948,26 @@ document.addEventListener("helm:login-ready", function(){
       // the lock lives on the server (another tab/device may have set it): ask, then redraw
       if(BPStore.auth.mfa.refreshLock) BPStore.auth.mfa.refreshLock().then(mfaLockUi,()=>{});
       const form=$("#mfaForm");
+      // R284 (0466): an account with the optional WhatsApp two-step may ask for its code on WhatsApp (only exists while
+      // the HQ switch is on - Supabase refuses to send otherwise). wa = { factorId, challengeId } once a code was sent.
+      let wa=null;
+      $("#mfaWaRow").hidden=true;
+      if(BPStore.auth.mfa.verifiedPhone) BPStore.auth.mfa.verifiedPhone().then((fs)=>{ if(fs&&fs.length) $("#mfaWaRow").hidden=false; },()=>{});
+      const onWa=()=>{
+        if($("#mfa_wa").disabled) return;
+        $("#mfa_wa").disabled=true; $("#mfaErr").hidden=true;
+        BPStore.auth.mfa.challengePhoneStart().then((c)=>{
+          wa=c; $("#mfaHint").textContent="We sent a 6-digit code on WhatsApp. It works for 5 minutes."; $("#mfa_wa").textContent="Send a new WhatsApp code";
+          setTimeout(()=>{ $("#mfa_wa").disabled=false; },30000); $("#mfa_code").value=""; $("#mfa_code").focus();
+        },(err)=>{ $("#mfa_wa").disabled=false; showErr($("#mfaErr"), err&&err.code==="wa_send_failed" ? err.message : BPUI.friendlyError(err,{action:"send a WhatsApp code"})); });
+      };
+      $("#mfa_wa").onclick=onWa;
       const onSubmit=(e)=>{
         e.preventDefault();
         if($("#mfa_submit").disabled) return;
         BPUI.guard($("#mfa_submit"), async ()=>{
           $("#mfaErr").hidden=true;
-          try{ await BPStore.auth.mfa.challenge($("#mfa_code").value); form.removeEventListener("submit",onSubmit); resolve(true); }
+          try{ if(wa) await BPStore.auth.mfa.verifyPhone(wa.factorId, wa.challengeId, $("#mfa_code").value); else await BPStore.auth.mfa.challenge($("#mfa_code").value); form.removeEventListener("submit",onSubmit); resolve(true); }
           catch(err){
             // only our own generic texts are shown as-is; nothing about the factor is revealed
             const direct=!!err && (err.code==="mfa_invalid" || err.code==="mfa_locked" || /6-digit/.test(err.message||""));

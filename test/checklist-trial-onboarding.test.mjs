@@ -106,7 +106,7 @@ t('paid wording: plain "Helm billing details" step (not the old "Fill in studio 
 t('two-step Start opens Account settings at the two-step section', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(GS.accountOpts('mfa'))), { section: 'settings', focus: 'mfa' });
   assert.deepEqual(JSON.parse(JSON.stringify(GS.accountOpts('profile'))), { focus: 'profile' });
-  assert.match(read('public/auth-ui.js'), /var jumpTo = \{ mfa: mf, password: pw, devices: dv \}\[opts && opts\.focus\];/);
+  assert.match(read('public/auth-ui.js'), /var jumpTo = \{ mfa: mf, password: pw, devices: dv, emailprefs: ep \}\[opts && opts\.focus\];/);
 });
 t('trialState asks the server first (does not depend on trial-lock.js having loaded)', async () => {
   assert.equal((await GS.trialState({ subscription: { trial: async () => ({ status: 'trial', state: 'trial' }) } })).trial, true);

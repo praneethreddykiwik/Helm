@@ -1,7 +1,8 @@
 /* marketing-pricing.css - /pricing page: three proposed plans (USD). Light emerald only. */
 .pr-cur { max-width: 62ch; margin: 14px auto 0; text-align: center; font-size: 14px; color: #5b6560; }
-.pr-note { max-width: 62ch; margin: 18px auto 0; font-size: 14px; color: #7a4a00; background: #fff4dc; border: 1px solid #f3dca8; border-radius: 12px; padding: 10px 14px; }
-.pr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 1100px; margin: 36px auto 0; padding: 0 16px; align-items: start; }
+/* r290: the cards centre for however many plans are live (2 or 3) - a plan HQ hides drops out without leaving a hole */
+.pr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 340px)); justify-content: center; gap: 18px; max-width: 1100px; margin: 36px auto 0; padding: 0 16px; align-items: start; }
+.pr-grid > [hidden] { display: none; }
 .pr-card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px 22px; }
 .pr-hot { border: 2px solid var(--accent); box-shadow: 0 30px 60px -36px rgba(4,120,87,.55); }
 .pr-badge { position: absolute; top: -12px; left: 22px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
@@ -19,7 +20,7 @@
 .pr-faq summary { cursor: pointer; font-weight: 600; }
 .pr-faq .a { margin-top: 8px; color: var(--ink-2); font-size: 14px; }
 .pr-end { margin-top: 28px; }
-@media (max-width: 900px) { .pr-grid { grid-template-columns: 1fr; max-width: 520px; } }
+@media (max-width: 900px) { .pr-grid { grid-template-columns: minmax(0, 1fr); max-width: 520px; } }
 /* r22: .bar (padding 15px 0) cancels the .wrap side gutter, so on phones the header buttons touched the screen edge */
 header .wrap.bar { padding-left: 16px; padding-right: 16px; }
 /* r24: each plan card has only "Contact sales"; ONE free-trial block sits under the cards */

@@ -129,11 +129,12 @@ select pg_temp.res('12 signed-out (anon) can run only the known public / token e
     'crew_set_availability(uuid, date, text, text)', 'crew_withdraw_claim(uuid, uuid)', 'delivery_link_get(text)',
     'delivery_link_update(text, text, text, timestamp with time zone)', 'helm_norm_phone(text)', 'invitation_preview(text)',
     'invite_media_guest_read_ok(text)', 'invite_media_on_published_site(text)', 'mfa_ok()',
+    'public_email_prefs_get(text)', 'public_email_prefs_set(text, boolean)',   -- R284 (0464): the /unsubscribe page, token only
     'public_booklet_choose(uuid, uuid, integer, text, text)', 'public_booklet_otp_request(uuid)', 'public_booklet_packages(uuid)',
     'public_booklet_pay_terms(uuid)', 'public_booklet_studio(text, text)', 'public_enquiry_info(text)',
     'public_enquiry_submit(text, jsonb)', 'public_event_site(text)', 'public_get_booklet(uuid)',
     'public_get_booklet_image(uuid, text, text)', 'public_get_portal(uuid)', 'public_get_proposal(uuid)', 'public_get_quote(uuid)',
-    'public_invite_info(text)', 'public_invite_reveal(text, text)', 'public_invite_rsvp(text, jsonb)', 'public_link_opened(text, uuid)',
+    'public_invite_info(text)', 'public_invite_reveal(text, text)', 'public_invite_rsvp(text, jsonb)', 'public_invite_unlock(text, text)', 'public_link_opened(text, uuid)',
     'public_link_studio(text, text, text)', 'public_link_viewed(text, uuid, boolean)', 'public_payment_schedule(uuid)', 'public_payment_steps(uuid)', 'public_payment_code_verify(uuid, uuid, text)', 'public_payment_claim(uuid, uuid, numeric, text, text, uuid)',
     'public_portal_extras(uuid)', 'public_pricing_plans()', 'public_quote_paid_status(uuid)', 'public_quote_ready(uuid)',
     'public_quote_validity(text, uuid)', 'public_request_new_quote(text, uuid, text)', 'public_trial_approval_mode(uuid)',

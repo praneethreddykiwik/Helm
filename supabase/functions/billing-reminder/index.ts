@@ -41,7 +41,8 @@ import { errTag, escHtml, sentryOnce } from "../_shared/cors.ts";
 import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/limits.ts";
 import { isTrialKind, trialMessage } from "./trial-email.ts";
 import { studioBillingEmail } from "../_shared/billing-email.ts";
-import { listUnsubHeaders, mktFooter, postalAddress, txFooter, unsubLinks } from "../_shared/email-compliance.mjs";
+import { postalAddress, txFooter } from "../_shared/email-compliance.mjs";
+import { noteSkip, optionalMail } from "../_shared/optional-mail.ts";   // R284 (0464): trial nudges = topic "trial"
 import { logger } from "../_shared/log.ts";
 import { sendLedger } from "../_shared/send-ledger.ts";   // R242 (0410): no double send when the "sent" mark fails
 import { htmlToText, mailConfig, sendMail } from "../_shared/mailer.ts";   // R154g: Resend or SMTP, no fallback sender
@@ -79,7 +80,7 @@ async function sendEmail(to: string, subject: string, html: string, extra?: Extr
   // compliance: subscription notices are transactional (footer only); trial nudges carry
   // Unsubscribe + RFC 8058 headers (extra, built by the caller)
   const r = await sendMail({ to, subject, html, text: htmlToText(html), fromName: "Helm Billing", studio: null,
-    footer: extra?.footer || txFooter("billing", { app: env("APP_URL"), address: postalAddress(env) }),
+    footer: extra?.footer || txFooter("billing", { app: env("APP_URL"), address: postalAddress(env), prefs: true }),   // R284: + Manage e-mail preferences
     ...(extra?.headers && Object.keys(extra.headers).length ? { headers: extra.headers } : {}) }, { env });
   if (r.status === "sent") return "sent";
   if (r.status === "not_configured") return "no_provider";
@@ -162,15 +163,11 @@ Deno.serve(async (req) => {
       if (isTrialKind(kind)) {
         // Helm's own trial nudge = non-transactional: skip an opted-out address; no token (0165 not
         // applied) -> skipped, never sent without an unsubscribe link
-        let extra: Extra | null = null;
-        try {
-          const [o, t] = await Promise.all([admin.rpc("email_is_opted_out", { p_org: null, p_email: to }), admin.rpc("email_unsub_token", { p_org: null, p_email: to })]);
-          const app = String(Deno.env.get("APP_URL") || "");
-          const links = !o.error && !t.error && o.data !== true
-            ? unsubLinks(String(t.data ?? ""), { app, functionsUrl: String(Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "") + "/functions/v1" }) : null;
-          if (links) extra = { footer: mktFooter(links.page, { app, address: postalAddress((k: string) => Deno.env.get(k)), sender: "Helm", reason: "you started a free trial of Helm" }),
-                               headers: listUnsubHeaders(links.oneClick, Deno.env.get("UNSUB_MAILTO")) };
-        } catch (_) { extra = null; }
+        // R284 (0464): topic "trial" for this address (a database without 0464 -> the 0165 calls)
+        const opt = await optionalMail(admin, { org: null, to, topic: "trial", sender: "Helm", reason: "you started a free trial of Helm",
+          env: (k: string) => Deno.env.get(k) });
+        const extra: Extra | null = opt.extra;
+        if (!extra) await noteSkip(admin, "billing_reminder", id, null, "trial", opt.why);
         res = extra ? await sendEmail(to, msg.subject, msg.html, extra) : "skipped";
       } else res = await sendEmail(to, msg.subject, msg.html);
       if (res === "failed") { counts.failed++; continue; }               // left unsent → retried next run

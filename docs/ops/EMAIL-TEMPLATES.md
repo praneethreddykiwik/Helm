@@ -18,6 +18,11 @@ Do NOT hand-edit the HTML files: they are generated from `supabase/functions/_sh
 
 Do staging (`helm-staging`, `xizehqgeyjcfpzrdymly`) first, test, then prod (`nqltzgiwznphugcfhmbm`).
 
+R284 (unsubscribe): every template here is **must-send** (sign-in, invitation, password, e-mail change) - no Unsubscribe
+link and no `List-Unsubscribe` header, by design. Optional e-mails (welcome, trial reminders and follow-ups, inbox
+digests, a studio's follow-ups / greetings) are sent by the edge functions with an Unsubscribe link + one-click headers;
+the full list is `docs/ops/EMAIL-COMPLIANCE.md` section 2.
+
 ## 1. Paste the templates
 
 Supabase dashboard → your project → **Authentication → Emails → Templates**. For each row: open the

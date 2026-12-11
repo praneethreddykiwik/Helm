@@ -101,12 +101,40 @@ export function trialRetentionEmail(kind, studio, info, appUrl) {
     del1: { subject: "Final notice: your Helm trial data will be deleted tomorrow (" + del + ")", lead: "This is the final notice: the deletion is tomorrow. " },
   }[kind];
   const what = c.lead + "On that date the studio's events, quotes, leads, clients, inventory, vendors, staff and layouts are permanently removed and cannot be recovered. Until then everything stays available in read-only mode.";
-  return { subject: c.subject, text: [hi, deletionSentence(del), what, "Upgrade now: " + app + "/checkout", sign].join("\n\n") };
+  const kept = "Choosing a plan at any time before that date cancels the deletion. Your sign-in, studio name and billing records are kept either way.";
+  const url = app + "/checkout";
+  const text = [hi, deletionSentence(del), what, kept, "Upgrade now: " + url, sign].join("\n\n");
+  // R282g: the same words in the branded Helm card (like the follow-ups), with the date also written out in full
+  const name = oneLine(studio) || "your studio";
+  const long = longDate(i.deleteOn) || del;
+  const head = { del30: "Your trial data will be deleted on " + long,
+                 del7: "One week left: your trial data will be deleted on " + long,
+                 del1: "Final notice: your trial data will be deleted tomorrow" }[kind];
+  const href = L.escHtml(url);
+  const html = L.layout(c.subject, "Choose a plan before " + long + " to keep everything in " + name + ".",
+    L.h1(L.escHtml(head)) +
+    L.para(L.escHtml(hi)) +
+    L.para(L.escHtml(deletionSentence(del))) +
+    L.facts([["Studio", L.escHtml(name)], ["Deletion date", L.escHtml(long)], ["Until then", "Read-only, you can still sign in"]]) +
+    L.para(L.escHtml(what)) +
+    L.para(L.escHtml(kept)) +
+    L.button(href, "Choose a plan") + L.fallback(href) +
+    L.para(L.escHtml(sign)) +
+    `<tr><td style="font-family:${L.FONT};">${FOOTER_SLOT}</td></tr>`);
+  return { subject: c.subject, text, html };
+}
+
+// "2027-01-08" -> "Friday, 8 January 2027" (the calendar day as stored, never shifted by a time zone); "" when unusable
+export function longDate(isoDate) {
+  if (!ddmmyyyy(isoDate)) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(isoDate).trim());
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
 }
 
 // ---- R124 (0333): the follow-up series -------------------------------------------------------------------
 // Replies come to a real inbox: Day 7 invites questions, Day 14 asks for feedback.
-export const FOLLOWUP_REPLY_TO = "support@helm.events";
+export const FOLLOWUP_REPLY_TO = "notifications@helm.events";
 export const FOLLOWUP_REASON = "you started a free trial of Helm";
 // the footer (with Unsubscribe) belongs inside the card, not under the page: see placeFooter
 export const FOOTER_SLOT = "<!--helm-footer-->";

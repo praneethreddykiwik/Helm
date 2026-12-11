@@ -199,6 +199,55 @@
           reply: "Thanks Arjun - a fix is planned for the next release.", replied_at: ago(2), reply_seen_at: ago(1.5) }];
       return { counts: { new: 1, planned: 1, done: 7, not_now: 1 }, rows: rows.filter(function (r) { return !a.p_status || r.status === a.p_status; }) };
     },
+    // r275 (0459): New sign-ups + the HQ bell (made-up studios above; read / unread kept in this tab only)
+    hq_signup_feed: function (a) {
+      var show = (a && a.p_show) || "all", rows = SIGNUPS.filter(function (x) {
+        return show === "all" || (show === "unread" && !SIGN_READ[x.id]) || x.kind === show; });
+      var lim = (a && a.p_limit) || 50, off = (a && a.p_offset) || 0;
+      return { unread: signUnread(), total: rows.length, limit: lim, offset: off,
+        rows: rows.slice(off, off + lim).map(function (x) { var y = JSON.parse(JSON.stringify(x)); y.read = !!SIGN_READ[x.id]; return y; }) };
+    },
+    hq_signup_unread: function () { return { unread: signUnread(), latest_at: SIGNUPS[0].at }; },
+    hq_signup_mark: function (a) { (a.p_ids || []).forEach(function (id) { if (a.p_read) SIGN_READ[id] = true; else delete SIGN_READ[id]; }); return { changed: (a.p_ids || []).length, unread: signUnread() }; },
+    // r282 (0462): the bell asks about once a minute; on the 2nd ask a made-up studio "arrives" so the toast can be seen
+    hq_signup_pulse: function (a) {
+      pulses++;
+      if (pulses === 2 && !SIGNUPS.some(function (x) { return x.id === LOTUS.id; })) { LOTUS.at = new Date().toISOString(); SIGNUPS.unshift(LOTUS); }
+      var since = a && a.p_since ? Date.parse(a.p_since) : Date.now();
+      var rec = SIGNUPS.filter(function (x) { return Date.parse(x.at) > since && !SIGN_READ[x.id]; });
+      return { unread: signUnread(), latest_at: SIGNUPS[0].at, new_count: rec.length, now: new Date().toISOString(),
+        recent: rec.slice(0, 5).map(brief) };
+    },
+    hq_today_panel: function () {
+      var wk = SIGNUPS.filter(function (x) { return x.kind === "signup" && Date.parse(x.at) > now - 7 * DAY; }).length;
+      var t3 = STUDIOS.filter(function (s) { return s.status === "trial" && s.trial_ends_at && Date.parse(s.trial_ends_at) - Date.now() <= 3 * DAY; });
+      return { today: day(0),
+        signups: { unread: signUnread(), day: 1, week: wk, paid_week: 0, recent: SIGNUPS.filter(function (x) { return !SIGN_READ[x.id]; }).slice(0, 5).map(brief) },
+        trials_3d: { count: t3.length, rows: t3.map(function (s) { return { org_id: s.org_id, studio: s.name, ends_at: s.trial_ends_at, timezone: "Asia/Kolkata" }; }) },
+        deletions: { enabled: true, soon_count: 1, held: 1, failed: 0, soon: [{ org_id: uuid(301), studio: "Neelam Events", delete_on: day(1), days_left: 1 }] } };
+    },
+    hq_find: function (a) {
+      var q = String((a && a.p_q) || "").trim().toLowerCase(), lim = (a && a.p_limit) || 8;
+      if (q.length < 2) return { total: 0, rows: [] };
+      var rows = STUDIOS.map(function (s) {
+        var why = s.name.toLowerCase().indexOf(q) >= 0 ? "name" : s.slug.indexOf(q) >= 0 ? "link"
+          : [s.city, s.state, s.country].join(" ").toLowerCase().indexOf(q) >= 0 ? "place"
+          : q.length >= 3 && s.primary_contact_email.toLowerCase().indexOf(q) >= 0 ? "email" : null;
+        return why ? { org_id: s.org_id, name: s.name, slug: s.slug, status: s.status, city: s.city, state: s.state, country: s.country, why: why, created_at: s.created_at } : null;
+      }).filter(Boolean);
+      return { total: rows.length, rows: rows.slice(0, lim) };
+    },
+    hq_signup_mark_all: function () { var n = 0; SIGNUPS.forEach(function (x) { if (!SIGN_READ[x.id]) { SIGN_READ[x.id] = true; n++; } }); return { changed: n, unread: 0 }; },
+    // r282 (0461): Studios -> Free-trial deletion (made-up; Hold / Release are refused like every demo change)
+    hq_trial_deletion_list: function (a) {
+      var q = String((a && a.p_search) || "").toLowerCase(), show = (a && a.p_show) || "all";
+      var rows = TRIALDEL.filter(function (x) { return (!a.p_org || x.org_id === a.p_org) && (show === "all" || x.state === show || (show === "scheduled" && x.state === "deleting"))
+        && (!q || x.studio.toLowerCase().indexOf(q) >= 0 || String(x.slug || "").toLowerCase().indexOf(q) >= 0); });
+      var lim = (a && a.p_limit) || 100, off = (a && a.p_offset) || 0, c = function (st) { return TRIALDEL.filter(function (x) { return x.state === st; }).length; };
+      return { settings: { delete_enabled: true, retention_days: 60, require_email_notice: true, max_deletes_per_run: 5, jobs: { check: true, "delete": true } },
+        counts: { all: TRIALDEL.length, scheduled: c("scheduled"), held: c("held"), deleted: c("deleted"), failed: c("failed"), waiting: c("waiting"), cancelled: c("cancelled"), next_delete_on: day(9) },
+        total: rows.length, limit: lim, offset: off, rows: rows.slice(off, off + lim) };
+    },
     hq_billing_settings: function () { return { legal_name: "Helm Events Technologies Pvt Ltd", gstin: "36AAACH1234M1Z2", address: "Hitech City, Hyderabad 500081", seller_state: "Telangana", seller_country: "IN",
       lut_number: "AD360326000123X", lut_valid_from: "2026-04-01", lut_valid_to: "2027-03-31", gst_rate: 18, invoice_prefix: "HELM-", online_payments_live: false, allow_trial_bypass: false, terms_version: "2026-10" }; },
     hq_invoice: function (a) {
@@ -247,6 +296,48 @@
       return { rows: all.slice(off, off + lim), total: all.length, limit: lim, offset: off, other_active: 4, current_sid: all[0].sid, idle_minutes: 30, max_hours: 12 };
     }
   };
+  // r275: made-up sign-ups (the trial studios + two paid ones); e-mail + phone masked like the real HQ
+  function mEmail(e) { var i = e.indexOf("@"); return e.slice(0, 2) + "\u2022\u2022\u2022" + e.slice(i); }
+  function mPhone(p) { var d = p.replace(/[^0-9]/g, ""); return "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" + d.slice(-2); }
+  function istText(iso) { var d = new Date(Date.parse(iso) + 330 * 60000); return d.toISOString().slice(0, 16).replace("T", " "); }
+  function signRow(i, kind, at, extra) {
+    var s = STUDIOS[i];
+    return Object.assign({ id: uuid(9100 + i + (kind === "upgraded" ? 50 : 0)), kind: kind, at: at, org_id: s.org_id, studio_exists: true, studio: s.name, slug: s.slug,
+      signup_at: s.created_at, tz: s.country === "AE" ? "Asia/Dubai" : "Asia/Kolkata", signup_local: istText(s.created_at), signup_ist: istText(s.created_at),
+      plan_type: s.status === "trial" ? "free_trial" : "paid", plan_code: s.plan_code, plan_name: s.plan_name, interval: s.plan_code ? "monthly" : null,
+      payment_pending: false, status: s.status, trial_ends_on: s.trial_ends_at ? s.trial_ends_at.slice(0, 10) : null, owner_user_id: uuid(9000 + i),
+      owner_name: s.primary_contact_name, owner_email: mEmail(s.primary_contact_email), phone: mPhone(s.primary_contact_phone),
+      country: s.country, state: s.state, city: s.city, method: i % 3 === 0 ? "google" : "email",
+      referral: s.referral.referred_by ? { code: s.referral.referred_by.split(" ")[0], via: "link", kind: /Partner/.test(s.referral.referred_by) ? "partner" : "studio" } : null,
+      detail: {}, masked: true }, extra || {});
+  }
+  var SIGNUPS = [signRow(13, "signup", STUDIOS[13].created_at), signRow(4, "signup", STUDIOS[4].created_at),
+    signRow(5, "signup", STUDIOS[5].created_at), signRow(10, "signup", STUDIOS[10].created_at),
+    signRow(12, "upgraded", ago(9), { detail: { from: "free_trial", plan: "Studio", plan_code: "studio", interval: "monthly", period_start: day(-9), period_end: day(21) } })];
+  SIGNUPS.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+  var SIGN_READ = {}; SIGN_READ[SIGNUPS[SIGNUPS.length - 1].id] = true;
+  var pulses = 0;
+  var LOTUS = Object.assign(signRow(4, "signup", ago(0)), { id: uuid(9199), org_id: uuid(199), studio: "Lotus Lane Events", slug: "lotus-lane", city: "Mysuru", state: "Karnataka",
+    owner_name: "Rhea Kapoor", owner_email: "rh\u2022\u2022\u2022@lotuslane.in", plan_type: "free_trial", status: "trial", signup_ist: istText(new Date().toISOString()) });
+  function brief(x) { return { id: x.id, kind: x.kind, org_id: x.org_id, at: x.at, studio: x.studio, studio_exists: true, plan_type: x.kind === "upgraded" ? "paid" : x.plan_type, read: !!SIGN_READ[x.id] }; }
+  function signUnread() { return SIGNUPS.filter(function (x) { return !SIGN_READ[x.id]; }).length; }
+  // r282: made-up free-trial deletion list (the demo's trial studios + a few ended ones; no e-mail or phone, like the real list)
+  function tdNote(kind, d, email, sentAgo) { return { kind: kind, for_date: day(d), email: email, sent_at: sentAgo != null ? ago(sentAgo) : null, at: ago(sentAgo != null ? sentAgo : 0.2) }; }
+  var TRIALDEL = [
+    { org_id: uuid(301), studio: "Neelam Events", slug: "neelam", state: "scheduled", eligible: true, trial_last_day: day(-59), delete_on: day(1), days_left: 1, projected: false, wait: "not_due",
+      notices: [tdNote("del30", 1, "sent", 29), tdNote("del7", 1, "sent", 6), tdNote("del1", 1, "pending", null)] },
+    { org_id: uuid(300), studio: "Champa Decorators", slug: "champa", state: "scheduled", eligible: true, trial_last_day: day(-51), delete_on: day(9), days_left: 9, projected: false, wait: "not_due",
+      notices: [tdNote("del30", 9, "sent", 21)] },
+    { org_id: uuid(302), studio: "Sapphire Celebrations", slug: "sapphire", state: "scheduled", eligible: true, trial_last_day: day(-35), delete_on: day(25), days_left: 25, projected: false, wait: "no_warning_email_sent",
+      notices: [tdNote("del30", 25, "failed", null)] },
+    { org_id: uuid(303), studio: "Gulabi Weddings", slug: "gulabi", state: "held", eligible: true, trial_last_day: day(-40), delete_on: null, days_left: null, projected: false,
+      hold_reason: "Studio is paying by bank transfer next week", held_at: ago(2), notices: [tdNote("del30", 20, "sent", 10)] },
+    { org_id: uuid(304), studio: "Moti Mahal Events", slug: "moti-mahal", state: "deleted", eligible: false, trial_last_day: day(-70), delete_on: day(-1), deleted_at: ago(1),
+      rows_deleted: 412, files_left: 3, manual: true, manual_note: "owner request, deleted before the 60 days", notices: [] },
+    { org_id: uuid(305), studio: "Kalash Studio", slug: "kalash", state: "deleted", eligible: false, trial_last_day: day(-95), delete_on: day(-5), deleted_at: ago(5),
+      rows_deleted: 1288, files_left: 0, files_removed: 37, files_checked_at: ago(4.9), manual: false, notices: [tdNote("del30", -5, "sent", 35), tdNote("del7", -5, "sent", 12), tdNote("del1", -5, "sent", 6)] },
+    { org_id: uuid(110), studio: "Haldi House", slug: "haldi-house", state: "waiting", eligible: true, trial_last_day: day(-2), delete_on: day(58), days_left: 58, projected: true, notices: [] },
+    { org_id: uuid(307), studio: "Jasmine Affairs", slug: "jasmine", state: "cancelled", eligible: false, why_not: "has_payment", trial_last_day: day(-20), delete_on: day(40), notices: [tdNote("del30", 40, "sent", 3)] }];
   function refuse() { return Promise.reject(new Error("Demo mode - nothing is saved. On the real HQ this change would be made now.")); }
   function hq(fn, args) {
     if (!/^hq_[a-z_]+$/.test(String(fn))) return Promise.reject(new Error("bad call"));

@@ -8,6 +8,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import {
   setEnv, installFetch, jsonResponse, loadHandler, post, resetSupaMock, supaLog, captureConsoleError, fetchLog,
 } from "./harness.ts";
+import { GRAPH_API_VERSION } from "../../supabase/functions/_shared/wa-studio.mjs";   // R283: the one shared version
 
 const FN = "../../supabase/functions/send-whatsapp/index.ts";
 const g = globalThis as any;
@@ -20,14 +21,14 @@ const CONFIGURED = {
   SUPABASE_SERVICE_ROLE_KEY: "service-role-secret",
   WHATSAPP_TOKEN: "meta-secret-token",
   WHATSAPP_PHONE_ID: "123456",
-  WHATSAPP_API_VERSION: "v21.0",
+  WHATSAPP_API_VERSION: GRAPH_API_VERSION,
 };
 
 const ORG = "b0000000-0000-4000-8000-00000000da02";
 // R129 (0337): the studio's OWN connected WhatsApp number - handed out only to the service role, only for ORG
 const STUDIO_TOKEN = "studio-wa-token-0123456789abcdef";
 const STUDIO_PHONE_ID = "1098765432";
-const META_MESSAGES = `https://graph.facebook.com/v21.0/${STUDIO_PHONE_ID}/messages`;
+const META_MESSAGES = `https://graph.facebook.com/${GRAPH_API_VERSION}/${STUDIO_PHONE_ID}/messages`;
 function studioCreds(args: any, key: string) {
   return key === "service-role-secret" && args?.p_org === ORG
     ? { data: { token: STUDIO_TOKEN, phone_number_id: STUDIO_PHONE_ID, waba_id: "5550001" }, error: null }

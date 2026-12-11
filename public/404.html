@@ -13,12 +13,12 @@
   .nf{min-height:calc(100vh - 64px);display:flex;align-items:center;justify-content:center;text-align:center;padding-top:48px;padding-bottom:48px}
   .nf .code{font-size:clamp(64px,14vw,120px);font-weight:700;letter-spacing:-.04em;line-height:1;margin:0 0 8px;
     background:linear-gradient(120deg,var(--accent),var(--accent-2) 60%,#10a37a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  .nf h2{font-size:clamp(22px,3.4vw,30px);letter-spacing:-.015em;margin:0 0 12px}
+  .nf h2,.nf .nf-h{font-size:clamp(22px,3.4vw,30px);letter-spacing:-.015em;margin:0 0 12px}
   .nf p{color:var(--ink-2);max-width:46ch;margin:0 auto 28px}
   /* r23: landing.css .bar{padding:15px 0} wiped the .wrap gutter - the logo sat on the screen edge on phones */
   header .wrap.bar{padding-left:16px;padding-right:16px}
 </style>
-<link rel="stylesheet" href="/public-v2.css?v=10">
+<link rel="stylesheet" href="/public-v2.css?v=11">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
 <script src="/console-warning.js?v=1"></script>
 <script src="/public-theme.js?v=4"></script>
@@ -27,13 +27,13 @@
 <body>
   <header>
     <div class="wrap bar">
-      <a class="logo" href="/"><div class="mark"></div><div><h1>Helm</h1><small>Event Management Platform</small></div></a>
+      <a class="logo" href="/" aria-label="Helm home"><img class="nf-lockup" src="/brand/helm-logo-emerald.svg?v=1" alt="Helm" width="74" height="32"></a>
     </div>
   </header>
   <main class="wrap nf">
     <div>
       <p class="code" aria-hidden="true">404</p>
-      <h2>We couldn’t find that page</h2>
+      <h1 class="nf-h">We couldn’t find that page</h1>
       <p>The link may be broken, or the page may have moved. If you followed a link from an invitation or a quote, ask the sender for a fresh one.</p>
       <div class="cta">
         <a class="btn primary lg" href="/">Go to the home page</a>

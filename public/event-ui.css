@@ -211,3 +211,6 @@ html.hb-priv-on #app .mod .sum :is(.hbp-m,[data-money]){display:inline-block;lin
 #app > .mh-wrap .mh-attn{gap:var(--ev-gap)}
 #boot.evsk .evsk-head{margin-bottom:16px}
 @media (max-width:639px){ #app{--ev-gap:12px} #boot.evsk .evsk-head{margin-bottom:12px} }
+/* R290 (app audit #39): phone - the EVENT DATE and TIME boxes share one height and top line (the row kept the
+   desktop align-items:center, so the date box with its weekday hint sat taller and lower than the time box) */
+@media (max-width:480px){ #evHead .ev-date{align-items:stretch} #evHead .ev-date > .evd-f{height:auto} }

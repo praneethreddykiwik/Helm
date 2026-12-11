@@ -28,10 +28,15 @@
   .account button{height:30px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
   .card h2{font-size:15px;margin:0 0 4px} .card .sub{font-size:12px;color:var(--ink-3);margin:0 0 12px}
-  .addgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,.95fr);gap:8px;align-items:end}
-  .addgrid > .fld{min-width:0} .addgrid > .fld:last-child{grid-column:1/-1;flex-direction:row}
+  /* R290 (app audit #11): 4 roomy columns (6 squeezed ones cut the placeholders), "+ Add" ends the 2nd row, equal-height boxes */
+  .addgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;align-items:end}
+  .addgrid > .fld{min-width:0} .addgrid > .fld:last-child{flex-direction:row;align-items:flex-end}
+  .addgrid > .fld:last-child > span{display:none}
+  .addgrid > .fld > :is(input,select){height:38px;min-height:38px;box-sizing:border-box;width:100%}
+  .addgrid > .fld:last-child .btn{height:38px;white-space:nowrap}
+  .addgrid .uip-date-wrap,.addgrid .uip-date-face,.addgrid input.uip-date{height:38px;min-height:38px;box-sizing:border-box}
   .fld .hp{--hp-h:36px;background:var(--panel-2);border-color:var(--line);border-radius:9px}
-  @media(max-width:980px){.addgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:980px){.addgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:640px){.addgrid{grid-template-columns:minmax(0,1fr)}}
   .fld{display:flex;flex-direction:column;gap:4px} .fld label{font-size:12px;font-weight:600;color:var(--ink-2)}
   .fld input,.fld select{height:36px;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:0 10px;font-family:inherit;font-size:13px;color:var(--ink)}
@@ -86,9 +91,9 @@
   .msg.ok{background:#e7f6ee;color:#0f7a43;border:1px solid #b6e3ca} .msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c6c6}
 </style>
 <link rel="stylesheet" href="nurture-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=87"><link rel="stylesheet" href="/ui-pickers.css?v=4"><script src="/ui-pickers.js?v=5" defer></script>
+<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=131" id="shellProto"></script>
+<script src="/shell-proto.js?v=136" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -212,11 +217,11 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=113"></script>
+<script src="config.js?v=115"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=421"></script>
-<script src="page-tours.js?v=89"></script>
-<script src="tour.js?v=103"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script>
+<script src="page-tours.js?v=93"></script>
+<script src="tour.js?v=108"></script>
 <script src="nurture-templates.js?v=3"></script>
 <script>
   const $=(s)=>document.querySelector(s);

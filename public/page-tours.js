@@ -255,17 +255,22 @@
         compliance: [
           { sel: "#btn-export-gdpr", title: "Download your data", desc: "Owner and admins only. Makes a file of your studio's data. It has personal details, so keep it private. Every download is logged." },
           { sel: "#exp_status", title: "Progress", desc: "Shows when the archive is ready to download." },
+          // R284 (0465): chat files auto-delete (studio opt-in, admins only)
+          { sel: "#cfrCard", title: "Chat files", desc: "Admins only. Off by default. Choose 30 days, 90 days or 1 year and older team-chat photos and voice notes are deleted for good. The messages stay. Nothing is deleted for the first 7 days, so you can still change your mind." },
+          { sel: "#cfr_state", title: "When the clean-up runs", desc: "Shows the first clean-up date, about how many files and MB would go, and how many were removed so far." },
         ],
         notify: [
           { sel: "#nf_q", title: "Find a notification", desc: "Search the list or filter it by group." },
           { sel: "#nf_table", title: "Who hears about what", desc: "For each kind of alert, pick which roles get it in the bell and by text or e-mail." },
           { sel: "#nf_reset", title: "Back to defaults", desc: "Puts every notification back to how Helm set it up." },
           { sel: "#np_user", title: "Per-person overrides", desc: "Pick one person to mute or add alerts just for them." },
+          { sel: "#eveCard", title: "Event tomorrow - vendors & crew", desc: "The day before each confirmed event: vendors get what they confirmed and when to deliver, crew get their tasks and are asked to accept pending ones. Pick the hour and WhatsApp. On / off: Automations." },
           { sel: "#trmCard", title: "Task reminders and escalation", desc: "Reminders for each task. For special tasks not started, set when the event lead, the manager and the admin / owner are told (0, 5, 10 min after the start). Sort tasks into steps: off = a task stays in the step you pick." },
           { sel: "#sinCard", title: "Teammate sign-ins", desc: "When a teammate signs in, the owner and admins get a bell notice: name, role, time and browser. Choose Off, First sign-in each day (the default) or Every sign-in, and which roles count." },
         ],
         reminders: [
           { sel: "#evrCard", title: "Event reminders", desc: "Reminders to the team before each event." },
+          { sel: ".au-ref", title: "On or off?", desc: "Each card shows On or Off at the top - that is its switch in Automations. Tap Change in Automations to switch it." },   // R287
           { sel: "#cm_pay_before", title: "Payment reminders", desc: "When and how often clients are reminded about a payment that is due." },
           { sel: "#cm_fu_delay", title: "Client follow-ups", desc: "A friendly follow-up when a client has not replied to a quote." },
           { sel: "#cm_wa_num", title: "WhatsApp", desc: "The number client replies are forwarded to." },
@@ -276,7 +281,7 @@
           { sel: "#autoCard .au-grp", title: "Grouped by job", desc: "Client messages, team reminders and money alerts sit in their own groups." },
           { sel: "#autoCard .au-sw", title: "Switch one on or off", desc: "Tap the switch. It changes for the whole studio straight away." },
           { sel: "#rsrCard", title: "Run-sheet reminders", desc: "Remind the owner of each run-sheet item before it starts on the event day." },
-          { sel: "#enqCard", title: "Enquiry form", desc: "Your public form for your website. Every enquiry becomes a new lead." },
+          { sel: "#enqCard", title: "Enquiry form", desc: "Your public form for your website. Every enquiry becomes a new lead. It shows On or Off; while it is off the link says it isn't available - tap Turn on form." },   // R287
         ],
         renders: [
           { sel: "#prCard", title: "Photo renders", desc: "Photo-like pictures of a floor plan, made from the builder." },
@@ -408,7 +413,7 @@
       { sel: "#ibxGroupBy", title: "Group", desc: "Group by day, by event or by kind." },
       { sel: "#ibxList", title: "Your notifications", desc: "Open one to go to it. Mark it done, or snooze it until later." },
       { sel: "#ibxReadAll", title: "Mark all read", desc: "Clear the unread count in one go." },
-      { sel: "#ibxMail", title: "E-mail me", desc: "Get unread notifications by e-mail, straight away or once each morning." },
+      { sel: "#ibxMail", title: "E-mail me", desc: "Get unread notifications by e-mail, straight away or once each morning. Every digest e-mail has an Unsubscribe link; Account settings > E-mail preferences turns digests and Helm's other optional e-mails on or off." },
     ],
     "monitor.html": [
       { sel: ".mon-evpick", title: "Pick the event", desc: "Tap the event name to switch: today and the next 3 days first, then the rest of the month (or All events today). On the right: guests arrive, and the countdown or, on the day, a live clock." },
@@ -547,7 +552,8 @@
       { sel: "#tpls", title: "Pick a design", desc: "Choose one of the 11 themes for the invitation website. A sangeet or mehendi event starts on the Mehndi theme." },
       { sel: "#f_names", title: "The details", desc: "Names, headline, date, time and venue. The preview updates as you type. If the event has another date or time, a line under them offers it." },
       { sel: "#rsvpModeGroup", title: "How guests reply", desc: "Phone & WhatsApp buttons (the default), an RSVP form where guests say Yes / Maybe / No and how many are coming, or both. With the form only, your number stays private." },
-      { sel: "#addrGroup", title: "Address privacy", desc: "Show the full address and map to everyone with the link (the default), or only the venue name and city until a guest replies Yes or Maybe. This needs the RSVP form. Below it: name your studio in the footer or not." },
+      // R284 (0468): + the optional passcode (off by default) right below - show / copy it, change it (the kill switch), the one-tap link
+      { sel: "#addrGroup", title: "Address privacy & passcode", desc: "Full address for everyone, or venue + city until a guest replies (needs the RSVP form). Below: an optional passcode - show or copy it, change it to stop old links at once, and share the one-tap link" },
       { sel: "#photos", title: "Photos, music & schedule", desc: "Add photos and choose how the background looks. Further down: a song for the site and the day's programme (ceremony, dinner, dancing)." },
       { sel: "#shareCard", title: "Send to client", desc: "Share the site link with the client. Free trial: Publish invitation (Preview) shows what they would get - no link is made and nothing is sent." },
       { sel: "#repliesCard", title: "Guest replies", desc: "With the RSVP form on, every reply lands here: who is coming, how many, and a CSV download. Shown once the site is published." },
@@ -555,13 +561,17 @@
     ],
     /* ---------------- pages with their own layout (no app shell) ---------------- */
     "hq.html": [
-      { sel: "#navgBiz", side: "right", title: "Helm HQ", desc: "The console for Helm staff: studios, requests, billing and plans. To renew a studio use Activate plan: Record a payment adds the payment and invoice only." },
-      { sel: "#gSearch", title: "Search studios and people", desc: "Find a studio by name or link, or a person by e-mail. A studio's client logins are never listed. Invoices are under Billing." },
-      { sel: "#kpis", title: "Key numbers", desc: "New studios, monthly income, plan mix and the trial funnel." },
-      { sel: "#attList", title: "Needs attention", desc: "Studios and requests waiting on HQ. System health rates every queue, job and sender and says why if job history can't be read. Switches below lists every on / off switch, read-only (secrets: set / not set)." },
+      { sel: "#navgBiz", side: "right", title: "Helm HQ", desc: "The console for Helm staff: studios, requests, billing and plans. To renew a studio use Activate plan: Record a payment adds the payment and invoice only. Settings > User manual turns the studio manual on (off by default)." },   // + R284 (0467); R287: while it is off /manual shows the old manual
+      // r282 (0461): + Studios > Free-trial deletion (switch on / off, every ended free trial, its own search, hold / release on that page)
+      // r282 (0462): one box for pages, studios (name, link, city, e-mail) and people; "/" jumps here, arrow keys + Enter
+      { sel: "#gSearch", title: "Search studios and people", desc: "Find a studio by name or link, or a person by e-mail. Also a city or an HQ page (billing, sign-ups, trial deletion). Press / from anywhere. A studio's client logins are never listed. Invoices are under Billing." },
+      // r275 (0459): + the bell = unread new sign-ups (Requests > New sign-ups)
+      // r282 (0462): the bell checks every minute while HQ is open; a pop-up names each new studio
+      { sel: "#btnSignBell", title: "New sign-ups bell", desc: "Counts new studios you have not opened. It checks every minute while HQ is open and a pop-up names each new one (free trial or paid plan). Open it for Requests > New sign-ups." },
+      { sel: "#attList", title: "Today: needs attention", desc: "New sign-ups, trials ending in 3 days, trial data deleted soon, requests, past due. System health says why if job history can't be read. Switches below lists every on / off switch, read-only (secrets: set / not set)." },
       // R154e (0351): Suggestions = the in-app Suggestion box (status, +1, a reply the sender reads in the app)
       { sel: "#tab-requests", side: "right", title: "Requests", desc: "Plan requests, sales enquiries and suggestions from studios. Under Suggestions, filter by status, kind or text, see the +1 count, mark New / Planned / Done / Not now and write a reply the sender reads under My suggestions." },
-      { sel: "#tab-staff", side: "right", title: "Staff access", desc: "Who on the Helm team can use HQ, and with which rights. Owner only: the Google-only sign-in card there makes every Helm staff member sign in with their helm.events Google account." },   // + r39 (0288) sgCard
+      { sel: "#tab-staff", side: "right", title: "Staff access", desc: "Who on the Helm team can use HQ, and with which rights. Owner only: the Google-only sign-in card there makes every Helm staff member sign in with their helm.events Google account; WhatsApp codes turns phone codes on or off." },   // + r39 (0288) sgCard, R284 (0466) poCard
       // r123a (0332): every HQ person - their own sign-ins
       { sel: "#tab-account", side: "right", title: "Where you're logged in", desc: "Every device signed in to HQ with your account: device, rough location, last active. Sign out one, or log out of all other devices." },
       // R245 (0414 + 0415): People tab account checks (read-only) + a studio's Make admin / Deactivate login (HQ owner)
@@ -592,7 +602,7 @@
   // Settings hash -> section (same names control-split.js uses)
   const HASH = { "#general": "general", "#account": "general", "#storage": "general", "#studio": "general", "#billing": "billing", "#privacy-pin": "privacy", "#privacy": "privacy",
     "#client-links": "links", "#links-going-out": "outlinks", "#links-out": "outlinks", "#pricing": "pricing", "#payment-schedules": "payments", "#payment-schedule": "payments", "#menu": "catalog", "#catalog": "catalog",
-    "#layout-rules": "rules", "#data": "data", "#users": "users", "#team": "users", "#access": "access", "#compliance": "compliance",
+    "#layout-rules": "rules", "#data": "data", "#users": "users", "#team": "users", "#access": "access", "#compliance": "compliance", "#chat-files": "compliance",
     "#notifications": "notify", "#notify": "notify", "#reminders": "reminders", "#automations": "automations", "#renders": "renders", "#crew": "crew",
     "#venues": "venues", "#layout-templates": "ltemplates", "#ltemplates": "ltemplates" };
 

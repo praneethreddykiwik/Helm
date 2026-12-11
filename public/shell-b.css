@@ -100,7 +100,7 @@ html[data-shell="b"] #account { display: none !important; }   /* its parts now l
 /* ---------- top bar ---------- */
 html[data-shell="b"] header.hb-header { position: sticky; top: 0; z-index: 800; height: var(--hb-top); min-height: var(--hb-top); padding: 0 20px !important; margin: 0 !important;
   gap: 12px; display: flex; align-items: center; flex-wrap: nowrap; background: var(--hb-bg); border-bottom: 1px solid var(--hb-line); box-shadow: none; max-width: none !important; }
-html[data-shell="b"] header.hb-header > a.mark, html[data-shell="b"] header.hb-header nav.nav:not(.hb-navkeep), html[data-shell="b"] #modnav,
+html[data-shell="b"] header.hb-header > a.mark, html[data-shell="b"] header.hb-header > div.mark, html[data-shell="b"] header.hb-header nav.nav:not(.hb-navkeep), html[data-shell="b"] #modnav,
 html[data-shell="b"] header.hb-header .spacer, html[data-shell="b"] header.hb-header nav.nav a.hb-dup { display: none !important; }
 /* page-specific header links (Builder, Event, Booklet...) stay in the bar next to the title */
 html[data-shell="b"] header.hb-header nav.nav.hb-navkeep { display: flex; align-items: center; gap: 4px; margin: 0 0 0 8px; padding: 0; border: 0; background: none; flex-wrap: nowrap; }
@@ -321,7 +321,7 @@ html[data-shell="b"][data-hb-theme="cobalt"] { --hl-ink: #1d3fcf; --hl-acc: #38b
 html[data-shell="b"][data-hb-theme="midnight"] { --hl-ink: #3730a3; --hl-acc: #a78bfa; --hl-ring: #8b7cf6; }
 html[data-shell="b"][data-hb-theme="graphite"] { --hl-ink: #111111; --hl-acc: #111111; --hl-ring: #111111; }
 html[data-shell="b"][data-hb-theme="studio"] { --hl-ink: #5b2a86; --hl-acc: #d4a24c; --hl-ring: #c9963f; }
-html[data-shell="b"][data-theme="dark"] { --hl-ink: #e6f4ef; }
+html[data-shell="b"][data-theme="dark"] { --hl-ink: var(--hb-ink); }   /* dark rail: H + ELM in the theme's own light ink (was Emerald mint for every theme) */
 html[data-shell="b"][data-theme="dark"][data-hb-theme="graphite"] { --hl-ink: #f2f2f2; --hl-acc: #f2f2f2; --hl-ring: #f2f2f2; }
 html[data-shell="b"] .hb-pin:hover, html[data-shell="b"] .hb-pin[aria-pressed="true"] { color: var(--hb-acc-text); border-color: var(--hb-acc); }
 /* top bar: frosted, hairline */
@@ -547,3 +547,27 @@ html[data-shell="b"][data-hb-theme] .hb-split > .hb-chev.hb-solo { border-left: 
 html[data-shell="b"][data-hb-theme] .hb-split > .hb-new:hover, html[data-shell="b"][data-hb-theme] .hb-split > .hb-chev[aria-expanded="true"] { background: color-mix(in srgb, var(--hb-acc) 84%, var(--hb-ink2)); transform: none; box-shadow: none; }
 html[data-shell="b"][data-hb-theme] .hb-split > .hb-new:active { background: color-mix(in srgb, var(--hb-acc) 74%, var(--hb-ink2)); transform: none; }
 html[data-shell="b"][data-hb-theme] .hb-split > .hb-new:focus-visible { outline: 2px solid var(--hb-acc-ink); outline-offset: -4px; position: relative; z-index: 1; }
+
+/* R290 (app audit #16): phone top bar - the page title may use two lines instead of being cut to "Staff Direct…" */
+@media (max-width: 640px) {
+  html[data-shell="b"] header.hb-header h1 { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    font-size: 15px; line-height: 1.15; overflow-wrap: break-word; min-width: 0; }
+  html[data-shell="b"] header.hb-header h1 .hb-tl, html[data-shell="b"] header.hb-header h1 .hb-ts { white-space: normal; }
+}
+
+/* R290 (app audit #24): 1440x900-class windows - slightly tighter rail rows so the admin pages (Business ... Integrations)
+   fit with the Workspace group still in view; shell-b.js now scrolls the active item only to the nearest edge (it used
+   to centre it, which pushed Dashboard ... Chat out of view on every admin page) */
+@media (max-height: 940px) and (min-width: 820px) {
+  html[data-shell="b"] .hb-scroll .hb-item { height: 32px; }
+  html[data-shell="b"] .hb-group { gap: 1px; padding: 4px 0 5px; }
+}
+/* R290 (app audit #36): phone menu - when more groups (Admin: Business, Settings, Insights...) sit below the fold, a small
+   "More below" cue rides on top of the footer (the soft fade alone was easy to miss). Goes away once scrolled to the end. */
+@media (max-width: 819px) {
+  html[data-shell="b"].hb-drawer .hb-bottom { position: relative; }
+  html[data-shell="b"].hb-drawer .hb-rail:has(.hb-scroll.hb-more-b) .hb-bottom::before {
+    content: "More below \2193"; position: absolute; left: 50%; top: -30px; transform: translateX(-50%); pointer-events: none;
+    padding: 3px 10px; border-radius: 999px; background: var(--hb-acc-soft); color: var(--hb-acc-text); border: 1px solid var(--hb-line);
+    font-size: 11.5px; font-weight: 650; white-space: nowrap; box-shadow: 0 2px 8px color-mix(in srgb, var(--hb-ink) 10%, transparent); }
+}

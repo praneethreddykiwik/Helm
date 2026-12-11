@@ -165,9 +165,9 @@ await t('11 /manual: shell CSS in manual.css; parsed manual <style> elements str
   assert.doesNotMatch(H, /<style[\s>]/);
   assert.match(H, /<link rel="stylesheet" href="\/manual\.css\?v=\d+">/);
   assert.match(read('public/manual.css'), /\.mstate\{max-width:560px;/);
-  assert.match(M, /root\.querySelectorAll\("script,style,iframe,frame,object,embed,link,meta,base,form,noscript,template"\)/);
-  assert.ok(M.indexOf('doc.querySelectorAll("style")') < M.indexOf('sanitize(doc);'), 'CSS read before the sanitize strips it');
-  assert.match(M, /if \(css\) __helmAdoptCss\(document, css\);/);
+  // R284 (0467): the per-role chapters carry no CSS (manual.css styles them) - every <style> is simply stripped
+  assert.match(M, /root\.querySelectorAll\("script,style,iframe,frame,object,embed,link,meta,base,form,noscript,template,img,svg,video,audio"\)/);
+  assert.doesNotMatch(M, /__helmAdoptCss|adoptedStyleSheets/);
 });
 
 await t('12 notification types: "Security alerts (Helm HQ only)" in the bell map and Settings catalog', async () => {
