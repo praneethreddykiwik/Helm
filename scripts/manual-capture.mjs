@@ -15,24 +15,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SHOTS = [
-  { name: 'm-signup-trial.png', path: '/login#signup', before: true, caption: 'The sign-up form with the free-trial rules box' },
-  { name: 'm-profile-menu.png', path: '/dashboard', click: '#hauAccountBtn', caption: 'The profile menu: Profile, Account settings, User manual, Sign out' },
-  { name: 'm-dashboard-resume.png', path: '/dashboard', caption: 'Dashboard with the "Continue where you left off" card and the 7D / 1M / 6M / 1Y switch' },
-  { name: 'm-crm.png', path: '/crm', caption: "CRM archive: a client's history on one timeline" },
-  { name: 'm-flow.png', path: '/flow?id={E}', caption: 'The 8-step quote flow with the live total in the right-hand rail' },
-  { name: 'm-booklet-share.png', path: '/event?id={E}', hand: true, caption: 'The Share booklet dialog: readiness checklist and send box' },
-  { name: 'm-invite-studio.png', path: '/invite-studio?quote={E}', caption: 'Invitation Studio: template picker and live preview' },
-  { name: 'm-event-stages.png', path: '/event?id={E}', caption: 'Event workspace: stage strip and job cards' },
-  { name: 'm-builder-3d.png', path: '/builder?quote={E}', hand: true, caption: 'The same layout in 3D' },
-  { name: 'm-shortage.png', path: '/inventory?id={E}', hand: true, caption: 'A reservation with a shortage: "Only 20 free - short by 10" and the ways to cover it' },
-  { name: 'm-calendar-events.png', path: '/calendar?cv=events', caption: 'Calendar - Events view (month)' },
-  { name: 'm-calendar-team.png', path: '/calendar?cv=team', caption: 'Calendar - Team view (All crew, week)' },
   { name: 'm-chat.png', path: '/chat', caption: 'Team chat with an event group open' },
-  { name: 'm-budget.png', path: '/budget?id={E}', caption: 'Budget & margin: requirement lines, suggested lines and totals' },
-  { name: 'm-settlement.png', path: '/settlement?id={E}', caption: 'Settlement: client balance, vendors and vendor bills' },
-  { name: 'm-cc-users.png', path: '/control#users', caption: 'Settings - Users & invites' },
-  { name: 'm-cc-access.png', path: '/control#access', caption: 'Settings - Roles & access (the access matrix)' },
-  { name: 'm-checkout.png', path: '/checkout', caption: 'Choose your Helm plan' },
 ];
 
 async function main() {

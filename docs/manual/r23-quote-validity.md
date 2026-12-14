@@ -1,3 +1,10 @@
+---
+id: quote-validity
+nav: Quote validity
+group: quotes
+order: 30
+areas: quotes
+---
 # Quote validity ("Valid until")
 
 Every new quote has a **Valid until** date. It tells your client how long the price holds, reminds them before it

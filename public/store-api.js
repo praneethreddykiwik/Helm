@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=136"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=137"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -13228,6 +13228,18 @@ window.HelmUrl = HelmUrl;
   })();
 
   let manualOnCache = null;   // R284 (0467): is the manual switched on for me (5-minute answer)
+  // R289 (0469): a random id for this browser (localStorage), sent with each manual chapter call - never personal data
+  function manualDevice() {
+    try {
+      const k = "helm.manualDevice"; let v = global.localStorage ? global.localStorage.getItem(k) : null;
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(v || "")) {
+        const a = new Uint8Array(16); global.crypto.getRandomValues(a);
+        v = Array.prototype.map.call(a, (b) => (b < 16 ? "0" : "") + b.toString(16)).join("");
+        global.localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) { return ""; }
+  }
   const BPStore = {
     reservedEmailDomain, RESERVED_EMAIL_MESSAGE, preauthorisedHqEmail,
     isStaffEmail, STAFF_GOOGLE_MESSAGE, staffGoogleOnlyFor, staffGoogleSessionCheck,
@@ -13278,7 +13290,32 @@ window.HelmUrl = HelmUrl;
         if (typeof window !== "undefined") window.__helmManualOn = manualOnCache.on;
         return r || { enabled: false };
       },
-      chapter: (key) => rpc("manual_chapter", { p_key: String(key || "").slice(0, 40) }),
+      // R289 (0469): + this browser's random device id in header x-helm-device (the server keeps only a hash - several devices
+      // or networks for one person in an hour = an HQ "shared login" flag, never a lock-out). Without it: the plain call.
+      async chapter(key) {
+        if (!supa) { try { await init(); } catch (e) {} }
+        if (!supa) throw new Error("Supabase not configured");
+        let q = supa.rpc("manual_chapter", { p_key: String(key || "").slice(0, 40) });
+        const dev = manualDevice();
+        if (dev && q && typeof q.setHeader === "function") q = q.setHeader("x-helm-device", dev);
+        const { data, error } = await q;
+        if (error) { if (looksLikeAuthError(error)) onAuthFailure(); throw error; }
+        return data;
+      },
+      // R289 (0469): the chapter pictures - signed URLs (10 minutes) of helm-manual/screenshots/<name>.webp for the names a chapter
+      // carries as tokens (letters, digits, dashes only; at most 40). Never a public URL; any error = no pictures.
+      async shots(names) {
+        const ok = [...new Set((Array.isArray(names) ? names : []).map(String).filter((n) => /^[a-z0-9][a-z0-9-]{0,59}$/.test(n)))].slice(0, 40);
+        if (!ok.length) return {};
+        if (!supa) { try { await init(); } catch (e) {} }
+        if (!supa || !currentUser) return {};
+        const out = {};
+        try {
+          const { data, error } = await supa.storage.from("helm-manual").createSignedUrls(ok.map((n) => "screenshots/" + n + ".webp"), 600);
+          if (!error && Array.isArray(data)) data.forEach((r, k) => { if (r && r.signedUrl && !r.error) out[ok[k]] = r.signedUrl; });
+        } catch (e) { return {}; }
+        return out;
+      },
       readLog: (limit, offset) => rpc("manual_read_log", { p_limit: limit || 100, p_offset: offset || 0 }),
       // is the manual on for me? (HELM_FEATURES.manual "hq" = the HQ switch decides). One answer per 5 minutes; any error = off.
       async on() {

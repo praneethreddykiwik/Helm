@@ -1,31 +1,35 @@
 ---
 id: team-members
-nav: Settings: team members
-order: 80
+nav: Users & invites
+group: settings
+order: 5
 areas: admin
 ---
-# Settings: the team members table
+# Users & invites: the team members table
 
 **Settings → Users & invites** lists everyone in your studio. Only admins see this section.
 
+## Invite people
+1. At the top, in **Invite by email link** (recommended), type the e-mail, pick a role and press **Send invite**. A typo like gamil.com asks "Did you mean…?" first.
+2. Helm e-mails the invitation (you can also copy the link). It works for 7 days, and they choose their own password.
+3. **Add user** (under More options) creates the login now with a temporary password shown to you once. Not in a free trial.
+
+The seat meter shows **X of Y seats used** for your plan - open invites count as seats. When all seats are used, the invite buttons switch off until you free a seat or move to a bigger plan.
+
 ## The table
-Each row shows **Name** (photo, name, e-mail), **Phone**, **Job title** and department, **Role**, **Profile** (✓ Complete or ✗ Incomplete, and when they joined) and actions. Use **Search name, email, phone, title…** or the **Everyone / Incomplete profiles / Complete profiles** picker to narrow it down. On a phone each person is a card.
+Each row shows **Name**, **E-mail**, **Role** and a status: last signed in, Invited (and when the link expires), Never signed in, or Deactivated. Admins also show **Two-step: on** or **not set up**. Use **Search name, email, phone, title…** or the tabs (Active, Invited – not signed up, Never signed in, Incomplete profiles, Deactivated) to narrow it down. On a phone each person is a card.
 
 ## What you can do
-1. **Change a role** - pick the new role in the Role column. It saves at once (**Role updated.**). You can't change your own role.
-2. **Edit** - change their display name, job title and department. This also updates their Staff record.
-3. **Remove** (🗑) - **Delete account** removes their login from your studio. You can't remove yourself. Their past work on events stays.
-4. **Add user** - type an e-mail and a role. A one-time temporary password is shown once; share it and they set their own at first sign-in.
+1. **Change a role** - pick the new role in the Role column. It saves at once (**Role updated.**). You can't change your own role. A retired role shows **Retired role — choose a new one**.
+2. **One main button per person** who isn't in yet: **Resend invite** (an expired link gets a new 7-day one), **Send sign-in link** (never signed in) or **Reactivate**.
+3. **View** opens their details: full e-mail, phone, role, when they joined, who invited them.
+4. The **⋯** menu holds **Deactivate** (they can't sign in; nothing is deleted), **Remove access**, **Open work**, **Copy invite link** and **Cancel invite**. After deactivating someone, their open tasks, events and leads are listed: pick a teammate under **Reassign to** and press **Reassign**.
 
-## Invite by e-mail link
-1. In **Invite by email link** type the e-mail, pick a role and press **Create invite link**.
-2. Helm e-mails the invitation (you can also copy the link). It works for 7 days.
-3. **Pending invites** lists every open invite with **Copy link**, **Resend email** and **Revoke**.
-
-The seat meter shows **X of Y seats used** for your plan - open invites count as seats. When all seats are used, the add buttons switch off until you free a seat or move to a bigger plan.
+Open invitations are shown as rows in the Invited tab (an older studio may still see a separate **Pending invites** card).
 
 ## Who can do what
 | Action | Who |
 | --- | --- |
 | Everything on this page | Studio admin only |
-| Change your own role or remove yourself | Nobody (ask another admin) |
+| Invite or add an admin | An admin with two-step on |
+| Change your own role or deactivate yourself | Nobody (ask another admin) |

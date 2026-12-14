@@ -5,7 +5,8 @@
  *     with a signed-in session (BPStore.manual.load). manual.js has already done the sign-in gate before calling render().
  *   - screenshot paths are swapped for short-lived signed URLs; anything executable is stripped before it is shown.
  *   - per-role chapters (r23): a chapter heading <h2 data-areas="..."> shows only when the role can view one of those areas.
- *   - no watermark, no print block, no copy note (those belong to the NEW manual only).
+ *   - R289: once shown, manual.js adds the new manual's protections (watermark, print block, copy note) - render()
+ *     answers true only when the manual is really on screen.
  *   - when the file was never published: "The manual isn't available yet".
  * External file so the strict hash-based CSP needs no new inline-script hash. */
 (function () {
@@ -35,7 +36,7 @@
       });
     });
   }
-  // the old manual's own page: print, copy and the skip link behave as before R284 (manual.css keys on body.mold)
+  // the old manual's own page (body.mold): the skip link to the new manual's chapter is hidden
   function asOldPage() {
     try { document.body.classList.add("mold"); } catch (e) {}
     var skip = document.querySelector(".mskip"); if (skip) skip.hidden = true;
@@ -81,6 +82,7 @@
     var app = $("#mApp"); if (app) app.hidden = true;
     $("#mState").hidden = true; host.hidden = false;
     if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+    return true;
   }
   // r23: PER-ROLE manual. A chapter heading <h2 data-areas="quotes,leads"> is shown only when the signed-in role can
   // view at least one of those areas (the same live Roles & access matrix the app uses); "admin" = studio admin only;

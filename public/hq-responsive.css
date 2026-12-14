@@ -56,3 +56,65 @@
   /* above the bottom bar AND the "? Tour" button (74px + its 44px), so neither covers "See new sign-ups" */
   .signtoast{left:var(--s4);right:var(--s4);max-width:none;bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 }
+
+/* ---- R291: organised, easy-to-scan HQ (owner 14 Dec 2026) ---------------------------------------------------------------- */
+/* Overview: Today and System health each full width (health was a long narrow column next to a short list) */
+.ovstack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s5);margin-bottom:var(--s5)}
+/* System health: one summary line, problem checks side by side, queues as tiles, quiet ones folded */
+#health .hsum{margin:0 0 var(--s3);font-size:14px;font-weight:600;color:var(--ink-2)}
+#health .hchecks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:var(--s5)}
+#health .hchecks .hrow{border-bottom:1px solid var(--line-2)}
+#health h3{margin:var(--s4) 0 var(--s2);font-size:13px;text-transform:none;letter-spacing:0}
+#health .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s3);margin:var(--s2) 0}
+#health .qtile{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:var(--s3);display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+#health .qtile.warn{border-color:var(--warn)}
+#health .qtile.bad{border-color:var(--bad, #c0392b)}
+#health .qtile .qname{font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+#health .qtile .nums{display:flex;flex-wrap:wrap;gap:6px}
+#health .qtile .hnote{padding:0}
+#health .fold{margin-top:var(--s3)}
+#health .qtoggle{min-height:36px}
+/* Settings: a small jump list and short group headings */
+.jump{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:0 0 var(--s4)}
+.jump .muted{font-size:13px;margin-right:var(--s1)}
+#vApp .jump .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);border-radius:999px;padding:6px 14px;min-height:34px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
+#vApp .jump .chip:hover,#vApp .jump .chip:focus-visible{border-color:var(--accent);color:var(--accent-2);background:var(--accent-soft)}
+#pane-settings h2.grp{font-size:13px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:var(--s5) 0 var(--s3);scroll-margin-top:80px}
+#pane-settings h2.grp:first-of-type{margin-top:0}
+#pane-settings h2.grp:focus{outline:none}
+/* User manual: the 7-day numbers as 4 small tiles */
+#manCard .mtiles{margin:var(--s4) 0}
+#manCard .mtiles .kpi{padding:var(--s3) var(--s4)}
+#manCard .mtiles .kpi .v{font-size:22px}
+#manCard #manLogCount{margin:var(--s2) 0}
+#btnManLogMore{margin-top:var(--s3)}
+/* nothing below 13px */
+#vApp .card .hd label.muted,#vApp .td td .muted,.gres .gline,.side .foot,.kpi .s{font-size:13px}
+/* tables: numbers on the right */
+#vApp .rt th.n,#vApp .rt td.n,#vApp .rq th.n,#vApp .rq td.n{text-align:right;font-variant-numeric:tabular-nums}
+/* no sideways page scroll anywhere; wide content scrolls inside its own box */
+#vApp .card{min-width:0}
+/* kpis 4 -> 2 -> 1 */
+@media (max-width:1180px){#manCard .mtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1181px){#manCard .mtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:479px){
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  #manCard .mtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #health .hchecks,#health .qgrid{grid-template-columns:minmax(0,1fr)}
+}
+/* header: bell + Refresh stay on one line; on tablets the search takes the free space and the crumb is short */
+.tb-acts{display:flex;align-items:center;gap:var(--s2);flex:none;flex-wrap:nowrap}
+@media (min-width:720px) and (max-width:1023px){
+  .topbar .crumb{flex:0 1 auto;min-width:0}
+  .topbar .crumb .pre{display:none}
+  .topbar .sp{display:none}
+  .gs{flex:1 1 200px;width:auto;min-width:0}
+}
+/* very wide screens: Overview cards stay readable */
+@media (min-width:1700px){#pane-overview .g2,#pane-overview .grid{gap:var(--s6)}}
+@media (min-width:720px) and (max-width:1279px){.topbar .crumb .pre{display:none}.topbar .crumb{flex:none}}
+/* phones: the plain .rq tables (manual log, flags) scroll sideways inside their card instead of widening the page */
+@media (max-width:719px){
+  #vApp .scroll:has(>table.rq){overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  #vApp .scroll>table.rq{min-width:560px}
+}

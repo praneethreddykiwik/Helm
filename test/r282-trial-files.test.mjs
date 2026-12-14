@@ -301,7 +301,7 @@ t('HQ: "Files: X removed automatically, Y left" with the last check; no "remove 
   assert.match(J, /\["Uploaded files", tdFilesText\(x, true\) \|\| null\]/);
   assert.match(J, /its uploaded files are removed automatically soon after/);
   assert.match(D, /files_removed: 37, files_checked_at: ago\(4\.9\)/);
-  assert.match(H, /<script src="hq\.js\?v=49"><\/script>/); assert.match(J, /hq-demo\.js\?v=9/);
+  assert.match(H, /<script src="hq\.js\?v=51"><\/script>/); assert.match(J, /hq-demo\.js\?v=10/);
 });
 t('legal pages + runbook: uploaded files are deleted automatically with the data, normally within a day', () => {
   const s = "Uploaded files (photos, documents and other attachments) are deleted automatically together with the data, normally within a day.";

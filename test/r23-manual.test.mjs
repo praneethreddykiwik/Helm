@@ -45,9 +45,10 @@ await t('2 manual.js: chapters come from the server per role, sanitised before t
   assert.match(read('public/manual.css'), /\.mapp\[hidden\]\{display:none\}/);
 });
 
+// R289 (v6): one page in parts - a body marker per part, plus the generated sidebar (nav) and contents (toc)
 await t('3 build-manual: USER-MANUAL.html is up to date (--check) and has every marker once', () => {
   execFileSync(process.execPath, [new URL('scripts/build-manual.mjs', root).pathname, '--check'], { stdio: 'pipe' });
-  for (const k of ['nav-new', 'nav-soon', 'toc', 'body-new', 'body-soon']) {
+  for (const k of ['nav', 'toc', ...B.PARTS.map(([p]) => 'body-' + p), 'body-soon']) {
     assert.equal((MAN.match(new RegExp(`<!-- @gen:${k} -->`, 'g')) || []).length, 1, k);
     assert.equal((MAN.match(new RegExp(`<!-- /@gen:${k} -->`, 'g')) || []).length, 1, k);
   }
@@ -89,8 +90,8 @@ await t('3c a feature branch drop-in (r23-<feature>.md, no front matter) replace
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-await t('4 manual covers what shipped (R22/R23) and marks in-flight features Coming soon', () => {
-  const LIVE = { 'signup-flow': ['Pay now', 'Try free for 8 days', 'Contact sales', 'Payment pending', 'UTR', 'plus GST', '₹4,999'],
+await t('4 manual covers what shipped (R22-R289) in its own chapters', () => {
+  const LIVE = { 'signup-flow': ['Pay now', 'Start your free 8-day trial', 'Contact sales', 'Payment pending', 'UTR', 'plus GST', '₹4,999'],
     'two-step': ['Scan this QR code', 'Verify &amp; turn on', 'not shown during the free trial', 'security@helm.events', 'Helm support (HQ)'],
     'quotes-list': ['Cancelled', 'Filter by event date', 'Next 30 days', 'Smart search', '+ Save view', 'Share with studio'],
     'share-approval': ['Share with client &amp; approval', 'Send for approval →', 'Ask the client to approve', 'Record advance payment', 'Event-day command'],
@@ -98,7 +99,18 @@ await t('4 manual covers what shipped (R22/R23) and marks in-flight features Com
     'closing-event': ['Closure summary', 'Before you close', 'Request to close anyway…', 'Approve &amp; close', 'Withdraw my request'],
     'profit-wages': ['staff &amp; crew wages', 'Replaced by crew wages', 'Recorded numbers (legacy)'],
     'team-members': ['Role updated.', 'Incomplete profiles', 'Pending invites', 'seats used'],
-    'on-your-phone': ['Alerts', 'Create', 'Thu, 29 Oct 2026'] };
+    'on-your-phone': ['Quotes', 'More', 'Thu, 29 Oct 2026'],
+    // R289 (v6): chapters for what shipped since 19 Oct
+    'automations': ['Each one is off until you switch it on here.', 'Switch on', 'Event tomorrow - vendors &amp; crew', 'Change in Automations'],
+    'enquiry-form': ['Turn on form', '<b>On</b> / <b>Off</b>', 'Enquiry form → Leads'],
+    'reminders-messages': ['Change in Automations', 'Save automatic messages'],
+    'event-tomorrow': ['Go out at 10:00 AM the day before', 'Also on WhatsApp to vendors'],
+    'email-preferences': ['E-mail preferences', 'Unsubscribe', 'Stop all optional e-mails', 'Undo'],
+    'data-compliance': ['30 days', '90 days', '1 year', 'Nothing is deleted for 7 days'],
+    'invitation-studio': ['Passcode (optional)', '4 to 20 characters', '#passcode=', 'Turn passcode off'],
+    'vendor-requests': ['Please send your invoice', 'Requests &amp; invoices'],
+    'cancelled-links': ['↺ Restore event', '🔗 Re-share links'],
+    'studio-link': ['Contact Helm support'] };
   for (const [id, words] of Object.entries(LIVE)) {
     const at = MARKUP.indexOf(`<h2 id="${id}"`); assert.ok(at > 0, id);
     const sec = MARKUP.slice(at, MARKUP.indexOf('</section>', at));
@@ -113,14 +125,28 @@ await t('4 manual covers what shipped (R22/R23) and marks in-flight features Com
     assert.doesNotMatch(MARKUP.slice(at, at + 400), /Coming soon/, id + ' is live');
     assert.ok(MAN.includes(`data-src="${src}"`), id + ' built from ' + src);
   }
+  // R289: the three former "Coming soon" chapters shipped; nothing built-but-off is described as available
   for (const id of ['vendor-requests', 'studio-link', 'cancelled-links']) {
     const at = MARKUP.indexOf(`<h2 id="${id}"`); assert.ok(at > 0, id);
-    assert.match(MARKUP.slice(at, at + 400), /<span class="soon">Coming soon<\/span><\/h2>\n<div class="note soonbox">/, id);
+    assert.doesNotMatch(MARKUP.slice(at, at + 400), /Coming soon/, id + ' is live');
   }
+  assert.match(MARKUP, /<b>Not switched on yet\.<\/b>[^<]*<b>verifying your phone number by WhatsApp code<\/b>/);
+  assert.match(MARKUP, /<span class="ver">Updated 11 Dec 2026 · v6<\/span>/);
+  // every part has a heading, chapters and its place in the sidebar + contents
+  const nav = MARKUP.slice(MARKUP.indexOf('<nav'), MARKUP.indexOf('</nav>')), toc = MARKUP.slice(MARKUP.indexOf('<div class="toc">'));
+  for (const [k, label] of B.PARTS) {
+    assert.match(MARKUP, new RegExp(`<div class="part" id="part-${k}">`), k);
+    assert.ok(nav.includes(`<div class="grp">${label}</div>`) && toc.includes(`</span>${label}</p>`), label);
+  }
+  for (const m of MARKUP.matchAll(/<h2 id="([\w-]+)"/g)) assert.ok(nav.includes(`href="#${m[1]}"`) && toc.includes(`href="#${m[1]}"`), 'listed: ' + m[1]);
   // per-role tags on the core chapters + generated ones; admin-only where it should be
-  for (const [id, a] of [['control', 'controls'], ['billing', 'admin'], ['quote', 'quotes'], ['budget', 'finance'], ['signup-flow', 'admin'], ['team-members', 'admin']])
+  for (const [id, a] of [['control', 'controls'], ['billing', 'admin'], ['quote', 'quotes'], ['budget', 'finance'], ['signup-flow', 'admin'], ['team-members', 'admin'], ['data-compliance', 'admin']])
     assert.match(MARKUP, new RegExp(`<h2 id="${id}" data-areas="${a}"`), id);
-  for (const id of ['intro', 'around', 'dashboard', 'faq', 'two-step', 'on-your-phone']) assert.match(MARKUP, new RegExp(`<h2 id="${id}">`), id + ' is for everyone');
+  // R289: the "For Helm HQ" part is OUT of the studio manual (owner, 11 Dec 2026) - its text is kept in docs/manual/hq/HQ-NOTES.md
+  assert.ok(!B.PARTS.some(([k]) => k === 'hq'), 'no HQ part');
+  assert.doesNotMatch(MARKUP, /id="part-hq"|<h2 id="hq"|For Helm HQ|Free-trial deletion|earlier look/);
+  assert.match(readFileSync(new URL('../docs/manual/hq/HQ-NOTES.md', import.meta.url), 'utf8'), /# Helm HQ: Today panel and free-trial deletion[\s\S]*Put on hold/);
+  for (const id of ['intro', 'around', 'dashboard', 'faq', 'two-step', 'on-your-phone', 'email-preferences', 'event-tomorrow']) assert.match(MARKUP, new RegExp(`<h2 id="${id}">`), id + ' is for everyone');
   assert.doesNotMatch(MARKUP, /<script|\son\w+=|javascript:/i);
   for (const m of MARKUP.matchAll(/href="#([\w-]+)"/g)) assert.ok(MARKUP.includes(`id="${m[1]}"`), 'dangling #' + m[1]);
 });

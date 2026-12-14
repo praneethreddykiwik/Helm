@@ -396,7 +396,7 @@
 </style>
 <link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <link rel="stylesheet" href="/public-pages-v2.css?v=7">
-<link rel="stylesheet" href="/hq-responsive.css?v=4">
+<link rel="stylesheet" href="/hq-responsive.css?v=5">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
 <script src="/public-theme.js?v=4"></script>
 </head>
@@ -488,16 +488,16 @@
   <section id="pane-overview">
     <section class="kpis" id="kpis" aria-label="Key numbers"></section>
     <!-- r282 (0462): Today first - new sign-ups, trials ending, deletions coming up, requests, past due -->
-    <div class="grid">
-      <section class="card" aria-labelledby="hAtt"><div class="hd"><h2 id="hAtt">Today: needs attention</h2><span class="muted" id="attCount"></span></div><ul class="list att" id="attList"></ul></section>
-      <section class="card" aria-labelledby="hHealth"><div class="hd"><h2 id="hHealth">System health</h2><span id="healthState"></span></div><div id="health"></div></section>
+    <!-- R291: Today and System health each full width (health was a long narrow column beside a short Today list) -->
+    <div class="ovstack">
+      <section class="card" aria-labelledby="hAtt"><div class="hd"><h2 id="hAtt">Today: needs attention</h2><span class="muted" id="attCount"></span></div><p class="hint">New sign-ups, trials ending soon, data deletions coming up, open requests and past-due studios.</p><ul class="list att" id="attList"></ul></section>
+      <section class="card" aria-labelledby="hHealth"><div class="hd"><h2 id="hHealth">System health</h2><span id="healthState"></span></div><p class="hint">Sending queues and scheduled jobs. Only problems are listed; quiet queues are folded away.</p><div id="health"></div></section>
     </div>
     <div class="g2">
       <section class="card chart" aria-labelledby="hcSign"><div class="hd"><h2 id="hcSign">New studios per week</h2><span class="muted" id="cSignSum"></span></div><div id="cSign"></div></section>
       <section class="card chart" aria-labelledby="hcMrr"><div class="hd"><h2 id="hcMrr">Monthly recurring income (MRR)</h2><span class="muted" id="cMrrSum"></span></div><div id="cMrr"></div>
         <div class="legend row"><span><i class="sw ln"></i>MRR (before tax)</span><span><i class="sw lnd"></i>Money received</span></div></section>
     </div>
-    <section class="card" aria-labelledby="hSwitches"><div class="hd"><h2 id="hSwitches">Switches</h2><span class="muted" id="switchesNote">read-only: what is on and off right now</span></div><div id="switches"></div></section>
     <div class="g2">
       <section class="card" aria-labelledby="hcMix"><div class="hd"><h2 id="hcMix">Plan mix</h2><span class="muted">paying studios</span></div><div id="cMix" class="donut"></div></section>
       <section class="card" aria-labelledby="hcFun"><div class="hd"><h2 id="hcFun">Trial funnel</h2><span class="muted">joined in the last 90 days</span></div><div id="cFun" class="funnel"></div></section>
@@ -505,10 +505,10 @@
     <div class="grid">
       <section class="card" aria-labelledby="hTop"><div class="hd"><h2 id="hTop">Most active studios</h2><span class="muted">people who signed in, last 30 days</span></div>
         <div class="scroll"><table class="rt"><thead><tr><th>Studio</th><th>Plan</th><th class="n">Signed in (30 days)</th><th class="n">Team size</th><th>Last sign-in</th></tr></thead><tbody id="tTop"></tbody></table></div></section>
-      <section class="card"><h2>Studios by plan status</h2><ul class="list" id="byStatus"></ul></section>
+      <section class="card"><h2>Studios by plan status</h2><p class="hint">How many studios are on a free trial, paying, past due or suspended.</p><ul class="list" id="byStatus"></ul></section>
     </div>
     <div class="g2">
-      <section class="card"><h2>Two-step verification (all users)</h2><div id="mfa"></div></section>
+      <section class="card"><h2>Two-step verification (all users)</h2><p class="hint">How many studio people protect their login with a second step.</p><div id="mfa"></div></section>
       <!-- r21 (0249) / r27 (0277): two-step is now always required for HQ; who on the HQ team still has to set it up -->
       <section class="card" aria-labelledby="hMfaR" data-perm="security.read">
         <div class="hd"><h2 id="hMfaR">HQ two-step readiness</h2><span id="mfaRState"></span></div>
@@ -519,6 +519,8 @@
         <button class="btn primary" id="btnMfaEnroll" type="button" hidden>Set up two-step</button>
       </section>
     </div>
+    <!-- R291: Switches last - a read-only reference, not something to act on -->
+    <section class="card" aria-labelledby="hSwitches"><div class="hd"><h2 id="hSwitches">Switches</h2><span class="muted" id="switchesNote">read-only: what is on and off right now</span></div><div id="switches"></div></section>
   </section>
 
   <section id="pane-studios" hidden>
@@ -864,6 +866,12 @@
 
   <!-- r28: Settings - invoice + checkout (moved from Billing) and how HQ handles personal data -->
   <section id="pane-settings" hidden>
+    <!-- R291: short groups + a jump list so every card is one click away (ids and data-perm unchanged) -->
+    <nav class="jump" aria-label="Settings sections"><span class="muted">Jump to</span>
+      <button type="button" class="chip" data-jump="sgMail">E-mail &amp; display</button>
+      <button type="button" class="chip" data-jump="sgManual" data-perm="settings.read">User manual</button>
+      <button type="button" class="chip" data-jump="sgBill" data-perm="billing.write">Invoices &amp; checkout</button></nav>
+    <h2 class="grp" id="sgMail">E-mail &amp; display</h2>
     <section class="card" aria-labelledby="adrH">
       <h2 id="adrH">Helm e-mail addresses</h2>
       <p class="hint">The addresses Helm uses in public. Legal pages are changed only by the owner.</p>
@@ -886,6 +894,7 @@
       </div>
     </section>
     <!-- R284 (0467): the per-role user manual - one switch, OFF until the owner has read it -->
+    <h2 class="grp" id="sgManual" data-perm="settings.read">User manual</h2>
     <section class="card" id="manCard" aria-labelledby="manH" data-perm="settings.read">
       <h2 id="manH">User manual</h2>
       <p class="hint">The short manual studios read at /manual: each role sees only its own chapters, free trials get the short version. Every page carries the reader&rsquo;s name, studio and time; printing is turned off; every opening is logged and fast reading is flagged here. <b>Off</b> = nobody sees it (no menu entry) except the preview studios below.</p>
@@ -895,11 +904,24 @@
         <button class="btn" id="btnManSave" type="button" data-perm="settings.write">Save manual settings</button>
       </div>
       <p class="muted" id="manState"></p>
+      <div class="kpis mtiles" id="manTiles" aria-label="User manual, last 7 days"></div>
       <h3>Fast reading and limits</h3>
       <div class="scroll"><table class="rq"><thead><tr><th>When (India time)</th><th>Studio</th><th>Person</th><th>What happened</th></tr></thead><tbody id="tManFlags"></tbody></table></div>
       <h3>Recent openings</h3>
+      <!-- R291 (0470): the full reading log - filters, pages of 100, CSV of the rows shown -->
+      <div class="form" id="manLogBar">
+        <label class="fld"><span>Studio (name or link)</span><input type="search" id="manLogStudio" maxlength="80" autocomplete="off"></label>
+        <label class="fld"><span>Person (name or e-mail)</span><input type="search" id="manLogPerson" maxlength="80" autocomplete="off"></label>
+        <label class="fld"><span>Result</span><select id="manLogResult"><option value="">All</option><option value="ok">Opened</option><option value="limited">Paused (too fast)</option><option value="hidden">Not for their role</option></select></label>
+        <label class="fld"><span>Period</span><select id="manLogDays"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+        <button class="btn" id="btnManLog" type="button">Show</button>
+        <button class="btn" id="btnManLogCsv" type="button">Download CSV</button>
+      </div>
+      <p class="muted" id="manLogCount" aria-live="polite"></p>
       <div class="scroll"><table class="rq"><thead><tr><th>When (India time)</th><th>Studio</th><th>Person</th><th>Chapter</th><th>Result</th></tr></thead><tbody id="tManRecent"></tbody></table></div>
+      <button class="btn" id="btnManLogMore" type="button" hidden>Load more</button>
     </section>
+    <h2 class="grp" id="sgBill" data-perm="billing.write">Invoices &amp; checkout</h2>
     <section class="card" data-perm="billing.write">
       <h2>Invoice settings</h2>
       <p class="gnote" id="sellerWarn" role="note" hidden></p>
@@ -1001,13 +1023,13 @@
 <script src="config.js?v=115"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=427"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=429"></script>
 <script src="auth-ui.js?v=69"></script>
 <script src="hq-invoice.js?v=3"></script>
 <script src="hq-mfa.js?v=2"></script>
 <script src="hq-staff.js?v=3"></script>
-<script src="hq.js?v=49"></script>
-<script src="page-tours.js?v=93"></script>
-<script src="tour.js?v=108"></script>
+<script src="hq.js?v=51"></script>
+<script src="page-tours.js?v=94"></script>
+<script src="tour.js?v=109"></script>
 </body>
 </html>

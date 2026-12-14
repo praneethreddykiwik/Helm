@@ -4,8 +4,8 @@
 //    (read from the ONE shared automation overview; nothing shown when it is unavailable; read-only - never saves)
 //  3 Data & compliance -> Chat files: the label on one line, a ~220px select, stacked on phones
 //  4 /manual: new manual when HQ has it on; otherwise the OLD manual exactly as before R284 (bucket copy, sanitised, signed
-//    screenshot URLs, per-role chapters, "isn't available yet"); watermark / print block / copy note for the new manual only;
-//    the "User manual" links show again as before R284
+//    screenshot URLs, per-role chapters, "isn't available yet"); R289: the watermark / print block / copy note cover BOTH
+//    manuals (the old / full one too); the "User manual" links show again as before R284
 // Static + pure-function checks (no network, no DB).
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -17,6 +17,7 @@ const EVR = rd('public/event-reminders.js'), CSPL = rd('public/control-split.css
 const MJS = rd('public/manual.js'), MOLD = rd('public/manual-old.js'), MHTML = rd('public/manual.html'), MCSS = rd('public/manual.css');
 let n = 0;
 const t = (name, fn) => { try { fn(); n++; console.log('  ok ' + name); } catch (e) { console.error('  FAIL ' + name + '\n' + (e && e.stack || e)); process.exitCode = 1; } };
+const ta = async (name, fn) => { try { await fn(); n++; console.log('  ok ' + name); } catch (e) { console.error('  FAIL ' + name + '\n' + (e && e.stack || e)); process.exitCode = 1; } };
 function fnSrc(src, name) {
   const i = src.indexOf('function ' + name + '(');
   assert.ok(i >= 0, 'function ' + name + ' not found');
@@ -109,7 +110,7 @@ t('4a /manual: new manual while HQ has it on; off (or the call failing) = the OL
   const boot = fnSrc(MJS, 'boot');
   assert.match(boot, /try \{ st = await BPStore\.manual\.status\(\); \} catch \(e\) \{ st = null; \}\s+if \(!st \|\| !st\.enabled\) \{ await oldManual\(\); return; \}/);
   assert.match(fnSrc(MJS, 'openChapter'), /if \(\/manual_off\|not available\/i\.test\(hint\)\) \{ oldManual\(\); return; \}/);
-  assert.match(fnSrc(MJS, 'oldManual'), /if \(!O \|\| typeof O\.render !== "function"\) \{ comingSoon\(\); return; \}\s+return O\.render\(\);/);
+  assert.match(fnSrc(MJS, 'oldManual'), /if \(!O \|\| typeof O\.render !== "function"\) \{ comingSoon\(\); return; \}\s+var shown = await O\.render\(\);\s+if \(shown === true\) await protectOld\(\);/);
   assert.match(MHTML, /<script src="manual-old\.js\?v=\d+"><\/script>\n<script src="manual\.js\?v=\d+"><\/script>/, 'the old renderer loads first');
   assert.match(MHTML, /<div id="mOld" hidden><\/div>/);
 });
@@ -131,16 +132,87 @@ t('4b the old renderer is the pre-R284 one: private bucket, signed screenshot UR
   assert.ok(!/innerHTML/.test(MOLD), 'no innerHTML sinks');
   assert.match(rd('public/store-api.js'), /const \{ data: d, error \} = await b\.download\("USER-MANUAL\.html"\);/);
 });
-t('4c watermark / no print / copy note stay with the NEW manual only', () => {
+t('4c R289: watermark / no print / copy note on BOTH manuals - the old one through manual.js (protectOld), print CSS for every body', () => {
+  // the old renderer stays a renderer: the protections live in manual.js and are switched on only once it says it is showing
   assert.doesNotMatch(MOLD, /paintWatermark|watchWatermark|onCopy|addEventListener\("copy"/);
+  assert.match(fnSrc(MOLD, 'render'), /\$\("#mState"\)\.hidden = true; host\.hidden = false;[\s\S]*return true;\s+\}$/);
   assert.match(MOLD, /document\.body\.classList\.add\("mold"\)/);
   const pr = MCSS.slice(MCSS.indexOf('@media print'));
-  assert.match(pr, /body:not\(\.mold\)>\*:not\(\.mprintoff\)\{display:none!important\}/);
-  assert.match(pr, /body:not\(\.mold\) \.mprintoff\{display:block!important/);
+  assert.match(pr, /\n  body>\*:not\(\.mprintoff\)\{display:none!important\}/, 'print hides everything on both manuals');
+  assert.match(pr, /body \.mprintoff\{display:block!important/);
+  assert.doesNotMatch(MCSS, /:not\(\.mold\)/, 'no exception for the old manual any more');
   assert.match(MCSS, /#mOld \[hidden\]\{display:none!important\}/);
+  assert.match(MCSS, /#mWmOld\{position:fixed;z-index:60;justify-content:space-around\}/);
+  const po = fnSrc(MJS, 'protectOld');
+  assert.match(po, /ST\.viewer = await oldViewer\(\);/);
+  assert.match(po, /WM\.host = "body"; WM\.id = "mWmOld";\s+paintWatermark\(\); watchWatermark\(\);\s+document\.addEventListener\("copy", onCopy\);\s+document\.addEventListener\("dragstart", onDrag\);/);
+  // R289: the screenshot deterrents watch keys but never block one; no right-click / selectstart blocking
+  assert.doesNotMatch(MJS, /contextmenu|selectstart/, 'keyboard + screen readers untouched');
+  assert.doesNotMatch(fnSrc(MJS, 'onShotKey'), /preventDefault/);
   // the new manual still watermarks + blocks copy
   assert.match(fnSrc(MJS, 'openChapter'), /paintWatermark\(\); watchWatermark\(\);/);
   assert.match(fnSrc(MJS, 'boot'), /document\.addEventListener\("copy", onCopy\);/);
+});
+// a tiny DOM, enough for manual.js's watermark + copy handler
+function miniDom() {
+  function El(tag) { this.tagName = tag.toUpperCase(); this.childNodes = []; this.attrs = {}; this.className = ''; this._text = ''; this.hidden = false; this.id = ''; this.parentNode = null; }
+  El.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+  El.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
+  El.prototype.hasAttribute = function (k) { return k in this.attrs; };
+  El.prototype.removeAttribute = function (k) { delete this.attrs[k]; };
+  El.prototype.appendChild = function (c) { this.childNodes.push(c); c.parentNode = this; return c; };
+  El.prototype.removeChild = function (c) { this.childNodes.splice(this.childNodes.indexOf(c), 1); c.parentNode = null; return c; };
+  El.prototype.contains = function (n) { for (let x = n; x; x = x.parentNode) if (x === this) return true; return false; };
+  Object.defineProperty(El.prototype, 'firstChild', { get() { return this.childNodes[0] || null; } });
+  Object.defineProperty(El.prototype, 'textContent', { get() { return this._text || this.childNodes.map((c) => c.textContent).join(''); }, set(v) { this._text = String(v); } });
+  const body = new El('body'), old = new El('div'); old.id = 'mOld'; body.appendChild(old);
+  const para = new El('p'); old.appendChild(para);
+  const all = (n) => [n, ...n.childNodes.flatMap(all)];
+  const listeners = {};
+  const document = { readyState: 'complete', body, createElement: (t) => new El(t),
+    getElementById: (id) => all(body).find((n) => n.id === id) || null,
+    querySelector: (s) => (s === 'body' ? body : s[0] === '#' ? all(body).find((n) => n.id === s.slice(1)) || null : null),
+    addEventListener: (e, f) => { listeners[e] = f; } };
+  return { document, body, old, para, listeners };
+}
+await ta('4g R289 old / full manual (vm): name · studio · date-time · ref watermark painted (aria-hidden, 60 copies, put back), copy = a note', async () => {
+  const D = miniDom();
+  let H = null, sel = null;
+  const ctx = { document: D.document, Uint8Array, Math, Date, String, Array, Promise,
+    BPStore: { auth: { user: () => ({ email: 'asha@studio.in' }) }, profile: { mine: async () => ({ full_name: 'Asha K' }) }, org: { current: async () => ({ name: 'Studio A' }) } },
+    crypto: { getRandomValues: (a) => { a.set([0x3f, 0x2a, 0x9c, 0x1b]); return a; } },
+    getSelection: () => sel, __helmManualTest: (h) => { H = h; } };
+  ctx.window = ctx;
+  vm.runInNewContext(MJS, ctx);
+  assert.equal(H.stamp(new Date(2026, 11, 11, 9, 5)), '11 Dec 2026 09:05');
+  assert.equal(H.shortRef(), '3f2a9c1b');
+  // the renderer said "showing" -> protected; a renderer that did not show anything -> nothing painted
+  ctx.HelmOldManual = { render: async () => undefined };
+  await H.oldManual();
+  assert.equal(D.document.getElementById('mWmOld'), null, 'not shown = no watermark');
+  ctx.HelmOldManual = { render: async () => true };
+  await H.oldManual();
+  const layer = D.document.getElementById('mWmOld');
+  assert.ok(layer && layer.parentNode === D.body, 'fixed layer on the page');
+  assert.equal(layer.className, 'mwm-layer'); assert.equal(layer.getAttribute('aria-hidden'), 'true');
+  assert.equal(layer.childNodes.length, 60);
+  assert.match(layer.firstChild.textContent, /^Asha K  ·  Studio A  ·  \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d  ·  ref 3f2a9c1b$/);
+  // removed -> painted again
+  D.body.removeChild(layer); H.protectOld && (await H.protectOld());
+  assert.equal(D.document.getElementById('mWmOld').childNodes.length, 60, 'put back');
+  // copying inside the old manual puts a note on the clipboard instead of the text
+  let put = null, stopped = false;
+  sel = { rangeCount: 1, anchorNode: D.para };
+  D.listeners.copy({ clipboardData: { setData: (k, v) => { put = [k, v]; } }, preventDefault: () => { stopped = true; } });
+  assert.deepEqual(put, ['text/plain', 'Copying from the Helm user manual is turned off.']); assert.ok(stopped);
+  // outside the manual (or the old manual hidden) copying is left alone
+  put = null; sel = { rangeCount: 1, anchorNode: D.body }; D.listeners.copy({ clipboardData: { setData: (k, v) => { put = [k, v]; } }, preventDefault() {} });
+  assert.equal(put, null);
+  D.old.hidden = true; sel = { rangeCount: 1, anchorNode: D.para }; D.listeners.copy({ clipboardData: { setData: (k, v) => { put = [k, v]; } }, preventDefault() {} });
+  assert.equal(put, null);
+  // no name on the profile -> the e-mail's first part
+  ctx.BPStore.profile.mine = async () => null;
+  assert.equal((await H.oldViewer()).name, 'asha');
 });
 t('4d "User manual" links show again as before R284 (profile menu, Settings Help, search, tour texts) with config "hq"', () => {
   const ctx = { window: {}, location: { hostname: 'helm.events' } };

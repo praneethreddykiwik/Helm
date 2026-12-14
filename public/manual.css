@@ -40,12 +40,29 @@ body{margin:0;background:#f4f7f5;color:#1b1930;font-family:"IBM Plex Sans",syste
 .mwm-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:70px 50px;padding:60px 10px;opacity:.085;user-select:none;-webkit-user-select:none}
 .mwm-layer span{transform:rotate(-24deg);white-space:nowrap;font-size:15px;font-weight:600;color:#065f46}
 .mprintoff{display:none}
+/* R289 (0469): the full v6 manual as chapters - contents grouped by part, its pictures (signed from the private bucket), flow pills, keys */
+.mtoc .mtoc-part{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5b5870;margin:14px 0 4px;padding:0 10px}
+.mdoc figure.mshot{margin:16px 0}.mdoc figure.mshot img{display:block;max-width:100%;height:auto;border:1px solid #dfe7e2;border-radius:10px;-webkit-user-drag:none}
+.mdoc figure.mshot figcaption,.mdoc .cap{font-size:13.5px;color:#5b5870;margin-top:6px}
+.mdoc .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mdoc .pill{background:#ecf6f1;border:1px solid #cde7da;border-radius:999px;padding:2px 10px;font-size:13px}
+.mdoc .ar{color:#5b5870}.mdoc .kbd{border:1px solid #cfd6d2;border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:13px;background:#fff}
+.mdoc code{background:#f0f7f3;border-radius:4px;padding:0 4px}
+/* R289: no text selection / dragging in either manual (keyboard focus and screen readers are untouched; form fields stay selectable) */
+.mdoc,#mOld{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mdoc img,#mOld img{-webkit-user-drag:none}
+.mdoc input,.mdoc textarea,#mOld input,#mOld textarea{user-select:text;-webkit-user-select:text}
+/* R289: screenshot deterrents - a short blank (PrintScreen / snip shortcuts) and a solid panel while the window is not in front */
+body.mblank .mdoc,body.mblank #mOld{visibility:hidden}
+.mcover{position:fixed;inset:0;z-index:100;width:100%;border:0;margin:0;background:#f4f7f5;color:#065f46;font:600 18px/1.4 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+.mcover[hidden]{display:none}
+.mcover:focus-visible{outline:3px solid #047857;outline-offset:-6px}
 @media (max-width:820px){.mapp{grid-template-columns:1fr}.mnav{position:static;max-height:none;border-right:0;border-bottom:1px solid #dfe7e2}}
-/* printing is turned off for the NEW manual: the printout is one blank page with one line.
-   R287: the OLD manual (manual-old.js, body.mold - the fallback while the new one is off) prints as it did before R284. */
+/* R289: the old / full manual (body.mold) gets the same watermark, fixed over the screen so every view carries it */
+#mWmOld{position:fixed;z-index:60;justify-content:space-around}
+/* printing is turned off for BOTH manuals (R289: the old / full one too): the printout is one blank page with one line. */
 @media print{
-  body:not(.mold)>*:not(.mprintoff){display:none!important}
-  body:not(.mold) .mprintoff{display:block!important;font:16px/1.5 system-ui,sans-serif;color:#000;text-align:center;margin-top:40vh}
+  body>*:not(.mprintoff){display:none!important}
+  body .mprintoff{display:block!important;font:16px/1.5 system-ui,sans-serif;color:#000;text-align:center;margin-top:40vh}
 }
 /* R287: the OLD manual - per-role chapters hidden by manual-old.js (beats the manual's own display rules such as nav a{display:block}) */
 #mOld [hidden]{display:none!important}

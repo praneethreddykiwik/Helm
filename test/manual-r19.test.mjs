@@ -107,7 +107,7 @@ await t('manual: every chapter exists once and is in the contents list and the s
 await t('manual: covers the R19 feature list in plain words', () => {
   for (const s of ['8 days free', 'up to <b>2 new records in each list</b>', 'Invite <b>up to 2 teammates</b>', 'Test mode', 'one extension of up to 7 days',
     'Continue where you left off', '1 · Client &amp; event', '8 · Quotation', 'Send for approval', 'Record advance', 'In progress',
-    'Lead · Discovery', 'Event Day', 'Only 20 free, short by 10', 'Vendor bills &amp; payouts', 'Save and invite to sign in', 'Settings → Venues',
+    '<span class="pill">Lead</span>', '<span class="pill">Discovery</span>', 'Event Day', 'Only 20 free, short by 10', 'Vendor bills &amp; payouts', 'Settings → Users &amp; invites', 'Settings → Venues',
     '<b>Events</b> — which event is on when', '<b>Team</b> — who is working when', 'Create event group', 'Suggested', 'Close &amp; archive',
     'Users &amp; invites', 'Roles &amp; access', 'Hide amounts (privacy PIN)', 'Layout templates', 'Starter', 'Studio', 'Enterprise',
     'Read-only after 8 days', 'Data kept 60 days', 'Account settings', '<b>User manual</b> — opens this manual in a new tab', 'Help → User manual'])
@@ -120,7 +120,7 @@ await t('manual: real pictures exist; every placeholder is in the capture TODO l
   const { SHOTS } = await import(new URL('scripts/manual-capture.mjs', root));
   const names = new Set(SHOTS.map((s) => s.name));
   const boxes = [...MAN.matchAll(/<div class="shot-todo" data-shot="([^"]+)" data-alt="[^"]+"><b>Screenshot to add<\/b>/g)].map((m) => m[1]);
-  assert.ok(boxes.length >= 12, 'placeholders: ' + boxes.length);
+  assert.ok(boxes.length >= 1, 'placeholders: ' + boxes.length);   // R289: 17 of the 18 boxes are real pictures now
   assert.equal(boxes.length, (MAN.match(/data-shot="/g) || []).length - 0, 'every data-shot is a well-formed box');
   for (const b of boxes) { assert.ok(names.has(b), 'TODO list has ' + b); assert.match(b, /^[\w.-]+\.(webp|png|jpe?g)$/); }
   for (const s of SHOTS) { assert.ok(boxes.includes(s.name), 'manual has a box for ' + s.name); assert.ok(s.caption && s.path.startsWith('/')); }
@@ -130,8 +130,11 @@ await t('manual: real pictures exist; every placeholder is in the capture TODO l
 });
 // R284 (0467): /manual no longer downloads USER-MANUAL.html (or its screenshots) from the bucket - it shows the per-role
 // chapters from the database, which carry no pictures (a screenshot ages fast; "Tour this page" shows the real page)
-await t('/manual (R284) loads no pictures and nothing from the storage bucket; sanitising drops images', () => {
-  assert.doesNotMatch(MJS, /data-shot|createSignedUrls|storage\.from|manual\.load\(/);
+// R289 (0469): the unified manual's chapters carry picture TOKENS (figure data-shot) that manual.js fills with short-lived signed
+// URLs asked through BPStore.manual.shots() - manual.js itself still never touches the bucket or a chapter <img>
+await t('/manual (R284 / R289) never reads the storage bucket itself; sanitising drops images (pictures only via the token)', () => {
+  assert.doesNotMatch(MJS, /createSignedUrls|storage\.from|manual\.load\(/);
+  assert.match(MJS, /BPStore\.manual\.shots\(names\)/);
   assert.match(MJS, /script,style,iframe,frame,object,embed,link,meta,base,form,noscript,template,img,svg,video,audio/);
   assert.doesNotMatch(MJS, /innerHTML/);
 });

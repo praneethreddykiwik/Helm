@@ -9,6 +9,15 @@
  *     (manual.css @media print) and swaps copied text for a short note. Keyboard + screen readers are untouched: no key is
  *     blocked, no right-click blocking, the watermark is aria-hidden.
  *   - the studio admin also gets "Reading log" (who opened which chapter, own studio only).
+ *   R289: the SAME watermark, print block and copy note also cover the OLD / full manual (manual-old.js) - the watermark
+ *   there is fixed over the screen and built in the browser (name, studio, date-time, a short reference); see protectOld().
+ *   R289 (0469): ONE manual - once HQ turns the new manual on, /manual shows the FULL v6 manual as database chapters (grouped by
+ *   part). Pictures: the chapter text only carries a token <figure class="mshot" data-shot="NAME">; this page asks the server for a
+ *   short-lived signed URL of the private manual bucket, screenshots/NAME.webp (BPStore.manual.shots) and adds the <img> itself - a chapter can
+ *   never point an image anywhere else. Each chapter call also sends this browser's random device id (the server keeps a hash).
+ *   Screenshot deterrents on BOTH manuals (guardScreen; honest limit: a browser cannot stop an OS screenshot): no text selection
+ *   (CSS), no dragging, a solid "Manual hidden" panel while the window is not in front, a short blank on PrintScreen / Cmd+Shift+3-5
+ *   / Win+Shift+S (where the browser sees them) - never a blocked key, never a trap; the watermark keeps any photo traceable.
  * External file so the strict hash-based CSP needs no new inline-script hash. Text only (textContent / DOM nodes). */
 (function () {
   "use strict";
@@ -39,12 +48,14 @@
     return [v.name, v.studio, v.at, v.ref ? "ref " + v.ref : ""].map(function (x) { return String(x || "").replace(/\s+/g, " ").trim().slice(0, 60); })
       .filter(Boolean).join("  ·  ");
   }
-  // the repeated overlay watermark: 60 copies over the chapter; repainted when someone removes, hides or empties it
+  // the repeated overlay watermark: 60 copies over the chapter; repainted when someone removes, hides or empties it.
+  // WM = where it lives: the new manual's chapter (#mMain > #mWm), or - R289 - the whole old manual page (body > #mWmOld).
   var WM_COPIES = 60;
+  var WM = { host: "#mMain", id: "mWm" };
   function paintWatermark() {
-    var main = $("#mMain"); if (!main || !ST.viewer) return;
-    var layer = $("#mWm");
-    if (!layer) { layer = el("div", "mwm-layer"); layer.id = "mWm"; main.appendChild(layer); }
+    var main = $(WM.host); if (!main || !ST.viewer) return;
+    var layer = document.getElementById(WM.id);
+    if (!layer) { layer = el("div", "mwm-layer"); layer.id = WM.id; main.appendChild(layer); }
     layer.setAttribute("aria-hidden", "true"); if (layer.className !== "mwm-layer") layer.className = "mwm-layer";
     if (layer.hasAttribute("style")) layer.removeAttribute("style");
     if (layer.hidden) layer.hidden = false;
@@ -56,10 +67,10 @@
   var guard = null;
   function watchWatermark() {
     if (guard || typeof MutationObserver === "undefined") return;
-    var main = $("#mMain"); if (!main) return;
+    var main = $(WM.host); if (!main) return;
     var t = null;
     guard = new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () {
-      var layer = $("#mWm");
+      var layer = document.getElementById(WM.id);
       if (!layer || layer.hidden || layer.hasAttribute("style") || layer.className !== "mwm-layer" || layer.childNodes.length !== WM_COPIES) paintWatermark();
     }, 30); });
     guard.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
@@ -97,12 +108,42 @@
     var host = $("#mDoc"); clear(host);
     host.appendChild(heading(r.title || ""));
     Array.prototype.slice.call(doc.body.childNodes).forEach(function (n) { host.appendChild(document.importNode(n, true)); });
+    pictures(host);
     ST.viewer = r.viewer || null;
     setCurrent(r.key);
     paintWatermark(); watchWatermark();
     if (location.hash !== "#" + r.key) { try { history.replaceState(null, "", "#" + r.key); } catch (e) {} }
     document.title = (r.title ? r.title + " — " : "") + "User Manual — Helm Events";
     if (focus) { var h = $("#mTitle"); if (h) h.focus(); }
+  }
+  // R289: the picture tokens -> <img> from a short-lived signed URL of the private bucket (names checked here AND in store-api).
+  // A picture that cannot be signed (not uploaded yet) is left out - its figure removed. Never throws.
+  var SHOT_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
+  function shotNames(root) {
+    var out = [];
+    try { root.querySelectorAll("figure.mshot[data-shot]").forEach(function (f) { var n = f.getAttribute("data-shot"); if (SHOT_RE.test(n || "") && out.indexOf(n) < 0) out.push(n); }); } catch (e) {}
+    return out;
+  }
+  function fillPictures(root, urls) {
+    var shown = 0;
+    try {
+      root.querySelectorAll("figure.mshot[data-shot]").forEach(function (f) {
+        var n = f.getAttribute("data-shot"), u = urls && SHOT_RE.test(n || "") ? urls[n] : null;
+        if (!u || !/^https:\/\/[^\s"'<>]+$/.test(String(u))) { if (f.parentNode) f.parentNode.removeChild(f); return; }
+        var img = document.createElement("img");
+        img.className = "screen"; img.setAttribute("src", String(u)); img.setAttribute("alt", f.getAttribute("data-alt") || "");
+        img.setAttribute("referrerpolicy", "no-referrer"); img.setAttribute("loading", "lazy"); img.setAttribute("decoding", "async");
+        img.setAttribute("draggable", "false");
+        f.insertBefore(img, f.firstChild); shown++;
+      });
+    } catch (e) {}
+    return shown;
+  }
+  async function pictures(host) {
+    var names = shotNames(host); if (!names.length) return 0;
+    var urls = {};
+    try { urls = (BPStore.manual && typeof BPStore.manual.shots === "function") ? await BPStore.manual.shots(names) : {}; } catch (e) { urls = {}; }
+    return fillPictures(host, urls || {});
   }
   async function showLog() {
     var r; try { r = await BPStore.manual.readLog(100, 0); } catch (e) { say("Couldn't load the reading log."); return; }
@@ -129,7 +170,10 @@
   function buildToc(st) {
     var toc = $("#mToc"); clear(toc);
     ST.list = Array.isArray(st.chapters) ? st.chapters : [];
+    var lastPart = null;
     ST.list.forEach(function (c) {
+      // R289: the full manual's contents are grouped by part (Start here, Leads & sales, ...)
+      if (c.part && c.part !== lastPart) { lastPart = c.part; toc.appendChild(el("li", "mtoc-part", c.part)); }
       var li = el("li"), b = el("button", null, c.title || c.key);
       b.type = "button"; b.setAttribute("data-key", c.key);
       b.addEventListener("click", function () { openChapter(c.key, true); });
@@ -146,13 +190,18 @@
     $("#mLogBtn").hidden = !ST.isAdmin;
   }
   // copying: the copied text becomes a short note (keyboard selection + screen readers keep working)
+  // R289: the old / full manual (#mOld, while it is showing) counts as manual text too
+  function inManual(n) {
+    var doc = $("#mDoc"), old = $("#mOld");
+    return !!n && (!!(doc && doc.contains(n)) || !!(old && !old.hidden && old.contains(n)));
+  }
   function onCopy(e) {
-    var s = window.getSelection ? window.getSelection() : null, doc = $("#mDoc");
-    if (!s || !doc || !s.rangeCount || !doc.contains(s.anchorNode)) return;
+    var s = window.getSelection ? window.getSelection() : null;
+    if (!s || !s.rangeCount || !inManual(s.anchorNode)) return;
     try { e.clipboardData.setData("text/plain", "Copying from the Helm user manual is turned off."); e.preventDefault(); } catch (x) {}
     say("Copying from the manual is turned off.");
   }
-  function onDrag(e) { var doc = $("#mDoc"); if (doc && e.target && doc.contains(e.target)) e.preventDefault(); }
+  function onDrag(e) { if (e.target && inManual(e.target)) e.preventDefault(); }
   // r20 coord (e) / R284: HELM_FEATURES.manual false = nobody; "admin" = studio admin; "hq" / true = the server decides (HQ switch)
   function manualEnabled() { var f = window.HELM_FEATURES && window.HELM_FEATURES.manual; return f === true || f === "admin" || f === "hq"; }
   function comingSoon() {
@@ -160,11 +209,97 @@
   }
   // R287: while HQ keeps the new manual OFF (or the server can't say), /manual shows the OLD manual exactly as before R284
   // (manual-old.js: the private bucket copy, sanitised, signed screenshot URLs, per-role chapters; "isn't available yet"
-  // when it was never published). No watermark / print block / copy note there - those are for the new manual only.
-  function oldManual() {
+  // when it was never published). R289: once it is showing it gets the same protections as the new manual (protectOld).
+  async function oldManual() {
     var O = window.HelmOldManual;
     if (!O || typeof O.render !== "function") { comingSoon(); return; }
-    return O.render();
+    var shown = await O.render();
+    if (shown === true) await protectOld();
+  }
+  // pure (unit-tested): "11 Dec 2026 14:05" in the reader's own clock, and a short random reference for this opening
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function stamp(d) {
+    var p = function (x) { return (x < 10 ? "0" : "") + x; };
+    return p(d.getDate()) + " " + MON[d.getMonth()] + " " + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function shortRef() {
+    var a = new Uint8Array(4);
+    try { window.crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 4; i++) a[i] = Math.floor(Math.random() * 256); }
+    return Array.prototype.map.call(a, function (b) { return (b < 16 ? "0" : "") + b.toString(16); }).join("");
+  }
+  // who is reading the old manual: profile name (else the e-mail's first part), studio name, now, a short reference.
+  // Read from the app's own calls (no new server call, nothing logged - the old manual has no reading log).
+  async function oldViewer() {
+    var name = "", studio = "", email = "";
+    try { var u = BPStore.auth.user(); email = (u && u.email) || ""; } catch (e) {}
+    try { var p = BPStore.profile && BPStore.profile.mine ? await BPStore.profile.mine() : null; name = (p && p.full_name) || ""; } catch (e) {}
+    try { var o = BPStore.org && BPStore.org.current ? await BPStore.org.current() : null; studio = (o && o.name) || ""; } catch (e) {}
+    if (!name) name = String(email).split("@")[0] || "Helm user";
+    return { name: name, studio: studio, at: stamp(new Date()), ref: shortRef() };
+  }
+  // R289: the old / full manual gets the new manual's protections - the repeated watermark (fixed over the screen, put
+  // back if removed), printing = one blank page with a note (manual.css, both manuals), copying = a note on the clipboard.
+  async function protectOld() {
+    ST.viewer = await oldViewer();
+    if (guard) { guard.disconnect(); guard = null; }
+    WM.host = "body"; WM.id = "mWmOld";
+    paintWatermark(); watchWatermark();
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("dragstart", onDrag);
+    guardScreen();
+  }
+  // R289: screenshot deterrents for BOTH manuals. A browser cannot block an operating-system screenshot - these only make the
+  // easy ways capture nothing, and the watermark makes any photo traceable. No key is ever blocked (no preventDefault), the
+  // panel is a normal button that goes away on focus / click, and every handler swallows its own errors.
+  var COPY_NOTE = "Copying from the Helm user manual is turned off.";
+  // pure (unit-tested): which screenshot shortcut is this key event? "print" (PrintScreen), "snip" (Cmd+Shift+3/4/5, Win+Shift+S) or null
+  function shotKey(e) {
+    if (!e) return null;
+    var k = String(e.key || ""), c = String(e.code || "");
+    if (k === "PrintScreen" || c === "PrintScreen" || k === "Snapshot") return "print";
+    if (e.shiftKey && e.metaKey && (/^Digit[345]$/.test(c) || /^[345#$%]$/.test(k))) return "snip";
+    if (e.shiftKey && e.metaKey && (c === "KeyS" || k === "s" || k === "S")) return "snip";
+    return null;
+  }
+  var blankTimer = null;
+  function blank(ms) {
+    try {
+      document.body.classList.add("mblank");
+      clearTimeout(blankTimer);
+      blankTimer = setTimeout(function () { try { document.body.classList.remove("mblank"); } catch (e) {} }, ms || 2000);
+    } catch (e) {}
+  }
+  function cover(on) {
+    try {
+      var c = document.getElementById("mCover");
+      if (!c) {
+        if (!on) return;
+        c = el("button", "mcover", "Manual hidden - click to continue"); c.id = "mCover"; c.type = "button";
+        c.addEventListener("click", function () { cover(false); });
+        document.body.appendChild(c);
+      }
+      c.hidden = !on;
+    } catch (e) {}
+  }
+  function onShotKey(e) {
+    try {
+      var k = shotKey(e); if (!k) return;
+      blank(k === "print" ? 2000 : 1500);
+      if (k === "print" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(COPY_NOTE).catch(function () {});
+      }
+    } catch (x) {}
+  }
+  var guarded = false;
+  function guardScreen() {
+    if (guarded) return; guarded = true;
+    try {
+      document.addEventListener("keydown", onShotKey);
+      document.addEventListener("keyup", onShotKey);   // Windows often reports PrintScreen on key up only
+      window.addEventListener("blur", function () { cover(true); });
+      window.addEventListener("focus", function () { cover(false); });
+      document.addEventListener("visibilitychange", function () { cover(document.visibilityState === "hidden"); });
+    } catch (e) {}
   }
   async function boot() {
     if (!manualEnabled()) { comingSoon(); return; }
@@ -190,11 +325,13 @@
     $("#mState").hidden = true; $("#mApp").hidden = false;
     document.addEventListener("copy", onCopy);
     document.addEventListener("dragstart", onDrag);
+    guardScreen();
     $("#mLogBtn").addEventListener("click", showLog);
     window.addEventListener("hashchange", function () { var k = location.hash.slice(1); if (k && k !== ST.current) openChapter(k, true); });
     await openChapter(location.hash.slice(1) || ST.list[0].key, false);
   }
   // unit tests load this file in a sandbox and receive the pure helpers instead of booting
-  if (typeof window !== "undefined" && typeof window.__helmManualTest === "function") { window.__helmManualTest({ wmLabel: wmLabel, sanitize: sanitize, manualEnabled: manualEnabled }); return; }
+  if (typeof window !== "undefined" && typeof window.__helmManualTest === "function") { window.__helmManualTest({ wmLabel: wmLabel, sanitize: sanitize, manualEnabled: manualEnabled, stamp: stamp, shortRef: shortRef, inManual: inManual, oldViewer: oldViewer, protectOld: protectOld, oldManual: oldManual, WM: WM, ST: ST,
+    shotKey: shotKey, shotNames: shotNames, fillPictures: fillPictures, pictures: pictures, guardScreen: guardScreen, cover: cover, blank: blank, onShotKey: onShotKey, buildToc: buildToc }); return; }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

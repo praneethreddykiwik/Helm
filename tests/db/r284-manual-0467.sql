@@ -14,6 +14,11 @@ set client_min_messages = error;
 \ir ../../supabase/migrations/0467_r284_role_manual.sql
 set client_min_messages = warning;
 begin;
+-- R289 (0469): this suite proves the 13-chapter 0467 manual - the v6 chapters 0469 adds are set aside here (rolled back)
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'manual_chapters' and column_name = 'edition') then
+    execute 'delete from public.manual_chapters where edition = ''v6'''; end if;
+end $$;
 create temp table _rs(name text, result text); grant all on _rs to anon, authenticated, service_role;
 create temp table _kv(k text primary key, v text); grant all on _kv to anon, authenticated, service_role;
 
