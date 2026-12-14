@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (411 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (412 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -17,7 +17,7 @@
 -- Cron jobs / realtime publication rows are only checked where cron.job / the publication exist and are readable
 -- (else they are not counted and the note says so).
 --
--- What is checked (5484 objects): body 173, bucket 9, col 317, con 436, cron 22, exec 19, fn 2499, idx 635, marker 184, pol 197, polexpr 4, pre 144, pub 6, seq 1, tbl 347, trg 489, view 2.
+-- What is checked (5485 objects): body 173, bucket 9, col 317, con 436, cron 22, exec 19, fn 2500, idx 635, marker 184, pol 197, polexpr 4, pre 144, pub 6, seq 1, tbl 347, trg 489, view 2.
 --   fn = function by name + argument types (pg_proc); body = md5 of the function body this migration wrote
 --   (the newest version); pre = old bodies kept as *__preNNNN; table / view / seq / column / index / policy /
 --   trigger / constraint / type / schema / cron job / storage bucket / realtime publication table by name;
@@ -5508,7 +5508,8 @@ with o(m, k, s, n, x) as (values
   ('0471_r292_trial_manual', 'fn', 'public', '_r471_trial_put', 'text,text,integer,text[],boolean,integer,text,text'),
   ('0471_r292_trial_manual', 'body', 'public', '_r467_visible', 'text,uuid,text,boolean|ba1c425c79fc6119b1ff2c78b23a2ea7'),
   ('0471_r292_trial_manual', 'body', 'public', '_r467_hq_state', '|fc9e4896dc5ccfd8138909c5db03b20b'),
-  ('0471_r292_trial_manual', 'pre', null, '__pre0471', null)
+  ('0471_r292_trial_manual', 'pre', null, '__pre0471', null),
+  ('0472_r294_hq_system_db_stats', 'fn', 'public', 'hq_system_db_stats', '')
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -5921,7 +5922,8 @@ mig(ord, m, ov, note) as (values
   (408, '0468_r284_invite_passcode', null, 'R284 invitation passcode: the four guest doors renamed to __pre0468 and wrapped with dynamic SQL, the two invite-photo checks edited in place - checked by the r284-0468 marker (if APPLY-0284, 0334 or 0341 was run again later, run APPLY-0468 again)'),
   (409, '0469_r289_manual_unified', null, 'R289 unified manual: _r467_visible, manual_status and manual_chapter renamed to __pre0469 and wrapped - checked by the r289-0469 marker (if APPLY-0467 was run again later, run APPLY-0469 again)'),
   (410, '0470_r291_hq_manual_reads', null, null),
-  (411, '0471_r292_trial_manual', null, null)
+  (411, '0471_r292_trial_manual', null, null),
+  (412, '0472_r294_hq_system_db_stats', null, null)
 ),
 env as (
   select

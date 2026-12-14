@@ -364,6 +364,7 @@
       </div>
       <div class="okmsg" id="inboxOk" role="status" hidden></div>
       <div class="err" id="inboxErr" role="alert" hidden></div>
+      <div class="captcha" id="rsCaptcha" hidden></div>
       <button type="button" class="btn ghost" id="inboxResend">Resend email</button>
       <p class="helper inbox-have" id="inboxHave">Already have a Helm account? <button type="button" class="linkbtn" id="inboxSignin">Sign in</button> · <button type="button" class="linkbtn" id="inboxReset">Reset password</button></p>
       <div class="foot"><button type="button" class="linkbtn" id="inboxOther">Use a different email</button> · <button type="button" class="linkbtn" id="inboxBack">Back to sign in</button></div>
@@ -532,14 +533,14 @@
 
 <script src="/form-validate.js?v=6"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=115"></script>
+<script src="config.js?v=116"></script>
 <!-- R224 speed: the app scripts (store-api + supabase-js, Google sign-in, the sign-up steps) are NOT fetched during the first
      paint: they are inert type="text/plain" data-login-lazy tags, and login-submit-guard.js loads them, in this
      order, right after the first paint, then fires "helm:login-ready". The page script below runs on that event - the same
      order as before (app scripts first, then the page), and a Sign in tapped meanwhile is held and replayed by the guard.
      config.js stays a normal script (it may add config.staging.js before them). -->
 <script type="text/plain" data-login-lazy src="event-name.js?v=9"></script>
-<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=429"></script>
+<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=430"></script>
 <script type="text/plain" data-login-lazy src="auth-ui.js?v=69"></script>
 <script type="text/plain" data-login-lazy src="/auth-visual.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/trial-facts.js?v=9"></script>
@@ -569,7 +570,7 @@ document.addEventListener("helm:login-ready", function(){
   if(BPStore.auth.passwordRule && BPStore.auth.passwordRule.attachChecklist) BPStore.auth.passwordRule.attachChecklist(document.getElementById("pw"), document.getElementById("pwRules"), {hints:pwHints, confirm:document.getElementById("pw2")});
   const QS=new URLSearchParams(location.search);
   // Cloudflare Turnstile — only when config.captcha.siteKey is set (else null = off, sign-in unchanged)
-  let cap=null, fgCap=null;
+  let cap=null, fgCap=null, rsCap=null;   // R293: rsCap = the check on "Resend email" (Supabase asks for it on resend too)
   const capToken=(c)=>c? c.token() : undefined;
   const capReset=(c)=>{ if(c) c.reset(); };
   const capMissing=(c)=>!!c && !c.token();
@@ -844,15 +845,21 @@ document.addEventListener("helm:login-ready", function(){
     cooldown($("#inboxResend"),"Resend email",COOLDOWN);   // an email was just sent
     setTimeout(()=>$("#inboxTitle").focus(),60);
   }
-  async function doResend(email, okEl, errEl, btn, label){
+  // R293: Supabase asks for the bot check on "resend" too. On the inbox card it has its own check (rsCap); on the
+  // sign-in form the sign-in check (cap) is used. Both are null while the check is off -> nothing changes.
+  async function doResend(email, okEl, errEl, btn, label, onForm){
     okEl.hidden=true; errEl.hidden=true;
-    try{ await BPStore.auth.resendSignup(email,{ emailRedirectTo:confirmRedirect() });
+    if(onForm) ensureCap(); else if(!rsCap && window.HelmAuthUI) rsCap=HelmAuthUI.mountCaptcha($("#rsCaptcha"),{action:"resend"});
+    const rc=onForm? cap : rsCap;
+    if(capMissing(rc)){ showErr(errEl,"Please complete the security check, then press it again."); return; }
+    try{ await BPStore.auth.resendSignup(email,{ emailRedirectTo:confirmRedirect(), captchaToken:capToken(rc) });
       okEl.textContent=BPStore.auth.genericMessages.resend; okEl.hidden=false; cooldown(btn,label,COOLDOWN); }
     catch(err){
       // R203: not confirmed / asked a moment ago = the e-mail may be on its way: a calm note + the button rests
       if(err&&/^(mail_unconfirmed|mail_cooldown)$/.test(err.code||"")){ okEl.textContent=err.message; okEl.hidden=false; cooldown(btn,label,COOLDOWN); return; }
       showErr(errEl, err&&(err.code==="rate_limited"||err.code==="captcha_failed")? err.message : BPUI.friendlyError(err,{action:"resend the email"}));
       if(err&&err.code==="rate_limited") cooldown(btn,label,COOLDOWN); }
+    finally{ capReset(rc); }   // R293: a Turnstile token works once
   }
   $("#inboxResend").addEventListener("click", ()=>{ const b=$("#inboxResend"); if(b.disabled) return; doResend(inboxAddr,$("#inboxOk"),$("#inboxErr"),b,"Resend email"); });
   $("#inboxOther").addEventListener("click", ()=>{ showView("#loginForm"); setMode("signup"); $("#email").value=""; ensureCap(); setTimeout(()=>$("#email").focus(),60); });
@@ -865,7 +872,7 @@ document.addEventListener("helm:login-ready", function(){
     const b=$("#resendConfirmBtn"); if(b.disabled) return;
     const i=$("#email"); i.value=normEmail(i.value);
     if(!setFieldErr(i, emailProblem(i.value))){ i.focus(); return; }
-    doResend(i.value,$("#okmsg"),$("#err"),b,"Resend confirmation link");
+    doResend(i.value,$("#okmsg"),$("#err"),b,"Resend confirmation link",true);
   });
   // r22: "I agree to the Terms of Service and Privacy Policy" - required for a NEW account (e-mail or Google)
   function agreeOk(){
