@@ -655,10 +655,16 @@ r as (
         where p.pronamespace = to_regnamespace(o.s) and p.proname = o.n and md5(p.prosrc) = split_part(o.x, '|', 2)
           and p.proargtypes::text = coalesce((select string_agg(coalesce(to_regtype(t)::oid, 0)::text, ' ' order by i)
                                               from unnest(string_to_array(split_part(o.x, '|', 1), ',')) with ordinality u(t, i)), ''))
+      -- a marked body that a LATER migration wrapped once (renamed to NAME__preNNNN and called by the new NAME) still counts:
+      -- the marker then sits in the kept NAME__pre... body with the same arguments, and the current NAME must call it (R292: 0471)
       when 'marker' then exists (select 1 from pg_proc p
-        where p.pronamespace = to_regnamespace(o.s) and p.proname = o.n and position(substr(o.x, position('|' in o.x) + 1) in p.prosrc) > 0
+        where p.pronamespace = to_regnamespace(o.s) and p.proname = o.n
           and p.proargtypes::text = coalesce((select string_agg(coalesce(to_regtype(t)::oid, 0)::text, ' ' order by i)
-                                              from unnest(string_to_array(split_part(o.x, '|', 1), ',')) with ordinality u(t, i)), ''))
+                                              from unnest(string_to_array(split_part(o.x, '|', 1), ',')) with ordinality u(t, i)), '')
+          and (position(substr(o.x, position('|' in o.x) + 1) in p.prosrc) > 0
+               or exists (select 1 from pg_proc k where k.pronamespace = p.pronamespace and k.proargtypes::text = p.proargtypes::text
+                            and left(k.proname, length(o.n) + 5) = o.n || '__pre' and position(k.proname in p.prosrc) > 0
+                            and position(substr(o.x, position('|' in o.x) + 1) in k.prosrc) > 0)))
       when 'pub' then case when not exists (select 1 from pg_publication b where b.pubname = o.n) then null
                            else exists (select 1 from pg_publication_tables b where b.pubname = o.n and b.schemaname || '.' || b.tablename = o.s) end
       when 'tbl' then to_regclass(o.s) is not null
