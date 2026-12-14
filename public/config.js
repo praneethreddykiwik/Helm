@@ -110,8 +110,8 @@ window.SUPABASE_CONFIG = {
   // login: invisible unless Cloudflare wants a click; a visible check after 3 wrong passwords in a tab.
   // r26: the same key also shows the check on the public forms - Contact sales (/contact-sales + the home page form),
   // the studio enquiry form (/<studio>/enquiry) and /suggest; captcha-verify gives a signed-out visitor a one-use pass.
-  //   >>> TURNSTILE SITE KEY GOES HERE <<<  (public, starts with "0x4AAAA..."; the SECRET key never goes in this file)
-  //   Steps + the safe order: SENTRY-TURNSTILE-STEPS.md. Empty = every form works exactly as today.
+  //   R293: the site keys now go in the TURNSTILE SITE KEYS block at the END of this file (one key for live, one for
+  //   staging). Keep siteKey "" here. Steps + the safe order: OWNER-DOCS-2026-12/Turnstile-steps.md.
   captcha: { provider: "turnstile", siteKey: "", login: { appearance: "interaction-only", alwaysAfterFailures: 3 } },
   // Onboarding checkout (0056). allowPaymentBypass shows the clearly-labelled
   // "Skip payment (testing only)" button on /checkout. The SERVER flag
@@ -368,3 +368,21 @@ var CONFIG_STAGING_V = '1';
     document.write('<script src="/config.staging.js?v=' + CONFIG_STAGING_V + '"><\/script>');
   } catch (e) { /* stays blank → fail closed */ }
 })();
+
+// ============================================================================================================
+// R293: >>> TURNSTILE SITE KEYS GO HERE <<<  (the ONE place - Cloudflare Turnstile, the bot check on sign-in,
+// sign-up, "Forgot password?", "Resend email" and the public forms). PUBLIC keys only ("0x4AAAA..."); the SECRET key
+// never goes in this file (it lives only in Supabase: Edge Function secrets + Auth -> Attack Protection).
+//   production = www.helm.events + helm.events     staging = helm-v01.vercel.app + localhost
+//   EMPTY = the check is OFF on that site and every form works exactly as today. Any other host (Vercel previews,
+//   old aliases) never shows the check. Turning a key on here only SHOWS the check; blocking starts when the owner
+//   also turns on CAPTCHA in that site's Supabase project (OWNER-DOCS-2026-12/Turnstile-steps.md, staging first).
+// ============================================================================================================
+(function (keys) {
+  try {
+    var h = ((typeof location !== "undefined" && location.hostname) || "").toLowerCase();
+    var k = /^(www\.)?helm\.events$/.test(h) ? keys.production
+      : (h === "helm-v01.vercel.app" || h === "localhost" || h === "127.0.0.1") ? keys.staging : "";
+    if (k && window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.captcha) window.SUPABASE_CONFIG.captcha.siteKey = String(k).trim();
+  } catch (e) { /* no key = off, as before */ }
+})({ production: "", staging: "" });

@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=137"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=138"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -13336,6 +13336,9 @@ window.HelmUrl = HelmUrl;
     // Inherently personal + org-scoped server-side (my_tasks is SECURITY DEFINER, crew_id = caller).
     // Operator-only read RPCs (0029). The database refuses every non-operator (42501).
     hq: (fn, args) => (/^hq_[a-z_]+$/.test(fn) ? rpc(fn, args || {}) : Promise.reject(new Error("bad call"))),
+    // R294 (0472): HQ Overview - Database & server. The edge function hq-system-health checks the HQ role AS the caller
+    // (hq_system_db_stats) before it reads any server number; numbers + levels only.
+    hqHealth: () => (supa && fnUrl("hq-system-health") ? callFn("hq-system-health", {}) : Promise.reject(new Error("not_configured"))),
     // r24 (0271): "Send a suggestion" (profile menu -> suggest.js). The server records who + their studio.
     suggest: (p) => rpc("submit_suggestion", { p: p || {} }),
     // R154e (0351): the Suggestion box v2 - my own list + the ones my studio shared (+1), the Helm reply, the unread dot.

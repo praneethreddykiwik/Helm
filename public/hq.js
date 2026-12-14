@@ -3170,6 +3170,62 @@
     });
   }
 
+  /* ---------------- R294 (0472): Database & server (hq-system-health) ---------------- */
+  // pure (tested): the plain sentence for each set-up state of the edge function
+  function srvSetupText(setup, code) {
+    if (setup === "on") return "";
+    if (setup === "off") return "Server numbers are not set up yet - the owner turns them on with the edge secret HELM_HQ_HEALTH = on (see the owner guide). The database numbers below already work.";
+    if (setup === "key") return "Server numbers are not set up yet - the metrics key is missing on the server.";
+    if (setup === "sql") return "Appears after SQL 0472 is run.";
+    if (setup === "deploy") return "Server numbers are not set up yet - deploy the edge function hq-system-health (see the owner guide). The database numbers below already work.";
+    if (setup === "error") return "Couldn't read the server numbers just now" + (code === "key" ? " - the metrics key was refused." : code === "timeout" ? " - Supabase did not answer in time." : ".") + " Try Refresh in a minute.";
+    return "Not known yet.";
+  }
+  // pure (tested): percent + level -> tile tone
+  function srvTone(level) { return level === "red" ? "bad" : level === "amber" ? "warn" : level === "green" ? "good" : ""; }
+  function srvBytes(b) { var n = Number(b); if (!isFinite(n) || n < 0 || b == null) return "—"; var u = ["B", "KB", "MB", "GB", "TB"], i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return (i ? n.toFixed(n >= 100 ? 0 : 1) : String(Math.round(n))) + " " + u[i]; }
+  function srvPct(p) { return p == null || !isFinite(Number(p)) ? "—" : Number(p).toFixed(Number(p) >= 10 ? 0 : 1) + "%"; }
+  function renderServer(r) {
+    r = r && typeof r === "object" ? r : {};
+    var m = r.metrics || {}, it = m.items || {}, setup = r.setup || "deploy";
+    var st = clear($("#srvState")), note = $("#srvNote"), tiles = clear($("#srvTiles"));
+    if (!tiles) return;
+    note.textContent = srvSetupText(setup, r.code);
+    var lv = setup === "on" ? (m.overall || "unknown") : "unknown";
+    st.appendChild(el("span", { cls: "pill " + (lv === "red" ? "bad" : lv === "amber" ? "warn" : lv === "green" ? "ok" : ""), text: lv === "unknown" ? (setup === "on" ? "Not known" : "Database only") : opsWord(lv) }));
+    var mem = it.memory || {}, sw = it.swap || {}, cpu = it.cpu || {}, dk = it.disk || {}, cn = it.connections || {};
+    if (setup === "on") {
+      tiles.appendChild(kpi("Memory used", srvPct(mem.pct), srvBytes(mem.used_bytes) + " of " + srvBytes(mem.total_bytes), srvTone(mem.level)));
+      tiles.appendChild(kpi("CPU load", srvPct(cpu.pct), cpu.cores ? plural(cpu.cores, "core", "cores") + " · load " + (cpu.load1 == null ? "—" : Number(cpu.load1).toFixed(2)) : "", srvTone(cpu.level)));
+      tiles.appendChild(kpi("Disk used", srvPct(dk.pct), srvBytes(dk.used_bytes) + " of " + srvBytes(dk.total_bytes), srvTone(dk.level)));
+      if (sw.total_bytes) tiles.appendChild(kpi("Swap used", srvPct(sw.pct), srvBytes(sw.used_bytes) + " of " + srvBytes(sw.total_bytes), srvTone(sw.level)));
+    }
+    tiles.appendChild(kpi("Connections", cn.used == null ? "—" : int(cn.used) + (cn.max ? " / " + int(cn.max) : ""), cn.pct == null ? "open now" : srvPct(cn.pct) + " of the maximum", srvTone(cn.level)));
+    tiles.appendChild(kpi("Database size", srvBytes(m.db_bytes), m.uptime_s ? "server up " + Math.round(m.uptime_s / 86400) + " days" : "all tables and indexes", ""));
+    var tb = clear($("#tSrvTables")), list = Array.isArray(m.tables) ? m.tables : [];
+    list.forEach(function (t) { tb.appendChild(el("tr", null, [el("td", { cls: "m", text: t.name }), el("td", { cls: "n", text: srvBytes(t.bytes) }), el("td", { cls: "n", text: int(t.rows) })])); });
+    $("#srvTablesBox").hidden = !list.length;
+  }
+  // the edge function first; without it (not deployed yet) the database numbers straight from hq_system_db_stats
+  async function loadServer() {
+    if (!$("#srvCard")) return;
+    var r = null;
+    try { if (BPStore.hqHealth) r = await BPStore.hqHealth(); } catch (e) { r = null; }
+    if (!r || r.error) {
+      try {
+        var db = await call("hq_system_db_stats");
+        r = { setup: "deploy", metrics: { items: { connections: { used: db && db.connections, max: db && db.max_connections,
+          pct: db && db.max_connections ? Math.round(num(db.connections) / num(db.max_connections) * 1000) / 10 : null } },
+          db_bytes: db && db.db_bytes, tables: (db && db.tables) || [] } };
+        var c = r.metrics.items.connections; c.level = c.pct == null ? "unknown" : c.pct >= 90 ? "red" : c.pct >= 70 ? "amber" : "green";
+      } catch (e2) {
+        if (/PGRST202|does not exist|schema cache|not find the function/i.test(String((e2 && e2.message) || ""))) r = { setup: "sql" };
+        else throw e2;
+      }
+    }
+    renderServer(r);
+  }
+
   // r25: hq_overview (always) + hq_metrics (0272; a database without it shows the older tiles and "appears after SQL 0272")
   async function loadOverview() {
     // R236: + hq_ops_health (= ops_health, 0402; a database without it keeps the older 7-queue card)
@@ -3178,6 +3234,7 @@
       canSign() ? call("hq_today_panel").catch(function () { return null; }) : null]);
     renderOverview(r[0] || {}, r[1] && !Array.isArray(r[1]) && r[1].studios ? r[1] : null, r[2] && !Array.isArray(r[2]) ? r[2] : null,
       r[3] && !Array.isArray(r[3]) && r[3].signups ? r[3] : null);
+    loadServer().catch(function () {});   // R294 (0472): its own card, never holds up the Overview
   }
   async function loadAll() {
     $("#err").hidden = true;
@@ -3217,7 +3274,7 @@
   }
   function loadDemo() {
     return new Promise(function (resolve, reject) {
-      var sc = document.createElement("script"); sc.src = "hq-demo.js?v=10";
+      var sc = document.createElement("script"); sc.src = "hq-demo.js?v=11";
       sc.addEventListener("load", resolve); sc.addEventListener("error", reject); document.head.appendChild(sc);
     });
   }

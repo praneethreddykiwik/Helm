@@ -111,6 +111,13 @@
         queues: Q.map(function (l, i) { return { name: "q" + i, label: l, level: i === 2 ? "amber" : "green", waiting: i === 2 ? 4 : 0, oldest_waiting: i === 2 ? ago(0.05) : null,
           failed_24h: i === 7 ? 1 : 0, sent_24h: i < 4 ? 12 + i * 7 : (i === 7 ? 3 : 0) }; }) };
     },
+    // R294 (0472): Database & server - made-up numbers (Nano-sized server)
+    hq_system_db_stats: function () {
+      return { db_bytes: 61 * 1048576, connections: 24, max_connections: 60, at: new Date().toISOString(), marker: "r294-0472",
+        tables: [["public.audit_log", 14.2, 182000], ["public.notifications", 9.8, 96000], ["public.chat_messages", 6.1, 41000], ["public.manual_reads", 3.4, 23000],
+          ["auth.audit_log_entries", 2.9, 30500], ["public.quotes", 2.2, 3100], ["storage.objects", 1.6, 5200], ["public.tasks", 1.1, 8800], ["public.leads", 0.8, 2400], ["public.events", 0.5, 900]]
+          .map(function (t) { return { name: t[0], bytes: Math.round(t[1] * 1048576), rows: t[2] }; }) };
+    },
     hq_manual_admin: function () {
       var rec = []; for (var i = 0; i < 50; i++) rec.push({ at: ago(i * 0.21), studio: RAW[i % RAW.length][0], person: ["Asha", "Ravi", "Meera", "John"][i % 4], role: ["admin", "planner", "sales", "manager"][i % 4],
         chapter: ["leads", "quote", "builder", "money", "faq"][i % 5], outcome: i % 11 === 3 ? "limited" : i % 13 === 5 ? "hidden" : "ok", trial: i % 3 === 0 });
@@ -380,6 +387,14 @@
     __helmHqDemo: true,   // r42: hq.js runs the demo only when this fake store is the one in place
     init: function () { return Promise.resolve(); },
     hq: hq,
+    // R294: the edge function's answer (setup on) - memory amber like the real Nano server
+    hqHealth: function () {
+      var db = H.hq_system_db_stats(), G = 1073741824;
+      return Promise.resolve({ ok: true, setup: "on", at: new Date().toISOString(), metrics: { overall: "amber", uptime_s: 23 * 86400, db_bytes: db.db_bytes, tables: db.tables,
+        items: { memory: { pct: 82.4, used_bytes: 0.412 * G, total_bytes: 0.5 * G, level: "amber" }, swap: { pct: 41, used_bytes: 0.41 * G, total_bytes: G, level: "green" },
+          cpu: { pct: 6.5, load1: 0.13, cores: 2, level: "green" }, disk: { pct: 9.5, used_bytes: 0.76 * G, total_bytes: 8 * G, level: "green" },
+          connections: { pct: 40, used: 24, max: 60, level: "green" } } } });
+    },
     auth: {
       enabled: function () { return true; }, required: function () {}, pendingUser: function () { return user; }, pendingStep: function () { return null; },
       user: function () { return user; }, signOut: function () { return Promise.resolve(); },

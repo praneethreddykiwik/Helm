@@ -35,6 +35,8 @@ verify_jwt = true
 verify_jwt = true
 [functions.wa-proposal]   # signed-in staff (getUser in code too); WhatsApp off
 verify_jwt = true
+[functions.hq-system-health]   # R294 (0472): signed-in HQ staff (getUser + hq_system_db_stats as the caller in code too)
+verify_jwt = true
 
 # ---- verify_jwt = false: authenticated IN CODE ----
 [functions.captcha-verify]   # user JWT -> getUser (r21; dormant until TURNSTILE_SECRET_KEY is set)
