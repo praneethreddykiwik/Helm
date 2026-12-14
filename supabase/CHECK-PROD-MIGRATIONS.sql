@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (410 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (411 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -17,7 +17,7 @@
 -- Cron jobs / realtime publication rows are only checked where cron.job / the publication exist and are readable
 -- (else they are not counted and the note says so).
 --
--- What is checked (5476 objects): body 171, bucket 9, col 316, con 435, cron 22, exec 19, fn 2496, idx 635, marker 184, pol 197, polexpr 4, pre 143, pub 6, seq 1, tbl 347, trg 489, view 2.
+-- What is checked (5484 objects): body 173, bucket 9, col 317, con 436, cron 22, exec 19, fn 2499, idx 635, marker 184, pol 197, polexpr 4, pre 144, pub 6, seq 1, tbl 347, trg 489, view 2.
 --   fn = function by name + argument types (pg_proc); body = md5 of the function body this migration wrote
 --   (the newest version); pre = old bodies kept as *__preNNNN; table / view / seq / column / index / policy /
 --   trigger / constraint / type / schema / cron job / storage bucket / realtime publication table by name;
@@ -5453,12 +5453,12 @@ with o(m, k, s, n, x) as (values
   ('0467_r284_role_manual', 'fn', 'public', '_r467_me', ''),
   ('0467_r284_role_manual', 'fn', 'public', '_r467_name', 'uuid'),
   ('0467_r284_role_manual', 'fn', 'public', 'manual_read_log', 'integer,integer'),
-  ('0467_r284_role_manual', 'fn', 'public', '_r467_hq_state', ''),
   ('0467_r284_role_manual', 'fn', 'public', 'hq_manual_admin', ''),
   ('0467_r284_role_manual', 'fn', 'public', 'hq_manual_set', 'boolean,text[]'),
-  ('0467_r284_role_manual', 'fn', 'public', '_r467_visible', 'text,uuid,text,boolean'),
   ('0467_r284_role_manual', 'fn', 'public', 'manual_status', ''),
   ('0467_r284_role_manual', 'fn', 'public', 'manual_chapter', 'text'),
+  ('0467_r284_role_manual', 'fn', 'public', '_r467_visible', 'text,uuid,text,boolean'),
+  ('0467_r284_role_manual', 'fn', 'public', '_r467_hq_state', ''),
   ('0468_r284_invite_passcode', 'tbl', 'public.event_site_passcodes', null, null),
   ('0468_r284_invite_passcode', 'idx', 'public.event_site_passcodes_org_idx', null, null),
   ('0468_r284_invite_passcode', 'trg', 'public.event_site_passcodes', 'zzz_studio_read_only', null),
@@ -5483,7 +5483,6 @@ with o(m, k, s, n, x) as (values
   ('0468_r284_invite_passcode', 'marker', 'public', 'invite_media_on_published_site__pre0334', 'text|r284-0468'),
   ('0469_r289_manual_unified', 'col', 'public.manual_chapters', 'edition', null),
   ('0469_r289_manual_unified', 'col', 'public.manual_chapters', 'part', null),
-  ('0469_r289_manual_unified', 'con', 'public.manual_chapters', 'manual_chapters_edition_check', null),
   ('0469_r289_manual_unified', 'con', 'public.manual_chapters', 'manual_chapters_part_check', null),
   ('0469_r289_manual_unified', 'col', 'public.helm_manual_settings', 'edition', null),
   ('0469_r289_manual_unified', 'con', 'public.helm_manual_settings', 'helm_manual_settings_edition_check', null),
@@ -5497,10 +5496,19 @@ with o(m, k, s, n, x) as (values
   ('0469_r289_manual_unified', 'fn', 'public', '_r469_device_hash', ''),
   ('0469_r289_manual_unified', 'fn', 'public', '_r469_net_hash', ''),
   ('0469_r289_manual_unified', 'pre', null, '__pre0469', null),
+  ('0469_r289_manual_unified', 'con', 'public.manual_chapters', 'manual_chapters_edition_check', null),
   ('0469_r289_manual_unified', 'marker', 'public', 'manual_chapter', 'text|r289-0469'),
   ('0469_r289_manual_unified', 'marker', 'public', 'manual_status', '|r289-0469'),
   ('0469_r289_manual_unified', 'marker', 'public', '_r467_visible', 'text,uuid,text,boolean|r289-0469'),
-  ('0470_r291_hq_manual_reads', 'fn', 'public', 'hq_manual_reads', 'integer,integer,text,text,text,integer')
+  ('0470_r291_hq_manual_reads', 'fn', 'public', 'hq_manual_reads', 'integer,integer,text,text,text,integer'),
+  ('0471_r292_trial_manual', 'col', 'public.manual_chapters', 'audience', null),
+  ('0471_r292_trial_manual', 'con', 'public.manual_chapters', 'manual_chapters_audience_check', null),
+  ('0471_r292_trial_manual', 'fn', 'public', '_r467_visible__pre0471', 'text,uuid,text,boolean'),
+  ('0471_r292_trial_manual', 'fn', 'public', '_r467_hq_state__pre0471', ''),
+  ('0471_r292_trial_manual', 'fn', 'public', '_r471_trial_put', 'text,text,integer,text[],boolean,integer,text,text'),
+  ('0471_r292_trial_manual', 'body', 'public', '_r467_visible', 'text,uuid,text,boolean|ba1c425c79fc6119b1ff2c78b23a2ea7'),
+  ('0471_r292_trial_manual', 'body', 'public', '_r467_hq_state', '|fc9e4896dc5ccfd8138909c5db03b20b'),
+  ('0471_r292_trial_manual', 'pre', null, '__pre0471', null)
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -5912,7 +5920,8 @@ mig(ord, m, ov, note) as (values
   (407, '0467_r284_role_manual', null, null),
   (408, '0468_r284_invite_passcode', null, 'R284 invitation passcode: the four guest doors renamed to __pre0468 and wrapped with dynamic SQL, the two invite-photo checks edited in place - checked by the r284-0468 marker (if APPLY-0284, 0334 or 0341 was run again later, run APPLY-0468 again)'),
   (409, '0469_r289_manual_unified', null, 'R289 unified manual: _r467_visible, manual_status and manual_chapter renamed to __pre0469 and wrapped - checked by the r289-0469 marker (if APPLY-0467 was run again later, run APPLY-0469 again)'),
-  (410, '0470_r291_hq_manual_reads', null, null)
+  (410, '0470_r291_hq_manual_reads', null, null),
+  (411, '0471_r292_trial_manual', null, null)
 ),
 env as (
   select
@@ -5955,10 +5964,16 @@ r as (
         where p.pronamespace = to_regnamespace(o.s) and p.proname = o.n and md5(p.prosrc) = split_part(o.x, '|', 2)
           and p.proargtypes::text = coalesce((select string_agg(coalesce(to_regtype(t)::oid, 0)::text, ' ' order by i)
                                               from unnest(string_to_array(split_part(o.x, '|', 1), ',')) with ordinality u(t, i)), ''))
+      -- a marked body that a LATER migration wrapped once (renamed to NAME__preNNNN and called by the new NAME) still counts:
+      -- the marker then sits in the kept NAME__pre... body with the same arguments, and the current NAME must call it (R292: 0471)
       when 'marker' then exists (select 1 from pg_proc p
-        where p.pronamespace = to_regnamespace(o.s) and p.proname = o.n and position(substr(o.x, position('|' in o.x) + 1) in p.prosrc) > 0
+        where p.pronamespace = to_regnamespace(o.s) and p.proname = o.n
           and p.proargtypes::text = coalesce((select string_agg(coalesce(to_regtype(t)::oid, 0)::text, ' ' order by i)
-                                              from unnest(string_to_array(split_part(o.x, '|', 1), ',')) with ordinality u(t, i)), ''))
+                                              from unnest(string_to_array(split_part(o.x, '|', 1), ',')) with ordinality u(t, i)), '')
+          and (position(substr(o.x, position('|' in o.x) + 1) in p.prosrc) > 0
+               or exists (select 1 from pg_proc k where k.pronamespace = p.pronamespace and k.proargtypes::text = p.proargtypes::text
+                            and left(k.proname, length(o.n) + 5) = o.n || '__pre' and position(k.proname in p.prosrc) > 0
+                            and position(substr(o.x, position('|' in o.x) + 1) in k.prosrc) > 0)))
       when 'pub' then case when not exists (select 1 from pg_publication b where b.pubname = o.n) then null
                            else exists (select 1 from pg_publication_tables b where b.pubname = o.n and b.schemaname || '.' || b.tablename = o.s) end
       when 'tbl' then to_regclass(o.s) is not null

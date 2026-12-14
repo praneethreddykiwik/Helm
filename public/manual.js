@@ -167,6 +167,9 @@
     }
     var h = $("#mTitle"); if (h) h.focus();
   }
+  // R292 (0471): pure (unit-tested) - the manual's name for this reader and the free-trial note
+  var TRIAL_NOTE = "You're on the free trial \u2014 this manual covers what the trial includes. The full Helm user manual opens once your studio chooses a plan.";
+  function editionName(st) { return st && st.trial ? "Free-trial manual" : "Helm user manual"; }
   function buildToc(st) {
     var toc = $("#mToc"); clear(toc);
     ST.list = Array.isArray(st.chapters) ? st.chapters : [];
@@ -184,7 +187,10 @@
     if (st.preview) who.push("Preview - not switched on for everyone yet");
     $("#mWho").textContent = who.join(" · ");
     var tn = $("#mTrial");
-    if (st.trial) { tn.hidden = false; tn.textContent = "Free trial: this is the short manual (" + ST.list.length + " of " + (st.full_count || ST.list.length) + " chapters). The full manual opens once your studio chooses a plan."; }
+    // R292 (0471): a free-trial studio gets its OWN manual (the trial edition) - the name and a short note say so
+    var brand = document.querySelector(".mbrand");
+    if (brand) brand.textContent = editionName(st);
+    if (st.trial) { tn.hidden = false; tn.textContent = TRIAL_NOTE; }
     else tn.hidden = true;
     ST.isAdmin = !!st.is_admin;
     $("#mLogBtn").hidden = !ST.isAdmin;
@@ -331,7 +337,7 @@
     await openChapter(location.hash.slice(1) || ST.list[0].key, false);
   }
   // unit tests load this file in a sandbox and receive the pure helpers instead of booting
-  if (typeof window !== "undefined" && typeof window.__helmManualTest === "function") { window.__helmManualTest({ wmLabel: wmLabel, sanitize: sanitize, manualEnabled: manualEnabled, stamp: stamp, shortRef: shortRef, inManual: inManual, oldViewer: oldViewer, protectOld: protectOld, oldManual: oldManual, WM: WM, ST: ST,
+  if (typeof window !== "undefined" && typeof window.__helmManualTest === "function") { window.__helmManualTest({ editionName: editionName, TRIAL_NOTE: TRIAL_NOTE, wmLabel: wmLabel, sanitize: sanitize, manualEnabled: manualEnabled, stamp: stamp, shortRef: shortRef, inManual: inManual, oldViewer: oldViewer, protectOld: protectOld, oldManual: oldManual, WM: WM, ST: ST,
     shotKey: shotKey, shotNames: shotNames, fillPictures: fillPictures, pictures: pictures, guardScreen: guardScreen, cover: cover, blank: blank, onShotKey: onShotKey, buildToc: buildToc }); return; }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

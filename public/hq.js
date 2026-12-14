@@ -2503,7 +2503,7 @@
     $("#manPreview").value = (s.preview || []).map(function (p) { return p.slug; }).filter(Boolean).join(", ");
     var w = s.week || {};
     $("#manState").textContent = (s.enabled ? "ON for every studio" : "OFF" + ((s.preview || []).length ? " (preview: " + s.preview.map(function (p) { return p.name || p.slug; }).join(", ") + ")" : " - nobody sees it")) +
-      " · " + plural(s.chapters, "chapter", "chapters") + " (" + int(s.trial_chapters) + " in the free-trial manual) · last 7 days: " + plural(w.opens, "opening", "openings") +
+      " · paid manual " + plural(s.chapters, "chapter", "chapters") + " · free-trial manual " + plural(s.trial_chapters, "chapter", "chapters") + " · last 7 days: " + plural(w.opens, "opening", "openings") +
       " by " + plural(w.people, "person", "people") + " in " + plural(w.studios, "studio", "studios") + " · limit " + int(s.open_limit) + " per " + int(s.window_minutes) + " min per person";
     // R291: the last 7 days as 4 number tiles above the tables
     var mt = clear($("#manTiles"));
