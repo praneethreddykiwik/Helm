@@ -1,13 +1,20 @@
+---
+id: resources
+nav: Covering an event
+group: planning
+order: 10
+areas: resources
+---
 # Covering an event: stock, people, vendors, budget
 
 Once an event is confirmed, open it and click the **Resources** stage. You will see four numbered cards. Work through them in order:
 
 1. **Inventory**: reserve our own stock for this event (chairs, lights, speakers...).
-2. **Tasks & staff**: assign our people to the event's tasks.
-3. **Resource plan**: see what is still missing, and get it from vendors.
+2. **Vendors**: get what's missing from vendors.
+3. **Tasks & staff**: assign our people to the event's tasks.
 4. **Budget & margin**: check the costs and the margin.
 
-Each of these pages also says which step it is and links to the next one.
+Inventory, Resource plan, Tasks & Crew and Budget show the same step strip at the top: **1 Reserve our stock → 2 Get what's missing from vendors → 3 Assign our people → 4 Plan the run-sheet → 5 Check budget & margin**, each linking to the next.
 
 ## The Resource plan
 
@@ -25,7 +32,7 @@ The table has five columns: **Need · Qty · We have · Missing · Action**.
 - **Assign person** (Staff needs): tick the people from your team. Helm shows who is free that day and who is a good match. Each person gets a task in Tasks & staff.
 - **Reserve N** (Our stock needs): reserves the stock that is free on the event day. If none is free, the row says so. Get the rest from a vendor.
 - **Assign vendor**: choose the vendor, then either:
-  - **Send request to vendor**: the vendor gets a link to accept or decline (no sign-in). Enter the date, time, place and agreed amount. After sending you can copy the link or open it in WhatsApp. The answer shows on the vendor's row as *Awaiting reply*, *Accepted* or *Declined*. You can also follow it under Vendors → Requests & invoices.
+  - **Send request to vendor**: list the products (up to 30, with quantities and agreed prices if any). The vendor gets a private link (no sign-in) and answers **available** or **not available**. The answer shows on the vendor's row (Asked / Available / Confirmed …). See [Vendor requests & invoices](#vendor-requests).
   - **Already agreed**: note the vendor, the cost and the advance, if you agreed by phone or in person.
 - **⋯ → Client/venue arranges it**: use this when the client or the venue brings it, so there is nothing for us to book. **Undo** puts it back to missing.
 

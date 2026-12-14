@@ -1,7 +1,8 @@
 ---
 id: quotes-list
 nav: Quotes list: tabs, filters, views
-order: 30
+group: quotes
+order: 10
 areas: quotes
 ---
 # Quotes list: tabs, the date filter, smart search and saved views
@@ -12,13 +13,15 @@ The **Quotes** page lists every quote and event in your studio. These tools help
 | Tab | What it shows |
 | --- | --- |
 | Active | Everything that is still moving |
-| In progress | Drafts that don't have a saved quotation yet (only some roles see it) |
+| In progress | Every quote not yet confirmed - still being prepared, or shared and waiting for the client - with the step it reached and who worked on it last |
 | Quotes | Quotes not yet sent or confirmed |
 | Sent & confirmed | Sent to the client, or confirmed |
 | ⚠ Attention | Things that need you - for example a quote waiting too long |
-| Cancelled | Events cancelled with **Cancel event** on the event page |
+| Cancelled | Events cancelled with **Cancel event** on the event page; **↺ Restore event** brings one back (see [Cancel & restore](#cancelled-links)) |
 | Archive | Old and closed events (cancelled events stay here too) |
-| Deleted | Removed quotes (only some roles see it) |
+| Deleted | Removed quotes and empty drafts (only some roles see it); a filter shows All / Deleted quotes / Empty drafts |
+
+The list shows **10 quotes a page** with a pager under it (Back, page numbers, Next, and a Page box with **Go**); the page and tab stay in the address, so the browser's Back button returns you to the same place.
 
 Cancelled events are kept out of Active, Quotes, Sent & confirmed and Attention, so your working lists stay clean. Only an admin or event manager can cancel an event, and a reason is asked every time.
 

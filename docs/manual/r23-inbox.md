@@ -1,3 +1,9 @@
+---
+id: notification-inbox
+nav: Inbox (notifications)
+group: start
+order: 40
+---
 # Inbox (notifications)
 
 Your **Inbox** collects everything Helm tells you about your events - the same things the 🔔 bell shows you. Each person has their own inbox: what you read, finish or snooze does not change anyone else's.

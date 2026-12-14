@@ -732,7 +732,7 @@
     var nf = failedEmails(m); if (nf > 0) add(attRow("alert", "bad", int(nf) + " e-mail" + (nf === 1 ? "" : "s") + " failed in 7 days", "see System health", null));
     (a.at_risk || []).forEach(function (x) { add(attRow("quiet", "", (x.name || "Studio") + " — paying, quiet", "no sign-in " + (x.last_sign_in ? "since " + date(x.last_sign_in) : "yet"), open(x.org_id), "Open")); });
     if (!m) { var pd = num((o.billing || {}).past_due_count); if (pd) add(attRow("payment", "bad", int(pd) + " studio" + (pd === 1 ? "" : "s") + " past due", "see Billing", goTab("billing"))); }
-    if (!n) ul.appendChild(attRow("check", "ok", "All clear", "nothing needs you right now", null));
+    if (!n) ul.appendChild(attRow("check", "ok", "Nothing needs attention today", "no new sign-ups, ending trials, coming deletions, open requests or past-due studios", null));
     $("#attCount").textContent = n ? int(n) + " item" + (n === 1 ? "" : "s") : "";
   }
   var QUEUE_OK_MIN = 60;   // a waiting e-mail older than this many minutes = the sender is probably not running
@@ -747,11 +747,55 @@
     if (num(q.failed_24h) > 0) return int(q.failed_24h) + " failed in the last 24 hours.";
     return "";
   }
-  function renderOpsHealth(box, st, ops) {
-    (ops.checks || []).forEach(function (c) {
-      box.appendChild(el("div", { cls: "hrow" }, [el("span", { text: c.label || c.key }), el("span", { cls: "pill " + opsPill(c.level), text: opsWord(c.level) })]));
-      if (c.text && c.level !== "green") box.appendChild(el("div", { cls: "muted hnote", text: c.text }));
+  // pure (R291, exported for tests): queues with anything to show (waiting, failed, sent, an error or a note) vs quiet ones, order kept
+  function opsSplitQueues(queues) {
+    var busy = [], quiet = [];
+    (Array.isArray(queues) ? queues : []).forEach(function (q) {
+      q = q || {};
+      var any = q.error || num(q.waiting) > 0 || num(q.failed_24h) > 0 || num(q.sent_24h) > 0 || (q.level && q.level !== "green") || opsQueueNote(q);
+      (any ? busy : quiet).push(q);
     });
+    return { busy: busy, quiet: quiet };
+  }
+  // pure (R291, exported for tests): the one-line health summary
+  function opsHealthSummary(nChecks, nProblems, nBusy, nQuiet) {
+    var a = nProblems ? plural(nProblems, "check needs", "checks need") + " a look" : (nChecks ? "All " + plural(nChecks, "check", "checks") + " fine" : "No checks reported");
+    return a + " · " + plural(nBusy, "queue", "queues") + " with activity · " + plural(nQuiet, "quiet queue", "quiet queues");
+  }
+  // a toggle button + a hidden block it opens (aria-expanded / aria-controls)
+  var foldN = 0;
+  function foldBox(kind, one, many, inner, n) {
+    var id = "fold" + (++foldN), wrap = el("div", { cls: "fold" });
+    inner.id = id; inner.hidden = true;
+    var tg = el("button", { cls: "btn qtoggle", type: "button", "aria-expanded": "false", "aria-controls": id, "data-fold": kind, text: "Show " + plural(n, one, many) });
+    tg.addEventListener("click", function () {
+      var open = inner.hidden; inner.hidden = !open; tg.setAttribute("aria-expanded", open ? "true" : "false");
+      tg.textContent = (open ? "Hide " : "Show ") + plural(n, one, many);
+    });
+    wrap.appendChild(tg); wrap.appendChild(inner); return wrap;
+  }
+  // one queue as a compact tile: the name on top, the three numbers under it, the note (if any) last
+  function opsQueueTile(q) {
+    var kids = [el("div", { cls: "qname", text: q.label || q.name || "" }), el("div", { cls: "nums" }, [
+      el("span", { cls: "pill " + (num(q.waiting) > 0 ? opsPill(q.level) : ""), text: int(q.waiting) + " waiting" }),
+      el("span", { cls: "pill " + (num(q.failed_24h) > 0 ? "warn" : ""), text: int(q.failed_24h) + " failed (24 h)" }),
+      el("span", { cls: "pill ok", text: int(q.sent_24h) + " sent (24 h)" })])];
+    var note = opsQueueNote(q);
+    if (note) kids.push(el("div", { cls: "muted hnote", text: note }));
+    return el("div", { cls: "qtile" + (num(q.waiting) > 0 && q.level === "red" ? " bad" : num(q.failed_24h) > 0 || (num(q.waiting) > 0 && q.level === "amber") ? " warn" : "") }, kids);
+  }
+  function renderOpsHealth(box, st, ops) {
+    // R291: one summary line, then only the checks that need a look; the green ones fold behind a toggle
+    var all = ops.checks || [], probs = all.filter(function (c) { return c.level && c.level !== "green"; }), okN = all.length - probs.length;
+    var qs = opsSplitQueues(ops.queues);
+    box.appendChild(el("p", { cls: "hsum", text: opsHealthSummary(all.length, probs.length, qs.busy.length, qs.quiet.length) }));
+    var mkCheck = function (c) {
+      var cell = el("div", { cls: "hcheck" }, [el("div", { cls: "hrow" }, [el("span", { text: c.label || c.key }), el("span", { cls: "pill " + opsPill(c.level), text: opsWord(c.level) })])]);
+      if (c.text && c.level !== "green") cell.appendChild(el("div", { cls: "muted hnote", text: c.text }));
+      return cell;
+    };
+    if (probs.length) box.appendChild(el("div", { cls: "hchecks" }, probs.map(mkCheck)));
+    if (okN) box.appendChild(foldBox("check", "checks that are fine", "checks that are fine", el("div", { cls: "hchecks" }, all.filter(function (c) { return !(c.level && c.level !== "green"); }).map(mkCheck)), okN));
     var jobs = (ops.jobs || []).filter(function (j) { return j.level !== "green"; });
     if (jobs.length) {
       box.appendChild(el("h3", { cls: "muted", text: "Jobs to look at" }));
@@ -759,15 +803,13 @@
         box.appendChild(el("div", { cls: "hrow" }, [el("span", { cls: "m", text: j.name }), el("span", { cls: "pill " + opsPill(j.level), text: j.why || opsWord(j.level) })]));
       });
     }
-    box.appendChild(el("h3", { cls: "muted", text: "Queues" }));
-    (ops.queues || []).forEach(function (q) {
-      box.appendChild(el("div", { cls: "hrow" }, [el("span", { text: q.label || q.name }), el("span", { cls: "nums" }, [
-        el("span", { cls: "pill " + (num(q.waiting) > 0 ? opsPill(q.level) : ""), text: int(q.waiting) + " waiting" }),
-        el("span", { cls: "pill " + (num(q.failed_24h) > 0 ? "warn" : ""), text: int(q.failed_24h) + " failed (24 h)" }),
-        el("span", { cls: "pill ok", text: int(q.sent_24h) + " sent (24 h)" })])]));
-      var note = opsQueueNote(q);
-      if (note) box.appendChild(el("div", { cls: "muted hnote", text: note }));
-    });
+    // R291: the queues as a tile grid; quiet queues (nothing waiting, failed or sent) fold behind one toggle so the card stays short
+    var split = opsSplitQueues(ops.queues), qn = split.busy.length + split.quiet.length;
+    box.appendChild(el("h3", { cls: "muted", text: "Queues" + (qn ? " (" + int(qn) + ")" : "") }));
+    var busyGrid = el("div", { cls: "qgrid" }, split.busy.map(opsQueueTile));
+    if (split.busy.length) box.appendChild(busyGrid);
+    else if (split.quiet.length) box.appendChild(el("div", { cls: "muted hnote", text: "Every queue is quiet: nothing waiting, failed or sent in the last 24 hours." }));
+    if (split.quiet.length) box.appendChild(foldBox("queue", "quiet queue", "quiet queues", el("div", { cls: "qgrid" }, split.quiet.map(opsQueueTile)), split.quiet.length));
     st.appendChild(el("span", { cls: "pill " + opsPill(ops.overall), text: opsWord(ops.overall) }));
   }
   function renderHealth(m, ops) {
@@ -2451,6 +2493,8 @@
     var d = (f && f.detail) || {};
     if (f && f.kind === "burst") return "Opened " + int(d.chapters) + " chapters within " + int(d.seconds) + " seconds";
     if (f && f.kind === "limit") return "Reached the limit (" + int(d.opens) + " openings in " + int(d.minutes) + " min) - paused for a few minutes";
+    // R289 (0469): one login used from many devices / networks (a possible shared login) - HQ list only, never a lock-out
+    if (f && f.kind === "shared_login") return "Possible shared login: " + int(d.devices) + " devices / " + int(d.networks) + " networks within " + int(d.minutes) + " min";
     return String((f && f.kind) || "");
   }
   function paintManual(s) {
@@ -2461,13 +2505,81 @@
     $("#manState").textContent = (s.enabled ? "ON for every studio" : "OFF" + ((s.preview || []).length ? " (preview: " + s.preview.map(function (p) { return p.name || p.slug; }).join(", ") + ")" : " - nobody sees it")) +
       " · " + plural(s.chapters, "chapter", "chapters") + " (" + int(s.trial_chapters) + " in the free-trial manual) · last 7 days: " + plural(w.opens, "opening", "openings") +
       " by " + plural(w.people, "person", "people") + " in " + plural(w.studios, "studio", "studios") + " · limit " + int(s.open_limit) + " per " + int(s.window_minutes) + " min per person";
+    // R291: the last 7 days as 4 number tiles above the tables
+    var mt = clear($("#manTiles"));
+    if (mt) [["Openings", w.opens], ["People", w.people], ["Studios", w.studios], ["Paused (too fast)", w.limited]].forEach(function (x) {
+      mt.appendChild(kpi(x[0], int(x[1]), "last 7 days", x[0].indexOf("Paused") === 0 && num(x[1]) > 0 ? "warn" : ""));
+    });
     var tf = clear($("#tManFlags"));
     (s.flags || []).forEach(function (f) { tf.appendChild(el("tr", null, [el("td", { text: ist(f.at) }), el("td", { text: f.studio || "—" }), el("td", { text: (f.person || "") + (f.email ? " · " + f.email : "") }), el("td", { text: manualFlagText(f) })])); });
     if (!tf.firstChild) tf.appendChild(el("tr", null, [el("td", { colspan: "4", cls: "empty", text: "Nothing flagged." })]));
+    // R291 (0470): the reading log below is painted by paintManualLog (hq_manual_reads: filters + pages); before APPLY-0470 the latest 50 from here
+    manLog.fallback = s.recent || [];
+    if (!manLog.live) { manLog.rows = manLog.fallback.slice(); manLog.total = manLog.rows.length; paintManualLog(); }
+  }
+  /* ---- R291 (0470): the full manual reading log - filters, pages of 100, CSV of the rows shown ---- */
+  var manLog = { rows: [], total: 0, live: true, fallback: [], ask: null };
+  // pure (exported for tests): one opening's result in plain words
+  function manualResultText(r) {
+    var o = r && r.outcome;
+    return o === "ok" ? (r.trial ? "Opened (trial)" : "Opened") : o === "limited" ? "Paused (too fast)" : o === "hidden" ? "Not for their role" : String(o || "");
+  }
+  // pure (exported for tests): the rows shown -> CSV text (header first, every cell through csvCell = quoted + formula guard)
+  function manualLogCsv(rows, when) {
+    var out = [["when_india_time", "at_utc", "studio", "studio_link", "person", "email_masked", "role", "chapter", "chapter_title", "result", "trial"]];
+    (rows || []).forEach(function (r) {
+      out.push([when ? when(r.at) : r.at, r.at, r.studio, r.slug, r.person, r.email, r.role, r.chapter, r.title, manualResultText(r), r.trial ? "yes" : "no"]);
+    });
+    return out.map(function (x) { return x.map(csvCell).join(","); }).join("\r\n");
+  }
+  function manualLogFilters() {
+    return { p_studio: $("#manLogStudio").value.trim() || null, p_person: $("#manLogPerson").value.trim() || null,
+      p_outcome: $("#manLogResult").value || null, p_days: Number($("#manLogDays").value) || 30 };
+  }
+  // the 50-row list of hq_manual_admin, filtered here the same way (only used until APPLY-0470 is pasted)
+  function manualLogLocal(rows, f) {
+    var st = (f.p_studio || "").toLowerCase(), pe = (f.p_person || "").toLowerCase(), since = Date.now() - f.p_days * 86400000;
+    return (rows || []).filter(function (r) {
+      return (!st || String(r.studio || "").toLowerCase().indexOf(st) >= 0 || String(r.slug || "").toLowerCase().indexOf(st) >= 0)
+        && (!pe || String(r.person || "").toLowerCase().indexOf(pe) >= 0) && (!f.p_outcome || r.outcome === f.p_outcome)
+        && (!r.at || new Date(r.at).getTime() >= since);
+    });
+  }
+  function paintManualLog() {
     var tr = clear($("#tManRecent"));
-    (s.recent || []).forEach(function (r) { tr.appendChild(el("tr", null, [el("td", { text: ist(r.at) }), el("td", { text: r.studio || "—" }), el("td", { text: (r.person || "") + (r.role ? " (" + r.role + ")" : "") }), el("td", { text: r.chapter || "" }),
-      el("td", { text: r.outcome === "ok" ? (r.trial ? "Opened (trial)" : "Opened") : r.outcome === "limited" ? "Paused (too fast)" : "Not for their role" })])); });
-    if (!tr.firstChild) tr.appendChild(el("tr", null, [el("td", { colspan: "5", cls: "empty", text: "Nobody has opened the manual yet." })]));
+    manLog.rows.forEach(function (r) {
+      tr.appendChild(el("tr", null, [el("td", { text: ist(r.at) }), el("td", { text: r.studio || "—" }),
+        el("td", { text: (r.person || "") + (r.email ? " · " + r.email : "") + (r.role ? " (" + r.role + ")" : "") }),
+        el("td", { text: r.title ? r.title + " (" + (r.chapter || "") + ")" : (r.chapter || "") }), el("td", { text: manualResultText(r) })]));
+    });
+    if (!tr.firstChild) tr.appendChild(el("tr", null, [el("td", { colspan: "5", cls: "empty", text: "No openings match." })]));
+    $("#manLogCount").textContent = "Showing " + int(manLog.rows.length) + " of " + int(manLog.total) + (manLog.total === 1 ? " opening" : " openings")
+      + (manLog.live ? "" : " (latest 50 only - paste APPLY-0470 for the full log)");
+    $("#btnManLogMore").hidden = !(manLog.live && manLog.rows.length < manLog.total);
+  }
+  function loadManualLog(more) {
+    var f = manualLogFilters();
+    if (!manLog.live) { manLog.rows = manualLogLocal(manLog.fallback, f); manLog.total = manLog.rows.length; paintManualLog(); return Promise.resolve(); }
+    var off = more ? manLog.rows.length : 0, ask = {};
+    manLog.ask = ask;
+    return call("hq_manual_reads", { p_limit: 100, p_offset: off, p_studio: f.p_studio, p_person: f.p_person, p_outcome: f.p_outcome, p_days: f.p_days }).then(function (r) {
+      if (manLog.ask !== ask) return;   // a newer search was started - drop this answer
+      r = r && !Array.isArray(r) ? r : {};
+      manLog.rows = (more ? manLog.rows : []).concat(r.rows || []);
+      manLog.total = Number(r.total) || manLog.rows.length;
+      paintManualLog();
+    }, function (e) {
+      if (/hq_manual_reads|PGRST202|does not exist|schema cache|not find the function/i.test(String((e && e.message) || "")) && !(S && S.errKind(e))) {
+        manLog.live = false; manLog.rows = manualLogLocal(manLog.fallback, f); manLog.total = manLog.rows.length; paintManualLog(); return;
+      }
+      throw e;
+    });
+  }
+  function downloadManualLog() {
+    var csv = manualLogCsv(manLog.rows, ist);
+    var url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    var a = el("a", { href: url, download: "helm-manual-reads-" + new Date().toISOString().slice(0, 10) + ".csv" });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
   function manualErr(e) {
     if (/hq_manual_admin|PGRST202|does not exist|schema cache|not find the function/i.test(String((e && e.message) || "")) && !(S && S.errKind(e))) {
@@ -2475,7 +2587,7 @@
     }
     showErr(e);
   }
-  async function loadManual() { paintManual(await call("hq_manual_admin")); }
+  async function loadManual() { paintManual(await call("hq_manual_admin")); await loadManualLog(false); }   // R291 (0470): + the full reading log
   function saveManual() {
     var slugs; try { slugs = manualSlugs($("#manPreview").value); } catch (e) { showErr(e); return; }
     var on = $("#manOn").checked;
@@ -3105,7 +3217,7 @@
   }
   function loadDemo() {
     return new Promise(function (resolve, reject) {
-      var sc = document.createElement("script"); sc.src = "hq-demo.js?v=9";
+      var sc = document.createElement("script"); sc.src = "hq-demo.js?v=10";
       sc.addEventListener("load", resolve); sc.addEventListener("error", reject); document.head.appendChild(sc);
     });
   }
@@ -3247,6 +3359,16 @@
     on("#btnPlan", "click", savePlan);
     on("#btnCheckout", "click", saveCheckoutSettings);
     on("#btnManSave", "click", saveManual);   // R284 (0467): the user manual switch
+    // R291: Settings jump list - scroll to the group heading (no URL hash: HQ uses the hash for its tabs)
+    Array.prototype.slice.call(document.querySelectorAll("[data-jump]")).forEach(function (b) {
+      b.addEventListener("click", function () { var t = document.getElementById(b.getAttribute("data-jump")); if (t) { t.scrollIntoView({ behavior: "smooth", block: "start" }); t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); } });
+    });
+    // R291 (0470): the reading log - Show / Enter = search again, Load more = the next 100, CSV = the rows shown
+    on("#btnManLog", "click", function () { busy($("#btnManLog"), function () { return loadManualLog(false); }); });
+    on("#btnManLogMore", "click", function () { busy($("#btnManLogMore"), function () { return loadManualLog(true); }); });
+    on("#btnManLogCsv", "click", downloadManualLog);
+    ["#manLogStudio", "#manLogPerson"].forEach(function (id) { on(id, "keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); busy($("#btnManLog"), function () { return loadManualLog(false); }); } }); });
+    ["#manLogResult", "#manLogDays"].forEach(function (id) { on(id, "change", function () { busy($("#btnManLog"), function () { return loadManualLog(false); }); }); });
     on("#btnPlanCo", "click", savePlanCheckout);
     on("#pcCur", "change", function () { var p = planCo.filter(function (x) { return x.code === $("#pcCode").value; })[0]; if (p) fillPlanCoForm(p, $("#pcCur").value); });
     on("#btnTax", "click", saveTaxRule);

@@ -1,3 +1,10 @@
+---
+id: link-views
+nav: When your client opens their link
+group: sales
+order: 20
+areas: quotes, leads
+---
 # See when your client opens their link
 
 Helm shows you when a client opens the private link you sent them: the client page (proposal), the quotation, the booklet, and the moment they start approving.
@@ -27,7 +34,7 @@ If the client opened their link **2 days ago** (you can change this) and still h
 
 Notes:
 - A nudge is queued and goes out with Helm's scheduled messages. In a free trial or on a demo event it is recorded but not sent.
-- WhatsApp needs the client's mobile number, their WhatsApp opt-in, and your studio's WhatsApp number (Settings → Notifications).
+- WhatsApp needs the client's mobile number, their WhatsApp opt-in, and your studio's own WhatsApp number (connected on the Integrations page).
 - Up to 3 nudges per client per day. A new reminder only comes after the client opens the link again.
 - When the client approves, the reminder disappears by itself.
 

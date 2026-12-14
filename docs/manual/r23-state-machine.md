@@ -1,6 +1,13 @@
+---
+id: quote-stages
+nav: Event stages & history
+group: quotes
+order: 40
+areas: quotes
+---
 # Event stages and stage history
 
-Every quote / event in Helm now has **one stage**, shown as the same coloured pill everywhere, and Helm keeps a
+Every quote / event in Helm has **one stage**, shown as the same coloured pill everywhere, and Helm keeps a
 **history of every stage change**: who made it, when, how and why.
 
 ## The stages
@@ -44,7 +51,7 @@ A move outside that list is marked **Out of the usual order**.
 - **Enforce:** a team member's out-of-order move is refused with a clear message. Client links, payments and
   automatic jobs are never blocked.
 
-## Settings → Event stages (studio admin only)
+## Settings → Pricing & coupons → Event stages (studio admin only)
 
 - **Stage rules:** Warn (recommended) or Enforce.
 - **Show the stage history** on the event page and quote flow: on (default) or off.

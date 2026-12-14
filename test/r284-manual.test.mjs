@@ -108,9 +108,9 @@ t('2b client: the overlay label (vm) + 60 copies, aria-hidden, clicks pass throu
 t('3a print: everything but one line is hidden - "Printing the manual is turned off."', () => {
   assert.match(MHTML, /<div id="mPrintOff" class="mprintoff" aria-hidden="true">Printing the manual is turned off\.<\/div>/);
   const pr = MCSS.slice(MCSS.indexOf('@media print'));
-  // R287: the OLD manual (body.mold, the fallback while this one is off) prints as before R284
-  assert.match(pr, /body:not\(\.mold\)>\*:not\(\.mprintoff\)\{display:none!important\}/);
-  assert.match(pr, /body:not\(\.mold\) \.mprintoff\{display:block!important/);
+  // R289: the OLD / full manual (body.mold, the fallback while this one is off) is blocked from printing too
+  assert.match(pr, /\n  body>\*:not\(\.mprintoff\)\{display:none!important\}/);
+  assert.match(pr, /body \.mprintoff\{display:block!important/);
   assert.match(MCSS, /^\.mprintoff\{display:none\}$/m, 'hidden on screen');
 });
 t('3b no download: no download / print button or link, no blob / file URL, no bucket, no public URL', () => {
@@ -125,7 +125,8 @@ t('3c no-store: the page (vercel.json + _headers) and every chapter answer (Post
   assert.match(sqlFn('manual_chapter'), /set_config\('response\.headers', '\[\{"Cache-Control":"no-store, no-cache, max-age=0, private"\},\{"Pragma":"no-cache"\}\]', true\)/);
 });
 t('3d chapters are loaded on open, one at a time (no "load everything" call); the previous one is cleared', () => {
-  assert.match(API, /chapter: \(key\) => rpc\("manual_chapter", \{ p_key: String\(key \|\| ""\)\.slice\(0, 40\) \}\)/);
+  // R289 (0469): the chapter call also sends this browser's device id (header) - still one chapter per call
+  assert.match(API, /let q = supa\.rpc\("manual_chapter", \{ p_key: String\(key \|\| ""\)\.slice\(0, 40\) \}\);/);
   const o = fnSrc(MJS, 'openChapter');
   assert.match(o, /r = await BPStore\.manual\.chapter\(key\)/);
   assert.ok(o.indexOf('clear(host)') < o.indexOf('host.appendChild(document.importNode'), 'old chapter removed first');
@@ -134,7 +135,9 @@ t('3d chapters are loaded on open, one at a time (no "load everything" call); th
 });
 t('3e copy deterrence keeps accessibility: copy -> a note, no key / right-click blocking, watermark aria-hidden, focus moves to the title', () => {
   assert.match(fnSrc(MJS, 'onCopy'), /e\.clipboardData\.setData\("text\/plain", "Copying from the Helm user manual is turned off\."\); e\.preventDefault\(\);/);
-  assert.doesNotMatch(MJS, /contextmenu|keydown|selectstart|user-select/);
+  // R289: key handlers only WATCH for screenshot shortcuts (never preventDefault on a key); no right-click / selectstart blocking
+  assert.doesNotMatch(MJS, /contextmenu|selectstart/);
+  assert.doesNotMatch(fnSrc(MJS, 'onShotKey'), /preventDefault/);
   assert.match(MJS, /h\.tabIndex = -1/); assert.match(MJS, /if \(focus\) \{ var h = \$\("#mTitle"\); if \(h\) h\.focus\(\); \}/);
   assert.match(MHTML, /<a class="mskip" href="#mMain">Skip to the chapter<\/a>/);
   assert.match(MHTML, /<nav id="mNav" class="mnav" aria-label="Manual chapters">/);

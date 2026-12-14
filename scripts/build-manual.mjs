@@ -6,13 +6,16 @@
  *   node scripts/build-manual.mjs --check  exit 1 if the HTML is out of date (CI)
  *
  * The manual (docs/manual/USER-MANUAL.html, served by /manual from the private
- * "helm-manual" bucket) has hand-written core chapters plus GENERATED chapters
- * between marker comments:
- *   <!-- @gen:nav-new --> ... <!-- /@gen:nav-new -->     sidebar links, "New & updated"
- *   <!-- @gen:nav-soon --> ... <!-- /@gen:nav-soon -->   sidebar links, "Coming soon"
- *   <!-- @gen:toc --> ... <!-- /@gen:toc -->             second contents box
- *   <!-- @gen:body-new --> ... <!-- /@gen:body-new -->   chapters for live features
- *   <!-- @gen:body-soon --> ... <!-- /@gen:body-soon --> "Coming soon" chapters
+ * "helm-manual" bucket) is ONE page in parts (R289, v6): Start here, Leads & sales, Quotes & clients, Planning &
+ * layouts, Event day, Money, Team & crew, Settings & automations, Help (R289: the HQ part was removed - its text is
+ * kept in docs/manual/hq/HQ-NOTES.md, never built in). Each part is a
+ * <div class="part" id="part-KEY"> holding hand-written core chapters plus GENERATED chapters between markers:
+ *   <!-- @gen:body-KEY --> ... <!-- /@gen:body-KEY -->   that part's chapters from the .md files (front matter "group: KEY")
+ *   <!-- @gen:body-soon --> ... <!-- /@gen:body-soon --> "Coming soon" chapters (inside the Help part)
+ *   <!-- @gen:nav --> ... <!-- /@gen:nav -->             the sidebar: every chapter of every part, in page order
+ *   <!-- @gen:toc --> ... <!-- /@gen:toc -->             the contents list, grouped by part
+ * The sidebar and the contents list are built from the finished page (every <h2 id> inside each part), so a core
+ * chapter and a generated one are listed the same way and can never drift apart.
  *
  * Sources (Markdown, a small safe subset - see md() below):
  *   docs/manual/sections/*.md   live chapters
@@ -28,7 +31,9 @@
  *   id: closure-checklist          anchor (#closure-checklist); default = file name
  *   title: Closing an event        default = the first "# " heading
  *   nav: Closing an event          shorter sidebar label (default = title)
- *   order: 30                      sort key inside its group (default 500)
+ *   group: money                   which part it belongs to (start, sales, quotes, planning, eventday, money, team,
+ *                                  settings, help); default help. A placeholder's group passes to its feature file.
+ *   order: 30                      sort key inside its part (default 500)
  *   areas: closure, finance        role areas (Settings -> Roles & access). A signed-in user whose role
  *                                  can view NONE of them does not see the chapter; admins see everything;
  *                                  no "areas" = everyone. Use "admin" for admin-only chapters.
@@ -151,7 +156,7 @@ export function parse(file, text) {
   const title = meta.title || (h1 ? h1[1].trim() : name);
   const list = (v) => String(v || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
   return { file, name, id, title, nav: meta.nav || title, order: Number(meta.order || 500), areas: list(meta.areas),
-    replacedBy: list(meta['replaced-by']), body };
+    group: (meta.group || '').toLowerCase(), replacedBy: list(meta['replaced-by']), body };
 }
 
 const readDir = (d, re) => existsSync(d) ? readdirSync(d).filter((f) => re.test(f)).sort().map((f) => join(d, f)) : [];
@@ -166,7 +171,7 @@ export function collect({ only, dir = DIR } = {}) {
   for (const p of soon) {
     const hit = feats.find((f) => !used.has(f) && (p.replacedBy.includes(f.src) || f.id === p.id));
     if (hit) used.add(hit);
-    if (hit) Object.assign(hit, { id: p.id, order: p.order, areas: hit.areas.length ? hit.areas : p.areas, replaces: p.src });
+    if (hit) Object.assign(hit, { id: p.id, order: p.order, areas: hit.areas.length ? hit.areas : p.areas, group: hit.group || p.group, replaces: p.src });
     else soonLeft.push(p);
   }
   const all = [...live, ...feats, ...soonLeft];
@@ -182,11 +187,26 @@ function chapter(s) {
   const box = s.soon ? '\n<div class="note soonbox"><b>Coming soon.</b> This feature is being built. What is written here is a preview and may change before it goes live.</div>' : '';
   return `<section class="mch" data-src="${esc(s.src)}">\n<h2 id="${esc(s.id)}"${areas}>${inline(s.title)}${tag}</h2>${box}\n${md(s.body)}\n</section>`;
 }
-const navLinks = (list, grp) => list.length ? `<div class="grp">${grp}</div>\n` + list.map((s) => `      <a href="#${esc(s.id)}">${inline(s.nav)}</a>`).join('\n') : '';
-function toc(live, soon) {
-  const li = (s) => `        <li><a href="#${esc(s.id)}">${inline(s.title)}</a></li>`;
-  return `<div class="toc toc-gen">\n      <b>New &amp; updated</b>\n      <ol>\n${live.map(li).join('\n')}\n      </ol>\n` +
-    (soon.length ? `      <b>Coming soon</b>\n      <ol>\n${soon.map(li).join('\n')}\n      </ol>\n` : '') + '    </div>';
+// the parts of the page, in order (key -> label); a chapter with an unknown or missing group goes to Help
+export const PARTS = [['start', 'Start here'], ['sales', 'Leads &amp; sales'], ['quotes', 'Quotes &amp; clients'],
+  ['planning', 'Planning &amp; layouts'], ['eventday', 'Event day'], ['money', 'Money'], ['team', 'Team &amp; crew'],
+  ['settings', 'Settings &amp; automations'], ['help', 'Help']];
+const partOf = (s) => (PARTS.some(([k]) => k === s.group) ? s.group : 'help');
+const strip = (h) => h.replace(/<span class="soon">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
+// every chapter heading of every part, in page order: [{ key, label, items: [{ id, title }] }]
+export function outline(html) {
+  const out = [];
+  const re = /<div class="part" id="part-([\w-]+)"/g;
+  const starts = [...html.matchAll(re)].map((m) => ({ key: m[1], at: m.index }));
+  starts.forEach((p, i) => {
+    const end = i + 1 < starts.length ? starts[i + 1].at : html.indexOf('<footer', p.at) > 0 ? html.indexOf('<footer', p.at) : html.length;
+    const chunk = html.slice(p.at, end).replace(/<!--[\s\S]*?-->/g, '');
+    const items = [...chunk.matchAll(/<h2 id="([\w-]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1], title: strip(m[2]), soon: /class="soon"/.test(m[2]) }));
+    const part = PARTS.find(([k]) => k === p.key);
+    if (items.length) out.push({ key: p.key, label: part ? part[1] : p.key, items });
+  });
+  return out;
 }
 
 export function build(html, opts) {
@@ -197,11 +217,14 @@ export function build(html, opts) {
     return h.replace(re, (_, a, b) => `${a}\n${val}\n${b}`);
   };
   let h = html;
-  h = put(h, 'nav-new', navLinks(live, 'New &amp; updated'));
-  h = put(h, 'nav-soon', navLinks(soon, 'Coming soon'));
-  h = put(h, 'toc', toc(live, soon));
-  h = put(h, 'body-new', live.map(chapter).join('\n\n'));
+  for (const [k] of PARTS) h = put(h, 'body-' + k, live.filter((s) => partOf(s) === k).map(chapter).join('\n\n'));
   h = put(h, 'body-soon', soon.map(chapter).join('\n\n'));
+  const navLabel = new Map([...live, ...soon].map((s) => [s.id, strip(inline(s.nav))]));
+  const parts = outline(h);
+  const label = (it) => navLabel.get(it.id) || it.title;   // both are already HTML text (entities kept)
+  h = put(h, 'nav', parts.map((p) => `<div class="grp">${p.label}</div>\n` + p.items.map((it) => `<a href="#${it.id}">${label(it)}</a>`).join('\n')).join('\n'));
+  h = put(h, 'toc', parts.map((p, i) => `<section class="tg"><p class="tg-h"><span>${i + 1}</span>${p.label}</p><ol>\n` +
+    p.items.map((it) => `<li><a href="#${it.id}">${label(it)}</a>${it.soon ? ' <span class="soon">Soon</span>' : ''}</li>`).join('\n') + '\n</ol></section>').join('\n'));
   return { html: h, live, soon, skipped };
 }
 

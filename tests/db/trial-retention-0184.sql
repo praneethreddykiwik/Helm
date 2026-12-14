@@ -209,6 +209,10 @@ create or replace function pg_temp.nnot(p_org uuid, p_kind text) returns int lan
 \o /dev/null
 \ir ../../supabase/migrations/0468_r284_invite_passcode.sql
 \o
+-- 0469 (R289): manual_read_prints (hashed device / network marks of manual openings) joins the purge list after manual_reads
+\o /dev/null
+\ir ../../supabase/migrations/0469_r289_manual_unified.sql
+\o
 
 -- ---- fixtures -----------------------------------------------------------------------------------------
 do $$ declare m uuid; begin

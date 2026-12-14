@@ -561,7 +561,7 @@
     ],
     /* ---------------- pages with their own layout (no app shell) ---------------- */
     "hq.html": [
-      { sel: "#navgBiz", side: "right", title: "Helm HQ", desc: "The console for Helm staff: studios, requests, billing and plans. To renew a studio use Activate plan: Record a payment adds the payment and invoice only. Settings > User manual turns the studio manual on (off by default)." },   // + R284 (0467); R287: while it is off /manual shows the old manual
+      { sel: "#navgBiz", side: "right", title: "Helm HQ", desc: "Helm staff console. Renew with Activate plan: Record a payment adds the payment and invoice only. Settings > User manual turns the studio manual on (off by default) and lists every opening: filter, load more, CSV." },   // + R284 (0467); R287: while it is off /manual shows the old manual; R291 (0470): the full reading log
       // r282 (0461): + Studios > Free-trial deletion (switch on / off, every ended free trial, its own search, hold / release on that page)
       // r282 (0462): one box for pages, studios (name, link, city, e-mail) and people; "/" jumps here, arrow keys + Enter
       { sel: "#gSearch", title: "Search studios and people", desc: "Find a studio by name or link, or a person by e-mail. Also a city or an HQ page (billing, sign-ups, trial deletion). Press / from anywhere. A studio's client logins are never listed. Invoices are under Billing." },

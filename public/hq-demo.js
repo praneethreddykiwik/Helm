@@ -99,6 +99,36 @@
   var H = {
     hq_me: function () { return { email: ME_EMAIL, role: ROLE, role_label: S ? S.roleLabel(ROLE) : ROLE, perms: S ? S.ROLE_PERMS[ROLE] : ["*"], status: "active", has_2step: true, needs_2step: false, idle_minutes: 30 }; },
     hq_heartbeat: function () { return { ok: true }; },
+    // R291: System health (0402 shape) and the user-manual card (0467 / 0470 shapes) - made-up numbers
+    hq_ops_health: function () {
+      var Q = ["Studio e-mails", "Client e-mails", "WhatsApp messages", "Staff e-mails", "Reminders", "Vendor requests", "Day-before reminders", "Helm e-mails (sales, trial, digests)",
+        "Invoice e-mails", "Welcome e-mails", "Sign-up alerts", "Unsubscribe confirmations", "Trial notices", "Deletion notices", "Booklet shares", "Invitation e-mails", "Task proofs", "Chat alerts", "Payment links", "Security notices"];
+      return { overall: "amber", checks: [
+        { key: "sender", label: "E-mail sender running", level: "green" }, { key: "cron", label: "Scheduled jobs readable", level: "green" },
+        { key: "refused", label: "Refused sender calls (24 h)", level: "amber", text: "3 calls were refused because WhatsApp is switched off for that studio." },
+        { key: "provider", label: "E-mail provider", level: "green" }, { key: "wa", label: "WhatsApp provider", level: "green" }],
+        jobs: [{ name: "trial-reminders", level: "amber", why: "late by 12 min" }],
+        queues: Q.map(function (l, i) { return { name: "q" + i, label: l, level: i === 2 ? "amber" : "green", waiting: i === 2 ? 4 : 0, oldest_waiting: i === 2 ? ago(0.05) : null,
+          failed_24h: i === 7 ? 1 : 0, sent_24h: i < 4 ? 12 + i * 7 : (i === 7 ? 3 : 0) }; }) };
+    },
+    hq_manual_admin: function () {
+      var rec = []; for (var i = 0; i < 50; i++) rec.push({ at: ago(i * 0.21), studio: RAW[i % RAW.length][0], person: ["Asha", "Ravi", "Meera", "John"][i % 4], role: ["admin", "planner", "sales", "manager"][i % 4],
+        chapter: ["leads", "quote", "builder", "money", "faq"][i % 5], outcome: i % 11 === 3 ? "limited" : i % 13 === 5 ? "hidden" : "ok", trial: i % 3 === 0 });
+      return { enabled: false, open_limit: 30, window_minutes: 10, preview: [{ slug: "staging-demo", name: "Staging Demo" }], chapters: 50, trial_chapters: 7,
+        week: { opens: 214, people: 37, studios: 9, limited: 2 }, recent: rec,
+        flags: [{ kind: "shared_login", at: ago(0.4), studio: RAW[1][0], person: "Ravi", email: "r***@example.com", detail: { devices: 3, networks: 2, minutes: 60 } },
+          { kind: "burst", at: ago(1.2), studio: RAW[2][0], person: "Meera", email: "m***@example.com", detail: { chapters: 7, seconds: 18 } }] };
+    },
+    hq_manual_reads: function (a) {
+      var all = []; for (var i = 0; i < 230; i++) all.push({ at: ago(i * 0.12), studio: RAW[i % RAW.length][0], slug: RAW[i % RAW.length][1], person: ["Asha", "Ravi", "Meera", "John"][i % 4],
+        email: ["a", "r", "m", "j"][i % 4] + "***@example.com", role: ["admin", "planner", "sales", "manager"][i % 4], chapter: ["leads", "quote", "builder", "money", "faq"][i % 5],
+        title: ["Leads", "Quotes", "Layout builder", "Money", "Questions people ask"][i % 5], outcome: i % 11 === 3 ? "limited" : i % 13 === 5 ? "hidden" : "ok", trial: i % 3 === 0 });
+      var st = String(a.p_studio || "").toLowerCase(), pe = String(a.p_person || "").toLowerCase();
+      var f = all.filter(function (r) { return (!st || (r.studio + " " + r.slug).toLowerCase().indexOf(st) >= 0) && (!pe || (r.person + " " + r.email).toLowerCase().indexOf(pe) >= 0)
+        && (!a.p_outcome || r.outcome === a.p_outcome) && new Date(r.at).getTime() > now - (a.p_days || 30) * DAY; });
+      var off = a.p_offset || 0, lim = a.p_limit || 100;
+      return { total: f.length, rows: f.slice(off, off + lim), limit: lim, offset: off, days: a.p_days || 30, marker: "r291-0470" };
+    },
     hq_my_session: function () { var st = new Date(now - 47 * 60000).toISOString(); return { sid: "3f9a1c2e", started_at: st, last_seen_at: new Date().toISOString(), idle_minutes: 30, max_hours: 12,
       expires_at: new Date(now + 30 * 60000).toISOString(), hard_end_at: new Date(Date.parse(st) + 12 * 3600000).toISOString() }; },
     hq_studio_credits: function (a) {
