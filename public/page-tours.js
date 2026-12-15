@@ -95,7 +95,7 @@
     ],
     "flow.html": [
       { sel: "#code", title: "The event workspace", desc: "Every stage of this one event lives here, top to bottom — fill it in order and nothing gets missed. Opened on another step? A Continue where you left off note takes you to the step that is next." },
-      { sel: "#sec-client", title: "1 · Client", desc: "Who the event is for. Saved here, reused everywhere. Set the event date and the time guests arrive: the quotation, booklet and invitation show both." },
+      { sel: "#sec-client", title: "1 · Client", desc: "Who the event is for. Already have them as a lead? Pick the lead in Fill from a lead and its details fill in. Set the event date and the time guests arrive: the quotation, booklet and invitation show both." },
       { sel: "#sec-proposal", title: "2 - 3 · Discovery and proposal", desc: "Write what the client wants in Discovery first. Then your pitch to the client — it sits above the floor layout so you sell first, then plan." },
       { sel: "#sec-layout", title: "4 · Floor layout", desc: "Open the builder. The chairs you place here feed straight back into the quotation." },
       { sel: "#sec-quote", title: "5 · Quote", desc: "Final pricing and confirmation. Confirming sets the event live." },
@@ -115,7 +115,7 @@
       { sel: "#enqBtn", title: "Your enquiry form", desc: "A public form for your website. Every enquiry it receives lands here as a New lead." },
       { sel: "#newBtn", need: "edit:leads", title: "Capture a lead", desc: "Every enquiry starts here. Click + New lead to open the form and record who got in touch." },
       { sel: "#board", uses: "edit:leads", alt: (can) => can("edit:leads") ? null : { desc: "Leads sit in columns by stage — New, Qualified, Discovery, Quoted, Won, Lost. Open a lead to see its details." },
-        title: "The pipeline board", desc: "Leads sit in columns by stage — New, Qualified, Discovery, Quoted, Won, Lost. Drag a card between columns to move it along." },
+        title: "The pipeline board", desc: "Leads sit in columns by stage — New, Qualified, Discovery, Quoted, Won, Lost. Drag a card between columns to move it along. A blue dot marks a new lead you haven't opened yet." },
     ],
     "staff.html": [
       { sel: "#search", title: "Find a person", desc: "Search by name or role to quickly pull someone up." },

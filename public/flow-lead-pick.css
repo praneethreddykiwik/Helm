@@ -1,0 +1,21 @@
+/* flow-lead-pick.css (R303) - "Fill from a lead" at the top of step 1. Colours follow the theme. */
+.lead-pick{margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.lead-pick[hidden]{display:none}
+.lead-pick label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:0 0 4px}
+.lp-box{position:relative;max-width:520px}
+.lp-box input{width:100%;box-sizing:border-box;height:40px;padding:0 76px 0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-family:inherit;font-size:13px;text-overflow:ellipsis}
+.lp-box input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.lp-arrow{position:absolute;right:14px;top:14px;width:8px;height:8px;border-right:1.6px solid var(--ink-3);border-bottom:1.6px solid var(--ink-3);transform:rotate(45deg);pointer-events:none}
+.lp-clear{position:absolute;right:30px;top:6px;height:28px;padding:0 8px;border:0;border-radius:7px;background:none;color:var(--hb-acc-text,var(--accent));font:600 12px/1 var(--font,inherit);cursor:pointer}
+.lp-clear[hidden]{display:none}
+.lp-clear:focus-visible{outline:2px solid var(--accent)}
+.lp-list{position:absolute;left:0;right:0;top:44px;z-index:40;max-height:300px;overflow:auto;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:0 12px 32px rgba(20,27,46,.16);padding:4px}
+.lp-list[hidden]{display:none}
+.lp-opt{padding:9px 10px;border-radius:8px;cursor:pointer}
+.lp-opt:hover,.lp-opt.on{background:var(--accent-soft)}
+.lp-nm{display:block;font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.lp-mt{display:block;margin-top:2px;font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.lp-empty{padding:10px;font-size:12.5px;color:var(--ink-2)}
+.lp-note{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--ink-2)}
+.lp-ok{margin:0}
+@media (max-width:640px){.lp-box{max-width:none}.lp-box input{height:44px;font-size:16px}.lp-arrow{top:16px}.lp-clear{top:8px}.lp-list{top:48px}.lp-opt{padding:11px 10px}}
