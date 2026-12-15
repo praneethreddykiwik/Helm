@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=138"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=139"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -5676,7 +5676,31 @@ window.HelmUrl = HelmUrl;
       } catch (e) {}
       l.status = "quoted"; l.quote_id = q.id; l.updated_at = now(); writeLeadsLs(a); pushArchiveLs("converted", l); return q;
     },
-    // One page of the board (perf): o.status = one stage column, o.search = name / phone /
+    // R303: tie a lead to the quote it was picked for (quote flow, step 1). Only an unlinked lead is ever written, so two
+    // people can't take the same one; the same pair again is a no-op. Row security: own studio + leads edit.
+    async linkQuote(id, quoteId) {
+      const taken = () => { const e = new Error("This lead already has another quote. Press Clear and pick another lead."); e.code = "LEAD_TAKEN"; return e; };
+      if (mode === "supabase") {
+        const { data, error } = await supa.from("leads").update({ quote_id: quoteId }).eq("id", id).is("quote_id", null).select("id");
+        if (error) throw error;
+        if (data && data.length) return true;
+        const { data: cur, error: e2 } = await supa.from("leads").select("id,quote_id").eq("id", id).maybeSingle();
+        if (e2) throw e2;
+        if (cur && cur.quote_id === quoteId) return true;
+        throw taken();
+      }
+      const a = readLeadsLs(), r = a.find((x) => x.id === id);
+      if (!r || (r.quote_id && r.quote_id !== quoteId)) throw taken();
+      if (!r.quote_id) { r.quote_id = quoteId; r.updated_at = now(); writeLeadsLs(a); pushArchiveLs("updated", r); } return true;
+    },
+    // ...and let it go again when another lead was picked by mistake: only this exact pair, back to the stage it had
+    async unlinkQuote(id, quoteId, status) {
+      const st = ["new", "qualified", "discovery", "quoted", "won", "lost"].indexOf(status) >= 0 ? status : "new";
+      if (mode === "supabase") { const { error } = await supa.from("leads").update({ quote_id: null, status: st }).eq("id", id).eq("quote_id", quoteId); if (error) throw error; return true; }
+      const a = readLeadsLs(), r = a.find((x) => x.id === id && x.quote_id === quoteId);
+      if (r) { r.quote_id = null; r.status = st; r.updated_at = now(); writeLeadsLs(a); pushArchiveLs("updated", r); } return true;
+    },
+    // One page of the board (perf): o.status = one stage column, o.unquoted = no quote yet and not lost, o.search = name / phone /
     // email / event type / source, o.count → also the column total (same request).
     // Newest-updated first, like list(). → { rows, hasMore, offset, total? }
     async page(o) {
@@ -5684,10 +5708,11 @@ window.HelmUrl = HelmUrl;
       if (mode === "supabase") {
         let q = supa.from("leads").select("*", o.count ? { count: "exact" } : undefined);
         if (o.status) q = q.eq("status", o.status);
+        if (o.unquoted) q = q.is("quote_id", null).or("status.is.null,status.neq.lost");   // R303: leads a quote can still be made for
         const s = orIlike(["name", "phone", "email", "event_type", "source"], o.search); if (s) q = q.or(s);
         return sbPage(q.order("updated_at", { ascending: false }).order("id", { ascending: false }), o);
       }
-      const rows = readLeadsLs().filter((l) => (!o.status || l.status === o.status) && textHit(o.search, [l.name, l.phone, l.email, l.event_type, l.source]))
+      const rows = readLeadsLs().filter((l) => (!o.status || l.status === o.status) && (!o.unquoted || (!l.quote_id && l.status !== "lost")) && textHit(o.search, [l.name, l.phone, l.email, l.event_type, l.source]))
         .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")) || String(b.id).localeCompare(String(a.id)));
       return arrPage(rows, o);
     },

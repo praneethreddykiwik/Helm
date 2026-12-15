@@ -120,13 +120,13 @@
 <link rel="stylesheet" href="flow-polish.css?v=13"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
 <link rel="stylesheet" href="share-checklist.css?v=5">
 <link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
-<link rel="stylesheet" href="venues.css?v=8">
+<link rel="stylesheet" href="venues.css?v=8"><link rel="stylesheet" href="flow-lead-pick.css?v=1">
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="wa-proposal.css?v=3">
 <link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="stage-history.css?v=1"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="payment-schedule.css?v=8">
 <link rel="stylesheet" href="/trial-sim.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=138" id="shellProto"></script>
+<script src="/shell-proto.js?v=139" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -169,6 +169,7 @@
         <section class="card" id="sec-client">
           <h2><span class="step-n">1</span> Client &amp; event <span class="saved" id="sv-client" aria-live="polite"></span></h2>
           <p class="sub">The client and the event (a lead turned into a quote brings its details along). Everything below is one flow, no jumping between screens.</p>
+          <div class="lead-pick" id="leadPick" hidden></div>
           <div class="grid">
             <div class="fld"><label for="c_name">Client name</label><input id="c_name" required></div>
             <div class="fld"><label for="c_company">Company (optional)</label><input id="c_company"></div>
@@ -498,9 +499,9 @@
 <script src="config.js?v=116"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=430"></script><script src="/trial-sim.js?v=3"></script>
-<script src="page-tours.js?v=94"></script>
-<script src="tour.js?v=110"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="/trial-sim.js?v=3"></script>
+<script src="page-tours.js?v=95"></script>
+<script src="tour.js?v=111"></script>
 <script src="payment-followup.js?v=2"></script><script src="payment-schedule.js?v=9"></script><script src="/advance-percent.js?v=1"></script>
 <script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=4"></script>
 <script src="booklet.js?v=41"></script>
@@ -508,7 +509,7 @@
 <script src="flow-layout-sync.js?v=6"></script>
 <script src="reprice-guard.js?v=1"></script>
 <script src="event-sizing.js?v=5"></script>
-<script src="flow-autosave.js?v=5"></script>
+<script src="flow-autosave.js?v=5"></script><script src="flow-lead-pick.js?v=1"></script>
 <script src="flow-done.js?v=2"></script>
 <script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=15"></script><script src="flow-after.js?v=1"></script>
 <script src="flow-validate.js?v=5"></script>
@@ -586,6 +587,7 @@
   // edits (see the delegated input/change listener in wire()). `leaving` is set
   // right before an intentional navigation so beforeunload doesn't double-prompt.
   let dirty=false, loading=true, leaving=false, pendingLeave=null;
+  let LEADP=null;   // R303: "Fill from a lead" (flow-lead-pick.js), null = not offered on this quote
   // r110 (QA B10b): an unsaved edit OUTSIDE the quotation card (Layout / Requirements...) - "Save quotation" doesn't save it
   let dirtyOther=false;
   // r9 P0: client / discovery / venue / menu / proposal autosave (debounced, serialized, honest badge);
@@ -890,6 +892,7 @@
   function discFields(d){ d=d||{}; return { meet_date:d.meet_date||null, mode:d.mode||null, location:d.location||null, attendees:d.attendees||null,
     notes:d.notes||null, budget_min:d.budget_min!=null?d.budget_min:null, budget_max:d.budget_max!=null?d.budget_max:null }; }
   async function saveClient(quiet){
+    let lp0=null;   // R303: the lead this save links
     // quiet (autosave): mark the fields already left + say why in the badge - no toast per keystroke
     const errs=step1Problems(!quiet);
     if(errs.length){
@@ -910,6 +913,12 @@
       state:$("#c_state").value||null,
       eventDate:$("#c_date").value||null });
     try{
+      // R303: filled from a lead -> tie that lead to this quote FIRST, so saving the client updates it instead of adding a second one
+      const lp=LEADP&&LEADP.chosen(), lpOld=LEADP&&LEADP.linked(); lp0=lp||null;
+      if(lp && !(lpOld&&lpOld.id===lp.id)){ try{ await BPStore.leads.linkQuote(lp.id, id); }
+        catch(e){ if(!e||e.code!=="LEAD_TAKEN") throw e; if(quiet) return { invalid:e.message }; toastOnce(e.message,{type:"err"}); return false; }
+        client.source=lp.source||null; }
+      if(lpOld && !(lp&&lp.id===lpOld.id)){ await BPStore.leads.unlinkQuote(lpOld.id, id, lpOld.status); if(!lp) client.source=null; }   // another lead was picked / cleared
       $("#c_type").value=canonType($("#c_type").value);   // save the canonical list spelling ("wedding" -> "Wedding")
       const patch={ client, eventType:$("#c_type").value.trim()||null, eventDate:$("#c_date").value||null }, tmNew=timeTyped();
       if(tmNew!==origTime) patch.eventTime=tmNew||null;   // R261: only when it was changed here - the event page edits the same field
@@ -936,6 +945,7 @@
     // B20: step 1 saved, so the hall size / chairs it carries are valid - a step 7 / 8 error it painted is cleared
     ["layout","quote"].forEach(k=>{ if(badgeSt[k]==="invalid") paintBadge(k,"idle"); });
     saved("client"); renderPrice();
+    if(LEADP) LEADP.saved(lp0);
   }
   // guest-budget: ONE budget range in step 1. min/max save to Discovery (budget_min/budget_max) and the
   // client record's single "budget" mirrors max (or min if only min is set) — both old storage places
@@ -2519,6 +2529,14 @@
   let wired=false;
   // Opens the quote. "Not found" only when the record truly doesn't exist; any
   // other failure shows an error with Retry (never the not-found message).
+  // R303: "Fill from a lead" - only while this quote has no saved client, for people who may edit quotes AND leads
+  async function mountLeadPick(){
+    const host=$("#leadPick"); if(!host || LEADP || !window.HelmLeadPick || !canEdit || persisted.client.name) return;
+    let ok=false; try{ ok=await BPStore.auth.canEditArea("leads"); }catch(_){ ok=false; } if(!ok) return;
+    LEADP=HelmLeadPick.create({ host, quoteId:id, today:studioToday(), canonType, fmtDate:(d)=>BPStore.fmtDateIN(d), fmtMoney:(n)=>FV.fmt(n),
+      search:(term)=>BPStore.leads.page({ unquoted:true, search:term, limit:20 }) });
+    LEADP.restore(); host.hidden=false;
+  }
   async function openQuote(){
     $("#gate").hidden=true;
     try{ ev=await BPStore.quotes.get(id); }
@@ -2533,6 +2551,7 @@
     loading=true;
     earlyLand();
     await loadAll();
+    await mountLeadPick();
     $("#app").hidden=false; { const mb=$("#mPriceBar"); if(mb) mb.hidden=false; }
     if(!wired){ wired=true; wire(); }
     startApprovalWatch();

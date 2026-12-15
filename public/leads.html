@@ -60,6 +60,7 @@
   .lead.ghost{position:fixed;left:0;top:0;z-index:200;margin:0;pointer-events:none;box-shadow:0 12px 34px rgba(20,27,46,.28);transform:rotate(2.5deg);cursor:grabbing;opacity:.97}
   .lead .nm,.lead .meta,.lead .amt{display:block}
   .lead .nm{font-weight:700;font-size:14px}
+  .newdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2563eb;margin-right:7px;vertical-align:1px}
   .lead .meta{font-size:12px;color:var(--ink-3);margin-top:3px;line-height:1.5}
   .lead .amt{font-family:var(--mono);font-weight:600;font-size:12px;color:var(--ink-2);margin-top:2px}
   .lead .src{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--accent-soft);color:var(--hb-acc-text,var(--accent));border-radius:20px;padding:2px 8px;margin-top:6px}
@@ -107,7 +108,7 @@
 <link rel="stylesheet" href="leads-polish.css?v=6">
 <link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=138" id="shellProto"></script>
+<script src="/shell-proto.js?v=139" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -140,7 +141,7 @@
     <a id="enqBtn" class="btn" href="control.html#automations" title="Your public enquiry form - every enquiry becomes a lead" hidden>🔗 Enquiry form</a>
     <button id="newBtn" type="button" class="btn primary" hidden>＋ New lead</button>
   </div>
-  <div class="hintbar" id="boardHint">Drag a card between columns to change its stage (on touch, press and hold a card first) · open a card to view, edit, change its stage or archive it.</div>
+  <div class="hintbar" id="boardHint">Drag a card between columns to change its stage (on touch, press and hold a card first) · open a card to view, edit, change its stage or archive it. <span class="newdot" aria-hidden="true"></span>Blue dot = a new lead you haven't opened yet.</div>
 
   <section id="archivedView" class="archived" hidden aria-labelledby="archTitle">
     <h3 id="archTitle">Archived leads</h3>
@@ -229,9 +230,10 @@
 <script src="config.js?v=116"></script>
 <script src="phone-input.js?v=9"></script><script src="form-validate.js?v=6"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=430"></script>
-<script src="page-tours.js?v=94"></script>
-<script src="tour.js?v=110"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
+<script src="lead-opened.js?v=1"></script>
+<script src="page-tours.js?v=95"></script>
+<script src="tour.js?v=111"></script>
 <script>
   const $=(s,r=document)=>r.querySelector(s);
   // shared event-type list (event-name.js): same options as the quote flow; saved spelling is canonical
@@ -268,6 +270,11 @@
     } else { el.innerHTML=`<button id="loginBtn">Sign in</button>`; $("#loginBtn").addEventListener("click",()=>location.replace("login.html?next="+encodeURIComponent(HelmUrl.here()))); }
   }
 
+  // R303: blue dot = a lead still in New that YOU have not opened (this browser, lead-opened.js). Opening it takes the dot off.
+  const NEW_DOT='<span class="newdot" role="img" aria-label="Not opened yet:" title="Not opened yet"></span>';
+  let openedIds=[];
+  function markOpened(id){ HelmLeadOpened.mark(id); openedIds=HelmLeadOpened.list();
+    document.querySelectorAll("#board .lead").forEach(c=>{ if(c.dataset.id===String(id)){ const d=c.querySelector(".newdot"); if(d) d.remove(); } }); }
   function card(l){
     const canConvert = canConvertQ && !l.quote_id && l.status!=="lost";
     const bits=[];
@@ -276,7 +283,7 @@
     if(l.guest_count) bits.push(esc(l.guest_count)+" guests");
     return `<div class="lead" data-id="${esc(l.id)}">
       <button type="button" class="lead-open" data-open aria-haspopup="dialog">
-        <span class="nm">${esc(l.name||"—")}</span>
+        <span class="nm">${HelmLeadOpened.isNew(l,openedIds)?NEW_DOT:""}${esc(l.name||"—")}</span>
         <span class="meta">${bits.join(" · ")||"&nbsp;"}${l.phone?"<br>"+esc(l.phone):""}</span>
         ${l.budget?`<span class="amt">${fmt(l.budget)}</span>`:""}
         ${l.source?`<span class="src">${esc(BPStore.sourceLabel?BPStore.sourceLabel(l.source):l.source)}</span>`:""}
@@ -293,7 +300,7 @@
   function colCount(k){ const c=col[k]; if(!c) return leads.filter(l=>l.status===k).length;
     let n=c.total; leads.forEach(l=>{ if(l._srv===k&&l.status!==k) n--; else if(l._srv!==k&&l.status===k) n++; }); return Math.max(0,n); }
   function render(){
-    const q=filter.trim().toLowerCase();
+    const q=filter.trim().toLowerCase(); openedIds=HelmLeadOpened.list();
     const shown = leads;   // the search already ran on the server
     const total = STAGES.reduce((a,s)=>a+colCount(s.k),0);
     // first-run (no leads at all) vs. "no matches for this search"
@@ -344,7 +351,7 @@
     e.stopPropagation();
     const id=cardEl.dataset.id, act=btn.dataset.act, l=leadById(id);
     if(!l) return;
-    if(act==="client"){ location.href="client.html?id="+encodeURIComponent(id); return; }
+    if(act==="client"){ markOpened(id); location.href="client.html?id="+encodeURIComponent(id); return; }
     if(act==="workspace"){ location.href="event.html?id="+encodeURIComponent(l.quote_id); return; }
     if(act==="convert"){
       await BPUI.guard(btn, async()=>{
@@ -436,7 +443,7 @@
   // reverted (with an error toast) if the save fails. Resolves true on success.
   async function moveLead(id, from, to, record){
     const l=leadById(id); if(!l) return false;
-    l.status=to; render();                              // optimistic
+    HelmLeadOpened.mark(id); l.status=to; render();                              // optimistic
     if(record){ undoStack.push({id,from,to}); redoStack=[]; updateUndoUI(); }
     lastLocalWrite=Date.now();
     try{ await BPStore.leads.setStatus(id,to); return true; }
@@ -489,7 +496,7 @@
     if(hit || !v){ sel.value=hit?hit.value:""; if(hit && hit.value!==v){ const o=document.createElement("option"); o.value=v; o.textContent=v; o.setAttribute("data-extra","1"); sel.appendChild(o); sel.value=v; } return; }
     const o=document.createElement("option"); o.value=v; o.textContent=v; o.setAttribute("data-extra","1"); sel.appendChild(o); sel.value=v; }
   function openDetail(id){
-    const l=leadById(id); if(!l) return; editingId=id; detailId=id;
+    const l=leadById(id); if(!l) return; editingId=id; detailId=id; markOpened(id);
     try{ if(window.HelmTrail&&l.name) HelmTrail.setCurrent({title:l.name,kind:"lead",href:"leads.html?hs="+encodeURIComponent(String(l.name).slice(0,80))}); }catch(e){}
     fillDetail(l);
     $("#dt_del").hidden=!canDelete;
@@ -680,7 +687,7 @@
     lastLocalWrite=Date.now(); $("#lm_err").hidden=true;
     try{
       if(id) await BPStore.leads.update(id, patch);
-      else await BPStore.leads.add(patch);
+      else { const nl=await BPStore.leads.add(patch); if(nl&&nl.id) HelmLeadOpened.mark(nl.id); }   // you typed it: not "new" to you
     }catch(err){ if(!id&&BPUI.isCapError&&BPUI.isCapError(err)){ BPUI.capLimit($("#lm_err"),null,"leads"); return; } fail(BPUI.friendlyError(err,{action:"save the lead"})); return; }
     closeForm();
     // M-03: reflect the edit on the board IMMEDIATELY. Previously the in-memory lead was
@@ -797,7 +804,7 @@
     // silently did nothing for a planner whose "Create new quotes" switch is off. "Convert -> quote" DOES create a quote:
     // convert_lead_to_quote() needs can_create() (the quote_create switch), so it keeps the create switch AND leads edit.
     canCreate=!!e1; canConvertQ=!!(c1&&e1);
-    { const hb=$("#boardHint"); if(hb && !canEdit) hb.textContent="Open a card to view it."; }   // r20-coord: view-only roles can't drag or change a lead
+    { const hb=$("#boardHint"); if(hb && !canEdit) hb.firstChild.textContent="Open a card to view it. "; }   // r20-coord: view-only roles can't drag or change a lead
     $("#newBtn").hidden=!canCreate;
     // r24 (0269): admins get a shortcut to the public enquiry form settings (every enquiry lands here by itself)
     if(BPStore.automation) BPStore.automation.settings().then(c=>{ if(c&&c.can_manage) $("#enqBtn").hidden=false; }).catch(()=>{});

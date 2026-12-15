@@ -219,7 +219,7 @@
     }
     if (!UUID_RE.test(id)) { notFound(); return; }
     let data;
-    try { data = await st.clientTimeline(id); }
+    try { data = await st.clientTimeline(id); if (global.HelmLeadOpened) global.HelmLeadOpened.mark(id); }   // R303: no more blue dot on Leads
     catch (e) {
       const code = (e && e.code) || "";
       if (code === "P0002" || code === "42501") { notFound(); return; }
