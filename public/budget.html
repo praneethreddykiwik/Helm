@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1040px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -65,14 +65,14 @@
   th{position:relative} .table-scroll{position:relative}
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
 </style>
-<link rel="stylesheet" href="budget-polish.css?v=6">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="budget-polish.css?v=7">
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="/vendor-flow.css?v=3">
 <link rel="stylesheet" href="money-ledger.css?v=2"><link rel="stylesheet" href="money-header.css?v=2">
 <link rel="stylesheet" href="payment-schedule.css?v=8"><link rel="stylesheet" href="/resource-steps.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -167,9 +167,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="extras-bill.js?v=2"></script><script src="money-cash-ui.js?v=2"></script><script src="money-header-ui.js?v=5"></script><script src="pick-event.js?v=1"></script><script src="vendor-bills-ui.js?v=14"></script><script src="money-ledger-ui.js?v=4"></script><script src="budget-plan.js?v=5"></script><script src="payment-followup.js?v=2"></script><script src="payment-schedule.js?v=9"></script><script src="/resource-steps.js?v=4"></script><script src="/vendor-flow.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="extras-bill.js?v=3"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=1"></script><script src="vendor-bills-ui.js?v=17"></script><script src="money-ledger-ui.js?v=6"></script><script src="budget-plan.js?v=5"></script><script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=10"></script><script src="/resource-steps.js?v=4"></script><script src="/vendor-flow.js?v=3"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -208,12 +208,14 @@
       <td class="num" data-money>${inr(c.price_delta)}</td>
       <td class="num" data-money>${inr(c.cost_delta)}</td>
       <td><span class="st ${esc(c.status)}">${esc(ST[c.status]||c.status)}</span></td>
-      <td>${canEdit && c.status==="requested"?`<button type="button" class="rm go" data-appr="${esc(c.id)}" data-name="${esc(c.title)}" aria-label="Approve ${esc(c.title)}">Approve</button> <button type="button" class="rm no" data-rej="${esc(c.id)}" aria-label="Reject ${esc(c.title)}">Reject</button>`:(c.status!=="requested"?`<span title="Decided change requests are locked — add a new change request instead." style="font-size:12px;color:var(--ink-3)">Locked</span>`:(canDelete?`<button type="button" class="rm" data-chdel="${esc(c.id)}" data-name="${esc(c.title)}" aria-label="Remove change request ${esc(c.title)}">✕</button>`:""))}</td>
+      <td>${canEdit && c.status==="requested"?`<button type="button" class="rm go" data-appr="${esc(c.id)}" data-name="${esc(c.title)}" aria-label="Approve ${esc(c.title)}">Approve</button> <button type="button" class="rm no" data-rej="${esc(c.id)}" data-name="${esc(c.title)}" aria-label="Reject ${esc(c.title)}">Reject</button>`:(c.status!=="requested"?`<span title="Decided change requests are locked — add a new change request instead." style="font-size:12px;color:var(--ink-3)">Locked</span>`:(canDelete?`<button type="button" class="rm" data-chdel="${esc(c.id)}" data-name="${esc(c.title)}" aria-label="Remove change request ${esc(c.title)}">✕</button>`:""))}</td>
     </tr>`).join("") : '<tr><td colspan="5" class="empty">No change requests.</td></tr>';
     $("#chgRows").querySelectorAll("[data-appr]").forEach(b=>b.addEventListener("click",async()=>{
       if(!(await BPUI.confirm(`Approve “${b.dataset.name||""}”? Its charge and cost roll into the budget.`,{title:"Approve change?",okLabel:"Approve"}))) return;
       await act(b,async()=>{ await BPStore.budget.setChangeStatus(b.dataset.appr,"approved"); await load(); },"approve the change"); }));
-    $("#chgRows").querySelectorAll("[data-rej]").forEach(b=>b.addEventListener("click",()=>act(b,async()=>{ await BPStore.budget.setChangeStatus(b.dataset.rej,"rejected"); await load(); },"reject the change")));
+    $("#chgRows").querySelectorAll("[data-rej]").forEach(b=>b.addEventListener("click",async()=>{
+      if(!(await BPUI.confirm(`Reject “${b.dataset.name||""}”? It is locked afterwards.`,{title:"Reject change?",okLabel:"Reject"}))) return;
+      await act(b,async()=>{ await BPStore.budget.setChangeStatus(b.dataset.rej,"rejected"); await load(); },"reject the change"); }));
     $("#chgRows").querySelectorAll("[data-chdel]").forEach(b=>b.addEventListener("click",async()=>{
       if(!(await BPUI.confirm(`Remove the change request “${b.dataset.name||""}”?`,{title:"Remove change request?",danger:true}))) return;
       await act(b,async()=>{ await BPStore.budget.removeChange(b.dataset.chdel); await load(); },"remove the change request"); }));

@@ -145,7 +145,7 @@ await t('B1e work.html + crew-self.js: offline presses are saved, shown "Saved o
   assert.match(W, /if\(st===to \|\| \(Q_RANK\[st\]!=null && Q_RANK\[to\]!=null && Q_RANK\[st\]>=Q_RANK\[to\]\)\) return;   \/\/ already done: never twice/);
   assert.match(W, /Photos need a connection/);
   assert.match(C, /if \(Q && !Q\.online\(\)\) \{ saveCheck\(action, loc, card\); return; \}/);
-  assert.match(C, /if \(ci && it\.action === "in" && ci\.check_in\) return;/);
+  assert.match(C, /if \(ci && it\.action === "in" && ci\.check_in && !forgot\(ci\)\) return;/);
   assert.match(C, /The office sees the time it arrives/);
   assert.match(read('public/crew-shifts.css') + W, /\.offq\{/);
 });

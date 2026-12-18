@@ -116,6 +116,8 @@ Deno.serve(async (req) => {
       log.error("prepare returned an unusable answer"); report.fail("prepare_unusable");
       return json({ error: "Something went wrong. Please try again.", kind: "server" }, 500);
     }
+    // R307: online payment is for rupee plans only; every other currency stays "Contact sales"
+    if (currency !== "INR") return json({ error: "Online payment is not available in your currency yet. Please contact sales to start your plan.", kind: "validation" }, 409);
 
     const auth = "Basic " + btoa(keyId + ":" + keySecret);
     const rzp = (path: string, init: RequestInit = {}) =>

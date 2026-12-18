@@ -10,7 +10,7 @@ The day before an event Helm can remind your confirmed vendors and your crew of 
 
 ## Switch it on
 1. Open **Settings → Automations** and find **Event tomorrow - vendors & crew**.
-2. Switch it on (Helm asks first), then press **Settings** on the row to choose:
+2. Switch it on (Helm asks first), then press **Settings** on the row (it opens **Team reminders**) to choose:
    - the time - "Go out at 10:00 AM the day before" (any hour from 6 AM to 9 PM, studio time);
    - **Confirmed vendors (by e-mail)** and **Crew with tasks on the event (by e-mail)**;
    - **Also on WhatsApp to crew** (on) and **Also on WhatsApp to vendors** (off).

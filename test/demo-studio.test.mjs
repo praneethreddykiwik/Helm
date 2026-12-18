@@ -81,7 +81,7 @@ t('fictional dataset: settlement P&L adds up', () => {
   const st = win.__demoData.settlement;
   const bills = st.bills.reduce((a, b) => a + b[2], 0), exp = st.expenses.reduce((a, x) => a + x[1], 0);
   assert.equal(st.quote - bills - exp, 179000);
-  assert.equal(st.payments.reduce((a, p) => a + p[2], 0), st.quote, 'milestones sum to the quote');
+  assert.equal(st.payments.reduce((a, p) => a + p[2], 0), st.clientTotal, 'milestones sum to the proposal total with GST (R305)');
 });
 t('registered as a public marketing page everywhere', () => {
   assert.match(read('server.js'), /INDEXABLE_PAGES = new Set\(\[[^\]]*'demo'/);

@@ -88,8 +88,9 @@
       vendors: [['Petal House Florists', 'Décor', 'Confirmed'], ['BrightBeam Lights', 'Lighting & sound', 'Confirmed'], ['Saffron Kitchen', 'Catering', 'Tasting due']]
     },
     settlement: {
-      quote: 485000,
-      payments: [['Advance', isoOf(addDays(E1, -66)), 150000, 1], ['Second instalment', isoOf(addDays(E1, -28)), 200000, 1], ['Balance (due after the event)', isoOf(addDays(E1, 1)), 135000, 0]],
+      quote: 485000,         // before GST: revenue, profit and margin
+      clientTotal: 572300,   // with 18% GST, as on the proposal: what the client pays
+      payments: [['Advance', isoOf(addDays(E1, -66)), 150000, 1], ['Second instalment', isoOf(addDays(E1, -28)), 200000, 1], ['Balance (due after the event)', isoOf(addDays(E1, 1)), 222300, 0]],
       bills: [['Saffron Kitchen', 'Catering', 182000, 182000], ['Petal House Florists', 'Décor', 74000, 74000], ['BrightBeam Lights', 'Lighting & sound', 31000, 20000]],
       expenses: [['Crew travel & meals', 12500], ['Printing & signage', 6500]]
     }
@@ -145,7 +146,7 @@
     a2.href = '/try';
     return h('div', 'dm-end', [h('p', null, text), h('div', 'dm-btns', [a2, a])]);
   }
-  function link(text, hash) { var a = h('a', null, text); a.href = '#' + hash; return a; }
+  function link(text, hash) { var a = h('a', null, text); a.href = '/demo#' + hash; return a; }
 
   /* ---- views ---- */
   var V = {};
@@ -164,7 +165,7 @@
       xl.appendChild(h('span', null, m[0]));   // placed under bar i by demo.css (.dm-chart-x span:nth-child)
     });
     return [
-      head('Good evening, Marigold', 'Here is your studio at a glance.', ['New quote', 'Add lead']),
+      head('Welcome back, Marigold', 'Here is your studio at a glance.', ['New quote', 'Add lead']),
       h('div', 'dm-grid dm-kpis', [kpi('Open pipeline', inr(k.pipeline), '7 open leads'), kpi('Booked', inr(k.booked), 'this season'), kpi('Received', inr(k.received), '65% of booked'), kpi('Upcoming events', String(k.events), 'next 45 days')]),
       h('div', 'dm-grid dm-two', [
         card('Booked revenue', [svg, xl, h('p', 'dm-note', 'Accepted quotes by event month.')]),
@@ -273,8 +274,8 @@
     return [
       head('Settlement · Ananya & Rohan', 'Money in, money out, and what you kept.', ['Record payment', 'Add vendor bill']),
       h('div', 'dm-grid dm-kpis', [
-        card(null, [h('div', 'lbl', 'Received'), h('div', 'val', inr(received)), h('div', 'sub', 'of ' + inr(st.quote))], 'dm-kpi'),
-        card(null, [h('div', 'lbl', 'Client balance'), h('div', 'val', inr(st.quote - received)), h('div', 'sub', received >= st.quote ? 'fully settled' : 'due ' + fmtDate(st.payments[st.payments.length - 1][1]))], 'dm-kpi'),
+        card(null, [h('div', 'lbl', 'Received'), h('div', 'val', inr(received)), h('div', 'sub', 'of ' + inr(st.clientTotal) + ' incl. GST')], 'dm-kpi'),
+        card(null, [h('div', 'lbl', 'Client balance'), h('div', 'val', inr(st.clientTotal - received)), h('div', 'sub', received >= st.clientTotal ? 'fully settled' : 'due ' + fmtDate(st.payments[st.payments.length - 1][1]))], 'dm-kpi'),
         card(null, [h('div', 'lbl', 'Vendor bills'), h('div', 'val', inr(bills)), h('div', 'sub', inr(bills - billsPaid) + ' still to pay')], 'dm-kpi'),
         card(null, [h('div', 'lbl', 'Margin'), h('div', 'val', Math.round(net / st.quote * 100) + '%'), h('div', 'sub', 'after bills + expenses')], 'dm-kpi')
       ]),

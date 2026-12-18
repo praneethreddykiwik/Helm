@@ -34,7 +34,7 @@ t('studio logins from HQ: R245 (0415) replaced "Coming soon" - Make admin / Deac
 t('home page pricing: stays fixed (coming soon) - HQ says so; /pricing reads live prices with a safe fallback', () => {
   assert.match(H, /The home page’s pricing section still shows its fixed prices - live prices there are coming soon\./);
   assert.doesNotMatch(rd('public/index.html'), /pricing-live\.js|public_pricing_plans/);
-  assert.match(rd('public/pricing.html'), /<script src="\/pricing-live\.js\?v=1" defer><\/script>/);
+  assert.match(rd('public/pricing.html'), /<script src="\/pricing-live\.js\?v=2" defer><\/script>/);
 });
 t('SQL 0278 + 0280: STOP without 0277, additive, re-runnable, every new HQ function gated (_hq27_require), never anon', () => {
   const s78 = rd('supabase/migrations/0278_hq_reveal_log.sql'), s80 = rd('supabase/migrations/0280_hq_v2_round2.sql');

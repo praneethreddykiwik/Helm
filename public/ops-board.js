@@ -160,9 +160,10 @@
       title: "No other event and no day off " + (many ? "on the days they work here" : "that day") };
   }
   // R222: run-sheet rows with done / now / next against the studio clock (start minutes on the event day)
-  function runRows(items, nowMin) {
-    var rows = (items || []).map(function (r) {
-      var s = TS.hmMin(r && r.start_time), d = Number(r && r.duration_min);
+  // R305: guests = the event's start in minutes; a line before 6 AM of an event from noon on is the night after it
+  function runRows(items, nowMin, guests) {
+    var late = guests != null && guests >= 720, rows = (items || []).map(function (r) {
+      var s = TS.hmMin(r && r.start_time), d = Number(r && r.duration_min); if (late && s < 360) s += 1440;
       return { r: r, s: s, e: isFinite(s) ? s + (isFinite(d) && d > 0 ? d : 0) : NaN };
     }).sort(function (a, b) { return (isFinite(a.s) ? a.s : 1e9) - (isFinite(b.s) ? b.s : 1e9) || (a.r.seq || 0) - (b.r.seq || 0); });
     var next = -1;
@@ -1261,12 +1262,12 @@
   // On the event: the run-sheet as a now / next timeline (read-only here; editing stays on the Run-sheet page)
   function nowMinOnDay() {
     var ev = evDate(); if (!ev) return null; var d = TS.dayDiff(ev, today());
-    if (d > 0) return 100000; if (d < 0) return -1;
-    var w = wall(new Date(Math.floor(Date.now() / 60000) * 60000).toISOString()); return w ? w.min : null;
+    if (d > 1) return 100000; if (d < 0) return -1;
+    var w = wall(new Date(Math.floor(Date.now() / 60000) * 60000).toISOString()); return w ? w.min + (d === 1 ? 1440 : 0) : null;   // R305: the night after runs on
   }
   function renderRun() {
     var host = card("tcRun", S.win === "onday" && Array.isArray(S.rs)); if (!host) return;
-    var nm = nowMinOnDay(), rows = runRows(S.rs, nm);
+    var nm = nowMinOnDay(), rows = runRows(S.rs, nm, TS.hmMin((G().quote || {}).eventTime));
     var sig = rowSig([nm, rows.map(function (x) { return [x.r.id, x.r.title, x.r.start_time, x.r.duration_min, x.r.owner, x.r.location, x.state]; })]);
     if (S.sigs.run === sig) return; S.sigs.run = sig;
     clear(host);

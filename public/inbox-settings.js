@@ -27,7 +27,7 @@
     if (!cfg) { card.hidden = true; return; }
     // r25 (0274): inbox e-mails are switched on / off ONLY in Settings -> Automations ("E-mail of missed notifications")
     var on = h("p", { cls: "mnote au-onoff", id: "ibs_on" }, ["Inbox e-mails are ", h("b", { text: cfg.email_enabled === true ? "on" : "off" }),
-      " for this studio. Switch them on or off in ", h("a", { href: "#automations", text: "Settings → Automations" }), "."]);
+      " for this studio. Switch them on or off in ", h("a", { href: "#automations", "data-au-go": "inbox_email", text: "Settings → Automations" }), "."]);
     var def = h("select", { id: "ibs_def" }, [["daily", "Daily digest of unread items"], ["instant_important", "Instant e-mail, important items only"], ["off", "No e-mails"]]
       .map(function (o) { return h("option", { value: o[0], text: o[1] }); })); def.value = cfg.digest_default || "off";
     var hour = h("select", { id: "ibs_hour" }, Array.from({ length: 24 }, function (_, i) { return h("option", { value: String(i), text: hourLabel(i) }); })); hour.value = String(cfg.digest_hour == null ? 8 : cfg.digest_hour);
@@ -35,11 +35,11 @@
       .map(function (o) { return h("option", { value: String(o[0]), text: o[1] }); })); age.value = String(cfg.digest_min_age_minutes || 60);
     var bell = h("input", { type: "checkbox", id: "ibs_bell" }); bell.checked = cfg.bell_open_marks_read === true;
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
-    var save = h("button", { type: "button", cls: "btn", id: "ibs_save", text: "Save inbox settings" });
+    var save = h("button", { type: "button", cls: "btn primary", id: "ibs_save", text: "Save inbox settings" });
     var ppl = cfg.people || {}, chosen = (ppl.off || 0) + (ppl.instant_important || 0) + (ppl.daily || 0);
     while (card.firstChild) card.removeChild(card.firstChild);
     card.appendChild(h("h3", { text: "Inbox & e-mail digest" }));
-    card.appendChild(h("p", { cls: "mnote", text: "Everyone has their own Inbox (🔔 → Open inbox): mark read, Done or Snooze. Helm only e-mails what is still unread - anything read, Done or snoozed is left out, and an item is never e-mailed twice. People can pick their own setting on their Inbox page; this is the default for everyone who has not." }));
+    card.appendChild(h("p", { cls: "mnote", text: "Everyone has their own Inbox (bell → Open inbox): mark read, Done or Snooze. Helm only e-mails what is still unread - anything read, Done or snoozed is left out, and an item is never e-mailed twice. People can pick their own setting on their Inbox page; this is the default for everyone who has not." }));
     card.appendChild(on);
     // r88: tidy form - each label sits above its control (3 columns on desktop, 1 on a phone; see automations.css)
     card.appendChild(h("div", { cls: "ibs-grid" }, [
@@ -49,7 +49,7 @@
     card.appendChild(h("label", { cls: "cmchk ibs-chk", for: "ibs_bell" }, [bell, h("span", { text: "Opening the bell marks everything read (off: an item is read when it is opened or marked)" })]));
     if (chosen) card.appendChild(h("p", { cls: "mnote", text: chosen + " team member" + (chosen === 1 ? " has" : "s have") + " chosen their own setting (" + (ppl.daily || 0) + " daily, " + (ppl.instant_important || 0) + " instant, " + (ppl.off || 0) + " off)." }));
     card.appendChild(h("p", { cls: "mnote", text: "E-mails go out once Helm's e-mail sending is switched on for your account. Free-trial studios do not send them." }));
-    card.appendChild(msg); card.appendChild(h("div", { cls: "ibs-actions" }, [save]));
+    card.appendChild(msg); card.appendChild(h("div", { cls: "actions ibs-actions" }, [save]));
     card.hidden = false;
     if (!cfg.can_manage) {
       Array.prototype.forEach.call(card.querySelectorAll("input,select,button"), function (x) { x.disabled = true; });

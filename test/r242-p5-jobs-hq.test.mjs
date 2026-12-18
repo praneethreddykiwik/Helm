@@ -143,7 +143,7 @@ t('builder: AI badge on every photo card, caption + alt + download name, labelle
   assert.match(PR, /img\.alt = 'AI-generated photo render of the event plan'/);
   assert.match(PR, /\[AI_LABEL, r\.style, r\.camera, r\.quality\]/);
   assert.match(PR, /dl\.download = aiFileName\(r\.id\);/);
-  assert.match(PR, /var capMsg = await capBlock\(params\.n\);/);
+  assert.match(PR, /var capMsg = (?:quotaBlock\(params\.n\) \|\| )?await capBlock\(params\.n\);/);   // r313: the plan check runs first
   assert.match(rd('public/builder.css'), /\.ph-card \.ph-ai\{position:absolute;/);
   const cx = { Uint8Array, String, Math, Number, window: {}, document: { readyState: 'complete', getElementById: () => null, querySelector: () => null, documentElement: { classList: { contains: () => false } } },
     MutationObserver: function () { this.observe = () => {}; }, setTimeout, clearTimeout, Promise, Blob: function () {}, URL: {} };

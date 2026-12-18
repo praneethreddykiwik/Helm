@@ -127,6 +127,7 @@
       var mp = m.margin_expected_pct; var sub = el("div", "cl-tile-s hbp-skip", mp != null ? "Margin " + mp + "%" : "Margin -"); t1.appendChild(sub);
       var lg = el("div", "cl-legs");
       lg.appendChild(legendRow("rev", "Revenue (ex-tax)", fmt(rev), true)); lg.appendChild(legendRow("cost", "Costs", fmt(cost), true));
+      if (num(m.recovered_client) > 0) lg.appendChild(legendRow("prof", "Damage recovered from client", fmt(m.recovered_client), true));   // R307 (0486)
       lg.appendChild(legendRow(prof >= 0 ? "prof" : "loss", prof >= 0 ? "Profit" : "Loss", fmt(prof), true));
       t1.appendChild(bars([{ v: rev, cls: "rev" }, { v: cost, cls: "cost" }, { v: prof, cls: prof >= 0 ? "prof" : "loss" }]));
       t1.appendChild(lg); grid.appendChild(t1);

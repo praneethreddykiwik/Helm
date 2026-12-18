@@ -15,7 +15,11 @@ Five buttons at the bottom of every studio page:
 - **Chat**;
 - **More** - everything else: the other pages, search, Tour this page and your profile menu (account settings, the manual, sign out).
 
+@shot m-on-phone | The dashboard and the Leads board on a phone.
+
 Supervisors and quality engineers also get **Approvals**. The bar hides while the keyboard is open so it never covers what you type. Clients, guests and the approval / invitation pages never see it. The bell and search are in the top bar.
+
+On a tablet you get the slim sidebar: one tap on an icon opens the page.
 
 ## Other phone improvements
 - Bigger buttons in the top bar, easy to tap with a thumb.

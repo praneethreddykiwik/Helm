@@ -41,7 +41,7 @@ end $$;
 create or replace function pg_temp.trial(p_email text) returns uuid language plpgsql as $$
 declare r jsonb; begin
   perform pg_temp.newuser(p_email); perform pg_temp.login(p_email);
-  r := public.start_self_serve_trial('T ' || p_email, 'Asia/Kolkata', 'INR', 'demo');
+  r := public.start_self_serve_trial('T ' || split_part(p_email, '@', 1), 'Asia/Kolkata', 'INR', 'demo');
   perform pg_temp.su(); return (r ->> 'org_id')::uuid;
 end $$;
 -- the plan becomes active (what HQ activation / a verified payment does)
@@ -301,7 +301,7 @@ do $$ declare c uuid; r jsonb; own0 bigint; q uuid; begin
     and exists (select 1 from public.quotes where id = q and not is_demo), r::text);
   perform pg_temp.res('30 remove_sample: your payment on it is still there',
     exists (select 1 from public.quote_payments where quote_id = q and not is_demo and amount = 1000));
-  perform pg_temp.res('31 remove_sample: every own row untouched (+1 adopted event)', pg_temp.ownrows(c) = own0 + 1
+  perform pg_temp.res('31 remove_sample: every own row untouched (+1 adopted event and, since 0483, its enquiry)', pg_temp.ownrows(c) = own0 + 2
     and (select count(*) from public.vendors where org_id = c and not is_demo and active) = 1
     and (select count(*) from public.leads where org_id = c and not is_demo and clean_archived_at is null) >= 1
     and (select count(*) from public.leads where org_id = c and name = 'Own lead C') = 1

@@ -24,7 +24,7 @@
   let setVals = {}, setErr = {}, pricingCfg = null, invites = [], venuesOpened = false, tplCounts = null, serverProg = null, progT = null;
   const INTRO = {
     studio: "How your studio appears to clients and in Helm. Currency and timezone follow the country you picked in Business details; change them if needed.",
-    brand: "Optional. Your logo and accent colour on quotations, booklets and client links.",
+    brand: "Optional. Your logo on quotations, booklets and client links.",
     team: "Optional. Invite the people who will sign in to Helm and pick each person's role. They get a join link (valid 7 days). Crew who don't sign in can be added in the Staff step.",
     venues: "Optional. The halls and venues you work with. Pick one on a quote to fill in the hall details. Venues are never deleted, only deactivated.",
     payment: "Optional. Your default advance and when the balance is due. Shown as your standard terms; you can still change them per event.",
@@ -192,7 +192,17 @@
     }
     root.innerHTML = `${stepsNav}${body}`;
     const live = $("#obLive"); if (live) live.textContent = "";
-    mountVenues();
+    mountVenues(); paintSample();
+  }
+  // R307: the "sample prices" note on the Item prices step (studios outside India that have not set their own yet)
+  async function paintSample() {
+    const n = $("#obSample"); if (!n) return;
+    try {
+      const cfg = (await BPStore.config.getPricing()) || {}; let custom = null;
+      try { const ir = await BPStore.config.loadItemRates(); if (ir && Array.isArray(ir.custom)) custom = ir.custom.length > 0; } catch (e) { custom = null; }
+      const t = W.sampleNote(cfg, BPStore.tax.resolve(cfg), custom); if (!n.isConnected) return;
+      n.hidden = !t; if (t) $("#obSampleTxt").textContent = t;
+    } catch (e) { /* the prices could not be read: nothing is claimed about them */ }
   }
   const navBack = () => (S.step > BILL ? '<button type="button" class="btn" data-act="prev">Back</button>' : "");
 
@@ -226,17 +236,15 @@
       return form(`${def}<div class="ob-bf">${sfld(kind, "name", "Studio / brand name", W.studioFromOrg(org).name || d.name, { req: 1, max: 80, ac: "organization", full: 1, ro: 1, hint: "Set when the studio was created. Contact Helm support to change it." })}`
         + sfld(kind, "email", "Business email", d.email, { type: "email", max: 254, ac: "email", hint: "Shown to clients as your contact." })
         + sfld(kind, "website", "Website", d.website, { type: "url", max: 200, ac: "url", hint: "Optional, e.g. https://studio.com" })
-        + sfld(kind, "currency", "Currency", d.currency, { req: 1, max: 3, hint: cd.taxName ? "Tax: " + cd.taxName + (cd.taxRate != null ? " " + cd.taxRate + "%" : "") : "" })
+        + sfld(kind, "currency", "Currency", d.currency, { req: 1, max: 3, hint: cd.taxRate != null ? "Tax: " + cd.taxName + " " + cd.taxRate + "%" : (cd.currency ? "" : "The 3-letter code of your currency, e.g. SAR. ") + "Tax starts at 0% - set your own rate in Settings, Pricing." })
         + sfld(kind, "timezone", "Timezone", d.timezone, { req: 1, max: 40, list: "obTzList" })
         + `<datalist id="obTzList">${TZS.map((z) => `<option value="${esc(z)}"></option>`).join("")}</datalist></div>`);
     }
     if (kind === "brand") {
-      // #setup-accent: a studio that never picked a colour starts on Helm's green (the theme default),
-      // not the old violet; a colour the studio already saved is shown and kept exactly as it is.
-      const d = Object.assign(W.brandFromOrg(org), v); if (v.accent === undefined && !d.accent) d.accent = W.DEFAULT_ACCENT;
-      return form(`<div class="ob-bf">${sfld(kind, "logo", "Logo link (https)", d.logo, { type: "url", max: 500, full: 1, hint: "A public https:// link to your logo image (PNG, JPG or SVG)." })}`
-        + sfld(kind, "accent", "Accent colour", d.accent, { max: 7, hint: "Hex colour, e.g. " + W.DEFAULT_ACCENT + " (Helm green)" })
-        + `<div><label for="ob_s_accent_pick">Pick a colour</label><input type="color" id="ob_s_accent_pick" data-pick="accent" value="${esc(/^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : W.DEFAULT_ACCENT)}"></div></div>`);
+      // R310: no accent colour box (the owner asked to remove it). A colour the studio already saved is
+      // kept exactly as it is (brandPatch never writes the key); a new studio stays on Helm's green.
+      const d = Object.assign(W.brandFromOrg(org), v);
+      return form(`<div class="ob-bf">${sfld(kind, "logo", "Logo link (https)", d.logo, { type: "url", max: 500, full: 1, hint: "A public https:// link to your logo image (PNG, JPG or SVG). It shows on the client portal, proposal and booklet. Other pages show your studio name or initials." })}</div>`);
     }
     if (kind === "payment") {
       const d = Object.assign(W.paymentFromCfg(pricingCfg), v);
@@ -266,7 +274,7 @@
     // 0096: checklist item "Customize your own templates" -> builder in template-edit mode (blank hall + name + Save template)
     const ti = (window.HelmOnbWizard && HelmOnbWizard.TEMPLATE_ITEMS || []).filter((x) => x.key === "layouts")[0];
     const own = ti ? `<ul class="ob-check"><li>${c && c.layouts > 0 ? "✓" : "○"} <a href="${esc(ti.href)}">${esc(ti.label)}</a> <span class="ob-note">${esc(ti.why)}</span></li></ul>` : "";
-    return form(`${line}${own}<div class="ob-row"><a class="btn" href="control.html#pricing">Edit menu packages</a><a class="btn" href="templates.html">Open checklist templates</a>${ti ? `<a class="btn" href="${esc(ti.href)}">${esc(ti.label)}</a>` : ""}</div>`, "Looks good — continue");
+    return form(`${line}${own}<div class="ob-row"><a class="btn" href="control.html#menu">Edit menu packages</a><a class="btn" href="templates.html">Open checklist templates</a>${ti ? `<a class="btn" href="${esc(ti.href)}">${esc(ti.label)}</a>` : ""}</div>`, "Looks good — continue");
   }
   // reuse the Settings page's venues manager (venues-admin.js): its pane is parked off-screen and moved in/out
   function parkVenues() { const pane = $("#pane-venues"), park = $("#obPark"); if (pane && park && pane.parentNode !== park) { park.appendChild(pane); pane.hidden = true; } }
@@ -306,6 +314,10 @@
         const fresh = await BPStore.org.current({ fresh: true }); if (!fresh) throw new Error("Studio settings aren't available.");
         await BPStore.org.save(kind === "studio" ? W.studioPatch(fresh, r.data) : W.brandPatch(fresh, r.data));
         org = await BPStore.org.current();
+        if (kind === "studio" && BPStore.tax) {   // R305: prices follow the typed currency where Helm has no fixed one
+          const cfg = (await BPStore.config.getPricing()) || {}, next = W.currencyPatch(cfg, BPStore.tax.profile(cfg.taxCountry || "IN"), r.data.currency);
+          if (next) { await BPStore.config.setPricing(next); pricingCfg = next; if (BPStore.rememberStudioTax) BPStore.rememberStudioTax(next); }
+        }
       } else if (kind === "payment") {
         const r = W.validatePayment(vals); if (!r.ok) return setFail(kind, r);
         const cfg = (await BPStore.config.getPricing()) || {}; const next = W.paymentPatch(cfg, r.data);
@@ -410,23 +422,22 @@
     try {
       const fresh = await BPStore.org.current({ fresh: true }); if (!fresh) throw new Error("Studio settings aren't available.");
       await BPStore.org.save(O.billingPatch(fresh, r.data));
-      await syncTaxCountry(r.data.country);
+      await syncTaxCountry(r.data.country, r.data.state);
       org = await BPStore.org.current(); bill = { values: {}, errors: {} };   // locOwn resets: the saved row decides again
-      BPUI.toast("Business details saved.", { type: "ok" }); const cd = studioDefaults(r.data.country, r.data.state); setVals.studio = Object.assign({}, setVals.studio || {}, cd.currency ? { currency: cd.currency } : {}, cd.timezone ? { timezone: cd.timezone } : {}); go(0);
+      BPUI.toast("Business details saved.", { type: "ok" }); const cd = studioDefaults(r.data.country, r.data.state); if (!cd.currency && setVals.studio) delete setVals.studio.currency;   // R305: never keep the currency of a country picked before
+      setVals.studio = Object.assign({}, setVals.studio || {}, cd.currency ? { currency: cd.currency } : {}, cd.timezone ? { timezone: cd.timezone } : {}); go(0);
     } catch (err) { const x = $("#obErr"); if (x) x.textContent = BPUI.friendlyError(err, { action: "save your business details" }); }
   }
 
   // 0079: the studio's country drives the tax (name, default rate, currency) used on new
   // quotes. Only when the country actually changes; India with no config stays as is.
-  async function syncTaxCountry(cc) {
+  async function syncTaxCountry(cc, region) {
     try {
       const T = BPStore.tax; if (!T) return; cc = T.code(cc);
       const cfg = (await BPStore.config.getPricing()) || {};
       if (T.code(cfg.taxCountry || "IN") === cc) return;
-      const p = T.profile(cc);
-      const next = Object.assign({}, cfg, { taxCountry: cc, currency: p.known ? p.currency : (cfg.currency || "INR") });
-      if (p.rate != null) next.gstPct = p.rate;
-      await BPStore.config.setPricing(next);
+      const next = W.taxPatch(cfg, { cc, region, profile: T.profile(cc), currency: org && org.currency });
+      await BPStore.config.setPricing(next); pricingCfg = next; if (BPStore.rememberStudioTax) BPStore.rememberStudioTax(next);
     } catch (x) { /* pricing is admin-only; the studio can set the tax in Settings */ }
   }
   // r221: the page title uses the same name as the step list ("Item prices", not "Rates"; "Menu dishes", not "Menu items")
@@ -445,20 +456,24 @@
         + `<span class="ob-note">${esc(st.fileName || "or paste below")}</span></div>`
         + `<label class="ob-note" for="obText">The first sheet of an Excel file is read (values only, formulas are not run). Or paste CSV (first row = column names). Up to ${Number(O.MAX_ROWS)} rows.</label>`
         + `<textarea id="obText" spellcheck="false" aria-describedby="obHint">${esc(st.text)}</textarea>`
-        + `<p class="ob-note" id="obHint">Columns we understand: ${def.fields.map((f) => esc(f.label) + (f.required ? "*" : "")).join(", ")}. Prices may include ₹ and Indian commas (1,25,000).</p>`;
+        + `<p class="ob-note" id="obHint">Columns we understand: ${def.fields.map((f) => esc(curLbl(f.label)) + (f.required ? "*" : "")).join(", ")}. Prices may include ${esc(curSym())} and commas (${curSym() === "₹" ? "1,25,000" : "125,000"}).</p>`;
     } else {
-      inner = `<div class="ob-scroll"><table><thead><tr>${def.fields.map((f) => `<th scope="col">${esc(f.label)}${f.required ? "*" : ""}</th>`).join("")}<th><span class="sr-only">Remove</span></th></tr></thead><tbody>`
+      inner = `<div class="ob-scroll"><table><thead><tr>${def.fields.map((f) => `<th scope="col">${esc(curLbl(f.label))}${f.required ? "*" : ""}</th>`).join("")}<th><span class="sr-only">Remove</span></th></tr></thead><tbody>`
         + st.manual.map((r, ri) => `<tr>${def.fields.map((f) => `<td>${manualCell(kind, f, r, ri)}</td>`).join("")}<td><button type="button" class="btn" data-act="delrow" data-r="${Number(ri)}" aria-label="Remove row ${Number(ri) + 1}">×</button></td></tr>`).join("")
         + `</tbody></table></div><div class="ob-row"><button type="button" class="btn" data-act="addrow">+ Add row</button></div>`;
     }
     const ready = st.mode === "csv" ? st.text.trim().length > 0 : st.manual.some((r) => Object.values(r).some((v) => String(v || "").trim()));
-    return `<div class="ob-card">${header(kind)}${tabs}${inner}<div id="obErr" class="ob-err" role="alert"></div>`
+    const sample = kind === "pricing" ? '<p class="ob-warn" id="obSample" role="status" hidden><span id="obSampleTxt"></span> <a href="control.html#pricing"><u>Open Settings</u></a></p>' : "";
+    return `<div class="ob-card">${header(kind)}${sample}${tabs}${inner}<div id="obErr" class="ob-err" role="alert"></div>`
       + `<div class="ob-row">${navBack()}<span class="ob-grow"></span>`
       + (OPTIONAL[kind] ? '<button type="button" class="btn" data-act="skip">Skip for now</button>' : "")
       + `<button type="button" class="btn primary" data-act="review"${ready ? "" : ' data-empty="1"'}>Review before importing</button></div></div>`;
   }
+  // R305: labels say "(₹)" in onboarding-core.js; show the studio's own currency
+  function curSym() { try { return String(BPStore.studioSymbol() || "₹").trim() || "₹"; } catch (e) { return "₹"; } }
+  function curLbl(l) { return String(l).replace(/₹/g, curSym()); }
   function manualCell(kind, f, r, ri) {
-    const v = r[f.key] == null ? "" : r[f.key]; const base = `data-r="${Number(ri)}" data-f="${esc(f.key)}" aria-label="${esc(f.label)} row ${Number(ri) + 1}"`;
+    const v = r[f.key] == null ? "" : r[f.key]; const base = `data-r="${Number(ri)}" data-f="${esc(f.key)}" aria-label="${esc(curLbl(f.label))} row ${Number(ri) + 1}"`;
     if (f.type === "diet") return `<select ${base}>${["", "veg", "nonveg", "special"].map((o) => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${esc(o || "veg (default)")}</option>`).join("")}</select>`;
     if (f.type === "ratetype") return `<select ${base}>${["", "chair", "plate"].map((o) => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${esc(o || "plate (default)")}</option>`).join("")}</select>`;
     const im = f.type === "price" || f.type === "qty" ? ' inputmode="decimal"' : (f.type === "phone" ? ' inputmode="tel"' : "");
@@ -471,7 +486,7 @@
     const warn = (st.warnings || []).map((w) => `<div class="ob-warn">${esc(w)}</div>`).join("");
     const rowsN = Math.max(0, table.length - 1);
     return `<div class="ob-card">${header(kind)}${warn}<p class="ob-note">We found ${Number(rowsN)} data row(s) and ${Number(hdr.length)} column(s). Check which column is which.</p><div class="ob-map">`
-      + def.fields.map((f) => `<label for="map_${esc(f.key)}">${esc(f.label)}${f.required ? " *" : ""}</label><select id="map_${esc(f.key)}" data-map="${esc(f.key)}"><option value="-1">— not in my file —</option>${hdr.map((h, i) => `<option value="${Number(i)}"${m[f.key] === i ? " selected" : ""}>${esc(O.cleanText(h) || "Column " + (i + 1))}</option>`).join("")}</select>`).join("")
+      + def.fields.map((f) => `<label for="map_${esc(f.key)}">${esc(curLbl(f.label))}${f.required ? " *" : ""}</label><select id="map_${esc(f.key)}" data-map="${esc(f.key)}"><option value="-1">— not in my file —</option>${hdr.map((h, i) => `<option value="${Number(i)}"${m[f.key] === i ? " selected" : ""}>${esc(O.cleanText(h) || "Column " + (i + 1))}</option>`).join("")}</select>`).join("")
       + `</div><div id="obErr" class="ob-err" role="alert"></div><div class="ob-row"><button type="button" class="btn" data-act="stage" data-s="input">Back</button><span class="ob-grow"></span><button type="button" class="btn primary" data-act="preview">Continue to preview</button></div></div>`;
   }
 
@@ -501,7 +516,7 @@
       + (pv.truncated ? `<div class="ob-warn">Only the first ${Number(O.MAX_ROWS)} rows are shown and will be imported. Split larger files and import them in parts.</div>` : "")
       + ((st.warnings || []).map((w) => `<div class="ob-warn">${esc(w)}</div>`).join(""))
       + `<p class="ob-note">Nothing has been saved yet. ${Number(nWrite)} row(s) will be written: ${Number(s.willAdd)} added, ${Number(s.willMerge)} updated/merged; existing rows are never deleted; ${Number(s.willSkip)} skipped.</p>`
-      + `<div class="ob-scroll"><table><thead><tr><th>Line</th><th>Status</th>${O.KINDS[kind].fields.map((f) => `<th>${esc(f.label)}</th>`).join("")}<th>If it already exists</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      + `<div class="ob-scroll"><table><thead><tr><th>Line</th><th>Status</th>${O.KINDS[kind].fields.map((f) => `<th>${esc(curLbl(f.label))}</th>`).join("")}<th>If it already exists</th></tr></thead><tbody>${rows}</tbody></table></div>`
       + `<div class="ob-bar" id="obBarWrap" hidden><i id="obBar"></i></div><div id="obErr" class="ob-err" role="alert"></div>`
       + `<div class="ob-row"><button type="button" class="btn" data-act="stage" data-s="${st.mode === "csv" ? "map" : "input"}">Back</button><span class="ob-grow"></span>`
       + `<button type="button" class="btn primary" data-act="import"${nWrite ? "" : " disabled"}>Import ${Number(nWrite)} row(s)</button></div></div>`;
@@ -634,7 +649,7 @@
     if (a === "invcopy") { const x = invites[Number(b.dataset.i)]; if (x) { try { navigator.clipboard.writeText(x.link).then(() => BPUI.toast("Link copied.", { type: "ok" }), () => {}); } catch (e) {} } return; }
     if (a === "setdefaults") { const cd = studioDefaults(); setVals.studio = Object.assign(readSet(), { currency: cd.currency, timezone: cd.timezone }); return render(); }
     if (a === "smartimport") {
-      try { window.HelmImport.open({ entity: W.IMPORT_ENTITY[kind], onDone: (res) => { st.done = true; st.skipped = false; saveDraft(); BPUI.toast("Import finished.", { type: "ok" }); go(S.step + 1); } }); }
+      try { window.HelmImport.open({ entity: W.IMPORT_ENTITY[kind], onDone: (res) => { if (!res || !((res.created || 0) + (res.updated || 0))) return; st.done = true; st.skipped = false; saveDraft(); BPUI.toast("Import finished.", { type: "ok" }); go(S.step + 1); } }); }
       catch (e) { BPUI.toast("Smart import isn't available right now — use “Import from Excel / CSV”.", { type: "err" }); st.mode = "csv"; render(); }
       return;
     }

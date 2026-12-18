@@ -42,6 +42,7 @@ import { studioSender, waPost } from "../_shared/wa-sender.ts";   // R129 (0337)
 import { noticeContent } from "../_shared/wa-studio.mjs";
 import { logger } from "../_shared/log.ts";
 import { brandMode, mailConfig, sendMail, senderHeader } from "../_shared/mailer.ts";   // R154: Resend OR SMTP, 10 s deadline inside
+import { studioMailer } from "../_shared/studio-mail.ts";
 
 const DAY_MS = 86_400_000;
 const env = (k: string) => Deno.env.get(k);
@@ -95,19 +96,23 @@ Deno.serve(async (req) => {
       const to = String(t.email || "");
       if (!EMAIL_RE.test(to)) return json({ error: "your login has no e-mail address" }, 400);
       const cfg = mailConfig(env);
+      // R304 (0477): the test goes out the way a client e-mail does - from the studio's own Gmail when it is connected
+      const svc = env("SUPABASE_SERVICE_ROLE_KEY") || "";
+      const own = !off && svc ? await studioMailer(createClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } }), { env }).of(String(t.org_id || "")) : null;
       const from = cfg.provider ? senderHeader(cfg.from || "", t.studio_name, brandMode(env), t.from_name) : "";
       const reply = replyToOf(t.reply_to);
       const shown = { to: maskEmail(to), from: from || fromHeader("", t.from_name, t.studio_name).replace(/<[^>]*>/, "<Helm's sending address>"), reply_to: reply || null };
-      if (!cfg.provider || off) return json({ mode: "simulated", sent: false, reason: off ? "test sending is switched off" : EMAIL_NOT_SET_REASON, ...shown });
+      if ((!cfg.provider && !own) || off) return json({ mode: "simulated", sent: false, reason: off ? "test sending is switched off" : EMAIL_NOT_SET_REASON, ...shown });
       const msg = testEmail(t.studio_name);
       // the shared mailer adds the compliance footer, drops a reply-to equal to the sender and has a 10 s deadline
       const out = await sendMail({ to, subject: msg.subject, text: msg.text, studio: t.studio_name, fromName: t.from_name, replyTo: reply || null,
-        footer: txFooter("test", { app: Deno.env.get("APP_URL"), address: postalAddress((k: string) => Deno.env.get(k)) }) }, { env });
+        footer: txFooter("test", { app: Deno.env.get("APP_URL"), address: postalAddress((k: string) => Deno.env.get(k)) }) }, { env, own });
       if (out.status !== "sent") {
         log.error("email not sent", out.provider || "-");
         return json({ mode: "live", sent: false, error: (out.reason || "the e-mail provider refused it") + " - check the sending domain / SMTP login", ...shown });
       }
-      return json({ mode: "live", sent: true, ...shown });
+      const viaOwn = out.provider === "gmail" && own;
+      return json({ mode: "live", sent: true, ...shown, ...(own ? { own_mailbox: !!viaOwn } : {}), ...(viaOwn ? { from: `"${own.name || t.studio_name || ""}" <${own.email}>` } : {}) });
     }
 
     // whatsapp (r59 / 0300): admins only, a team member's own mobile only - asked as the CALLER

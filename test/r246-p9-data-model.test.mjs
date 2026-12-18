@@ -63,8 +63,8 @@ t('Q-07: display only - no total in, no Round-off; non-India unchanged; exempt u
 });
 t('Q-07: every India screen uses the same rule (quote modal + download, approve, proposal view, booklet); the total is the stored one', () => {
   const q = rd('public/quotes.html'), ap = rd('public/approve.html'), pv = rd('public/proposal-view.html'), bk = rd('public/booklet.js');
-  assert.match(q, /BPStore\.tax\.rows\(Object\.assign\(\{\}, t, \{ total:grand \}\), p, qTax\)/);
-  assert.match(q, /r\.text\?esc\(r\.text\):inr\(r\.amount\)/);
+  assert.match(rd('public/quote-doc.js'), /S\.tax\.rows\(Object\.assign\(\{\}, t, \{ total: base \}\), p, qTax\)/);
+  assert.match(q, /r\.text\?esc\(r\.text\):inr\(r\.amount\)/); assert.match(rd('public/quote-doc.js'), /esc\(r\.text \|\| inr\(r\.amount \|\| 0\)\)/);
   assert.match(ap, /BPStore\.tax\.rows\(\{ totalGst:g, subtotal:Math\.round\(c\.subtotal\|\|0\), discount:Math\.round\(c\.discount\|\|0\), total:Number\(p\.total\) \}/);
   assert.match(pv, /BPStore\.tax\.rows\(\{ totalGst:c\._gst, subtotal:c\.subtotal, discount:c\.discount\|\|0, total:\+pr\.total \}/);
   assert.match(bk, /label: "Round-off", detail: "", amount: ro, paise: true, kind: "roundoff"/);

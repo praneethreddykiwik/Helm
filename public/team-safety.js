@@ -89,6 +89,9 @@
     (Array.isArray(w.events) ? w.events : []).forEach((q) => out.push({ group: "Events they manage", text: (q.code ? q.code + " - " : "") + (q.event || "Event"),
       href: "event.html?id=" + enc(q.quote_id || "") }));
     (Array.isArray(w.leads) ? w.leads : []).forEach((l) => out.push({ group: "Leads they own", text: l.name || "Lead", href: "leads.html" }));
+    // R305 (0481): run-sheet lines of coming events in their name (given to someone else on the Run-sheet page)
+    (Array.isArray(w.runsheet) ? w.runsheet : []).forEach((r) => out.push({ group: "Run-sheet lines in their name", text: (r.title || "Line") + (r.code ? " - " + r.code : ""),
+      href: "runsheet.html?quote=" + enc(r.quote_id || "") }));
     return out;
   }
 
@@ -221,7 +224,8 @@
         const who = (o.people.find((p) => p.id === sel.value) || {}).name || "them";
         note.textContent = ok + " item" + (ok === 1 ? "" : "s") + " moved to " + who + "." +
           (bad ? " " + bad + " could not be moved - open them from the list above." : "") +
-          (plan.noStaff ? " " + plan.noStaff + " task" + (plan.noStaff === 1 ? "" : "s") + " stayed: " + who + " has no Staff record yet." : "");
+          (plan.noStaff ? " " + plan.noStaff + " task" + (plan.noStaff === 1 ? "" : "s") + " stayed: " + who + " has no Staff record yet." : "") +
+          (Array.isArray(work && work.runsheet) && work.runsheet.length ? " Run-sheet lines are changed on the Run-sheet page." : "");
         go.disabled = false; sel.disabled = false;
         if (typeof o.done === "function") o.done();
       });

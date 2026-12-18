@@ -297,7 +297,7 @@ t('staff: linked rows get the "Linked account" badge + photo; unlinked unchanged
     initials: (n) => String(n || '?').slice(0, 1), isAdminUser: false, invites: [], loginRoles: {},
     BPStore: { staff: { isLinked: (s) => !!(s && s.profile_id), phoneInvalid: () => false, matchRole: () => null, roleLabel: (r) => r,
       loginStatus: (s) => (s && s.profile_id ? 'active' : 'none'),
-      payVisible: (s, isAdmin) => isAdmin === true || !(s && s.profile_id), payAttr: () => false }, studioMoney: (n) => '\u20b9' + n } };
+      payVisible: (s, isAdmin) => isAdmin === true || !(s && s.profile_id), payAttr: () => false }, studioMoney: (n) => '\u20b9' + n }, rateLine: () => '' };   // rateLine: R307, tested in r307db
   vm.runInNewContext(fnSrc(staffHtml, 'phoneTxt') + '\n' + fnSrc(staffHtml, 'roleText') + '\n' + fnSrc(staffHtml, 'loginTag') + '\n' + fnSrc(staffHtml, 'personCard') + '\nglobalThis.f=personCard;', ctx);
   const linked = ctx.f({ id: 'c1', name: 'Ravi', role: 'Rigger', department: 'AV', phone: '+919876543210', profile_id: U(7), skills: [], day_rate: 2500 });
   assert.doesNotMatch(linked, /\/day/, 'r20 coord (d): a team login\'s day rate is hidden from non-admins');
@@ -311,7 +311,7 @@ t('staff: linked rows never send name / phone / email / department / role; dupli
   assert.match(staffHtml, /if\(linked\) BPStore\.staff\.LINKED_FIELDS\.forEach\(k=>\{ delete rec\[k\]; \}\);/);
   assert.match(staffHtml, /const owner=await BPStore\.staff\.linkedOwnerOfPhone\(rec\.phone, editingId\);/);
   assert.match(staffHtml, /fail\(BPStore\.staff\.linkErrorText\(e\)\|\|BPUI\.friendlyError/);
-  assert.match(staffHtml, /<a href="control\.html#users">Edit in User control<\/a>/);
+  assert.match(staffHtml, /<a href="control\.html#users">Edit in Users &amp; invites<\/a>/);
   // R192: the ops quick-add form is gone - new people are added on the Staff page (the guard above), ops links there
   assert.doesNotMatch(ops, /id="cr_add"/, 'no second add-staff form on Tasks & Crew');
   assert.match(ops, /<a class="tc-mini-link" href="staff\.html">Add them on the Staff page<\/a>/);

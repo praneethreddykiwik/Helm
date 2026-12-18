@@ -31,7 +31,7 @@
       var card = el("div", "card"); card.id = "evrCard";
       card.setAttribute("data-au-key", "event_reminders");   // R287: automations.js shows On / Off + "Change in Automations" at the top
       card.appendChild(el("h3", null, "Event reminders"));
-      card.appendChild(el("p", "mnote", "Once switched on in Settings → Automations (“Event reminders”, off until you do), Helm reminds your whole team in the bell (and in the event's chat group, when it has one) before every confirmed event, and again the day before. Nothing is sent to clients."));
+      card.appendChild(el("p", "mnote", "Helm reminds your whole team in the bell (and the event's chat group) before every confirmed event, and again the day before. It starts once you switch it on in Settings → Automations. Nothing is sent to clients."));
       var row = el("div", "evr-row");
       var lab = el("label", null, "Remind the team before each event: "); lab.setAttribute("for", "evr_days");
       // no max/step: the global number hardener would silently clamp 45 -> 30 or turn a pasted "2.5" into 25;
@@ -39,10 +39,11 @@
       var inp = el("input"); inp.type = "number"; inp.id = "evr_days"; inp.min = "0"; inp.setAttribute("inputmode", "numeric");
       inp.setAttribute("aria-required", "true"); inp.setAttribute("aria-describedby", "evr_hint"); inp.value = String(r.days || 7);
       lab.appendChild(inp); lab.appendChild(document.createTextNode(" days")); row.appendChild(lab);
-      var btn = el("button", "btn", "Save reminder"); btn.type = "button"; row.appendChild(btn);
+      var btn = el("button", "btn primary", "Save reminder"); btn.type = "button";
       card.appendChild(row);
       var hint = el("p", "mnote", "A whole number of days from 1 to 30."); hint.id = "evr_hint"; card.appendChild(hint);
       var msg = el("p", "mnote evr-msg"); msg.setAttribute("role", "status"); card.appendChild(msg);
+      var foot = el("div", "actions"); foot.appendChild(btn); card.appendChild(foot);   // R308: Save at the same place in every card
       var FR = function () { return global.HelmCCFields; };
       var showErr = function (t) {
         if (FR() && FR().fieldError) { FR().fieldError(inp, t || "", row); msg.dataset.kind = ""; if (t) msg.textContent = ""; }
@@ -65,7 +66,8 @@
       });
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); btn.click(); } });
       inp.addEventListener("input", function () { if (msg.dataset.kind !== "err" && /^Saved/.test(msg.textContent)) msg.textContent = ""; });
-      anchor.parentNode.insertBefore(card, anchor);
+      var first = document.getElementById("eveCard") || anchor;   // R308: first card of Settings > Team reminders
+      first.parentNode.insertBefore(card, first);
     }).catch(function () {});
   }
 

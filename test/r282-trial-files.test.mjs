@@ -205,7 +205,7 @@ t('dispatcher: one step after the retention mails, guarded by overBudget, try / 
   const i = IDX.indexOf('// R282 (0463): uploaded files'), j = IDX.indexOf('// 0132: "you\'ve been assigned');
   assert.ok(i > IDX.indexOf('"trial_retention_email_mark"') && j > i, 'after the retention mails, before the next lane');
   const step = IDX.slice(i, j);
-  assert.match(step, /if \(!overBudget\(\)\) \{\n\s+try \{/);
+  assert.match(step, /if \(plan\.full && !overBudget\(\)\) \{[^\n]*\n\s+try \{/);   // R296 (0473): with the full sweep, still guarded by overBudget
   assert.match(step, /const f = await removeTrialFiles\(admin, \{ overBudget \}\);/);
   assert.match(step, /log\.error\("trial files step failed", errTag\(e\)\); report\.error\(e\);/);
   assert.match(step, /report\.fail\("trial_files_refused"\)/);
@@ -301,7 +301,7 @@ t('HQ: "Files: X removed automatically, Y left" with the last check; no "remove 
   assert.match(J, /\["Uploaded files", tdFilesText\(x, true\) \|\| null\]/);
   assert.match(J, /its uploaded files are removed automatically soon after/);
   assert.match(D, /files_removed: 37, files_checked_at: ago\(4\.9\)/);
-  assert.match(H, /<script src="hq\.js\?v=53"><\/script>/); assert.match(J, /hq-demo\.js\?v=11/);
+  assert.match(H, /<script src="hq\.js\?v=56"><\/script>/); assert.match(J, /hq-demo\.js\?v=11/);
 });
 t('legal pages + runbook: uploaded files are deleted automatically with the data, normally within a day', () => {
   const s = "Uploaded files (photos, documents and other attachments) are deleted automatically together with the data, normally within a day.";

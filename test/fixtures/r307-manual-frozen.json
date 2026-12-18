@@ -1,0 +1,8 @@
+{
+  "supabase/migrations/0469_r289_manual_unified.sql": "cd54c05ec6b5051f75ae5f1f4518f4521ea6ccd46822aa89e127a17a49c29d97",
+  "supabase/APPLY-0469.sql": "146f4064d1767f0cf0ccb608ba4b4b3531fbc64603d04b9283a4e3e9acc8d40e",
+  "supabase/migrations/0471_r292_trial_manual.sql": "f96848bfca5f5e3e739241de10a86e51cef31c5efafd8da98391c0df3397b63d",
+  "supabase/APPLY-0471.sql": "9cd5fcd703d47930b512632628a2297e57065ca47a213283937cc389f1c83d34",
+  "supabase/migrations/0487_r307_manual_dec.sql": "2329e225d39238bf714c86ab31e1960819e952485e7653bdc900b72ed9941619",
+  "supabase/APPLY-0487.sql": "4c84954d708a96944076d9af794bea32d69e355bd2290440f5728d0eb59110b7"
+}

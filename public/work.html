@@ -15,7 +15,7 @@
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh}
   .wrap{max-width:620px;margin:0 auto;padding:24px 16px 60px}
   header{display:flex;align-items:center;gap:10px;padding:6px 0 16px}
-  .mark{width:28px;height:28px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative}
+  .mark{width:28px;height:28px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative}
   .mark::after{content:none}
   header b{font-size:15px} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;margin-bottom:14px}
@@ -89,12 +89,12 @@
     #tasks > .task{margin-bottom:0}
   }
 </style>
-<link rel="stylesheet" href="/theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="/theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="/public-pages-v2.css?v=7">
 <link rel="stylesheet" href="/crew-shifts.css?v=9">
 <link rel="stylesheet" href="/task-waits.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/public-theme.js?v=4"></script>
+<script src="/public-theme.js?v=5"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -167,12 +167,12 @@
 <script src="/trial-preview-frame.js?v=1"></script>
 <script src="/console-warning.js?v=1"></script>
 <script src="/telemetry.js?v=14"></script>
-<script src="/config.js?v=116"></script>
+<script src="/config.js?v=117"></script>
 <script src="/event-name.js?v=9"></script>
-<script src="/country-profile.js?v=7"></script><script src="/store-api.js?v=431"></script>
+<script src="/country-profile.js?v=7"></script><script src="/store-api.js?v=443"></script>
 <script src="/task-waits.js?v=1"></script>
 <script src="/staff-home.js?v=6"></script>
-<script src="/crew-offline.js?v=1"></script>
+<script src="/crew-offline.js?v=2"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>(s||"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -210,9 +210,9 @@
     const ev=(data&&data.event)||{}, wk=(data&&data.worker)||{};
     return {
       data:{
-        event:{title:ev.title,code:ev.code,event_date:ev.event_date,event_time:ev.event_time},
+        event:{title:ev.title,code:ev.code,event_date:ev.event_date,event_time:ev.event_time,venue:ev.venue||null},
         worker:{name:wk.name}, studio:data&&data.studio?{name:data.studio.name,logo:data.studio.logo}:null,
-        tasks:((data&&data.tasks)||[]).map(t=>({id:t.id,title:t.title,category:t.category,status:t.status,waits_for:t.waits_for||null})),
+        tasks:((data&&data.tasks)||[]).map(t=>({id:t.id,title:t.title,category:t.category,status:t.status,waits_for:t.waits_for||null,start:t.start||null,end:t.end||null,day:t.day||null})),
       },
       equip:(equip||[]).map(e=>({id:e.id,item:e.item,unit:e.unit,qty_out:e.qty_out,qty_in:e.qty_in,status:e.status})),
     };
@@ -226,7 +226,7 @@
     if(BPStore.paintStudio) BPStore.paintStudio(data.studio);   // 0443: the studio's name (before it: the header stays neutral)
     $("#title").textContent=data.event.title||data.event.code;
     const when=fmtDate(data.event.event_date, data.event.event_time);
-    $("#sub").innerHTML=`Hi <b>${esc(data.worker.name||"there")}</b> — your tasks for <span class="code">${esc(data.event.code)}</span>${when?` · <b>${esc(when)}</b>`:""}. The office tracks progress live.`;
+    $("#sub").innerHTML=`Hi <b>${esc(data.worker.name||"there")}</b> — your tasks for <span class="code">${esc(data.event.code)}</span>${when?` · <b>${esc(when)}</b>`:""}. The office tracks progress live.${data.event.venue?`<br>📍 ${esc(data.event.venue)}`:""}`;
   }
   async function load(){
     // R172 (0363): work.html?staff=<link> is the person's permanent link (staff-home.js)
@@ -312,7 +312,7 @@
         else if(t.status==='rejected') acts=`<span class="rej">Rejected</span>`;
         else if(t.status==='cancelled') acts=`<span class="cxl">Cancelled by the office</span>`;   // r96 (0312): no actions
         return `<div class="task${t.status==='cancelled'?' is-cancelled':''}" data-id="${esc(String(t.id))}"><span class="st ${q.length?'queued':esc(t.status)}">${q.length?'Saved offline':(LABEL[t.status]||esc(t.status))}</span>
-          <div class="tt">${esc(t.title)}${isUpd(changed[String(t.id)])?`<span class="upd">Updated</span>`:""}</div><div class="acts">${acts}</div></div>`;
+          <div class="tt">${esc(t.title)}${isUpd(changed[String(t.id)])?`<span class="upd">Updated</span>`:""}</div>${whenOf(t)?`<div class="rsl">🕒 ${esc(whenOf(t))}</div>`:""}<div class="acts">${acts}</div></div>`;
       }).join("")).join("") : '<div class="card muted">No tasks assigned to you yet.</div>';
     const byId={}; all.forEach(t=>{ byId[String(t.id)]=t; });
     host.querySelectorAll(".task").forEach(card=>{
@@ -322,6 +322,8 @@
     });
     renderEquip();
   }
+  // R305 (0481): "12 Nov 2026 · 6:00 PM – 11:30 PM" (nothing when the office gave no time)
+  const whenOf=(t)=>t.start?((t.day?t.day+" · ":"")+t.start+(t.end&&t.end!==t.start?" – "+t.end:"")):"";
   function renderRunsheet(){
     const sec=$("#rsSec"), host=$("#rs"), rows=(upd&&upd.runsheet)||[];
     if(!rows.length){ sec.hidden=true; host.replaceChildren(); return; }
@@ -334,16 +336,17 @@
     if(!equip || !equip.length){ sec.hidden=true; return; }
     sec.hidden=false;
     host.innerHTML=equip.map(e=>`<div class="eq" data-id="${esc(String(e.id))}">
-      <span class="en">${esc(e.item)}<div class="eq-q">${Number(e.qty_out)||0} ${esc(e.unit||"")} out${e.status==='partial'?` · ${Number(e.qty_in)||0} returned`:""}</div></span>
+      <span class="en">${esc(e.item)}<div class="eq-q">${Number(e.qty_out)||0} ${esc(e.unit||"")} out${Number(e.qty_in)>0?` · ${Number(e.qty_in)||0} returned`:""}</div></span>
       <button type="button" class="btn ok ret" aria-label="Return ${esc(e.item)}">Return</button></div>`).join("");
     host.querySelectorAll(".ret").forEach(b=>b.addEventListener("click",()=>returnEq(b.closest(".eq").dataset.id,b)));
   }
   async function returnEq(id,btn){
     const e=equip.find(x=>String(x.id)===String(id)); if(!e) return;
     const max=Math.max(0, Math.floor(Number(e.qty_out)||0));
-    const ans=await BPUI.prompt(`How many "${e.item}" are you returning? (${max} went out)`,{
-      title:"Return equipment", label:"Quantity returned", type:"number", value:String(max), required:true, okLabel:"Return",
-      validate:(v)=>{ const r=BPStore.validate.count(v,{field:"Quantity",max}); return r.ok?"":r.error; },
+    const had=Math.max(0, Math.floor(Number(e.qty_in)||0));
+    const ans=await BPUI.prompt(had ? `How many "${e.item}" are back in total? (${had} already counted, ${max} went out)` : `How many "${e.item}" are back in total? (${max} went out)`,{
+      title:"Return equipment", label:"Back in total", type:"number", value:String(max), required:true, okLabel:"Return",
+      validate:(v)=>{ const r=BPStore.validate.count(v,{field:"Quantity",max}); return !r.ok ? r.error : r.value<had ? `${had} are already counted. Enter the total back so far.` : ""; },
     });
     if(ans===null) return;
     const r=BPStore.validate.count(ans,{field:"Quantity",max});
@@ -581,6 +584,6 @@
   $("#retryFirst").addEventListener("click",(ev)=>{ BPUI.guard(ev.currentTarget,()=>refresh(true)).catch(()=>{}); });
   BPUI.boot(load);
 </script>
-<script src="/crew-self.js?v=9"></script>
+<script src="/crew-self.js?v=10"></script>
 </body>
 </html>

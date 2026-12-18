@@ -184,7 +184,7 @@
     var hint = h("p", { cls: "dlv-hint" });
     function paintHint() {
       var k = kindSel.value;
-      hint.textContent = off ? "Reminders are switched off for the studio (Settings → Notifications). The delivery is still tracked here."
+      hint.textContent = off ? "Reminders are switched off for the studio (Settings → Automations). The delivery is still tracked here."
         : kinds.indexOf(k) < 0 ? "Your studio does not e-mail this kind of person (Settings). The delivery is still tracked here."
         : "Each reminder e-mails a one-tap link to reply On the way / Arrived / Delayed / Problem - no sign-in. Replies show here and in the event's team chat.";
     }
@@ -343,7 +343,7 @@
     prog.textContent = summary(state.rows);
     var c = state.cfg || {};
     sub.textContent = c.enabled ? "Helm e-mails each person at their reminder times and posts every reply in the event's team chat. Late items turn red."
-      : "Track who is bringing what and when. Automatic e-mail reminders are off - an admin can switch them on in Settings → Notifications.";
+      : "Track who is bringing what and when. Automatic e-mail reminders are off - an admin can switch them on in Settings → Automations.";
     clear(list);
     if (!state.rows.length) { list.appendChild(h("div", { cls: "empty", text: state.canEdit ? "Nothing scheduled yet. Add deliveries and arrivals with their due time." : "Nothing scheduled yet." })); return; }
     state.rows.forEach(function (r) { list.appendChild(rowEl(r)); });

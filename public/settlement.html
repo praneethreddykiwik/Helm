@@ -3,7 +3,7 @@
 <head>
 <base href="/">
 <style id="bp-auth-gate">html.auth-pending body,html.auth-pending body *{visibility:hidden!important}</style>
-<link rel="stylesheet" href="settlement-polish.css?v=3">
+<link rel="stylesheet" href="settlement-polish.css?v=4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Payments &amp; invoice — Helm Events</title>
@@ -19,7 +19,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1000px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -68,12 +68,12 @@
   :root{--neg:#b42318} html[data-theme="dark"]{--neg:#f87171}
   html[data-theme="dark"] .tile.bal .n.due,html[data-theme="dark"] .tile.margin .n.neg{color:var(--neg)} html[data-theme="dark"] .tile.bal .n.clear,html[data-theme="dark"] .tile.margin .n.pos,html[data-theme="dark"] .btn.go{color:var(--safe-text)}
 </style>
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/vendor-flow.css?v=3"><link rel="stylesheet" href="/vendor-charges.css?v=1">
 <link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="money-lock.css?v=2"><link rel="stylesheet" href="money-header.css?v=2"><link rel="stylesheet" href="extras-bill.css?v=1"><link rel="stylesheet" href="/vendor-items.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -113,6 +113,8 @@
       <div class="payline" id="payLine" hidden>
         <span class="s-365d601">Record a payment received:</span>
         <input id="pay_amt" type="number" min="0" placeholder="Amount" aria-label="Payment amount received">
+        <select id="pay_how" aria-label="How the client paid"><option value="">How paid?</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="card">Card</option><option value="cheque">Cheque</option><option value="cash">Cash</option></select>
+        <input id="pay_ref" type="text" maxlength="80" placeholder="Reference (optional)" aria-label="Payment reference, optional">
         <button type="button" class="btn primary" id="pay_btn">Record payment</button>
         <span class="s-d63f0e9" id="pay_msg" role="status" aria-live="polite"></span>
         <div id="pay_block" class="err s-3717df5" role="alert" aria-live="assertive" hidden></div>
@@ -183,9 +185,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="extras-bill.js?v=2"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=2"></script><script src="money-header-ui.js?v=5"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=14"></script><script src="money-lock-ui.js?v=3"></script><script src="money-safety-ui.js?v=1"></script><script src="trial-test-note.js?v=5"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="extras-bill.js?v=3"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=17"></script><script src="money-lock-ui.js?v=5"></script><script src="money-safety-ui.js?v=1"></script><script src="trial-test-note.js?v=5"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -201,6 +203,11 @@
   const EXP={pending:"Pending",approved:"Approved",paid:"Paid",rejected:"Rejected"};
   let reqBy={}, canPay=false;   // R261: the request of each booking (its invoice waiting), may record vendor payments (Finance edit)
   // a payment, a bill or a charge changed: this page and the Vendor bills card read again
+  // R309: a vendor that was just paid never reads "Not paid" while the figures are read again (1-2 seconds) - and can't be paid twice meanwhile
+  let payNo=0;
+  function payWait(bid){ payNo++; const p=bid&&$("#vendBody").querySelector('[data-vi="'+CSS.escape(String(bid))+'"]'), tr=p&&p.closest("tr"), st=tr&&tr.querySelector(".st"); if(!st) return;
+    st.className="st warn"; st.textContent="Updating…"; tr.querySelectorAll(".vs-acts button,.vs-acts a").forEach(x=>{ x.hidden=true; }); }
+  document.addEventListener("helm:vendor-paid",(e)=>payWait(e.detail&&e.detail.booking));
   function moneyChanged(){ try{ document.dispatchEvent(new CustomEvent("helm:vendor-money")); }catch(_){} load(); }
   async function loadRequests(){ reqBy={}; try{ (await BPStore.vendorRequests.list(id)||[]).forEach(r=>{ if(r.booking_id&&r.status==="accepted") reqBy[r.booking_id]={ id:r.id, vendor_name:r.vendor_name, inv:(r.invoices||[]).some(i=>i.status==="submitted"||i.status==="queried") }; }); }catch(_){} try{ canPay=await BPStore.auth.canEditArea("finance"); }catch(_){ canPay=false; } }
   let canRes=false, canEdit=false, canClaims=false, canDelete=false, s=null, summaryFailed=false, evStatus=null;
@@ -250,7 +257,9 @@
     $("#invBody").innerHTML = `
       <tr><td>Invoice total (quote + approved changes)</td><td class="num" data-money>${inr(s.revenue)}</td></tr>
       <tr><td>Payments received</td><td class="num" data-money style="color:var(--safe-text,#0f7a43)">− ${inr(s.refundedOut>0?s.receivedGross:s.received)}</td></tr>
-      ${s.refundedOut>0?`<tr><td>Refunded to client <span class="muted">(paid back - not owed again)</span></td><td class="num" data-money>${inr(s.refundedOut)}</td></tr>`:""}
+      ${s.refundSettled>0?`<tr><td>Refunded to client <span class="muted">(after the price was lowered)</span></td><td class="num" data-money>+ ${inr(s.refundSettled)}</td></tr>`:""}
+      ${s.refundedOut-(s.refundSettled||0)>0.005?`<tr><td>Refunded to client <span class="muted">(paid back - not owed again)</span></td><td class="num" data-money>${inr(Math.round((s.refundedOut-(s.refundSettled||0))*100)/100)}</td></tr>`:""}
+      ${s.cancelled?`<tr><td>Event cancelled <span class="muted">(the rest of the bill is not owed)</span></td><td class="num">Kept <span data-money>${inr(s.received)}</span></td></tr>`:""}
       ${s.recoveryDue>0?`<tr><td>Recover from the client <span class="muted">(approved damage / loss - see Refunds &amp; recovery)</span></td><td class="num" data-money>+ ${inr(s.recoveryDue)}</td></tr>`:""}
       ${s.clientTds>0?`<tr><td>TDS deducted by the client <span class="muted">(counts as received - Form 16A below)</span></td><td class="num" data-money>− ${inr(s.clientTds)}</td></tr>`:""}
       ${s.balance<0
@@ -284,7 +293,7 @@
     // R190 (0373): a booking with a bill is paid on the bill (payout + TDS), not ticked "settled" - the button takes you there
     $("#vendBody").querySelectorAll("[data-gobills]").forEach(b=>b.addEventListener("click",()=>{ const v=document.getElementById("vendorBills"); if(v) v.scrollIntoView({behavior:"smooth",block:"start"}); }));
     // R261: no bill yet = the payment makes it (0450); closing without a payment needs a reason; Undo opens it again
-    $("#vendBody").querySelectorAll("[data-vpay]").forEach(b=>b.addEventListener("click",()=>HelmVendorFlow.payBooking({ bookingId:b.dataset.vpay, name:b.dataset.name, due:Number(b.dataset.due), currency:(s.bookings.find(x=>x.id===b.dataset.vpay)||{}).currency, returnFocus:b, onDone:(r)=>{ if(r) moneyChanged(); } })));
+    $("#vendBody").querySelectorAll("[data-vpay]").forEach(b=>b.addEventListener("click",()=>HelmVendorFlow.payBooking({ bookingId:b.dataset.vpay, name:b.dataset.name, due:Number(b.dataset.due), currency:(s.bookings.find(x=>x.id===b.dataset.vpay)||{}).currency, returnFocus:b, onDone:(r)=>{ if(r){ payWait(b.dataset.vpay); moneyChanged(); } } })));
     $("#vendBody").querySelectorAll("[data-vclose]").forEach(b=>b.addEventListener("click",()=>HelmVendorFlow.closeNoPay({ bookingId:b.dataset.vclose, name:b.dataset.name, returnFocus:b, onDone:(r)=>{ if(r) load(); } })));
     $("#vendBody").querySelectorAll("[data-vundo]").forEach(b=>b.addEventListener("click",async()=>{
       if(!(await BPUI.confirm(`${b.dataset.name} is open again and counts as owed.`,{title:"Undo?",okLabel:"Open again"}))) return;
@@ -323,7 +332,11 @@
     if(summaryFailed){ BPUI.toast("The invoice couldn't be loaded — retry loading it before recording a payment.",{type:"err"}); return; }
     if(payNeg){ showBlock("A payment can't be negative — enter the amount received (to give money back, use Refunds below)."); $("#pay_amt").focus(); return; }
     const av=BPStore.validate.money($("#pay_amt").value,{field:"Payment amount"});
-    if(!av.ok || av.value<=0){ showBlock(av.ok?"Enter an amount greater than "+BPStore.studioMoney(0)+".":av.error); $("#pay_amt").focus(); return; }
+    if(!av.ok || av.value<=0){ showBlock(av.ok?"Enter an amount greater than zero.":av.error); $("#pay_amt").focus(); return; }
+    // R305: how it was paid is saved with the receipt (never "cash" by itself); the reference goes into its note
+    const how=$("#pay_how").value, ref=$("#pay_ref").value.replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,80), note="Settlement payment"+(ref?" - ref "+ref:"");
+    if(!how){ showBlock("Choose how the client paid (UPI, bank transfer, card, cheque or cash)."); $("#pay_how").focus(); return; }
+    const paySaved=()=>{ $("#pay_amt").value=""; $("#pay_how").value=""; $("#pay_ref").value=""; payNeg=false; };
     clearBlock();
     const amt=av.value;
     // B5 — stable per-submission idempotency key (never regenerated on retry) so a
@@ -359,8 +372,8 @@
       const rScope="settle-credit:"+id, rKey=BPStore.moneySafety.key.get(rScope,paySig);
       await BPUI.guard($("#pay_btn"),async()=>{
         msg.style.color="var(--safe-text,#0f7a43)"; msg.textContent="Recording…";
-        try{ const r=await BPStore.moneySafety.recordWithCredit(id, amt, "cash", "Settlement payment", rKey); BPStore.moneySafety.key.done(rScope);
-          $("#pay_amt").value=""; payNeg=false; await load();
+        try{ const r=await BPStore.moneySafety.recordWithCredit(id, amt, how, note, rKey); BPStore.moneySafety.key.done(rScope);
+          paySaved(); await load();
           const rec=r&&isFinite(+r.recovered)?+r.recovered:0, cr=r&&r.credit?+r.credit.amount:0;
           putMoney(msg, "Saved ✓ Recovery collected ", M$(rec), cr>0.005?[" · credit on account ", M$(cr)]:""); }
         catch(e){ msg.textContent=""; showBlock(BPUI.friendlyError(e,{action:"record the payment"})); }
@@ -377,8 +390,8 @@
       const cScope="settle-credit:"+id, cKey=BPStore.moneySafety.key.get(cScope,paySig);
       await BPUI.guard($("#pay_btn"),async()=>{
         msg.style.color="var(--safe-text,#0f7a43)"; msg.textContent="Recording…";
-        try{ const r=await BPStore.moneySafety.recordWithCredit(id, amt, "cash", "Settlement payment", cKey); BPStore.moneySafety.key.done(cScope);
-          $("#pay_amt").value=""; payNeg=false; await load();
+        try{ const r=await BPStore.moneySafety.recordWithCredit(id, amt, how, note, cKey); BPStore.moneySafety.key.done(cScope);
+          paySaved(); await load();
           putMoney(msg, "Saved ✓ Credit on account ", M$(r&&r.credit?r.credit.amount:over), ""); }
         catch(e){ msg.textContent=""; showBlock(BPUI.friendlyError(e,{action:"record the payment"})); }
       });
@@ -389,9 +402,9 @@
     finally{ paying=false; }
     await BPUI.guard($("#pay_btn"),async()=>{
       msg.style.color="var(--safe-text,#0f7a43)"; msg.textContent="Recording…";
-      try{ await BPStore.milestones.recordSettlement(id, amt, "cash", null, null, "Settlement payment", idemKey);
+      try{ await BPStore.milestones.recordSettlement(id, amt, how, null, null, note, idemKey);
         recordPayment._idem=null; if(MK) MK.done(payScope);   // r218 / r239: saved - the next payment is a new one
-        $("#pay_amt").value=""; payNeg=false; msg.style.color="var(--safe-text,#0f7a43)"; msg.textContent="Recorded ✓";
+        paySaved(); msg.style.color="var(--safe-text,#0f7a43)"; msg.textContent="Recorded ✓";
         await load();
         if(s && !summaryFailed){ putMoney(msg, "Recorded ✓ Received ", M$(s.received), " — balance ", M$(Math.max(0,+s.balance||0))); }
         clearTimeout(recordPayment._t); recordPayment._t=setTimeout(()=>{ msg.textContent=""; },6000); }
@@ -410,7 +423,7 @@
   }
   async function addExpense(){ const who=$("#e_who").value.trim(); if(!who){ BPUI.toast("Enter who the expense is paid to.",{type:"err"}); $("#e_who").focus(); return; }
     const av=BPStore.validate.money($("#e_amt").value,{field:"Expense amount"});
-    if(!av.ok || av.value<=0){ BPUI.toast(av.ok?"Expense amount must be greater than "+BPStore.studioMoney(0)+".":av.error,{type:"err"}); $("#e_amt").focus(); return; }
+    if(!av.ok || av.value<=0){ BPUI.toast(av.ok?"Expense amount must be greater than zero.":av.error,{type:"err"}); $("#e_amt").focus(); return; }
     // R239 (0404): one key per form (kept across a reload until saved) - the same claim sent twice is saved once
     const desc=$("#e_desc").value.trim()||null, MK=BPStore.moneySafety&&BPStore.moneySafety.key, ks="claim-add:"+id, key=MK?MK.get(ks,[who,desc,av.value].join("|")):null;
     await act($("#e_add"),async()=>{ const r=await BPStore.expenses.add(id,{ who, description:desc, amount:av.value }, key); if(MK) MK.done(ks); if(r&&r.duplicate) BPUI.toast("Already saved.",{type:"info"});
@@ -449,7 +462,7 @@
     $("#refBody").querySelectorAll("[data-rvoid]").forEach(b=>b.addEventListener("click",()=>voidEntry(b,"refund",b.dataset.rvoid,"this refund / recovery entry")));
   }
   async function addRefund(){ const av=BPStore.validate.money($("#r_amt").value,{field:"Refund amount"});
-    if(!av.ok || av.value<=0){ BPUI.toast(av.ok?"Refund amount must be greater than "+BPStore.studioMoney(0)+".":av.error,{type:"err"}); $("#r_amt").focus(); return; }
+    if(!av.ok || av.value<=0){ BPUI.toast(av.ok?"Refund amount must be greater than zero.":av.error,{type:"err"}); $("#r_amt").focus(); return; }
     const amt=av.value;
     const kind=$("#r_kind").value, reason=$("#r_reason").value.trim()||null, MK=BPStore.moneySafety&&BPStore.moneySafety.key, ks="refund-add:"+id, key=MK?MK.get(ks,[kind,reason,amt].join("|")):null;
     await act($("#r_add"),async()=>{ const r=await BPStore.refunds.add(id,{ kind, reason, amount:amt }, key); if(MK) MK.done(ks); if(r&&r.duplicate) BPUI.toast("Already saved.",{type:"info"});
@@ -467,11 +480,15 @@
   $("#pay_btn").addEventListener("click",recordPayment);
   $("#e_add").addEventListener("click",addExpense);
   $("#r_add").addEventListener("click",addRefund);
+  // R307: a half-typed claim or refund asks before the page is left (both rows are emptied once saved)
+  { const g=BPUI.trackDirty(), typed=(t,amt)=>t.some(x=>$(x).value.trim()!=="") || Number($(amt).value||0)!==0;
+    g.isDirty=()=>(canClaims && typed(["#e_who","#e_desc"],"#e_amt")) || (canEdit && typed(["#r_reason"],"#r_amt")); }
 
   async function load(){
+    const my=payNo;   // R309: figures asked for before a payment are not shown after it - the read that follows the payment is
     if(window.HelmExtrasBill) HelmExtrasBill.mount($("#extrasBill"),{ quoteId:id, money:inr }).catch(()=>{});
-    try{ s=(await Promise.all([BPStore.settlement.summary(id),loadRequests()]))[0]; await overlayBills(s); summaryFailed=false; $("#payLine").hidden=!canEdit; $("#expAdd").hidden=!canClaims; render(); }
-    catch(e){ summaryFailed=true; $("#payLine").hidden=true; $("#expAdd").hidden=true;
+    try{ const ns=(await Promise.all([BPStore.settlement.summary(id),loadRequests()]))[0]; await overlayBills(ns); if(my!==payNo) return; s=ns; summaryFailed=false; $("#payLine").hidden=!canEdit; $("#expAdd").hidden=!canClaims; render(); }
+    catch(e){ if(my!==payNo) return; summaryFailed=true; $("#payLine").hidden=true; $("#expAdd").hidden=true;
       ["#t_rev","#t_recv","#t_bal","#t_out"].forEach(x=>{ $(x).textContent="—"; });
       BPUI.loadError($("#invBody"),e,load,{what:"the invoice"});
       BPUI.loadError($("#vendBody"),e,load,{what:"vendor settlement"});
@@ -502,6 +519,7 @@
     canClaims=canEdit && await BPStore.auth.canEditArea("finance");
     let ev; try{ ev=await BPStore.quotes.get(id); }catch(e){ if(BPUI.isNotFound(e)){ $("#notfound").hidden=false; return; } throw e; }
     try{ evTax=BPStore.quoteTax(ev); }catch(_){ evTax=null; }
+    if(evTax){ const sy=evTax.country==="IN"?"₹":String(evTax.symbol||evTax.currency||"").trim(); document.querySelectorAll('label[for="e_amt"],label[for="r_amt"]').forEach(l=>{ l.textContent="Amount "+sy; }); }   // R309: the event's own currency, like every amount here (the labels followed the studio's)
     if(!ev){ $("#notfound").hidden=false; return; }
     evStatus=ev.status||null;
     $("#evName").textContent=(ev.code||"")+(ev.title&&ev.title!==ev.code?(" · "+ev.title):"");

@@ -140,7 +140,7 @@ t('Inventory Out & back tab: plain labels, Mark back with OK + damaged, Missing 
   assert.match(INV, /Given out now <span id="loanCount"/); assert.match(INV, /Missing &amp; damaged<\/h2>/);
   assert.match(INV, /<label for="ci_dmg">Damaged<\/label>/); assert.match(INV, /<label for="ci_in">Came back OK<\/label>/);
   assert.match(INV, /BPStore\.inventory\.checkouts\.back\(checkInId, okV\.value, dmV\.value, by\|\|null\)/);
-  assert.match(INV, /const isOpen=\(c\)=>c\.status==="out";/);
+  assert.match(INV, /const isOpen=SF\.isOpen;/);
   assert.doesNotMatch(INV, /Out on loan|Loss report|Confirm check-in|Issued to</);
 });
 t('Inventory: per-item History (event · given to · when out · when back)', () => {

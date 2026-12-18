@@ -6,6 +6,9 @@
    so privacy mode masks it. Bills are never deleted: a wrong bill is voided with a reason. */
 (function () {
   "use strict";
+  // R305: the studio's own tax word (GST in India, VAT in the UAE ...) and whether Indian rules (TDS, 40A(3)) apply
+  function TW(s) { try { return window.BPStore.taxWord(s); } catch (e) { return s; } }
+  function india() { try { return window.BPStore.studioTax().country === "IN"; } catch (e) { return true; } }
   var S = function () { return window.BPStore; };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
   function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
@@ -50,7 +53,7 @@
     box.appendChild(sum); box.appendChild(adv); box.appendChild(list); box.appendChild(formBox); box.appendChild(msg);
     var bookings = [];
     try { bookings = (await B.bookings.list(id)).filter(function (b) { return b.status !== "cancelled"; }); } catch (e) { bookings = []; }
-    var ex = null, exBill = {};
+    var ex = null, exBill = {}, known = [];
 
     async function reload() {
       clear(list); clear(sum); list.appendChild(el("p", "vb-muted", "Loading…"));
@@ -62,6 +65,7 @@
         list.appendChild(el("p", "vb-err", "Couldn't load vendor bills: " + errText(e))); return;
       }
       try { ex = B.vendorBills.extra ? await B.vendorBills.extra(id) : null; } catch (e) { ex = null; }
+      known = bills || [];
       exBill = {}; ((ex && ex.bills) || []).forEach(function (x) { exBill[x.id] = x; });
       fig = B.vendorBills.settle(bookings, bills, today()).byBill;   // same rule as the vendor table: advance counts toward the bill
       renderSummary(bills); renderAdvances(); renderList(bills); renderForm();
@@ -70,6 +74,15 @@
     var fig = {};
     function paidOf(b) { var f = fig[b.id]; return f ? f.paid : (b.vendor_payouts || []).reduce(function (a, p) { return a + Number(p.amount || 0); }, 0); }
     function stateOf(b, t) { var f = fig[b.id]; return f && f.state ? f.state : B.vendorBills.state(b, t); }
+    // R305: the same bill typed twice (a colleague, or after a lost answer) is asked about, never refused - vendors do reuse numbers
+    function sameBill(bill) {
+      var norm = function (v) { return String(v || "").toLowerCase().replace(/\s+/g, ""); }, no = norm(bill.bill_no);
+      return known.filter(function (b) {
+        if (!b || b.status === "void" || b.is_charge) return false;
+        var sameV = bill.booking_id && b.booking_id === bill.booking_id || bill.vendor_id && b.vendor_id === bill.vendor_id || !bill.booking_id && !bill.vendor_id && !b.booking_id && !b.vendor_id;
+        return sameV && (no ? norm(b.bill_no) === no : !norm(b.bill_no) && Number(b.amount) === Number(bill.amount) && String(b.bill_date || "") === String(bill.bill_date || ""));
+      })[0] || null;
+    }
     function renderSummary(bills) {
       var t = today(), live = bills.filter(function (b) { return b.status !== "void"; });
       var billed = 0, paid = 0, over = 0;
@@ -125,7 +138,7 @@
         // mask the amount, not the cell: on phones the cell carries its column label (Amount / Paid)
         var ca = el("td", "num"); ca.appendChild(money(el("span", null, fmt(b.amount))));
         if (b.gst_amount != null && Number(b.gst_amount) > 0) {   // r21 money (0246)
-          var gl = el("div", "vb-muted"); gl.appendChild(document.createTextNode("incl. GST ")); gl.appendChild(money(el("span", null, fmt(b.gst_amount))));
+          var gl = el("div", "vb-muted"); gl.appendChild(document.createTextNode(TW("incl. GST "))); gl.appendChild(money(el("span", null, fmt(b.gst_amount))));
           if (b.gst_claimable === false) gl.appendChild(document.createTextNode(" (not claimable)")); ca.appendChild(gl);
         }
         tr.appendChild(ca);
@@ -140,9 +153,9 @@
         if (tds > 0) { var tl = el("div", "vb-muted"); tl.appendChild(document.createTextNode("incl. TDS ")); tl.appendChild(money(el("span", null, fmt(tds)))); cp.appendChild(tl); }
         tr.appendChild(cp);
         var sc = el("td"); sc.appendChild(el("span", "vb-st " + st, STATE_LABEL[st] || st));
-        if (x && x.gst_warn && st !== "paid" && st !== "void") {
-          var gw = el("div", "vb-warn", "GST credit: pay before " + (x.gst_deadline || "day 180") + " or the credit must be reversed");
-          gw.title = "An unpaid bill loses its GST input credit 180 days after the bill date."; sc.appendChild(gw);
+        if (india() && x && x.gst_warn && st !== "paid" && st !== "void") {
+          var gw = el("div", "vb-warn", TW("GST credit: pay before ") + (x.gst_deadline || "day 180") + " or the credit must be reversed");
+          gw.title = TW("An unpaid bill loses its GST input credit 180 days after the bill date."); sc.appendChild(gw);
         }
         if (x && Number(x.reminders) > 0) sc.appendChild(el("div", "vb-muted", "Reminded " + x.reminders + "×"));
         tr.appendChild(sc);
@@ -154,18 +167,25 @@
           act.appendChild(vf);
         } else if (canEdit && ex && st !== "void") {
           var af = el("button", "btn", "Add photo / PDF"); af.type = "button"; af.title = "Add the bill's photo or PDF (the bill itself is not changed)";
-          af.addEventListener("click", function () { openAttach(tr, b); }); act.appendChild(af);
+          af.addEventListener("click", function () { overRow(tr, function () { openAttach(tr, b); }); }); act.appendChild(af);
         }
         if (canEdit && st !== "void" && st !== "paid") {
           var pb = el("button", "btn go", "Record payout"); pb.type = "button";
-          pb.addEventListener("click", function () { openPay(tr, b, Number(b.amount || 0) - paid, x); }); act.appendChild(pb);
+          pb.addEventListener("click", function () { overRow(tr, function () { openPay(tr, b, Number(b.amount || 0) - paid, x); }); }); act.appendChild(pb);
         }
         if (canEdit && st !== "void" && !(f ? f.payouts : paid)) {
           var vb = el("button", "rm", "Void"); vb.type = "button"; vb.title = "Void this bill (it is kept, with the reason)";
-          vb.addEventListener("click", function () { openVoid(tr, b); }); act.appendChild(vb);
+          vb.addEventListener("click", function () { overRow(tr, function () { openVoid(tr, b); }); }); act.appendChild(vb);
         }
         tr.appendChild(act); body.appendChild(tr);
       });
+    }
+    // R307: a payout / void row with something typed: asks before the page is left, and before another button takes its place
+    function rowTyped() { return Array.prototype.some.call(list.querySelectorAll(".vb-inline > td"), function (td) { return !!(td.vbTyped && td.vbTyped()); }); }
+    async function overRow(tr, open) {
+      var nx = tr.nextSibling, td = nx && nx.classList && nx.classList.contains("vb-inline") ? nx.firstChild : null;
+      if (td && td.vbTyped && window.BPUI && BPUI.confirmDiscard && !(await BPUI.confirmDiscard(td.vbTyped, { message: "What you typed for this bill is not saved. If you close it now, it\u2019ll be lost." }))) return;
+      if (tr.isConnected) open();
     }
     function inlineRow(tr) {
       var nx = tr.nextSibling; if (nx && nx.classList && nx.classList.contains("vb-inline")) { nx.parentNode.removeChild(nx); return null; }
@@ -175,7 +195,7 @@
       var td = inlineRow(tr); if (!td) return;
       var k = key();                                              // one key per payout attempt (retries reuse it)
       var withTds = !!(ex && B.vendorBills.payTds);              // R190: TDS + cash warning need 0373
-      var sug = withTds && x && x.tds_suggest && Number(x.tds_suggest.amount) > 0 && Number(x.tds_suggest.amount) < left ? x.tds_suggest : null;
+      var sug = withTds && india() && x && x.tds_suggest && Number(x.tds_suggest.amount) > 0 && Number(x.tds_suggest.amount) < left ? x.tds_suggest : null;
       var amt = inp("number"); amt.min = "0"; amt.step = "0.01"; amt.value = String(Math.round((left - (sug ? Number(sug.amount) : 0)) * 100) / 100);
       var dt = inp("date"); dt.value = today(); dt.max = today();
       var how = el("select"); ["Bank transfer", "UPI", "Cash", "Cheque", "Card", "Other"].forEach(function (m) { var o = el("option", null, m); o.value = m; how.appendChild(o); });
@@ -184,7 +204,7 @@
       var row = el("div", "vb-grid"); row.appendChild(field("Amount paid (left " + fmt(left) + ")", amt)); row.appendChild(field("Paid on", dt));
       row.appendChild(field("How", how)); row.appendChild(field("Reference", ref));
       var tdsIn = null, secIn = null, amtTouched = false;
-      if (withTds) {
+      if (withTds && india()) {
         tdsIn = inp("number", "0"); tdsIn.min = "0"; tdsIn.step = "0.01"; tdsIn.value = sug ? String(sug.amount) : "";
         secIn = inp("text", "e.g. 194C"); secIn.maxLength = 8; secIn.value = sug ? String(sug.section || "") : "";
         var ft = field("TDS deducted (optional)", tdsIn); ft.title = "Tax you keep back and pay to the government. It counts toward the bill, so the bill is fully settled.";
@@ -194,10 +214,12 @@
       }
       var g = el("div", "vb-fld"); g.appendChild(go); row.appendChild(g); td.appendChild(row);
       if (sug) td.appendChild(el("p", "vb-muted", "TDS suggested " + (sug.from === "invoice" ? "from the vendor's invoice" : "from your studio default") + " (" + sug.section + "). Change or clear it if you don't deduct TDS."));
+      var shown = [amt, tdsIn, secIn].filter(Boolean).map(function (i) { return [i, i.value]; });
+      td.vbTyped = function () { return String(ref.value || "").trim() !== "" || shown.some(function (s) { return s[0].value !== s[1]; }); };
       var cashNote = el("p", "vb-warn"); cashNote.hidden = true; td.appendChild(cashNote);
       function cashCheck() {
         var lim = ex && ex.cash_limit != null ? Number(ex.cash_limit) : 0, a = Number(amt.value) || 0;
-        var on = withTds && how.value === "Cash" && lim > 0 && a > lim;
+        var on = withTds && india() && how.value === "Cash" && lim > 0 && a > lim;
         cashNote.hidden = !on; cashNote.textContent = on ? "Cash over " + fmt(lim) + " to one vendor in a day may not count as a business expense (Section 40A(3)). Pay by bank or UPI if you can - you can still save it." : "";
       }
       how.addEventListener("change", cashCheck); amt.addEventListener("input", cashCheck);
@@ -216,9 +238,11 @@
         try {
           var r = withTds ? await B.vendorBills.payTds(b.id, a, tv, tv > 0 ? sec : null, dt.value, how.value, ref.value, k)
                           : await B.vendorBills.pay(b.id, a, dt.value, how.value, ref.value, k);
-          if (MK) MK.done(ks);
+          if (MK) MK.done(ks); td.vbTyped = null;
           var w = r && Array.isArray(r.warnings) && r.warnings.length ? " " + r.warnings.map(function (x2) { return x2 && x2.text; }).filter(Boolean).join(" ") : "";
-          msg.textContent = (r && r.duplicate ? "Already recorded." : (tv > 0 ? "Payout + TDS recorded." : "Payout recorded.")) + w; await reload(); }
+          msg.textContent = (r && r.duplicate ? "Already recorded." : (tv > 0 ? "Payout + TDS recorded." : "Payout recorded.")) + w;
+          if (b.booking_id) { try { document.dispatchEvent(new CustomEvent("helm:vendor-paid", { detail: { booking: b.booking_id } })); } catch (x3) {} }   // R309: the vendor table above says "Updating..." until it has read the payment
+          await reload(); }
         catch (e) { go.disabled = false; msg.textContent = ""; perr(errText(e)); }
       });
     }
@@ -240,21 +264,25 @@
       var rs = inp("text", "Why is this bill wrong? (kept on record)"); rs.maxLength = 300;
       var go = el("button", "btn", "Void bill"); go.type = "button";
       var row = el("div", "vb-grid"); row.appendChild(field("Reason", rs)); var g = el("div", "vb-fld"); g.appendChild(go); row.appendChild(g); td.appendChild(row);
+      td.vbTyped = function () { return String(rs.value || "").trim() !== ""; };
       go.addEventListener("click", async function () {
         if (String(rs.value || "").trim().length < 3) { msg.textContent = "Give a reason (at least 3 characters)."; return; }
         go.disabled = true;
-        try { await B.vendorBills.void(b.id, rs.value); msg.textContent = "Bill voided (kept on record)."; await reload(); }
+        try { await B.vendorBills.void(b.id, rs.value); td.vbTyped = null; msg.textContent = "Bill voided (kept on record)."; await reload(); }
         catch (e) { go.disabled = false; msg.textContent = errText(e); }
       });
     }
     document.addEventListener("helm:vendor-money", function () { if (box.isConnected) reload(); });   // R261: a payment / charge made in the vendor table
+    // R305: a half-typed bill asks "Discard changes?" before the page is left (dirty = something is still in the boxes)
+    var billTyped = function () { return false; }, billGuard = window.BPUI && BPUI.trackDirty ? BPUI.trackDirty() : null;
+    if (billGuard) billGuard.isDirty = function () { return (formBox.isConnected && billTyped()) || (list.isConnected && rowTyped()); };
     var formDrawn = "";
     function renderForm() {
       // R190: a closed event takes a bill only as a "late adjustment" (with a reason, by the people the studio allows)
       var late = !!(ex && ex.closed);
       var want = !canEdit ? "none" : late ? (ex.can_late ? "late" : "closed") : "normal";
       if (want === formDrawn) return; formDrawn = want;
-      clear(formBox); if (want === "none") return;
+      clear(formBox); billTyped = function () { return false; }; if (want === "none") return;
       if (want === "closed") {
         var cn = el("div", "vb-note"); cn.appendChild(el("b", null, "This event is closed. "));
         cn.appendChild(document.createTextNode(ex.late_on === false ? "Your studio re-opens a closed event for a late cost: re-open it on the Closure page to add this bill (an admin can switch on late adjustments in the money settings)."
@@ -275,22 +303,24 @@
       // r21 money (0246): optional GST inside the bill, and whether its input credit can be claimed
       // (claimable GST is not a cost; food / catering GST usually is). Empty = "GST unknown".
       var gst = inp("number", "optional"); gst.min = "0"; gst.step = "0.01"; gst.classList.add("hbp-mi");
-      var claim = inp("checkbox"); claim.checked = true; var claimTouched = false;
+      var claim = inp("checkbox"); claim.checked = !noClaim(); var claimTouched = false;
       claim.addEventListener("change", function () { claimTouched = true; });
+      function noClaim() { try { return B.studioTax().country === "US"; } catch (e) { return false; } }   // R305: US sales tax paid to a vendor can't be claimed back
       function foodLike(b) { return /(cater|food|meal|buffet|menu|kitchen|beverage|\bbar\b)/i.test([b && b.kind, b && b.label].join(" ")); }
       var fl = inp("file"); fl.accept = "image/png,image/jpeg,image/webp,application/pdf";
       var why = inp("text", "e.g. Generator bill came a week after the event"); why.maxLength = 500;
       var add = el("button", "btn primary", late ? "Add late bill" : "Add bill"); add.type = "button";
       var fBk = field("Vendor booking", bk), fNo = field("Bill no.", no), fBd = field("Bill date", bd), fDd = field("Due date", dd),
-          fAmt = field("Amount (incl. GST)", amt), fGst = field("of which GST", gst), fDs = field("What for", ds), fFl = field("Photo / PDF", fl), fGo = el("div", "vb-fld");
+          fAmt = field(TW("Amount (incl. GST)"), amt), fGst = field(TW("of which GST"), gst), fDs = field("What for", ds), fFl = field("Photo / PDF", fl), fGo = el("div", "vb-fld");
       var fWhy = field("Why is it late? (kept on record)", why); fWhy.classList.add("vb-wide"); fWhy.hidden = !late;
-      var fCl = el("label", "vb-fld vb-chk"); fCl.appendChild(claim); fCl.appendChild(el("span", null, "We can claim this GST (input credit)"));
-      fCl.title = "Claimable GST is not a cost of the event. GST on food / catering usually can't be claimed.";
-      bk.addEventListener("change", function () { if (claimTouched) return; claim.checked = !foodLike(bookings.find(function (b) { return b.id === bk.value; })); });
+      var fCl = el("label", "vb-fld vb-chk"); fCl.appendChild(claim); fCl.appendChild(el("span", null, TW("We can claim this GST (input credit)")));
+      fCl.title = TW("Claimable GST is not a cost of the event. GST on food / catering usually can't be claimed.");
+      bk.addEventListener("change", function () { if (claimTouched) return; claim.checked = !noClaim() && !foodLike(bookings.find(function (b) { return b.id === bk.value; })); });
       fGo.appendChild(add);
       [fBk, fNo, fBd, fDd, fAmt, fGst, fCl, fDs, fFl, fWhy, fGo].forEach(function (n) { g.appendChild(n); });
       formBox.appendChild(g);
       var quickMode = false;
+      billTyped = function () { return !!(fl.files && fl.files.length) || [amt, no, ds, gst, why].some(function (i) { return String(i.value || "").trim() !== ""; }); };
       function mode(q) {
         quickMode = q; full.classList.toggle("vb-on", !q); quick.classList.toggle("vb-on", q);
         [fBk, fNo, fBd, fDd, fDs, fGst, fCl].forEach(function (n) { n.hidden = q; });
@@ -307,17 +337,22 @@
         if (late && String(why.value || "").trim().length < 10) { msg.textContent = "Say why this bill came after the event was closed (at least 10 characters)."; why.focus(); return; }
         var gp = quickMode ? { value: null } : B.vendorBills.gstPart(gst.value, a);
         if (gp.error) { msg.textContent = gp.error; gst.focus(); return; }
-        add.disabled = true; msg.textContent = file ? "Uploading…" : "Saving…";
+        add.disabled = true;
         var bill = quickMode
           ? { amount: a, description: "From WhatsApp", bill_date: today() }
           : { amount: a, bill_no: no.value, bill_date: bd.value, due_date: dd.value, description: ds.value, booking_id: bk.value || null,
               vendor_id: (bookings.find(function (b) { return b.id === bk.value; }) || {}).vendor_id || null,
               gst_amount: gp.value, gst_claimable: gp.value != null ? claim.checked : undefined };
+        try { known = (await B.vendorBills.list(id)) || known; } catch (e) { /* the loaded list is used */ }
+        var twin = sameBill(bill);
+        if (twin && window.BPUI && window.BPUI.confirm && !(await window.BPUI.confirm((twin.bill_no ? "Bill " + twin.bill_no + " of " : "A bill of ") + fmt(twin.amount) + " from this vendor is already here. Add this one anyway?",
+          { title: "Same bill again?", okLabel: "Add anyway" }))) { add.disabled = false; return; }
+        msg.textContent = file ? "Uploading…" : "Saving…";
         try {
           if (late) { await B.vendorBills.addLate(id, bill, file, why.value); msg.textContent = "Late bill added (the event stays closed; the reason is kept)."; }
           else {
             var added = await B.vendorBills.add(id, bill, file);
-            msg.textContent = (added && added.gst_dropped) ? "Bill added (the GST split needs database update 0246 - it was not saved)." : "Bill added.";
+            msg.textContent = (added && added.gst_dropped) ? TW("Bill added (the GST split needs database update 0246 - it was not saved).") : "Bill added.";
           }
           amt.value = ""; no.value = ""; ds.value = ""; dd.value = ""; fl.value = ""; gst.value = ""; why.value = ""; await reload();
         } catch (e) { msg.textContent = (e && e.code === "vendor_bills_missing") ? e.message : errText(e); }
@@ -346,7 +381,7 @@
       var p; try { p = await B.vendorBills.pnl(id); } catch (e) { if (my !== seq) return; clear(body); body.appendChild(el("p", "vb-err", "Couldn't work out the profit: " + errText(e))); return; }
       if (my !== seq) return;                                     // a newer refresh is on its way
       clear(body);
-      [["Revenue", p.revenue, "", ""], ["Vendors", p.vendors, "− ", "neg"], ["Logistics & other", p.other, "− ", "neg"], [p.rules === "r21" ? "Staff wages & expenses" : "Staff expenses", p.staff, "− ", "neg"]].concat(Number(p.refunds || 0) > 0 ? [["Refunds to client", p.refunds, "− ", "neg"]] : []).forEach(function (r) {
+      [["Revenue", p.revenue, "", ""], ["Vendors", p.vendors, "− ", "neg"], ["Logistics & other", p.other, "− ", "neg"], [p.rules === "r21" ? "Staff wages & expenses" : "Staff expenses", p.staff, "− ", "neg"]].concat(Number(p.refunds || 0) > 0 ? [["Refunds to client", p.refunds, "− ", "neg"]] : []).concat(Number(p.recovered_client || 0) > 0 ? [["Damage recovered from client", p.recovered_client, "+ ", ""]] : []).forEach(function (r) {
         var row = el("div", "vb-pl-row"); row.appendChild(el("span", null, r[0])); row.appendChild(money(el("b", r[3], r[2] + fmt(r[1])))); body.appendChild(row);
       });
       var net = Number(p.net_profit || 0), tot = el("div", "vb-pl-row vb-pl-net");
@@ -486,7 +521,7 @@
     clear(box); box.hidden = false; box.classList.add("vb-biz", "bz", "bz-vbdue");
     var h = el("section", "bz-sec"); h.setAttribute("aria-labelledby", "bzVbDueT"); box.appendChild(h);
     var sh = el("div", "bz-sec-head"), st = el("h2", "bz-sec-t", "Vendor bills to pay"); st.id = "bzVbDueT"; sh.appendChild(st);
-    sh.appendChild(el("p", "bz-sec-sub", "Bills due in the next 2 weeks or already late, the TDS you deducted, and who Helm reminds."));
+    sh.appendChild(el("p", "bz-sec-sub", "Bills due in the next 2 weeks or already late, " + (india() ? "the TDS you deducted, " : "") + "and who Helm reminds."));
     h.appendChild(sh);
     var t0 = today(), msg = el("div", "vb-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
 
@@ -508,7 +543,7 @@
         var pillT = r.state === "overdue" ? Math.abs(Number(r.days) || 0) + " days late" : r.state === "today" ? "Today" : r.state === "soon" ? "In " + r.days + (Number(r.days) === 1 ? " day" : " days") : "No due date";
         cd.appendChild(el("span", "bz-pill " + (r.state === "overdue" ? "bz-pill-bad" : r.state === "today" ? "bz-pill-now" : "bz-pill-up"), pillT));
         if (r.due_date) cd.appendChild(el("div", "vb-muted", r.due_date));
-        if (r.gst_warn) cd.appendChild(el("div", "vb-warn", "GST credit: pay before " + (r.gst_deadline || "day 180")));
+        if (india() && r.gst_warn) cd.appendChild(el("div", "vb-warn", TW("GST credit: pay before ") + (r.gst_deadline || "day 180")));
         var cm = el("td", "num"); cm.setAttribute("data-label", "Left to pay"); cm.appendChild(money(el("span", "bz-m", fmt(r.open))));
         [cv, ce, cd, cm].forEach(function (c) { tr.appendChild(c); }); bd.appendChild(tr);
       });
@@ -522,7 +557,7 @@
     }
 
     // 2) TDS deducted this financial year
-    var c2 = bzCard("TDS deducted (this financial year)", BZ_IC.top, "bz-vb-tds"); h.appendChild(c2);
+    var c2 = bzCard("TDS deducted (this financial year)", BZ_IC.top, "bz-vb-tds"); if (india()) h.appendChild(c2);
     var rep = null; try { rep = await B.vendorBills.tdsReport(fyStart(t0), t0); } catch (e) { rep = null; }
     var tr2 = rep && Array.isArray(rep.rows) ? rep.rows : [];
     if (!tr2.length) bzEmpty(c2, "No TDS recorded on vendor payouts yet. Add it in the payout box on an event's Settlement page.");
@@ -580,8 +615,8 @@
       var pct = inp("number", "none"); pct.min = "0"; pct.max = "30"; pct.step = "0.01"; pct.value = c.tds_pct == null ? "" : String(c.tds_pct); pct.disabled = !ed;
       var late = sel([["admin", "Admins only"], ["finance", "Anyone who can edit Finance"]], c.late_who || "admin");
       [on[0], field("Who pays vendors", who), fRole, fPerson, field("Days before the due date", before), onDay[0], field("While late, every N days", every), mail[0],
-       vend[0], field("Vendor reminder: days before", vdays), field("Cash warning above (per vendor per day)", cash), field("GST credit warning at (days)", gstd),
-       field("Default TDS section", sec), field("Default TDS %", pct), field("Bills after an event is closed", late)].forEach(function (n) { g.appendChild(n); });
+       vend[0], field("Vendor reminder: days before", vdays)].concat(india() ? [field("Cash warning above (per vendor per day)", cash), field(TW("GST credit warning at (days)"), gstd),
+       field("Default TDS section", sec), field("Default TDS %", pct)] : [], [field("Bills after an event is closed", late)]).forEach(function (n) { g.appendChild(n); });
       card.appendChild(g); whoView();
       if (!ed) return;
       var ra = el("div", "vb-row-act"), save = el("button", "btn primary", "Save reminders"); save.type = "button"; ra.appendChild(save); card.appendChild(ra);

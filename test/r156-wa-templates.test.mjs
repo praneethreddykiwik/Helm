@@ -192,7 +192,7 @@ await t('page: plain reasons, background text, OTP verify text, health + categor
   assert.match(C.setupResultText({ ok: true, background: true, queued: 20 }), /^20 template\(s\) queued\. Setup is running in the background/);
   assert.match(C.setupResultText({ ok: true, created: 19, failed: [{ name: 'proposal_approval_otp', reason: 'auth_not_eligible' }, 'vendor_request'] }), /2 not accepted by Meta: proposal_approval_otp \(Verify your business in Meta Business Manager/);
   const h = r('public/integrations.html');
-  assert.match(h, /wa-connect-ui\.js\?v=4/); assert.match(h, /integrations\.css\?v=10/);
+  assert.match(h, /wa-connect-ui\.js\?v=5/); assert.match(h, /integrations\.css\?v=12/);
   assert.match(h, /Setup runs in the background – you can leave the page/);
   assert.match(r('public/page-tours.js'), /Template setup runs in the background - leave the page; a bell notice says when Meta is done/);
   assert.match(r('public/tour.js'), /const PT_V = "(?:3[4-9]|[4-9][0-9])";/);

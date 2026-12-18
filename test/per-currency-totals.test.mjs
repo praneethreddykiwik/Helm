@@ -129,7 +129,7 @@ t('insights: per-currency KPIs, chart switcher, per-event currency column (singl
 
 t('store-api: closed-event margins carry currency; profit + average margin per currency', () => {
   assert.match(store, /revenue: pl\.revenue, currency: BPStore\.quoteCurrency\(e\) \}\)\)/);
-  assert.match(store, /margins: \{ events: mlist, withRevenue, noRevenue, totalProfit, avgMargin, byCurrency \}/);
+  assert.match(store, /margins: \{ events: mlist, skipped: [^,]+, withRevenue, noRevenue, totalProfit, avgMargin, byCurrency \}/);
   assert.match(store, /avgMargin: w\.length \? Math\.round\(w\.reduce\(\(a, x\) => a \+ \(x\.marginPct \|\| 0\), 0\) \/ w\.length\) : null/);
 });
 

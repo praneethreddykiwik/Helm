@@ -10,6 +10,8 @@
    Built so Phase 3 (closure checklist + frozen P&L) can reuse renderPnl / renderVariance as they are. */
 (function () {
   "use strict";
+  // R305: the studio's own tax word (GST in India, VAT in the UAE ...) and whether Indian rules (TDS, 40A(3)) apply
+  function TW(s) { try { return window.BPStore.taxWord(s); } catch (e) { return s; } }
   var S = function () { return window.BPStore; };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
   function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
@@ -48,10 +50,11 @@
   }
   function renderPnl(box, m, fmt) {
     var pl = el("div", "ml-pl"); box.appendChild(pl);
-    plRow(pl, "Revenue (without GST)", m.revenue, fmt);
-    if (num(m.refunds_ex_tax) > 0) plRow(pl, "Refunds to the client (without GST)", m.refunds_ex_tax, fmt, { minus: true });
+    plRow(pl, TW("Revenue (without GST)"), m.revenue, fmt);
+    if (num(m.refunds_ex_tax) > 0) plRow(pl, TW("Refunds to the client (without GST)"), m.refunds_ex_tax, fmt, { minus: true });
     plRow(pl, "Net revenue", m.net_revenue, fmt, { cls: "ml-sub" });
     plRow(pl, "Event costs (expected)", m.cost_expected, fmt, { minus: true }).title = "Actual where known, else the agreed amount, else the estimate";
+    if (num(m.recovered_client) > 0) plRow(pl, "Damage recovered from client", m.recovered_client, fmt);   // R307 (0486): collected, no GST on it
     var g = num(m.gross_margin);
     plRow(pl, "Gross margin (contribution)" + (m.margin_expected_pct != null ? " · " + m.margin_expected_pct + "%" : ""), g, fmt, { cls: "ml-tot", vcls: g < 0 ? "neg" : "pos" });
     plRow(pl, "Studio overhead share", 0, fmt, { text: "not set yet", vcls: "ml-muted" });
@@ -59,10 +62,10 @@
     // tax view: GST collected vs input credit (only when there is GST)
     if (num(m.tax) > 0 || num(m.input_tax) > 0 || num(m.blocked_gst) > 0) {
       var tx = el("p", "ml-muted ml-tax");
-      tx.appendChild(document.createTextNode("GST collected (payable, not profit) "));
+      tx.appendChild(document.createTextNode(TW("GST collected (payable, not profit) ")));
       tx.appendChild(money(el("span", null, fmt(num(m.tax) - num(m.refunds_tax)))));
       if (num(m.input_tax) > 0) { tx.appendChild(document.createTextNode(" · input credit on vendor bills (not a cost) ")); tx.appendChild(money(el("span", null, fmt(m.input_tax)))); }
-      if (num(m.blocked_gst) > 0) { tx.appendChild(document.createTextNode(" · GST you can't claim, counted in cost ")); tx.appendChild(money(el("span", null, fmt(m.blocked_gst)))); }
+      if (num(m.blocked_gst) > 0) { tx.appendChild(document.createTextNode(TW(" · GST you can't claim, counted in cost "))); tx.appendChild(money(el("span", null, fmt(m.blocked_gst)))); }
       box.appendChild(tx);
     }
   }
@@ -141,7 +144,7 @@
         d1.appendChild(nm);
         var note = l.note || "";
         if (note) d1.appendChild(el("div", "ml-note" + (/^(not counted|replaced|in the plan only)/.test(note) ? " off" : ""), note));
-        if (l.gst_status === "unknown" && num(l.c_act) > 0) d1.appendChild(el("div", "ml-note warn", "GST unknown - counted with its GST"));
+        if (l.gst_status === "unknown" && num(l.c_act) > 0) d1.appendChild(el("div", "ml-note warn", TW("GST unknown - counted with its GST")));
         if (has(l.day_rate) && l.source === "crew") { var dr = el("div", "ml-note"); dr.appendChild(document.createTextNode("day rate ")); dr.appendChild(money(el("span", null, fmt(l.day_rate)))); d1.appendChild(dr); }
         // R189 (0372): confirmed attendance - overtime / allowance parts (admin lines only; others see one crew line)
         if (l.source === "crew" && l.wage_detail && (num(l.wage_detail.ot_amount) > 0 || num(l.wage_detail.allowance) > 0)) {
@@ -210,7 +213,7 @@
       clear(box); box.hidden = false; box.classList.add("card", "ml-card");
       var head = el("div", "ml-head"); head.appendChild(el("h2", null, "💰 Budget & margin"));
       var legacy = m.rules === "legacy";
-      head.appendChild(el("span", "ml-rules" + (legacy ? " legacy" : ""), legacy ? "Recorded numbers (legacy)" : "Counts staff wages · GST-clean"));
+      head.appendChild(el("span", "ml-rules" + (legacy ? " legacy" : ""), legacy ? "Recorded numbers (legacy)" : TW("Counts staff wages · GST-clean")));
       box.appendChild(head);
       box.appendChild(el("p", "sub", "Estimated vs actual cost per category, and what this event really makes."));
       if (legacy) {

@@ -174,7 +174,7 @@ t('pages: Budget / Closure get header + attention + plan vs actual (+ R198 cash 
 t('Settings -> Money rules: the amber band only when the server knows it (0376); the target stays in its own card', () => {
   assert.match(LOCK, /if \(has\(c\.margin_band\)\) \{/);
   assert.match(LOCK, /nf\(g3, "margin_band", "Traffic light: amber while the profit is up to this many points below the target"/);
-  assert.match(LOCK, /Change the target in the Target margin card\./);
+  assert.match(LOCK, /Change the target in Pricing & coupons\./);
   assert.doesNotMatch(LOCK, /"target_margin_pct"\s*[,:]\s*\{/);   // no second target-margin editor
 });
 t('SQL 0376: additive + guarded, finance-gated + own studio, read-only header, kept bodies, ranges, grants, APPLY verbatim', () => {

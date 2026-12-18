@@ -3,11 +3,13 @@ key: t-quotes
 order: 200
 part: Quotes & clients
 areas: quotes
-rev: 1
+rev: 2
 ---
 # Quotes and the quote flow
 
 Every quote is prepared on one guided page. You can jump between steps; the right-hand rail shows the live total and the next action.
+
+Already have the person as a lead? In step 1 pick them in **Fill from a lead** and their details fill in. If you press Back with unsaved work, Helm asks **Save this quote?** first.
 
 | Step | What you fill in |
 | --- | --- |

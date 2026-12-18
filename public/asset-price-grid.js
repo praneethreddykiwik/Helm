@@ -151,9 +151,10 @@
     var none = el("p", "apg-none", "No items match. Clear the search to see every item."); none.hidden = true;
 
     groups.forEach(function (g) {
-      var sec = el("section", "apg-group"); sec.setAttribute("data-cat", g.key);
-      var h = el("h4", "apg-gh"); h.id = "apg_h_" + g.key; h.appendChild(el("span", null, g.name)); var gc = el("span", "apg-gc"); h.appendChild(gc);
-      sec.setAttribute("aria-labelledby", h.id); sec.appendChild(h);
+      // R308: each category is folded behind its name + "22 items, 2 with your own price"
+      var sec = el("details", "apg-group"); sec.setAttribute("data-cat", g.key);
+      var sm = el("summary", "apg-sum"), h = el("h4", "apg-gh"); h.id = "apg_h_" + g.key; h.appendChild(el("span", null, g.name)); sm.appendChild(h);
+      var gc = el("span", "apg-gc"); sm.appendChild(gc); sec.appendChild(sm);
       var grid = el("div", "apg-grid"); sec.appendChild(grid);
       var gItems = [];
       g.items.forEach(function (it) {
@@ -211,11 +212,17 @@
       return r;
     }
     function counts() {
-      var q = search.value, shown = 0, custom = 0, changed = 0, keep = filterTypes(items.map(function (r) { return r.it; }), q);
+      var q = search.value, find = !!q.trim(), shown = 0, custom = 0, changed = 0, keep = filterTypes(items.map(function (r) { return r.it; }), q);
       Array.prototype.forEach.call(host.querySelectorAll(".apg-group"), function (sec) {
         var n = 0;
-        sec.__items.forEach(function (rec) { var ok = !!keep[rec.it.type]; rec.box.hidden = !ok; if (ok) n++; });
-        sec.hidden = !n; sec.__gc.textContent = String(n); shown += n;
+        var own = 0, edits = 0;
+        sec.__items.forEach(function (rec) { var ok = !!keep[rec.it.type]; rec.box.hidden = !ok; if (ok) n++;
+          if (rec.box.classList.contains("is-custom")) own++; if (rec.inp.value !== rec.saved) edits++; });
+        sec.hidden = !n; shown += n;
+        sec.__gc.textContent = n + (n === 1 ? " item" : " items") + (own ? " · " + own + " with your own price" : "") + (edits ? " · " + edits + " not saved yet" : "");
+        // a search opens what it found; clearing it puts back what was open before
+        if (find && sec.__was === undefined) sec.__was = sec.open;
+        if (find) sec.open = !!n; else if (sec.__was !== undefined) { sec.open = sec.__was; delete sec.__was; }
       });
       items.forEach(function (rec) { if (rec.box.classList.contains("is-custom")) custom++; if (rec.inp.value !== rec.saved) changed++; });
       none.hidden = shown > 0;
@@ -236,6 +243,7 @@
           var rec = items[i], r = paint(rec);
           if (!r.ok) {
             if (rec.box.hidden) { search.value = ""; counts(); }
+            rec.sec.open = true;   // R308: the caller puts the cursor in this box
             return { ok: false, error: r.error, input: rec.inp };
           }
           entries.push({ type: rec.it.type, value: r.value });

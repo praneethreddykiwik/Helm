@@ -133,7 +133,7 @@ select pg_temp.t('3g inbox e-mails: instant people get it, with the words', publ
 
 -- ---- 4) client reminders ----------------------------------------------------------------------------------------------------------------------
 delete from public.comms_settings where org_id = :A; delete from public.comms_outbox where quote_id = :Q;
-update public.payment_milestones set due_date = public._pst_today(:A), amount = 115080 where id = :M1; update public.payment_milestones set amount = 115080 where id = :M2;
+update public.payment_milestones set due_date = public._pst_today(:A), amount = 115080 where id = :M1; update public.payment_milestones set amount = 115080, due_date = public._pst_today(:A) + 30 where id = :M2;
 select public.comms_tick() \g /dev/null
 select pg_temp.t('4a a studio that chose nothing: no automatic client reminder', not exists (select 1 from public.comms_outbox where quote_id = :Q));
 insert into public.comms_settings(org_id, pay_enabled) values (:A, true);

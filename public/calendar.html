@@ -17,7 +17,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1120px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;flex-wrap:wrap;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)} .nav a.on{color:var(--accent)}
@@ -82,9 +82,9 @@
 <link rel="stylesheet" href="crew-schedule.css?v=5">
 <link rel="stylesheet" href="live-board.css?v=2">
 <link rel="stylesheet" href="events-calendar.css?v=5">
-<link rel="stylesheet" href="capacity-shortage.css?v=5"><link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="capacity-shortage.css?v=5"><link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -134,11 +134,11 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script src="crew-schedule.js?v=9"></script>
 <script src="live-board.js?v=3"></script>
 <script src="events-calendar.js?v=7"></script>
@@ -174,7 +174,13 @@
     const cs=data.conflicts.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
     // 0197: open stock shortages ("Short: 10 × Air Cooler — sourcing from Cool Rentals" / "— unsourced")
     const sh=(data.shortages||[]).slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-    if(!cs.length && !sh.length){ $("#conflicts").innerHTML='<div class="allclear">✓ No conflicts — every commitment fits.</div>'; return; }
+    // R305: a list that could not be read is said here - "No conflicts" only when everything was really checked
+    const un=(data.unchecked||[]).slice(), host=$("#conflicts");
+    const uncheckedNote=()=>{ const d=document.createElement("div"); d.className="conflict"; d.setAttribute("role","alert");
+      const t=document.createElement("div"); t.className="t"; t.textContent="⚠ Couldn't check "+(un.length>1?un.slice(0,-1).join(", ")+" and "+un[un.length-1]:un[0])+" for clashes. ";
+      const b=document.createElement("button"); b.type="button"; b.className="open"; b.textContent="Retry"; b.addEventListener("click",()=>BPUI.guard(b,load));
+      d.append(t,b); return d; };
+    if(!cs.length && !sh.length){ if(un.length){ host.replaceChildren(uncheckedNote()); return; } host.innerHTML='<div class="allclear">✓ No conflicts — every commitment fits.</div>'; return; }
     const ico={inventory:"📦",vendor:"🤝",staff:"👷",venue:"📍",unavailable:"🚫"};
     // 0198: each clashing event is a link to its workspace (where the clash is listed with its fixes);
     // a clash the team marked acknowledged says so (cancelled / closed events never clash)
@@ -183,11 +189,12 @@
       <span class="ico" aria-hidden="true">${ico[c.type]||"⚠"}</span>
       <div><div class="t">${esc(c.label)}<span class="ctype ${esc(c.type)}">${esc(c.type)}</span>${acks[c.key]?'<span class="ctype ack">acknowledged</span>':""}</div>
         <div class="d">${esc(c.detail)} — ${(c.events||[]).filter(Boolean).map(e=>`<a class="cfev" href="event.html?id=${encodeURIComponent(e.id)}">${esc(e.code)}</a>`).join(", ")}</div></div>
-      <span class="when${String(c.date||"")<new Date().toISOString().slice(0,10)?" past":""}">${esc(fmtDate(c.date))}</span></div>`).join("")+sh.map(x=>`<div class="conflict${x.source==="vendor"||x.source==="buy"?" short-src":""}">
+      <span class="when${String(c.date||"")<BPStore.todayLocal()?" past":""}">${esc(fmtDate(c.date))}</span></div>`).join("")+sh.map(x=>`<div class="conflict${x.source==="vendor"||x.source==="buy"?" short-src":""}">
       <span class="ico" aria-hidden="true">📦</span>
       <div><div class="t">${esc(x.text)}<span class="ctype inventory">${x.source==="vendor"||x.source==="buy"?"sourcing":"unsourced"}</span></div>
         <div class="d">${esc((x.event&&x.event.code)||"")}${x.event&&(x.event.title||x.event.eventType)?" · "+esc(evName(x.event)):""} — <a href="inventory.html?quote=${encodeURIComponent((x.event&&x.event.id)||"")}">open stock for this event</a></div></div>
       <span class="when">${esc(x.date?fmtDate(x.date):"no date")}</span></div>`).join("");
+    if(un.length) host.prepend(uncheckedNote());
   }
 
   function eventRow(a, clashDates){
@@ -309,7 +316,7 @@
     const C=BPStore.ops&&BPStore.ops.crew; await Promise.all(evs.filter(t=>!t.planned_start&&!t.event_date).map(async t=>{ try{ const b=C&&C.eventBrief?await C.eventBrief(t.quote_id):null; if(b&&b.event_date) t.event_date=b.event_date; }catch(e){} }));
     $("#agenda").innerHTML='<div class="empty">Events you are assigned to:</div>'+evs.map(t=>`<div class="ev confirmed">
       <div><span class="code">${esc(t.event_code||"")}</span> <span class="ttl">${esc(t.event_title||"")}</span>
-        <div class="sub">${(t.planned_start||t.event_date)?esc(fmtDate(String(t.planned_start||t.event_date).slice(0,10))):""}</div></div>
+        <div class="sub">${(t.planned_start||t.event_date)?esc(fmtDate(t.planned_start?BPStore.todayLocal(new Date(t.planned_start)):String(t.event_date).slice(0,10))):""}</div></div>
       <div class="chips"><a class="open" href="runsheet.html?id=${encodeURIComponent(t.quote_id)}" aria-label="Open ${esc(t.event_code||"event")}">Open</a></div></div>`).join("");
   }
   // crew schedule (0161): crew get "My schedule"; staff / calendar viewers (not crew) get "Team schedule"

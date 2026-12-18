@@ -9,7 +9,7 @@
 import { appBase, optionalExtra, postalAddress } from "./email-compliance.mjs";
 
 export type Extra = { footer: { text: string; html: string }; headers?: Record<string, string> };
-export type Topic = "trial" | "welcome" | "activity" | "follow_up" | "greetings";
+export type Topic = "trial" | "welcome" | "activity" | "follow_up" | "greetings" | "reminders";
 export type Answer = { ok?: boolean; opted_out?: boolean; token?: string } | null;
 type Env = (k: string) => string | undefined;
 type Rpc = { data: unknown; error: unknown };
@@ -44,6 +44,13 @@ export async function outboxOptOutAnswer(admin: Admin, id: string): Promise<Answ
   if (!missingFn(r.error)) return null;
   const v1 = await call(admin, "comms_outbox_unsub", { p_id: id });
   return !v1.error && v1.data && typeof v1.data === "object" ? v1.data as Answer : null;
+}
+
+// R311 (0491): a studio's payment / quote reminder row -> { ok, opted_out (this studio's reminders only), token }.
+// A database without 0491 (or any error) -> null: the reminder goes out exactly as before 0491 (service footer, no link).
+export async function outboxReminderAnswer(admin: Admin, id: string): Promise<Answer> {
+  const r = await call(admin, "comms_outbox_reminder_unsub", { p_id: id });
+  return !r.error && r.data && typeof r.data === "object" ? r.data as Answer : null;
 }
 
 // footer + headers from an answer, or why not (pure apart from env)

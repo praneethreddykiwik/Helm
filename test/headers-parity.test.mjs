@@ -283,12 +283,18 @@ t('security.txt: e-mail contact + Expires (RFC 9116), no internal notes, no unve
 
 t('microphone: only /chat and the crew work link may use it (voice notes), self only; camera stays off everywhere', () => {
   const MIC = (p) => p === '/chat' || p === '/chat.html' || p === '/work' || p === '/work.html' || /^\/[a-z0-9-]+\/work\/[^/]+$/.test(p) || /^\/[a-z0-9-]+\/chat$/.test(p);
+  // R305: the optional Location check (crew link) and "Use my location" (event-day page)
+  const GEO = (p) => /^\/work(\.html)?$/.test(p) || /^\/[a-z0-9-]+\/work\/[^/]+$/.test(p) || /^\/(command|command\.html|[a-z0-9-]+\/command)$/.test(p);
+  for (const p of ['/work', '/work.html', '/aurora-events/work/tok-123', '/command', '/command.html', '/aurora-events/command'])
+    for (const h of [vercelHeaders(p), netlifyHeaders(p)]) assert.match(h['permissions-policy'], /geolocation=\(self\)/, p);
+  for (const p of ['/chat', '/ops', '/dashboard', '/aurora-events/ops', '/aurora-events/events/e1/tasks', '/portal'])
+    for (const h of [vercelHeaders(p), netlifyHeaders(p)]) assert.match(h['permissions-policy'], /geolocation=\(\)/, p);
   for (const p of paths) {
     const want = MIC(p) ? /microphone=\(self\)/ : /microphone=\(\)/;
     for (const [host, h] of [['vercel.json', vercelHeaders(p)], ['_headers', netlifyHeaders(p)], ['server.js', serverHeaders(p.replace(/\.html$/, ''))]]) {
       const pp = h['permissions-policy'];
       assert.match(pp, /camera=\(\)/, host + ': camera must stay off on ' + p);
-      assert.match(pp, /geolocation=\(\)/); assert.match(pp, /payment=\(\)/);
+      assert.match(pp, GEO(p) ? /geolocation=\(self\)/ : /geolocation=\(\)/, host + ': location only on the crew link and the event-day page: ' + p); assert.match(pp, /payment=\(\)/);
       assert.match(pp, want, host + ': ' + (MIC(p) ? 'needs' : 'must not have') + ' the microphone: ' + p);
     }
   }

@@ -111,9 +111,9 @@ await (async () => {
   const paid = await CAT.entriesFor(admin, { integrationsPage: true }, { trial: false });
   const trial = await CAT.entriesFor(admin, { integrationsPage: true }, { trial: true });
   const txt = (l) => l.map((e) => e.text);
-  const OFF = ['Studio setup', 'General', 'Studio account', 'Import & custom fields', 'Import from Excel', 'Import staff', 'Import dishes',
+  const OFF = ['Studio setup', 'General', 'Details Helm uses to bill and contact you', 'Import & custom fields', 'Import from Excel', 'Import staff', 'Import dishes',
     'Import inventory', 'Import vendors', 'Data & compliance', 'Notifications', 'Photo renders', 'Client links — auto-expire', 'Templates',
-    'Layout templates', 'Logo URL', 'Accent colour', 'Audit log', 'Reports'];
+    'Layout templates', 'Logo URL', 'Audit log', 'Reports'];
   t('B5: search catalog - trial hides ' + OFF.length + ' restricted entries; paid studio unchanged', () => {
     for (const x of OFF) { assert.ok(txt(paid).includes(x), 'paid has ' + x); assert.ok(!txt(trial).includes(x), 'trial hides ' + x); }
     for (const x of ['Dashboard', 'Quotes & events', 'Leads', 'Plan & billing', 'Pricing & coupons', 'Menus & catalog', 'Users & invites', 'Venues', 'Two-step sign-in (2FA)'])
@@ -121,7 +121,7 @@ await (async () => {
     // ranked: "import" / "audit" / "studio" find nothing restricted in the trial
     for (const q of ['import', 'audit', 'studio', 'render', 'expire', 'template', 'brand', 'compliance', 'notification', 'general'])
       CAT.rank(q, trial, require('../public/settings-search-core.js'), 20).forEach((e) => assert.ok(!CAT.trialOff(e), q + ' -> ' + e.text));
-    assert.deepEqual(Object.keys(CAT.TRIAL_OFF_SECTIONS).sort(), ['compliance', 'data', 'general', 'links', 'ltemplates', 'notify', 'privacy', 'reminders', 'renders']);
+    assert.deepEqual(Object.keys(CAT.TRIAL_OFF_SECTIONS).sort(), ['compliance', 'data', 'general', 'links', 'ltemplates', 'notify', 'privacy', 'renders']);
     // the same list as control-split.js
     const m = /var TRIAL_OFF=(\{[^}]*\})/.exec(CS); assert.ok(m);
     assert.deepEqual(Object.keys(vm.runInNewContext('(' + m[1] + ')')).sort(), Object.keys(CAT.TRIAL_OFF_SECTIONS).sort());

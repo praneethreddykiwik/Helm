@@ -68,7 +68,9 @@
       return h("li", { cls: "hwd-row" + (gone ? " is-gone" : "") }, [h("span", { cls: "hwd-main" }, [h("b", { text: title(x) }), h("small", { text: gone ? "Cancelled" + (x.cancelled_by ? " by " + x.cancelled_by : "") + ": " + (x.cancel_reason || "") : line(ctx, x) })]), a.length ? h("span", { cls: "hwd-acts" }, a) : null]); }));
   }
   async function undo(S, env, x) {
-    var r = await global.BPUI.prompt("It stays on the list as cancelled. Why?", { title: "Undo " + title(x) + "?", label: "Reason (required)", required: true, requiredMessage: "Give a short reason.", okLabel: "Undo it" });
+    var c = null; try { c = await B().extras.onBill(env.q, x.id); } catch (e) { c = null; }   // R305: say it when the client is still charged for it
+    var r = await global.BPUI.prompt((c ? (c.status === "approved" ? "This is already on the client's bill. Undo does not take it off: add a change request of minus the amount on Budget. "
+      : "A change request for this is still open on Budget. Reject it there so the client is not charged. ") : "") + "It stays on the list as cancelled. Why?", { title: "Undo " + title(x) + "?", label: "Reason (required)", required: true, requiredMessage: "Give a short reason.", okLabel: "Undo it" });
     if (r === null) return; r = clean(r, 300); if (r.length < 3) { U.say(env.ctx, "The reason must be at least 3 characters.", "err"); return; }
     U.run(S, env, "extras", "undo it", async function () { var a = await B().extras.cancel(x.id, r); return a && a.changed === false ? { type: "info", text: "Already cancelled by someone else." } : title(x) + " cancelled."; });
   }

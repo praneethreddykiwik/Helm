@@ -9,7 +9,7 @@ const api = readFileSync(new URL("../public/store-api.js", import.meta.url), "ut
 test("budget.summary exposes an additive pricingMissing flag (revenue math unchanged)", () => {
   assert.match(api, /pricingMissing: !\(Number\(baseRevenue\) > 0\)/);
   assert.match(api, /const baseRevenue = \(ev && \(ev\.total != null \? ev\.total : \(ev\.pricing && ev\.pricing\.total\)\)\) \|\| 0;/);
-  assert.match(api, /received, balance, pricingMissing: !!b\.pricingMissing,/);
+  assert.match(api, /received, balance: first\.balance, [^;]*pricingMissing: !!b\.pricingMissing,/);
   // the flag's semantics: missing / 0 / non-numeric total => true
   const f = (t) => !(Number((t ?? null) || 0) > 0);
   assert.equal(f(undefined), true); assert.equal(f(0), true); assert.equal(f(125000), false);

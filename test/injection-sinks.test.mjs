@@ -55,23 +55,22 @@ t('chat media: only our own storage keys are signed — outside URLs never load'
 });
 
 // --- quotes.html print popup ------------------------------------------------
-const dlM = quotes.match(/async function downloadQuote\(id, ver\)\{([\s\S]*?)\n  \}\n/);
+const quoteDoc = read('public/quote-doc.js');   // R305: the one print document of quotes.html + flow.html
 t('quotes print: pricing fields reach the popup only as numbers', () => {
-  assert.ok(dlM, 'downloadQuote must exist');
-  const body = dlM[1];
+  const body = quoteDoc;
   for (const f of ['chairs', 'guests', 'serviceChargePct'])
     assert.ok(!new RegExp('\\$\\{p\\.' + f + '[^a-zA-Z]').test(body), `p.${f} must not be interpolated raw`);
-  const numM = body.match(/const num=(\(v\)=>\{[^\n]*\});/);
+  const numM = body.match(/var num = (function \(v\) \{[^\n]*\});/);
   assert.ok(numM, 'num() coercion helper must exist');
-  const num = eval(numM[1]);
+  const num = eval('(' + numM[1] + ')');
   assert.equal(num("0)</td></tr></table><meta http-equiv=refresh content='0;url=https://evil.example'>"), 0);
   assert.equal(num({ length: '<b>' }), 0);
   assert.equal(num('12'), 12);
   assert.equal(num(250), 250);
 });
 t('print popups cannot navigate the Helm tab (opener cleared)', () => {
-  assert.match(dlM[1], /window\.open\("","_blank"\); if\(w\)\{ w\.opener=null;/, 'quotes popup must clear opener first');
-  assert.match(flow, /window\.open\('','_blank'\); if\(w\)\{ w\.opener=null;/, 'flow popup must clear opener first');
+  assert.match(quoteDoc, /w\.opener = null;[\s\S]*root\.HelmPrintDoc\(w, html\)/, 'the print tab must clear opener first');
+  for (const s of [quotes, flow]) assert.doesNotMatch(s, /HelmPrintDoc\(/, 'both pages print through quote-doc.js');
 });
 
 // --- flow.html package cards --------------------------------------------------

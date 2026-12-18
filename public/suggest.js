@@ -32,6 +32,8 @@
     if (d && d.message) return String(d.message).slice(0, 200);
     return r.error === "network" ? "No connection. Check your internet and try again." : "Something went wrong. Please try again.";
   }
+  // R301: true when the BROWSER filled this box (autofill), not a bot - a real person's message must not be thrown away
+  function autofilled(el) { return [":autofill", ":-webkit-autofill"].some(function (s) { try { return el.matches(s); } catch (e) { return false; } }); }
   function page() { try { return (location.pathname || "/").slice(0, 120); } catch (e) { return null; } }
 
   /* ---- the public page (/suggest) ---- */
@@ -39,6 +41,16 @@
   if (form) {
     var $ = function (id) { return document.getElementById(id); };
     var cap = window.HelmCaptcha ? window.HelmCaptcha.guard($("sg-captcha"), "suggest") : null;
+    // R307: something is typed and not sent yet - the browser asks before the page is left (never after it was sent, and not
+    // when an e-mail / phone link is opened, which keeps the page)
+    (function () {
+      var off = 0; if (!window.addEventListener) return;
+      document.addEventListener("click", function (ev) { var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null; if (a && /^(mailto|tel|sms):/i.test(a.getAttribute("href") || "")) off = Date.now() + 2000; }, true);
+      window.addEventListener("beforeunload", function (ev) {
+        if (Date.now() < off || form.hidden || !["sg-message", "sg-email"].some(function (i) { var n = $(i); return n && n.value.trim() !== ""; })) return;
+        ev.preventDefault(); ev.returnValue = "";
+      });
+    })();
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var msg = $("sg-message").value.trim(), email = $("sg-email").value.trim(), e = $("sg-err");
@@ -47,7 +59,7 @@
       if (email && !/^[^\s@<>"',;:\\]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/.test(email)) return show("Please enter a valid e-mail, or leave it empty.", $("sg-email"));
       show("");
       var body = { message: msg, category: $("sg-kind").value || null, email: email || null, page: "/suggest" };
-      if ($("sg-website").value) body.website = $("sg-website").value;
+      if ($("sg-hp").value && !autofilled($("sg-hp"))) body.website = $("sg-hp").value;
       var btn = $("sg-send"); btn.disabled = true; btn.textContent = "Sending\u2026";
       (cap ? cap.pass() : Promise.resolve({ ok: true, pass: null })).then(function (c) {
         if (!c.ok) return { ok: false, captcha: c.message };
@@ -92,7 +104,7 @@
   // the shared Wave 16 validators (form-validate.js) - loaded once, the form works without them too
   function ensureValidate() {
     if (window.HelmValidate || document.getElementById("helm-fv-js")) return;
-    var sc = el("script", { id: "helm-fv-js" }); sc.src = "/form-validate.js?v=6"; document.head.appendChild(sc);
+    var sc = el("script", { id: "helm-fv-js" }); sc.src = "/form-validate.js?v=7"; document.head.appendChild(sc);
   }
   function checkText(v) {
     var HV = window.HelmValidate, r;
@@ -110,6 +122,11 @@
   function chip(text, cls) { return el("span", { class: "sgd-chip " + (cls || "") }, text); }
 
   var open = null;
+  // R312: what is typed in the suggestion box is kept in this browser tab until it is sent (closing the box or leaving
+  // the page no longer loses it). This tab only, never sent anywhere.
+  var DRAFT_KEY = "helm.suggest.draft";
+  function keepDraft(d) { try { if (d && String(d.text || "").trim()) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); else sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+  function keptDraft() { try { var d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null"); return d && typeof d.text === "string" ? d : null; } catch (e) { return null; } }
   function close() {
     if (!open) return;
     try { open.dlg.close(); } catch (e) {}
@@ -175,10 +192,11 @@
     var ta = p.querySelector("#sgd-msg"); if (!ta) return;
     var k = p.querySelector("input[name=sgd-kind]:checked");
     open.draft = { text: ta.value, kind: k ? k.value : "idea", share: !!(p.querySelector("#sgd-share") || {}).checked };
+    keepDraft(open.draft);
   }
 
   function sendView() {
-    var p = open.panel, d = open.draft || { text: "", kind: "idea", share: false };
+    var p = open.panel, d = open.draft || keptDraft() || { text: "", kind: "idea", share: false };
     var f = el("form", { class: "sgd-form", novalidate: "" });
     f.appendChild(el("p", { class: "sgd-sub" }, "An idea, something that is not working, or anything else. It goes straight to the Helm team, and you will see their reply under My suggestions."));
     var fs = el("fieldset", { class: "sgd-kinds" }); fs.appendChild(el("legend", null, "What is it?"));
@@ -204,7 +222,9 @@
       else { err.hidden = true; ta.removeAttribute("aria-invalid"); ta.classList.remove("fv-error"); }
       return r;
     }
-    ta.addEventListener("input", function () { paintCount(); if (touched) check(false); });
+    ta.addEventListener("input", function () { paintCount(); if (touched) check(false); saveDraft(); });
+    f.addEventListener("change", saveDraft);
+    if (d.text && !open.draft) f.appendChild(el("p", { class: "sgd-sub", role: "status" }, "We kept what you typed last time."));
     ta.addEventListener("blur", function () { if (ta.value.trim()) check(true); });
     var pg = page();
     var pgRow = el("label", { class: "sgd-chk", for: "sgd-page" });
@@ -234,8 +254,20 @@
       go.then(function (res) {
         send.disabled = false; send.textContent = "Send";
         if (res.ok && res.data && res.data.ok === true) {
-          open.draft = null; open.data = null;
+          open.draft = null; open.data = null; keepDraft(null);
           clear(p);
+          // R299: the server keeps the same text sent again within an hour ONCE (0271: double click / retry) and answers duplicate.
+          // Say so - "Thank you!" made the second one look lost. What was typed stays, to reword and send.
+          if (res.data.duplicate === true) {
+            open.draft = { text: ta.value, kind: body.category, share: shBox.checked }; keepDraft(open.draft);
+            p.appendChild(el("h3", { class: "sgd-h3" }, "We already have this one"));
+            p.appendChild(el("p", { class: "sgd-sub", role: "status" }, "You sent exactly the same text in the last hour, so it is kept once, with the type and sharing you chose the first time. To send a separate suggestion, change the wording."));
+            var r3 = el("div", { class: "sgd-row" });
+            var seen = el("button", { type: "button", class: "sgd-btn sgd-ghost" }, "See my suggestions"); seen.addEventListener("click", function () { show("mine"); });
+            var edit = el("button", { type: "button", class: "sgd-btn" }, "Change the wording"); edit.addEventListener("click", function () { show("send"); });
+            r3.appendChild(seen); r3.appendChild(edit); p.appendChild(r3); edit.focus();
+            return;
+          }
           p.appendChild(el("h3", { class: "sgd-h3" }, "Thank you!"));
           p.appendChild(el("p", { class: "sgd-sub" }, "The Helm team has your suggestion. We read every one, and the reply shows up under My suggestions."));
           var r2 = el("div", { class: "sgd-row" });

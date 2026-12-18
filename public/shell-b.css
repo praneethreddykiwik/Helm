@@ -149,8 +149,8 @@ html[data-shell="b"] #bpThemeToggle:not(.hb-item) { display: none; }   /* until 
 }
 @media (max-width: 819px) {
   html[data-shell="b"] body, html[data-shell="b"].hb-pinned body { padding-left: 0; }
-  html[data-shell="b"] .hb-rail { width: min(280px, 86vw) !important; transform: translateX(-100%); transition: transform .15s ease; box-shadow: none; z-index: 1001; }
-  html[data-shell="b"].hb-drawer .hb-rail { transform: none; box-shadow: 10px 0 30px rgba(0,0,0,.25); }
+  html[data-shell="b"] .hb-rail { width: min(280px, 86vw) !important; transform: translateX(-100%); visibility: hidden; transition: transform .15s ease, visibility 0s linear .15s; box-shadow: none; z-index: 1001; }   /* R305: hidden, not only off screen - its links are skipped by Tab / screen readers while closed */
+  html[data-shell="b"].hb-drawer .hb-rail { transform: none; visibility: visible; transition: transform .15s ease; box-shadow: 10px 0 30px rgba(0,0,0,.25); }
   html[data-shell="b"] .hb-lb, html[data-shell="b"] .hb-head { opacity: 1 !important; }
   html[data-shell="b"] .hb-pin { display: none; }
   html[data-shell="b"] .hb-burger { display: inline-flex; }
@@ -262,6 +262,8 @@ html[data-shell="b"] .hb-star[aria-pressed="true"] .hb-svg { fill: currentColor;
 html[data-shell="b"] .hb-rail:hover .hb-row:hover .hb-star, html[data-shell="b"] .hb-rail .hb-star:focus-visible,
 html[data-shell="b"].hb-pinned .hb-row:hover .hb-star, html[data-shell="b"] .hb-rail:focus-within .hb-row:focus-within .hb-star { display: inline-flex; }
 @media (hover: none) { html[data-shell="b"] .hb-rail .hb-star { display: inline-flex; } }
+/* R305: on a touch tablet the slim (icon-only) rail has no room for the stars - they lay over the icons, so a tap pinned the page instead of opening it. Keep the menu open to pin by touch. */
+@media (hover: none) and (min-width: 820px) { html[data-shell="b"]:not(.hb-pinned) .hb-rail .hb-star { display: none !important; } }
 html[data-shell="b"] .hb-star:hover { color: var(--hb-ink); background: var(--hb-bg2); }
 html[data-shell="b"] .hb-star:focus-visible { outline: 2px solid var(--hb-acc); outline-offset: -2px; }
 html[data-shell="b"] .hb-row:hover .hb-kh, html[data-shell="b"] .hb-row:focus-within .hb-kh, html[data-shell="b"] .hb-row:hover .hb-cnt, html[data-shell="b"] .hb-row:focus-within .hb-cnt { margin-right: 28px; }

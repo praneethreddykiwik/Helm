@@ -19,6 +19,11 @@ export const esc = (s: unknown) =>
 export const clean = (s: unknown, max = 80) =>
   String(s ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+// R305: an invitation goes to an address somebody only typed in, so a studio / person "name" that is really a web address is
+// not repeated. Narrow on purpose (known endings): "St.Mary Events" and "J.K.Events" stay as they are.
+const LINKY = /:\/\/|www\.|[a-z0-9-]\.(?:com|net|org|info|biz|xyz|online|site|store|shop|app|dev|live|link|click|top|pro|club|vip|co|io|in|me|uk|us|ae|sg|ru|cn|tk|ml|ga|cf|gq|ly|cc|tv)(?![a-z0-9])/i;
+export const safeName = (v: unknown, fallback: string, max = 80): string => { const n = clean(v, max); return n && !LINKY.test(n) ? n : fallback; };
+
 // subject lines must not carry CR/LF or angle brackets
 const subj = (s: string) => s.replace(/[\r\n<>]/g, " ");
 
@@ -76,8 +81,8 @@ export function roleLabel(role: unknown): string {
 export function inviteEmail(opts: { token: unknown; inviter?: unknown; studio?: unknown; role?: unknown; expires_at?: unknown; key?: string }): Mail | null {
   const link = joinLink(String(opts.token ?? ""), opts.key);
   if (!link) return null;
-  const studio = clean(opts.studio) || "your studio";
-  const inviter = clean(opts.inviter, 60) || "Your studio admin";
+  const studio = safeName(opts.studio, "your studio");
+  const inviter = safeName(opts.inviter, "Your studio admin", 60);
   const role = roleLabel(opts.role);
   const expires = fmtDate(opts.expires_at);
   const headline = `Join ${studio} on Helm`;
@@ -120,8 +125,8 @@ export function newLinkEmail(opts: { link: unknown; studio?: unknown; inviter?: 
   const link = String(opts.link ?? "");
   let ok = false; try { const u = new URL(link); ok = u.protocol === "https:"; } catch (_) { ok = false; }
   if (!ok || link.length > 4000) return null;
-  const studio = clean(opts.studio) || "your studio";
-  const inviter = clean(opts.inviter, 60) || "Your studio admin";
+  const studio = safeName(opts.studio, "your studio");
+  const inviter = safeName(opts.inviter, "Your studio admin", 60);
   const role = roleLabel(opts.role);
   const headline = `Join ${studio} on Helm`;
   const html = layout(headline, "Your new link to set your password.",

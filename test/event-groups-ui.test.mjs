@@ -87,7 +87,7 @@ t('chat composer: @ opens the member picker; Enter picks instead of sending; men
   assert.match(chat, /addEventListener\("keydown",e=>\{ if\(mpKey\(e\)\) return; if\(e\.key==="Enter"&&!e\.shiftKey\)/);
   assert.match(chat, /const ids=c\.kind==="broadcast"\?Object\.keys\(roster\):\(thread\.members\|\|\[\]\)\.map\(m=>m\.user_id\)/);
   assert.match(chat, /const meta=mentions\.length\?Object\.assign\(\{\},att\|\|\{\},\{mentions\}\):\(att\|\|null\);/);
-  assert.match(chat, /BPStore\.chat\.send\(activeId,\{kind,body,meta,reply_to/);
+  assert.match(chat, /BPStore\.chat\.send\(conv,\{kind,body,meta,reply_to/);
 });
 t('chat: event group menu has Refresh event details + workspace; pinned card bar', () => {
   assert.match(chat, /if\(c\.kind==="group"&&c\.quote_id\)\{/);

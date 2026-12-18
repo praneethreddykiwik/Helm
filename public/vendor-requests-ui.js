@@ -14,7 +14,7 @@
   var qs = new URLSearchParams(global.location.search);
   var quoteId = qs.get("quote") || qs.get("id") || null;
   var wantReq = /^[0-9a-f-]{36}$/i.test(qs.get("req") || "") ? qs.get("req") : null;   // R261: a notice opens its own request
-  var state = { rows: [], filter: wantReq ? "all" : "open", pay: {}, arr: {}, seeMoney: false, canAssign: false, canReview: false, vendors: null, events: null, loaded: false };
+  var state = { rows: [], filter: wantReq ? "all" : "open", pay: {}, arr: {}, ev: {}, seeMoney: false, canAssign: false, canReview: false, vendors: null, events: null, loaded: false };
 
   function h(tag, attrs, kids) {
     var el = doc.createElement(tag);
@@ -61,6 +61,7 @@
   }
   // R261: per event the bookings, bills and arrival rows behind the requests (what is really paid, who has left). Best effort: without them the card says what the request says.
   function extras() {
+    events();
     var ids = []; state.rows.forEach(function (r) { if (r.quote_id && ids.indexOf(r.quote_id) < 0) ids.push(r.quote_id); });
     return Promise.all(ids.slice(0, 12).map(function (q) {
       var none = function () { return null; };
@@ -72,6 +73,18 @@
         });
       });
     })).then(function () { state.rows.forEach(function (r) { if (r.booking_id && state.pay[r.booking_id]) r.pay = state.pay[r.booking_id]; }); render(); }, function () {});
+  }
+  // R305: the events as they are now (date, venue, guests) for the "changed since" lines. Best effort, at most 12 events with an open request.
+  function events() {
+    var st = S(), ids = []; state.rows.forEach(function (r) { if ((r.status === "sent" || r.status === "accepted") && r.quote_id && ids.indexOf(r.quote_id) < 0) ids.push(r.quote_id); });
+    if (!ids.length || !st.quotes) return Promise.resolve(); ids = ids.slice(0, 12);
+    return (quoteId ? st.quotes.get(quoteId).then(function (q) { return [q]; }) : st.quotes.list()).then(function (l) {
+      return Promise.all(ids.map(function (id) {
+        var q = (l || []).filter(function (x) { return x && x.id === id; })[0]; if (!q) return null;
+        return Promise.resolve().then(function () { return st.plan && st.plan.get ? st.plan.get(id) : null; }).catch(function () { return null; }).then(function (p) {
+          var c = q.client || {}; state.ev[id] = { date: String(q.eventDate || "").slice(0, 10), end: String(q.eventEndDate || "").slice(0, 10), venue: String((p && p.venue_name) || c.venueName || c.venue || "").trim(), guests: Number(c.guests) || 0 }; });
+      }));
+    }).then(function () { render(); }).catch(function () { /* the cards stay as they were */ });
   }
   // a notice ("sent a price") opens the request it is about
   function show() {
@@ -116,6 +129,22 @@
     rows.forEach(function (r) { box.appendChild(card(r)); });
   }
 
+  /* R305: the event changed after this vendor was asked (pure). ev = { date, end, venue, guests } of the event now, tz = the studio's clock.
+     Said on the card only: nothing is sent and nothing changes by itself. Set-up up to three days before the event is normal. */
+  function drift(r, ev, tz) {
+    if (!r || !ev || r.invoice_only || (r.status !== "sent" && r.status !== "accepted")) return [];
+    var out = [], day = "", k = function (v) { return String(v || "").toLowerCase().replace(/[\s,.-]+/g, " ").trim(); };
+    try { var d = r.when_at ? new Date(r.when_at) : null; if (d && !isNaN(d.getTime())) day = new Intl.DateTimeFormat("en-CA", { timeZone: tz || "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); } catch (e) { day = ""; }
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(ev.date || "")) {
+      var n = function (x) { return Date.parse(x + "T00:00:00Z") / 86400000; };
+      if (n(day) < n(ev.date) - 3 || n(day) > n(ev.end || ev.date) + 3) out.push({ k: "date", date: ev.date });
+    }
+    var a = k(r.where_text), b = k(ev.venue);
+    if (a && b && a.indexOf(b) < 0 && b.indexOf(a) < 0) out.push({ k: "venue", text: "The event is at " + ev.venue + ". This vendor was asked for " + r.where_text + "." });
+    if (Number(ev.guests) > 0 && Number(r.qty) > 0 && Number(ev.guests) !== Number(r.qty) && /guest|people|person|\bpax\b|plate|meal|buffet|cater|lunch|dinner/i.test(String(r.what || "")))
+      out.push({ k: "guests", text: "The event is for " + Number(ev.guests) + " guests. This vendor was asked for " + Number(r.qty) + "." });
+    return out;
+  }
   /* ---------------------------------------------------------------- one request card */
   function card(r) {
     var fl = isFlow(r), item = r.what + (Number(r.qty) > 0 ? " × " + Number(r.qty).toLocaleString("en-IN") : "");
@@ -142,6 +171,10 @@
       here && here.state !== "expected" ? h("div", { cls: "meta", text: "On the event day: " + here.text }) : null,
       r.pay && r.pay.reason && r.pay.k === "closed" ? h("div", { cls: "vrq-note", text: "Closed without payment: " + r.pay.reason }) : null,
       r.response_note && !(fl && r.offer && r.offer.note === r.response_note) ? h("div", { cls: "vrq-note", text: "“" + r.response_note + "”" }) : null]);
+    var ds = drift(r, state.ev[r.quote_id], S().studioTimezone ? S().studioTimezone() : "Asia/Kolkata");
+    if (ds.length) c.appendChild(h("div", { cls: "vrq-note vrq-warn", role: "note" }, ds.map(function (x) { var day = x.date; if (x.date) { try { day = (S().fmtStudioDate && S().fmtStudioDate(x.date, { style: "medium" })) || x.date; } catch (e) { /* as it is */ } }
+      return h("div", { text: x.text || "The event is on " + day + ". This vendor was asked for " + (r.when_text || "another day") + "." }); })
+      .concat([h("div", { text: "Check it with the vendor - Helm has not told them." })])));
     if (fl) {
       if (Array.isArray(r.lines) && r.lines.length > 1 && !r.offer) c.appendChild(h("ul", { cls: "vrq-lines" }, r.lines.map(function (l) { return h("li", { text: l.name + " × " + Number(l.qty).toLocaleString("en-IN") + (l.unit ? " " + l.unit : "") + (l.price != null ? " · " + inr(l.price, r.currency) + " each" : "") }); })));
       var st2 = F().steps(r); if (st2) c.appendChild(st2);
@@ -259,9 +292,9 @@
     });
   }
   function cancel(r) {
-    U().prompt("Why is this request cancelled?", { title: "Cancel the request to " + r.vendor_name, label: "Reason", maxLength: 500, required: true, okLabel: "Cancel request", cancelLabel: "Keep it" }).then(function (n) {
+    U().prompt("Why is this request cancelled?\n\nHelm does not message the vendor about it. Please call or message them yourself.", { title: "Cancel the request to " + r.vendor_name, label: "Reason", maxLength: 500, required: true, okLabel: "Cancel request", cancelLabel: "Keep it" }).then(function (n) {
       if (n === null) return; if (String(n).trim().length < 3) { toast("Say why it is cancelled.", "err"); return; }
-      return S().vendorRequests.cancel(r.id, n).then(function () { toast("Request cancelled. History is kept.", "ok"); return load(); },
+      return S().vendorRequests.cancel(r.id, n).then(function () { toast("Request cancelled. " + r.vendor_name + " was not told automatically - call or message them.", "ok"); return load(); },
         function (e) { toast(friendly(e, "cancel the request"), "err"); });
     });
   }
@@ -289,7 +322,10 @@
   }
   function openApprove(r, i) {
     var approvedSoFar = (r.invoices || []).filter(function (x) { return x.status === "approved"; }).reduce(function (a, x) { return a + Number(x.total_amount || 0); }, 0);
-    var over = approvedSoFar + Number(i.total_amount) > Number(r.agreed_amount || 0) + 0.005;
+    // R305 (0480): the agreed price is before tax, so the invoice's amount before tax is compared with it
+    var exTax = function (x) { return Number(x.taxable_amount != null ? x.taxable_amount : x.total_amount) || 0; }, invTax = Math.round((Number(i.total_amount || 0) - exTax(i)) * 100) / 100;
+    var exSoFar = (r.invoices || []).filter(function (x) { return x.status === "approved"; }).reduce(function (a, x) { return a + exTax(x); }, 0);
+    var over = exSoFar + exTax(i) > Number(r.agreed_amount || 0) + 0.005;
     var claim = h("select", { id: "vrqClaim" }, [h("option", { value: "", text: r.gst === false ? "No - the tax is a cost" : "Default (yes, except food / catering)" }), h("option", { value: "yes", text: r.gst === false ? "Yes" : "Yes - claim input credit" }), r.gst === false ? null : h("option", { value: "no", text: "No - GST is a cost" })]);
     var tdsS = h("select", { id: "vrqTdsS" }, ["", "194C", "194J", "194I", "194H", "194Q"].map(function (x) { return h("option", { value: x, text: x || "No TDS" }); }));
     var tdsA = h("input", { id: "vrqTdsA", type: "number", inputmode: "decimal", min: "0", step: "0.01" });
@@ -303,14 +339,14 @@
       h("div", { cls: "vrq-match" }, [
         h("div", {}, [h("span", { cls: "meta", text: "Agreed" }), h("b", { text: (r.invoice_only && !Number(r.agreed_amount) ? "Not agreed" : inr(r.agreed_amount, r.currency)) })]),
         h("div", {}, [h("span", { cls: "meta", text: "Approved so far" }), h("b", { text: inr(approvedSoFar, r.currency) })]),
-        h("div", {}, [h("span", { cls: "meta", text: "This invoice" }), h("b", { text: inr(i.total_amount, r.currency) })])]),
+        h("div", {}, [h("span", { cls: "meta", text: "This invoice" }), h("b", { text: inr(i.total_amount, r.currency) }), invTax > 0.005 ? h("span", { cls: "meta", text: inr(exTax(i), r.currency) + " + " + inr(invTax, r.currency) + (r.gst === false ? " tax" : " GST") }) : null])]),
       lines, i.has_file ? h("p", {}, [h("button", { type: "button", cls: "ic", text: "View invoice", on: { click: function () { viewFile(i); } } })]) : null,
       h("div", { cls: "fgrid" }, [
         h("div", { cls: "fld" }, [h("label", { for: "vrqClaim", text: india ? "GST input credit" : "Tax can be claimed back" }), claim]),
         h("div", { cls: "fld" }, [h("label", { for: "vrqDue", text: "Pay by (optional)" }), due]),
         india ? h("div", { cls: "fld" }, [h("label", { for: "vrqTdsS", text: "TDS section (optional)" }), tdsS]) : null,
         india ? h("div", { cls: "fld" }, [h("label", { for: "vrqTdsA", text: "TDS amount (₹)" }), tdsA]) : null]),
-      over ? h("label", { cls: "vrq-over" }, [allow, h("span", { text: "Approve above the agreed amount (" + inr(approvedSoFar + Number(i.total_amount) - Number(r.agreed_amount || 0), r.currency) + " more than agreed)" })]) : null,
+      over ? h("label", { cls: "vrq-over" }, [allow, h("span", { text: "Approve above the agreed amount (" + inr(exSoFar + exTax(i) - Number(r.agreed_amount || 0), r.currency) + " more than agreed, before tax)" })]) : null,
       errEl, h("div", { cls: "foot" }, [go])];
     var close = sheet("Approve invoice " + i.invoice_no + " · " + r.vendor_name, body);
     go.addEventListener("click", function () {
@@ -328,7 +364,7 @@
   function openPay(i, r) {
     var cur = r && r.currency, india = !r || r.gst !== false;
     var amt = h("input", { id: "vrqPayAmt", type: "number", inputmode: "decimal", min: "0", step: "0.01", value: String(Number(i.balance).toFixed(2)) });
-    var method = h("select", { id: "vrqPayM" }, ["UPI", "Bank transfer", "Cheque", "Cash", "TDS deducted"].map(function (x) { return h("option", { value: x.toLowerCase(), text: x }); }));
+    var method = h("select", { id: "vrqPayM" }, ["UPI", "Bank transfer", "Cheque", "Cash"].concat(india || Number(i.tds_amount) > 0 ? ["TDS deducted"] : []).map(function (x) { return h("option", { value: x.toLowerCase(), text: x }); }));
     var ref = h("input", { id: "vrqPayRef", maxlength: "120", autocomplete: "off" });
     var day = h("input", { id: "vrqPayDay", type: "date" });
     try { var d = new Date(); day.value = (window.BPStore && window.BPStore.todayLocal && window.BPStore.todayLocal()) || new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } catch (e) { /* ignore */ }   // r37: the studio's day
@@ -494,5 +530,5 @@
       .catch(function () { /* the page's own boot shows sign-in / access problems */ });
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot); else boot();
-  global.HelmVendorRequests = { reload: load, open: function () { setView("requests"); } };
+  global.HelmVendorRequests = { drift: drift, reload: load, open: function () { setView("requests"); } };
 })(typeof window !== "undefined" ? window : this);

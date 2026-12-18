@@ -55,7 +55,7 @@ t("reset flow: forgot → /reset-password redirect → updatePassword → into t
   assert.match(login, /QS\.get\("reset"\)==="1"/);
 });
 t("invite-mailer metadata keys match the template variables", () => {
-  assert.match(mailer, /studio: String\(r\?\.studio[\s\S]*role: roleLabel\(r\?\.role\)[\s\S]*invited_by: String\(r\?\.inviter/);   // 0205: human role label
+  assert.match(mailer, /studio: safeName\(r\?\.studio[\s\S]*role: roleLabel\(r\?\.role\)[\s\S]*invited_by: safeName\(r\?\.inviter/);   // 0205: human role label
   const inv = r("docs/ops/email-templates/invite-user.html");
   for (const v of [".Data.studio", ".Data.role", ".Data.invited_by", ".TokenHash", ".RedirectTo", ".Email"]) assert.ok(inv.includes("{{ " + v), v);
 });

@@ -14,15 +14,17 @@
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function ref(x) { return "x-" + String((x && x.id) || "").replace(/-/g, "").slice(0, 8); }
   function title(x) { var q = num(x && x.qty); return String((x && x.what) || "Extra").slice(0, 200) + (q && q !== 1 ? " × " + (Math.round(q * 100) / 100) : ""); }
-  // what the pages show: [{ x, state }] state = decide | bill | asked | billed | refused (our cost / cancelled are left out)
+  // what the pages show: [{ x, state }] state = decide | bill | asked | billed | refused (our cost / cancelled are left out), and
+  // cancelled_billed = cancelled, but its change request is still approved or open (R305: the client is still charged)
   function rows(list, changes) {
     var ch = (changes || []).filter(Boolean);
-    return ((list && list.items) || []).filter(function (x) { return x && !x.cancelled_at && x.decision !== "our_cost"; }).map(function (x) {
+    return ((list && list.items) || []).filter(function (x) { return x && (x.cancelled_at || x.decision !== "our_cost"); }).map(function (x) {
       var r = ref(x), mine = ch.filter(function (c) { return String(c.detail || "").indexOf("Extra ref " + r) >= 0; });
       var st = mine.some(function (c) { return c.status === "approved"; }) ? "billed" : mine.some(function (c) { return c.status !== "rejected" && c.status !== "declined" && c.status !== "cancelled"; }) ? "asked"
         : x.decision !== "bill" ? "decide" : mine.length ? "refused" : "bill";
+      if (x.cancelled_at) st = st === "billed" || st === "asked" ? "cancelled_billed" : "";
       return { x: x, state: st };
-    });
+    }).filter(function (r) { return r.state; });
   }
   function open(rs) { return (rs || []).filter(function (r) { return r.state !== "billed"; }); }
   // the one sentence of the closing warning ("" = nothing to say)
@@ -31,6 +33,7 @@
     var e = function (k) { return k + (k === 1 ? " extra" : " extras"); };
     if (b) out.push(e(b) + " marked “To bill later” " + (b === 1 ? "is" : "are") + " not on the bill yet");
     if (a) out.push(e(a) + " " + (a === 1 ? "waits" : "wait") + " as a change request that is not approved");
+    var c = n(["cancelled_billed"]); if (c) out.push(e(c) + " " + (c === 1 ? "was cancelled but is" : "were cancelled but are") + " still on the bill - add a change request of minus the amount to take " + (c === 1 ? "it" : "them") + " off");
     if (d) out.push(e(d) + " " + (d === 1 ? "is" : "are") + " not decided (bill to client or our cost)");
     return out.length ? out.join(". ") + ". You can still close." : "";
   }
@@ -49,7 +52,7 @@
     var ch = []; try { ch = (await B().budget.listChanges(q)) || []; } catch (e) { return null; }
     return { list: l, rows: rows(l, ch) };
   }
-  var WORDS = { decide: ["To decide", "warn"], bill: ["Not on the bill yet", "warn"], refused: ["Change request refused", "warn"], asked: ["Change request - not approved yet", "info"], billed: ["On the bill", "ok"] };
+  var WORDS = { decide: ["To decide", "warn"], bill: ["Not on the bill yet", "warn"], refused: ["Change request refused", "warn"], asked: ["Change request - not approved yet", "info"], billed: ["On the bill", "ok"], cancelled_billed: ["Cancelled, still on the bill", "warn"] };
   async function mount(host, o) {
     o = o || {}; if (!host) return null; var q = String(o.quoteId || ""), d = await read(q);
     var rs = d ? d.rows : [], show = o.warn ? open(rs) : rs;
@@ -77,7 +80,7 @@
         });
         a.appendChild(b); });
       if (r.state === "bill" || r.state === "refused") { var l = el("a", "btn sm primary", "Add to the bill"); l.href = href(q, x); l.setAttribute("aria-label", "Add to the bill: " + title(x)); a.appendChild(l); }
-      if (r.state === "asked") { var m = el("a", "btn sm", "Open change requests"); m.href = href(q); a.appendChild(m); }
+      if (r.state === "asked" || r.state === "cancelled_billed") { var m = el("a", "btn sm", "Open change requests"); m.href = href(q); a.appendChild(m); }
       li.appendChild(a); ul.appendChild(li);
     });
     host.appendChild(ul); return d;
@@ -87,6 +90,7 @@
     var m = /^#extra-([0-9a-f-]{36})$/i.exec(String((global.location && global.location.hash) || "")); if (!m) return null;
     var d = await read(q), r = d ? d.rows.filter(function (z) { return String(z.x.id).toLowerCase() === m[1].toLowerCase(); })[0] : null;
     if (!r) return null;
+    if (r.state === "cancelled_billed") return { already: "billed" };
     if (r.state === "asked" || r.state === "billed") return { already: r.state };
     return { title: title(r.x).slice(0, 120), detail: ("Added on the day" + (r.x.asked_by ? ", asked by " + r.x.asked_by : "") + ". Extra ref " + ref(r.x)).slice(0, 300), cost: r.x.cost != null ? num(r.x.cost) : null };
   }

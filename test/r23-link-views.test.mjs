@@ -70,7 +70,7 @@ await t('pages: quotes rows, event workspace chip, flow step 9 panel, Settings c
   assert.ok(EVENT.includes('id="lvChip" data-link-views data-quote-from-url hidden'));
   assert.ok(FLOW.includes('id="lvPanel" data-link-views="panel" data-quote-from-url hidden'));
   assert.ok(FLOW.indexOf('id="lvPanel"') > FLOW.indexOf('id="sec-approve"') && FLOW.indexOf('id="lvPanel"') < FLOW.indexOf('id="sec-pay"'), 'inside step 9');
-  assert.ok(CONTROL.includes('id="lvCard" data-link-views-settings hidden') && CONTROL.indexOf('id="lvCard"') < CONTROL.indexOf('id="commsCard"'));
+  assert.ok(CONTROL.includes('id="lvCard" data-link-views-settings hidden') && CONTROL.indexOf('id="commsCard"') < CONTROL.indexOf('id="lvCard"'));
 });
 
 await t('preview buttons carry #preview (never counted as a client view)', () => {

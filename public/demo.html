@@ -8,7 +8,7 @@
 <meta name="description" content="Walk through a sample Helm Events studio: dashboard, quotes, a client proposal, leads, calendar, an event workspace, settlement and profit. Read-only, no sign-up.">
 <link rel="canonical" href="https://www.helm.events/demo">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#0d8a5c">
@@ -18,26 +18,26 @@
 <meta property="og:title" content="Demo Studio — Explore Helm Events, No Sign-up">
 <meta property="og:description" content="Walk through a sample Helm Events studio: dashboard, quotes, a client proposal, leads, calendar, an event workspace, settlement and profit. Read-only, no sign-up.">
 <meta property="og:url" content="https://www.helm.events/demo">
-<meta property="og:image" content="https://www.helm.events/og/helm-og-v2.png">
+<meta property="og:image" content="https://www.helm.events/og/helm-og-v3.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Helm Events — event management software">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Demo Studio — Explore Helm Events, No Sign-up">
 <meta name="twitter:description" content="Walk through a sample Helm Events studio: dashboard, quotes, a client proposal, leads, calendar, an event workspace, settlement and profit. Read-only, no sign-up.">
-<meta name="twitter:image" content="https://www.helm.events/og/helm-og-v2.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.helm.events/#org", "name": "Helm Events", "alternateName": ["Helm", "HELM", "helm.events"], "url": "https://www.helm.events/", "logo": {"@type": "ImageObject", "url": "https://www.helm.events/icon-512.png", "width": 512, "height": 512}, "image": "https://www.helm.events/og/helm-og-v2.png", "email": "info@helm.events", "sameAs": [], "contactPoint": [{"@type": "ContactPoint", "contactType": "sales", "email": "sales@helm.events"}, {"@type": "ContactPoint", "contactType": "customer support", "email": "notifications@helm.events"}]}, {"@type": "WebSite", "@id": "https://www.helm.events/#website", "name": "Helm Events", "alternateName": "Helm", "url": "https://www.helm.events/", "publisher": {"@id": "https://www.helm.events/#org"}, "inLanguage": "en"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.helm.events/"}, {"@type": "ListItem", "position": 2, "name": "Demo", "item": "https://www.helm.events/demo"}]}]}</script>
+<meta name="twitter:image" content="https://www.helm.events/og/helm-og-v3.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.helm.events/#org", "name": "Helm Events", "alternateName": ["Helm", "HELM", "helm.events"], "url": "https://www.helm.events/", "logo": {"@type": "ImageObject", "url": "https://www.helm.events/icon-512.png", "width": 512, "height": 512}, "image": "https://www.helm.events/og/helm-og-v3.png", "email": "info@helm.events", "sameAs": [], "contactPoint": [{"@type": "ContactPoint", "contactType": "sales", "email": "sales@helm.events"}, {"@type": "ContactPoint", "contactType": "customer support", "email": "notifications@helm.events"}]}, {"@type": "WebSite", "@id": "https://www.helm.events/#website", "name": "Helm Events", "alternateName": "Helm", "url": "https://www.helm.events/", "publisher": {"@id": "https://www.helm.events/#org"}, "inLanguage": "en"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.helm.events/"}, {"@type": "ListItem", "position": 2, "name": "Demo", "item": "https://www.helm.events/demo"}]}]}</script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/public-theme.js?v=4"></script>
+<script src="/public-theme.js?v=5"></script>
 <script src="/console-warning.js?v=1"></script>
-<script src="/demo.js?v=8"></script>
+<script src="/demo.js?v=10"></script>
 <link rel="stylesheet" href="/fonts/g/plus-jakarta-sans-879c6e23.css">
-<link rel="stylesheet" href="/demo.css?v=5">
+<link rel="stylesheet" href="/demo.css?v=6">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="dm-banner" role="region" aria-label="Demo notice">
-  <a class="dm-logo" href="/" aria-label="Helm home"><img src="/brand/helm-logo-emerald.svg?v=1" alt="Helm" width="56" height="24"></a>
+  <a class="dm-logo" href="/" aria-label="Helm home"><img src="/brand/helm-logo-emerald.svg?v=2" alt="Helm" width="56" height="24"></a>
   <p class="dm-msg"><b>Demo · read-only</b><span class="dm-more"> — a sample studio with made-up clients. Nothing here is real or saved.</span></p>
   <div class="dm-acts">
     <label class="dm-theme" for="dmTheme"><span class="sr-only">Theme</span>
@@ -54,13 +54,13 @@
 <div class="dm-app">
   <nav class="dm-side" aria-label="Demo studio">
     <div class="dm-brand"><span class="dm-mark" aria-hidden="true"></span><span><b>Marigold Events</b><small>Sample studio</small></span></div>
-    <a class="dm-nav" href="#dashboard" data-view="dashboard">Dashboard</a>
-    <a class="dm-nav" href="#leads" data-view="leads">Leads</a>
-    <a class="dm-nav" href="#quotes" data-view="quotes">Quotes</a>
-    <a class="dm-nav" href="#proposal" data-view="proposal">Client proposal</a>
-    <a class="dm-nav" href="#calendar" data-view="calendar">Calendar</a>
-    <a class="dm-nav" href="#event" data-view="event">Event workspace</a>
-    <a class="dm-nav" href="#settlement" data-view="settlement">Settlement &amp; P&amp;L</a>
+    <a class="dm-nav" href="/demo#dashboard" data-view="dashboard">Dashboard</a>
+    <a class="dm-nav" href="/demo#leads" data-view="leads">Leads</a>
+    <a class="dm-nav" href="/demo#quotes" data-view="quotes">Quotes</a>
+    <a class="dm-nav" href="/demo#proposal" data-view="proposal">Client proposal</a>
+    <a class="dm-nav" href="/demo#calendar" data-view="calendar">Calendar</a>
+    <a class="dm-nav" href="/demo#event" data-view="event">Event workspace</a>
+    <a class="dm-nav" href="/demo#settlement" data-view="settlement">Settlement &amp; P&amp;L</a>
     <a class="dm-nav dm-ext" href="/try">2D/3D planner ↗</a>
   </nav>
   <main id="main" class="dm-main" tabindex="-1">

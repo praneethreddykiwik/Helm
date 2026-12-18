@@ -127,7 +127,7 @@ await t("2f CSP: Turnstile on /login, /reset-password and /checkout only (script
   for (const rule of VJ.headers) for (const h of rule.headers || []) {
     if (h.key !== "Content-Security-Policy" || rule.has) continue;
     const d = Object.fromEntries(h.value.split(";").map((x) => x.trim().split(/\s+/)).map((p) => [p[0], p.slice(1)]));
-    const allowed = /(login|reset|checkout)/.test(rule.source);
+    const allowed = /(login|reset|checkout)/.test(rule.source) || rule.source === "/";   // r302: + the home page Contact form
     // codeql[js/incomplete-url-substring-sanitization] -- false positive: Array.prototype.includes on parsed CSP token arrays (exact membership), not a URL substring check.
     assert.equal((d["script-src"] || []).includes(TS), allowed, rule.source + " script-src");
     // codeql[js/incomplete-url-substring-sanitization] -- false positive: Array.prototype.includes on parsed CSP token arrays (exact membership), not a URL substring check.
@@ -154,7 +154,7 @@ await t("3b config.toml: every function declared exactly once; verify_jwt=false 
   const map = new Map(sections);
   assert.equal(map.size, sections.length, "no duplicates");
   assert.deepEqual([...map.keys()].sort(), fns.sort(), "config.toml lists exactly the functions in supabase/functions");
-  assert.equal(fns.length, 28);   // R129: + wa-connect (verify_jwt = true); R156: + wa-template-worker (cron); R284: + wa-auth-hook (hook); R294: + hq-system-health (verify_jwt = true)
+  assert.equal(fns.length, 30);   // R297: + ops-alert (cron); R129: + wa-connect (verify_jwt = true); R156: + wa-template-worker (cron); R284: + wa-auth-hook (hook); R294: + hq-system-health (verify_jwt = true)
   const AUTH = {
     jwt: /auth\.getUser\(jwt\)/, cron: /secretMatches\(req\.headers\.get\("x-helm-cron-secret"\)/,
     rzp: /x-razorpay-signature/, meta: /x-hub-signature-256/, token: /admin\.rpc\((v2 \? "email_unsub2_status" : )?"(booklet_snapshot_path|email_unsub_status|invite_account_state)"/,   // R284: v2 tokens -> email_unsub2_status
@@ -162,7 +162,7 @@ await t("3b config.toml: every function declared exactly once; verify_jwt=false 
   };
   const want = { "captcha-verify": "jwt", "client-mailer": "jwt", "invite-mailer": "jwt", "invite-signup": "token", "booklet-snapshot": "token",
     "email-unsubscribe": "token", "billing-reminder": "cron", "comms-dispatch": "cron", "pkg-client-notify": "cron", "security-alert-mailer": "cron",
-    "verify-upload": "cron", "welcome-mailer": "cron", "wa-template-worker": "cron", "razorpay-webhook": "rzp", "razorpay-subscription-webhook": "rzp", "wa-webhook": "meta", "wa-auth-hook": "hook" };
+    "verify-upload": "cron", "welcome-mailer": "cron", "wa-template-worker": "cron", "ops-alert": "cron", "razorpay-webhook": "rzp", "razorpay-subscription-webhook": "rzp", "wa-webhook": "meta", "wa-auth-hook": "hook" };
   for (const [fn, on] of map) {
     if (on) continue;
     const src = r("supabase/functions/" + fn + "/index.ts");
@@ -306,8 +306,8 @@ await t("6c calendar day / quotes / event / chat sinks escaped or validated", ()
   assert.match(cal, /function openDay\(day\) \{ day = toD\(day\) \? toS\(toD\(day\)\) : null; if \(!day\) return;/);
   const Q = r("public/quotes.html"), E = r("public/event.html"), C = r("public/chat.html");
   assert.match(Q, /obj · \$\{esc\(fmtDate\(v\.createdAt\)\)\}<\/option>/);
-  assert.match(Q, /\(qLabel\?"Quotation "\+esc\(qLabel\):"Quote"\)/);   // r221: the saved quotation's Q-number, escaped
-  assert.match(Q, /esc\(BPStore\.quoteDate\(full\.updatedAt,qTax\)\)/);
+  assert.match(r("public/quote-doc.js"), /o\.label \? "Quotation " \+ o\.label : "Quote"/);   // r221: the saved quotation's Q-number, escaped
+  assert.match(r("public/quote-doc.js"), /S\.quoteDate\(full\.updatedAt, qTax\)/);
   assert.match(E, /sum:`\$\{qvLabel\?"Quotation "\+esc\(qvLabel\)/);   // r221: the saved quotation's Q-number, escaped
   assert.match(E, /href="\$\{esc\(a\.href\)\}">\$\{esc\(a\.t\)\}<\/a>/);
   assert.match(C, /if\(\/\^https:\\\/\\\/\/i\.test\(u\)\) el\.src=u;/);

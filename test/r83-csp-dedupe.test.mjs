@@ -3,6 +3,7 @@
 // the ~9 KB policy per page group. Vercel applies every matching rule in order (later wins),
 // so a policy may repeat only where a later rule must re-assert it over an earlier one:
 //   - /:studio/(proposal|portal|booklet)/:ref  re-asserts the portal policy over /i/(.*) (slug "i")
+//   - "/" repeats the public-forms policy: Vercel does not match "/" with that rule's optional group (r302)
 //   - the builder rule re-asserts the catch-all policy over /i/(.*) (/i/builder, /i/events/x/floor-plan)
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ const raw = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
 const v = JSON.parse(raw);
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
-const ORDER_REQUIRED = new Set(['/([a-z0-9-]+)/(proposal|portal|booklet)/([^/]+)',
+const ORDER_REQUIRED = new Set(['/', '/([a-z0-9-]+)/(proposal|portal|booklet)/([^/]+)',
   '/(builder|try|builder\\.html|try\\.html|[a-z0-9-]+/events/[^/]+/floor-plan|[a-z0-9-]+/builder)']);
 
 t('vercel.json stays well below the 204,800-byte Vercel limit (< 190,000)', () => {

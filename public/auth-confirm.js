@@ -8,7 +8,8 @@
      signup / email     → signed in → /login routes to the studio (only when THIS browser started that
                           sign-up; otherwise "E-mail confirmed - sign in", so a link made for someone
                           else's account can never sign this browser into it)
-     email_change       → "E-mail changed - sign in"
+     email_change       → "E-mail changed - sign in"; R305: after only the first of the two links (old + new address)
+                          "One more step - open the other link too"
    Already signed in → nothing is verified until the person chooses "Sign out and continue".
    External file: no inline script, so the hash-based CSP needs no change for this page's logic.
    Round 19: loaded BEFORE store-api.js, so the right words show at once ("Confirming your email…" for a
@@ -93,7 +94,9 @@
       if (link.invite) {
         var need = link.type === "invite";
         var np = await BPStore.auth.needsPassword();
-        if (np !== null) need = np;
+        // R305: an "invite" link only goes to a login whose e-mail was never confirmed. A password that is already
+        // on it was set before anyone proved the address (maybe by a stranger), so a new one is always chosen here.
+        if (np !== null && link.type !== "invite") need = np;
         // R32 AUTH-4: never silently - "Continue as <e-mail>" (one click) or sign out
         askContinue(user.email, { title: "Join your studio on Helm",
           sub: "Continue as " + (user.email || "this account") + " to accept the invitation. Not you? Sign out - this browser keeps nothing.",
@@ -109,8 +112,9 @@
       say("Email confirmed", "Setting up your studio…"); handoff(); go(link.next); return; }
     // round 19: confirmed in another browser - never silently: "Continue as <e-mail>" (one click) or sign out
     if (SIGNUP && user && user.email) { askContinue(user.email); return; }
+    var half = link.type === "email_change" && !!res && res.session === false;   // first of the two links: not changed yet
     try { await BPStore.auth.signOut(); } catch (e) {}
-    go("/login?confirmed=" + (link.type === "email_change" ? "email_change" : "1"));
+    go("/login?confirmed=" + (link.type === "email_change" ? (half ? "email_change_half" : "email_change") : "1"));
   }
 
   async function start() {

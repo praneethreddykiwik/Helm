@@ -121,12 +121,14 @@
     try { await S().demo.seed(); toast("Demo studio ready — look around! Everything marked “Demo ·” is sample data."); global.location.reload(); }
     catch (e) { done(); toast(errMsg(e, "load the demo data"), "err", b); }
   }
+  // R305 (0483): a sample event with the studio's own payment, bill, wages, approval or files is kept as theirs
+  function keptText(n) { n = Math.floor(Number(n)) || 0; return n > 0 ? " " + n + (n === 1 ? " sample event you used was kept as yours." : " sample events you used were kept as yours.") : ""; }
   async function clearDemo(then) {
     if (await trialNow()) { toast(TRIAL_KEEP, "info"); return false; }   // QA B3
     const ok = await confirmDlg("This removes only the sample rows marked “Demo ·” (events, leads, staff, vendors, items, packages, layout). Your own data is never touched. Demo venues are switched off, and a demo item one of your real events uses is kept.",
       { title: "Remove all demo data?", okLabel: "Remove demo data", danger: true });
     if (!ok) return false;
-    try { await S().demo.clear(); toast("Demo data removed. Your own data is untouched."); }
+    try { const r = await S().demo.clear(); toast("Demo data removed." + keptText(r && r.events_kept) + " Your own data is untouched."); }
     catch (e) { toast(errMsg(e, "remove the demo data"), "err"); return false; }
     if (then) global.location.assign(then); else global.location.reload();
     return true;
@@ -139,7 +141,7 @@
       { title: "Clear sample data?", okLabel: "Clear sample data", danger: true });
     if (!ok) return false;
     const done = busy(b, "Clearing\u2026");
-    try { await S().demo.clearSample(); toast("Sample data cleared. Your own data is untouched."); }
+    try { const r = await S().demo.clearSample(); toast("Sample data cleared." + keptText(r && r.kept_in_use) + " Your own data is untouched."); }
     catch (e) { done(); toast(errMsg(e, "clear the sample data"), "err", b); return false; }
     global.location.reload();
     return true;
@@ -149,7 +151,7 @@
       { title: "Reset demo data?", okLabel: "Reset demo data" });
     if (!ok) return;
     const done = busy(b, "Resetting…");
-    try { await S().demo.reset(); toast("Demo data reset."); global.location.reload(); }
+    try { const r = await S().demo.reset(); toast("Demo data reset." + keptText(r && r.kept_in_use)); global.location.reload(); }
     catch (e) { done(); toast(errMsg(e, "reset the demo data"), "err", b); }
   }
   /* ---- "Start my own studio" (0123) --------------------------------------- */
@@ -204,9 +206,10 @@
       try { await S().demo.setMode("own"); toWelcome(); } catch (e) { done(); toast(errMsg(e, "keep the demo data"), "err", ev.currentTarget); } }));
     const go = btn("Remove samples & set up my studio", "btn primary danger", async () => {
       const done = busy(go, "Removing samples…");
-      try { await S().demo.clear(); }
+      let r = null;
+      try { r = await S().demo.clear(); }
       catch (e) { done(); toast(errMsg(e, "remove the demo data"), "err", go); return; }
-      toast("Sample data removed. Your own data is untouched.");
+      toast("Sample data removed." + keptText(r && r.events_kept) + " Your own data is untouched.");
       if (opts.then === "checkout") global.location.assign(nextAfterFresh(opts.then)); else toWelcome();
     });
     row.appendChild(go);

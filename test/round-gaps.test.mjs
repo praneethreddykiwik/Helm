@@ -12,8 +12,8 @@ const tests = []; const t = (n, f) => tests.push([n, f]);
 t('onboarding loads HelmCountry + smart import after store-api; wizard uses real HelmCountry names', () => {
   const h = read('public/onboarding.html');
   const i = (s) => h.indexOf(s);
-  assert.ok(i('country-profile.js?v=7') > 0 && i('country-profile.js') < i('store-api.js?v=431'));
-  for (const s of ['xlsx-lite.js?v=2', 'smart-import-core.js?v=7', 'smart-import.js?v=6']) assert.ok(i(s) > i('store-api.js'), s);
+  assert.ok(i('country-profile.js?v=7') > 0 && i('country-profile.js') < i('store-api.js?v=443'));
+  for (const s of ['xlsx-lite.js?v=3', 'smart-import-core.js?v=8', 'smart-import.js?v=7']) assert.ok(i(s) > i('store-api.js'), s);
   global.HelmCountry = req('../public/country-profile.js');
   const W = req('../public/onboarding-wizard.js');
   const ae = W.countryDefaults('AE'); assert.equal(ae.currency, 'AED'); assert.equal(ae.taxName, 'VAT'); assert.equal(ae.taxRate, 5); assert.equal(ae.idLabel, 'TRN');
@@ -51,8 +51,8 @@ t('payment terms + supplier header + attribute merge helpers', () => {
 t('flow advance % + terms, quote print header + terms', () => {
   const f = read('public/flow.html');
   assert.match(f, /function applyPayTerms\(only\)/); assert.match(f, /BPStore\.paymentTerms\(rates/); assert.match(f, /id="pay_terms"/); assert.match(f, /dataset\.touched/);
-  const q = read('public/quotes.html');
-  assert.match(q, /BPStore\.quoteSupplier\(full, studioOrg\)/); assert.match(q, /sup\.taxIdLabel/); assert.match(q, /\$\{termsHtml\}/);
+  const q = read('public/quote-doc.js');   // R305: the shared document
+  assert.match(q, /S\.quoteSupplier\(full, o\.org\)/); assert.match(q, /sup\.taxIdLabel/); assert.match(q, /\$\{termsHtml\}/);
   assert.doesNotMatch(q, /<h1>Helm Events<\/h1>/);
 });
 t('portal formats with the quote currency (0090)', () => {

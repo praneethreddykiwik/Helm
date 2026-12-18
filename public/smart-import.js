@@ -46,7 +46,7 @@
     const buf = await file.arrayBuffer();
     const u8 = new Uint8Array(buf);
     const kind = X ? X.kindOf(u8) : "text";
-    if (kind === "zip") { if (!X) throw new Error("Excel reader not loaded."); const r = await X.readXlsx(buf); return r.rows || []; }
+    if (kind === "zip") { if (!X) throw new Error("Excel reader not loaded."); const r = await X.readXlsx(buf); const t = r.rows || []; t.truncated = r.truncated === true; return t; }
     if (kind === "ole") throw new Error("Old Excel (.xls) files can't be read here. In Excel choose File > Save As > Excel Workbook (.xlsx) or CSV, then import that.");
     return C.parseCSV(C.decode(u8));
   }
@@ -115,7 +115,7 @@
           const table = await readFile(file);
           if (!table.some((r) => (r || []).some((c) => String(c == null ? "" : c).trim()))) throw new Error("The file is empty.");
           st.fileName = file.name.slice(0, 80); st.table = table;
-          const [saved, existing] = await Promise.all([S.getMapping(entity).catch(() => null), S.existing(entity).catch(() => [])]);
+          const [saved, existing] = await Promise.all([S.getMapping(entity).catch(() => null), S.existing(entity).catch(() => { throw new Error("We could not check who or what is already in Helm, so nothing was imported. Check your connection and try again."); })]);   // R305: an empty list here would add everything a second time
           st.saved = saved; st.existing = existing || [];
           const hd = C.detectHeader(table, entity); st.headerIndex = hd.index; st.headers = hd.headers;
           st.mapping = C.autoMap(entity, st.headers, table.slice(hd.index + 1, hd.index + 201), saved);
@@ -204,6 +204,7 @@
     /* ---------- 3. review ---------- */
     function build() {
       st.built = C.buildRows(entity, st.table, st.headerIndex, st.mapping);
+      if (st.table.truncated) st.built.truncated = true;   // the Excel reader stopped at the row limit
       C.markDuplicates(entity, st.built.rows, st.existing);
     }
     function statusBadge(r) {
@@ -242,6 +243,7 @@
           const sel = acts.length > 1 ? h("select", { class: "hi-sel sm", "aria-label": "Action for row " + r.line }, acts.map((a) => h("option", { value: a, selected: r.action === a, text: label[a] }))) : h("span", { text: label[r.action] });
           if (acts.length > 1) sel.addEventListener("change", () => { C.setAction(entity, r, sel.value); renderReview0(); });
           const det = Object.entries(r.fields).filter(([k]) => k !== "name").map(([k, v]) => (C.fieldOf(entity, k) || { label: k }).label + ": " + (Array.isArray(v) ? v.join(", ") : v))
+            .concat(r.action === "create" && r.kindGuess ? ["Type: " + (r.kindGuess === "nonveg" ? "non-veg" : "veg") + " (our guess - add a Veg / Non-veg column to set it)"] : [])
             .concat(Object.keys(r.attributes).length ? ["+" + Object.keys(r.attributes).length + " more"] : []).join(" \u00B7 ");
           return h("tr", { class: r.status === "error" ? "hi-err" : r.status === "new" ? "" : "hi-dup" }, [
             h("td", { text: String(r.line) }), h("td", {}, statusBadge(r)),

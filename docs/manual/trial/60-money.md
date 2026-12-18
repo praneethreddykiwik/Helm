@@ -3,7 +3,7 @@ key: t-money
 order: 600
 part: Money
 areas: finance, settlement, closure
-rev: 1
+rev: 2
 ---
 # Budget, payments and closing
 
@@ -13,7 +13,7 @@ Each event has one Budget page: what it should cost and earn. The client's requi
 @shot m-budget | Budget: estimated against actual, and the margin on every line.
 
 ## Payments & invoice
-Record client payments, pay vendors and staff, and handle refunds. A wrong payment is voided - kept and crossed out - never deleted.
+Record client payments and how they were paid, pay vendors and staff, and handle refunds. A wrong payment is voided - kept and crossed out - never deleted. Approved extras are added to what the client owes.
 
 @shot m-settlement | Payments & invoice: collect from the client, pay your vendors and staff.
 

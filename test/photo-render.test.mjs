@@ -137,8 +137,8 @@ t('builder: Render dialog markup with style / camera / theme / quality / count, 
   assert.match(html, /<option value="4">4<\/option>/);
   assert.match(html, /Photo renders aren’t switched on for your studio yet\./);
   assert.doesNotMatch(html, /OPENAI_API_KEY/);
-  assert.match(html, /builder-3d\.js\?v=38"><\/script>\n<script src="photo-render-prompt\.js\?v=13"><\/script>\n<script src="photo-render-ui\.js\?v=14"><\/script>/);
-  assert.match(cap, /photo-render-ui\.js\?v=14/);
+  assert.match(html, /builder-3d\.js\?v=39"><\/script>\n<script src="photo-render-prompt\.js\?v=13"><\/script>\n<script src="photo-render-ui\.js\?v=15"><\/script>/);
+  assert.match(cap, /photo-render-ui\.js\?v=15/);
   assert.doesNotMatch(html, /style="/);
 });
 t('dialog: three captures (clean 3D labels none, plan plain, plan names + measure), ≤1536 px, render via BPStore', () => {
@@ -163,7 +163,7 @@ t('store-api: render goes to the render-photo edge function only; area + RPCs', 
   assert.match(s, /key: "photo_render"/);
   for (const r of ['photo_render_list', 'photo_render_image', 'photo_render_use_in_booklet', 'photo_render_settings_get', 'photo_render_settings_set']) assert.match(s, new RegExp('"' + r + '"'));
   assert.match(rd('public/control.html'), /id="prCard"/);
-  assert.match(rd('public/control.html'), /photo-render-settings\.js\?v=3/);
+  assert.match(rd('public/control.html'), /photo-render-settings\.js\?v=4/);
 });
 
 // ---- no key in client code; OpenAI only server-side ----

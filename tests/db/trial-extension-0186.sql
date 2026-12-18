@@ -58,7 +58,7 @@ end $$;
 create or replace function pg_temp.trial(p_email text) returns text language plpgsql as $$
 declare r text; begin
   perform pg_temp.login(p_email);
-  r := pg_temp.try(format('select public.start_self_serve_trial(%L, %L, %L, %L)::text', 'T186 ' || p_email, 'Asia/Kolkata', 'INR', 'own'));
+  r := pg_temp.try(format('select public.start_self_serve_trial(%L, %L, %L, %L)::text', 'T186 ' || translate(p_email, '@.', '  ') /* 0486: a name is never an address */, 'Asia/Kolkata', 'INR', 'own'));
   perform pg_temp.su(); return r;
 end $$;
 create or replace function pg_temp.org_of(p_email text) returns uuid language sql as $$

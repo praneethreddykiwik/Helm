@@ -25,6 +25,8 @@ verify_jwt = true
 verify_jwt = true
 [functions.wa-connect]   # R129 (0337): signed-in studio admin (getUser + wa_connect_org in code too)
 verify_jwt = true
+[functions.gmail-connect]   # R304 (0477): signed-in studio admin (getUser + studio_mail_org in code too)
+verify_jwt = true
 [functions.render-photo]   # signed-in staff (getUser in code too); owner-only feature
 verify_jwt = true
 [functions.send-otp]   # public approval page (anon JWT) + approval token checked in the DB
@@ -54,6 +56,8 @@ verify_jwt = false
 [functions.billing-reminder]   # cron secret HELM_BILLING_CRON_SECRET
 verify_jwt = false
 [functions.comms-dispatch]   # cron secret HELM_COMMS_SECRET
+verify_jwt = false
+[functions.ops-alert]   # R297 (0474): cron secret HELM_OPS_ALERT_SECRET
 verify_jwt = false
 [functions.pkg-client-notify]   # cron secret HELM_PKG_NOTIFY_SECRET
 verify_jwt = false

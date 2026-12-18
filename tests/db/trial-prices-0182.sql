@@ -36,7 +36,7 @@ end $$;
 create or replace function pg_temp.trial(p_email text, p_tz text default 'Asia/Kolkata', p_cur text default 'INR') returns uuid language plpgsql as $$
 declare r jsonb; begin
   perform pg_temp.newuser(p_email); perform pg_temp.login(p_email);
-  r := public.start_self_serve_trial('T ' || p_email, p_tz, p_cur, 'demo');
+  r := public.start_self_serve_trial('T ' || split_part(p_email, '@', 1), p_tz, p_cur, 'demo');
   perform pg_temp.su(); return (r ->> 'org_id')::uuid;
 end $$;
 create or replace function pg_temp.d(p text) returns text language sql as $$ select E'Demo \u00b7 ' || p $$;

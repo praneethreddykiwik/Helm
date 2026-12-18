@@ -363,8 +363,8 @@
       var a = H("a", "ic-open", "Open event →", acts); a.href = ctx.href(r.id);
       var back = H("button", "ic-back", "← All events", acts); back.type = "button"; back.addEventListener("click", function () { pick("all"); });
       var k = H("div", "ic-mini", null, body), m = marginOf(r);
-      [["Revenue (ex-tax)", M(r.revenue, c), ""], ["Cost", M(costOf(r), c), ""], ["Profit", M(r.profit, c), num(r.profit) < 0 ? "neg" : "pos"], ["Margin", m == null ? "-" : m + "%", m != null && m < 0 ? "neg" : ""],
-       ["Collected", M(r.collected, c), ""], ["Outstanding", M(r.outstanding, c), num(r.outstanding) > 0 ? "warn" : ""]].forEach(function (x) {
+      [["Revenue (ex-tax)", M(r.revenue, c), ""], ["Cost", M(costOf(r), c), ""]].concat(num(r.recovered) > 0 ? [["Damage recovered from client", M(r.recovered, c), ""]] : [], [["Profit", M(r.profit, c), num(r.profit) < 0 ? "neg" : "pos"], ["Margin", m == null ? "-" : m + "%", m != null && m < 0 ? "neg" : ""],
+       ["Collected", M(r.collected, c), ""], ["Outstanding", M(r.outstanding, c), num(r.outstanding) > 0 ? "warn" : ""]]).forEach(function (x) {
         var d = H("div", "ic-m", null, k); H("div", "ic-mv " + x[2], x[1], d); H("div", "ic-ml", x[0], d); });
       var g = H("div", "ic-grid2", null, body);
       var p1 = H("section", "ic-panel", null, g); H("h4", null, "Where the money goes", p1); chartDonut(p1, totals([r]), c);

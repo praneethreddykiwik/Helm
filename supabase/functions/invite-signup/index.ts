@@ -66,7 +66,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { errTag, reportToSentry, responders } from "../_shared/cors.ts";
 import { BodyTooLarge, clientIp, checkLimits, readJsonCapped, tooMany } from "../_shared/limits.ts";
-import { clean, inviteEmail, MAIL_KEY_RE, mintMailKey, newLinkEmail, roleLabel, sha256Hex } from "../invite-mailer/templates.ts";
+import { clean, inviteEmail, MAIL_KEY_RE, mintMailKey, newLinkEmail, roleLabel, safeName, sha256Hex } from "../invite-mailer/templates.ts";
 import { mailConfig, sendMail } from "../_shared/mailer.ts";
 import { isReservedEmail, RESERVED_EMAIL_MESSAGE } from "../_shared/reserved-email.mjs";
 import { logger } from "../_shared/log.ts";
@@ -141,6 +141,18 @@ export function mapAccount(row: unknown): { account: AccountState; confirmed: bo
   if (r.account === "unconfirmed") return { account: "unconfirmed", confirmed: false };   // self sign-up never confirmed
   if (r.account === "existing") return { account: "existing", confirmed: c };
   return { account: "unknown", confirmed: null };
+}
+
+// R305: the login of THIS invitation's own address, never confirmed -> a random password (best effort)
+// deno-lint-ignore no-explicit-any
+async function dropUnprovenPassword(admin: any, token: string, onError: (tag: string) => void): Promise<void> {
+  try {
+    const { data: uid } = await admin.rpc("invite_auth_user_id", { p_token: token });
+    if (typeof uid !== "string" || !/^[0-9a-f-]{36}$/i.test(uid)) return;
+    const password = "Aa9!" + [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const { error } = await admin.auth.admin.updateUserById(uid, { password });
+    if (error) onError(errTag(error));
+  } catch (_) { /* 0205 not applied / no answer: the page still asks for a new password */ }
 }
 
 // R32 AUTH-1: constant-time compare of SHA-256(k) with the stored hash
@@ -229,7 +241,7 @@ async function byEmail(mode: "lookup" | "send", email: string, ip: string, json:
   if (r.invited_by) {
     try { const { data } = await admin.from("profiles").select("full_name").eq("id", r.invited_by).maybeSingle(); inviter = clean(data?.full_name, 60); } catch (_) { /* "Your studio admin" */ }
   }
-  const studio = clean(r.studio, 120);
+  const studio = safeName(r.studio, "", 120);   // R305: never a web address as the studio name
   if (mailConfig().provider) {
     const mail = inviteEmail({ token, inviter, studio, role: r.role, expires_at: r.expires_at, key: await mintMailKey(admin, token) });
     if (mail) {
@@ -239,7 +251,7 @@ async function byEmail(mode: "lookup" | "send", email: string, ip: string, json:
   }
   // no provider (or it refused): Supabase Auth's own e-mail, like invite-mailer - a new address gets the
   // "Invite user" e-mail, an existing login the "Magic Link" one (never creating a user by OTP)
-  const meta = { studio: studio.slice(0, 120), role: roleLabel(r.role).slice(0, 60), invited_by: inviter.slice(0, 120) };
+  const meta = { studio: studio.slice(0, 120), role: roleLabel(r.role).slice(0, 60), invited_by: safeName(inviter, "", 120) };
   const { error: iErr } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: link, data: meta });
   if (!iErr) return json({ ok: true, sent: true });
   if (isRateLimited(iErr)) return json({ error: "We sent it a moment ago - check your inbox (and spam), or try again in a minute.", code: "rate_limited" }, 429);
@@ -354,6 +366,11 @@ Deno.serve(async (req) => {
       if (!EMAIL.test(bound)) return json({ error: "This invitation's e-mail address can't receive a link.", code: "send_failed" }, 400);
       const link = joinLink(token, Deno.env.get("APP_URL"));
       if (!link) return json({ error: "This invitation link isn't valid.", code: "invalid_invite" }, 400);
+      // R305: the login was made by somebody who never proved this address, so the password on it may be a stranger's.
+      // It is replaced with a random one nobody knows BEFORE the link is made (a password change also cancels older
+      // links). The person chooses their own password after opening the new link. A failure never blocks the link:
+      // /auth/confirm asks for a new password after every "invite" link anyway.
+      if (st.account === "unconfirmed") await dropUnprovenPassword(admin, token, (tag) => log.error("unproven password not replaced", tag));
       // With an e-mail provider (same as invite-mailer): Supabase only MAKES the one-time token
       // (generateLink: "invite" while never confirmed, else "magiclink" - never creating a login for a
       // "needs_link" state); Helm sends it in the branded invitation look as a www.helm.events
@@ -366,7 +383,7 @@ Deno.serve(async (req) => {
           const ctx = await contextOf();
           const mail = newLinkEmail({ link: action, studio: ctx.studio, inviter: ctx.inviter, role: inv.role });
           if (mail) {
-            const r = await sendMail({ to: bound, subject: mail.subject, html: mail.html, text: mail.text, studio: ctx.studio, txReason: "invite" });
+            const r = await sendMail({ to: bound, subject: mail.subject, html: mail.html, text: mail.text, studio: safeName(ctx.studio, "", 120), txReason: "invite" });
             if (r.status === "sent") return json({ ok: true, sent: true });
           }
         } else if (isRateLimited(gErr)) {

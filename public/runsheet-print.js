@@ -17,11 +17,12 @@
     return (window.BPStore && typeof window.BPStore.clock12 === "function") ? window.BPStore.clock12(s) : s;
   }
   // one plain row per run-sheet line
-  function rowsOf(items) {
+  function nextDay(ev, t) { var R = window.BPStore && window.BPStore.runsheet; return !!(t && ev && R && R.nextDay && R.nextDay(ev.eventTime, t)); }   // R305
+  function rowsOf(items, ev) {
     return (Array.isArray(items) ? items : []).map(function (i) {
       var end = addMin(i.start_time, i.duration_min);
       return {
-        start: clock(i.start_time),
+        start: clock(i.start_time) + (nextDay(ev, i.start_time) ? " (next day)" : ""),
         end: end ? clock(end) : "",
         mins: i.duration_min != null && i.duration_min !== "" ? String(i.duration_min) : "",
         what: String(i.title || ""),
@@ -50,7 +51,7 @@
   // margin (so the browser prints no link / date line); a repeated empty head / foot row gives every page its spacing.
   function buildSheet(ev, items) {
     var old = document.getElementById("rsPrintSheet"); if (old) old.remove();
-    var rows = rowsOf(items), cols = colsOf(rows);
+    var rows = rowsOf(items, ev), cols = colsOf(rows);
     var box = el("section", "rsp-sheet"); box.id = "rsPrintSheet"; box.setAttribute("aria-hidden", "true");
     var frame = el("table", "rsp-frame"), fh = el("thead"), ff = el("tfoot"), fb = el("tbody");
     var sp1 = el("tr"), sp1d = el("td", "rsp-gap"); sp1.appendChild(sp1d); fh.appendChild(sp1);
@@ -127,7 +128,7 @@
   // only characters the PDF's built-in font can draw (Latin-1 + the few extra Windows-1252 marks)
   function latinOnly(str) { return /^[\u0000-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]*$/.test(str); }
   function pdfOf(ev, items) {
-    var rows = rowsOf(items), cols = colsOf(rows);
+    var rows = rowsOf(items, ev), cols = colsOf(rows);
     var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
     var L = 40, y = 48;
     doc.setProperties({ title: "Event-day run-sheet - " + titleOf(ev), creator: "Helm" });

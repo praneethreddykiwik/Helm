@@ -16,7 +16,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:960px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -81,9 +81,9 @@
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="proposal-polish.css?v=2">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -175,9 +175,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="save-back.js?v=2"></script><script src="flow-resume.js?v=12"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="save-back.js?v=2"></script><script src="flow-resume.js?v=12"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -249,8 +249,11 @@
     BPUI.toast("The saved proposal couldn't be loaded, so saving and publishing are paused to avoid overwriting it. Retry loading first.",{type:"err"});
     return true;
   }
+  // R305: a line still sitting in the scope box is part of the proposal - it was dropped without a word
+  function pendingScope(){ if(!$("#p_scope").value.trim() || !editable()) return true; $("#p_addScope").click(); return !$("#p_scope").value.trim(); }
   function saveProposal(){
     if(blocked()) return;
+    if(!pendingScope()){ $("#p_scope").focus(); return; }
     return BPUI.guard($("#p_save"),async()=>{
       $("#p_msg").textContent="";
       try{ await BPStore.proposal.save(id,{ concept:$("#p_concept").value.trim()||null, theme:$("#p_theme").value.trim()||null, palette, images, scope });
@@ -261,6 +264,7 @@
   async function setPublished(v,btn){
     if(blocked()) return;
     if(!v && !(await BPUI.confirm("Unpublish the proposal? The client's link will stop working until you publish again.",{title:"Unpublish proposal?",okLabel:"Unpublish",danger:true}))) return;
+    if(v && !pendingScope()){ $("#p_scope").focus(); return; }
     if(v && dirty.isDirty()){   // unsaved edits would go live as the OLD content: save them first
       await saveProposal();
       if(dirty.isDirty()){ BPUI.toast("Your latest edits could not be saved, so the proposal was not published.",{type:"err"}); return; }
@@ -312,7 +316,7 @@
   $("#p_addColor").addEventListener("click",()=>{ if(!editable()) return; const c=String($("#p_color").value||"").toLowerCase(); if(!HEX.test(c)){ BPUI.toast("Pick a valid colour.",{type:"err"}); return; } if(!palette.includes(c)){ palette.push(c); dirty.mark(); } renderPalette(); });
   $("#p_addImg").addEventListener("click",()=>{ if(!editable()) return; const raw=$("#p_img").value.trim(); if(!raw) return; const r=BPStore.validate.url(raw); if(!r.ok||!safeImg(r.value)){ BPUI.toast(r.ok?"Use an https:// image link.":r.error,{type:"err"}); $("#p_img").focus(); return; } images.push(r.value); dirty.mark(); $("#p_img").value=""; renderGallery(); });
   $("#p_addScope").addEventListener("click",()=>{ if(!editable()) return; const s=$("#p_scope").value.trim(); const nk=(t)=>String(t||"").normalize("NFKC").toLowerCase().replace(/&/g," and ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(); if(s && scope.some(x=>nk(x)===nk(s))){ BPUI.toast("\u201c"+s+"\u201d is already in the scope list.",{type:"err"}); return; } if(s){ scope.push(s); dirty.mark(); $("#p_scope").value=""; renderScope(); } });
-  ["#p_concept","#p_theme"].forEach(x=>$(x).addEventListener("input",()=>dirty.mark()));
+  ["#p_concept","#p_theme","#p_scope"].forEach(x=>$(x).addEventListener("input",()=>dirty.mark()));
   $("#propRetry").addEventListener("click",()=>BPUI.guard($("#propRetry"),loadProposal));
   $("#p_img").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#p_addImg").click(); } });
   $("#p_scope").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#p_addScope").click(); } });

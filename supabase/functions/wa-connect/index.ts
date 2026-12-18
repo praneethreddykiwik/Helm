@@ -118,6 +118,8 @@ Deno.serve(async (req) => {
       let webhook = false;
       try { const s = await graph(token, `${encodeURIComponent(waba)}/subscribed_apps`, { method: "POST" }); webhook = s.status >= 200 && s.status < 300 && s.body?.success === true; }
       catch (e) { log.error("subscribe", errTag(e)); }
+      // R305: Meta said yes, but Helm's own receiver (wa-webhook) answers only when both of its secrets are set
+      if (!Deno.env.get("WHATSAPP_APP_SECRET") || !Deno.env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN")) webhook = false;
       const states = await readStates(admin, org, token, waba);
       return json({ ok: true, status: "connected", display_phone: v.display, verified_name: v.name, quality: v.quality || null, webhook,
         templates: states || {}, summary: templateSummary(states || {}) });

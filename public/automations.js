@@ -45,36 +45,36 @@
   function registry() {
     return [
       { key: "pay_reminders", group: "clients", name: "Payment reminders", sends: ["clients"], how: "E-mail / WhatsApp",
-        what: "Reminds a client before, on and after each payment is due. Stops as soon as it is paid.", hash: "#reminders",
+        what: "Reminds a client before, on and after each payment is due. Stops as soon as it is paid.", hash: "#payment-reminders",
         ask: "This will e-mail (or WhatsApp) your clients before, on and after each payment is due.",
         detail: function (d) { var p = d.pay || {}; if (p.before_days == null) return "";
           return p.before_days + " days before" + (p.on_due ? " · on the day" : "") + (p.max_overdue ? " · up to " + p.max_overdue + " after" : ""); } },
       { key: "client_followups", group: "clients", name: "Client follow-ups", sends: ["clients"], how: "E-mail / WhatsApp",
-        what: "Follows up when a client opened their quote or booklet but has not approved yet.", hash: "#reminders",
+        what: "Follows up when a client opened their quote or booklet but has not approved yet.", hash: "#client-messages",
         ask: "This will message your clients a few days after they open their quote, until they approve.",
         detail: function (d) { var f = d.followups || {}; return f.delay_days ? f.delay_days + " days after they open it · up to " + (f.max || 1) : ""; } },
       { key: "quote_expiry_client", group: "clients", name: "Quote expiry reminder", sends: ["clients"], how: "E-mail",
-        what: "E-mails the client a few days before their quote stops being valid.", hash: "#client-links",
+        what: "E-mails the client a few days before their quote stops being valid.", hash: "#quote-validity",
         ask: "This will e-mail your clients before their quote expires.",
         detail: function (d) { var q = d.quote_validity || {}; return q.enabled === false ? "Quote validity is off" : daysText(q.reminder_days); } },
       { key: "enquiry", group: "clients", name: "Enquiry form → Leads", sends: ["clients"], how: "E-mail",
-        what: "Opens your public enquiry form. Every enquiry becomes a lead and gets an instant thank-you e-mail.", card: "enqCard",
+        what: "Opens your public enquiry form. Every enquiry becomes a lead and gets an instant thank-you e-mail.", hash: "#enquiry-form",
         ask: "This will open your public enquiry form and e-mail a thank-you to everyone who fills it in." },
       { key: "viewed_alert", group: "team", name: "Viewed but not approved", sends: ["team"], how: "Bell",
-        what: "Tells the event owner when a client opened the quote but has not approved after a few days.", hash: "#notifications",
+        what: "Tells the event owner when a client opened the quote but has not approved after a few days.", hash: "#link-views",
         ask: "This will tell the event owner in the bell when a client viewed a quote but has not approved.",
         detail: function (d) { return d.viewed_days ? d.viewed_days + " days after they open it" : ""; } },
       { key: "quote_expiry_team", group: "team", name: "Quote expiry alert", sends: ["team"], how: "Bell",
-        what: "Tells your team in the bell before a quote expires, and the day after it expired.", hash: "#client-links",
+        what: "Tells your team in the bell before a quote expires, and the day after it expired.", hash: "#quote-validity",
         ask: "This will tell your team in the bell before a quote expires." },
       { key: "overdue_bell", group: "team", name: "Overdue payment alert", sends: ["team"], how: "Bell",
         what: "Tells your team in the bell when a client payment is overdue.", hash: "#payment-schedules",
         ask: "This will tell your team in the bell the day after a client payment was due and not paid." },
       { key: "low_stock", group: "team", name: "Low stock warnings", sends: ["team"], how: "Bell",
-        what: "Warns when events on the same date need more of an item than you own.", hash: "#reminders",
+        what: "Warns when events on the same date need more of an item than you own.", hash: "#client-messages",
         ask: "This will warn your team in the bell when events on the same date need more of an item than you own." },
       { key: "event_reminders", group: "team", name: "Event reminders", sends: ["team"], how: "Bell + event chat",
-        what: "Reminds your team before each confirmed event, and again the day before.", hash: "#reminders",
+        what: "Reminds your team before each confirmed event, and again the day before.", hash: "#event-reminders",
         ask: "This will remind your whole team in the bell and the event chat before every confirmed event.",
         detail: function (d) { return d.event_days ? d.event_days + " days before + the day before" : ""; } },
       { key: "inbox_email", group: "team", name: "E-mail of missed notifications", sends: ["team"], how: "E-mail",
@@ -82,7 +82,7 @@
         ask: "This will e-mail your team members about notifications they have not read (once a day unless they choose otherwise).",
         detail: function (d) { var i = d.inbox || {}; return i.digest_default === "instant_important" ? "instant, important only" : i.digest_default === "daily" ? "daily at " + (i.digest_hour == null ? 8 : i.digest_hour) + ":00" : ""; } },
       { key: "wa_forward", group: "team", name: "WhatsApp copies of notifications", sends: ["team"], how: "WhatsApp",
-        what: "Team members who opt in on their profile get their bell notifications on WhatsApp.", hash: "#reminders",
+        what: "Team members who opt in on their profile get their bell notifications on WhatsApp.", hash: "#whatsapp",
         ask: "This will send a WhatsApp copy of bell notifications to every team member who opted in.",
         detail: function (d) { return d.studio_whatsapp ? "" : "add your studio WhatsApp number first"; } },
       { key: "vendor_reminders", group: "outside", name: "Vendor request reminders", sends: ["vendors"], how: "E-mail / WhatsApp",
@@ -91,16 +91,16 @@
       { key: "vendor_invoice_ask", group: "outside", name: "Please send your invoice", sends: ["vendors"], how: "E-mail",
         what: "Asks a confirmed vendor for their invoice at 10:00 the day after the event, and again 3 and 7 days later. Stops when the invoice is in.",
         ask: "This will e-mail your confirmed vendors after each event and ask for their invoice." },
-      { key: "eve_reminders", group: "outside", name: "Event tomorrow - vendors & crew", sends: ["vendors", "crew"], how: "E-mail · WhatsApp", hash: "#notifications",
+      { key: "eve_reminders", group: "outside", name: "Event tomorrow - vendors & crew", sends: ["vendors", "crew"], how: "E-mail · WhatsApp", hash: "#event-tomorrow",
         what: "The day before each confirmed event, tells every confirmed vendor what they confirmed (items, quantities, delivery time, place) and every crew member their tasks, with their link and a nudge to accept tasks still pending. One message per person per channel.",
         ask: "This will e-mail (and WhatsApp, from your studio number) your confirmed vendors and your crew the day before each confirmed event.",
         detail: function (d) { return d.eve_hour == null ? "" : "at " + (Number(d.eve_hour) % 12 || 12) + ":00 " + (Number(d.eve_hour) < 12 ? "AM" : "PM") + " the day before"; } },
       { key: "delivery", group: "outside", name: "Delivery & arrival reminders", sends: ["vendors", "crew"], how: "E-mail · event chat · bell",
-        what: "Reminds a vendor or staff member before a delivery or arrival is due, and tracks their reply.", hash: "#notifications",
+        what: "Reminds a vendor or staff member before a delivery or arrival is due, and tracks their reply.", hash: "#delivery-reminders",
         ask: "This will e-mail your vendors and staff before each delivery or arrival is due.",
         detail: function (d) { return offText(d.delivery_offsets); } },
       { key: "runsheet", group: "outside", name: "Run-sheet reminders", sends: ["team", "crew", "vendors"], how: "Bell · e-mail · WhatsApp",
-        what: "Reminds the person who owns a run-sheet line before it starts.", card: "rsrCard",
+        what: "Reminds the person who owns a run-sheet line before it starts.", hash: "#runsheet-reminders",
         ask: "This will remind the owner of each run-sheet line before it starts - by bell and e-mail for your team, by WhatsApp and e-mail for staff and vendors.",
         detail: function (d) { return offText(d.runsheet_offsets); } },
       { key: "assign_whatsapp", group: "outside", name: "Tell staff about new work", sends: ["crew"], how: "WhatsApp",
@@ -136,17 +136,15 @@
     var tags = h("span", { cls: "au-tags" }, [h("span", { cls: "au-tl", text: it.sends[0] === "nothing" ? "" : "Sends to:" })]
       .concat(it.sends.map(function (s) { return h("span", { cls: "au-tag au-t-" + s, text: SENDS[s] }); }))
       .concat(it.how ? [h("span", { cls: "au-how", text: it.how })] : []));
-    var link = it.card ? h("button", { type: "button", cls: "btn sm au-go", text: "Settings" })
-      : it.href ? h("a", { cls: "btn sm au-go", href: it.href, text: "Open Leads" })
+    var link = it.href ? h("a", { cls: "btn sm au-go", href: it.href, text: "Open Leads" })
       : it.hash ? h("a", { cls: "btn sm au-go", href: it.hash, text: "Settings" }) : null;
     // R285: a "#section" Settings link must open that Settings section. Another click handler on the page
     // rewrote the address without a hashchange, so the section never switched - set it the normal way.
-    if (!it.card && !it.href && it.hash && link) link.addEventListener("click", function (e) {
+    if (!it.href && it.hash && link) link.addEventListener("click", function (e) {
       e.preventDefault();
       if (location.hash === it.hash) { try { window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (x) {} }
       else location.hash = it.hash;
     });
-    if (it.card && link) link.addEventListener("click", function () { var c = doc.getElementById(it.card); if (c) { try { c.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } } });
     var det = h("span", { cls: "au-det" });
     var row = h("li", { cls: "au-row", "data-auto": it.key }, [
       h("div", { cls: "au-txt" }, [h("b", { text: it.name }), h("span", { cls: "au-what", text: it.what }), tags, det]),
@@ -189,15 +187,38 @@
     if (!ov) card.appendChild(h("p", { cls: "mnote au-warn", text: "These switches need the latest Helm update. Until it is installed, nothing on this list sends anything." }));
     else if (!state.canEdit) card.appendChild(h("p", { cls: "mnote", text: "Only people who can edit Settings can switch these on or off." }));
     if (ov && ov.trial_no_send) card.appendChild(h("p", { cls: "mnote", text: "Free trial: nothing is sent to clients during the trial - these automatic e-mails and WhatsApp messages stay off even when switched on, and every send button shows a preview instead." }));
+    /* R311: a filter over the long list - words (name, what it does, who it sends to) and On / Off. Only hides rows on screen. */
+    var fq = h("input", { type: "search", id: "au_q", cls: "au-fq", placeholder: "Find an automation", autocomplete: "off", maxlength: "60", "aria-label": "Find an automation" });
+    var fs = h("select", { id: "au_show", cls: "au-fs", "aria-label": "Show" }, [["", "All"], ["on", "On only"], ["off", "Off only"]].map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
+    var fn = h("span", { cls: "au-fn", role: "status", "aria-live": "polite" });
+    card.appendChild(h("div", { cls: "au-filter" }, [fq, fs, fn]));
+    var blocks = [];
     GROUPS.forEach(function (g) {
       var mine = items.filter(function (it) { return it.group === g[0]; });
       if (!mine.length) return;
       var ul = h("ul", { cls: "au-list" });
-      mine.forEach(function (it) { var r = rowEl(it, state, A); rows.push(r); ul.appendChild(r.el); });
-      card.appendChild(h("h4", { cls: "au-grp", text: g[1] }));
+      mine.forEach(function (it) { var r = rowEl(it, state, A); r.it = it; rows.push(r); ul.appendChild(r.el); });
+      var hd = h("h4", { cls: "au-grp", text: g[1] });
+      card.appendChild(hd);
       card.appendChild(ul);
+      blocks.push({ hd: hd, ul: ul });
     });
-    state.repaint = function () { rows.forEach(function (r) { r.paint(); }); };
+    var none = h("p", { cls: "mnote au-none", text: "No automation matches. Clear the search to see them all." }); none.hidden = true; card.appendChild(none);
+    function applyFilter() {
+      var q = String(fq.value || "").trim().toLowerCase(), want = fs.value, ov = state.ov, shown = 0;
+      rows.forEach(function (r) {
+        var it = r.it, on = !!(ov && ov.on && ov.on[it.key]) || !!it.always;
+        var txt = (it.name + " " + it.what + " " + it.sends.map(function (x) { return SENDS[x]; }).join(" ") + " " + (it.how || "")).toLowerCase();
+        var ok = (!q || q.split(/\s+/).every(function (w) { return txt.indexOf(w) >= 0; })) && (!want || (want === "on") === on);
+        r.el.hidden = !ok; if (ok) shown++;
+      });
+      blocks.forEach(function (b) { var any = Array.prototype.some.call(b.ul.children, function (li) { return !li.hidden; }); b.hd.hidden = !any; b.ul.hidden = !any; });
+      none.hidden = shown > 0;
+      fn.textContent = (q || want) ? shown + " of " + rows.length + " shown" : "";
+    }
+    fq.addEventListener("input", applyFilter); fs.addEventListener("change", applyFilter);
+    filterReset = function () { fq.value = ""; fs.value = ""; applyFilter(); };
+    state.repaint = function () { rows.forEach(function (r) { r.paint(); }); if (fq.value || fs.value) applyFilter(); };
     state.repaint();
     card.hidden = false;
     return state;
@@ -218,14 +239,14 @@
     var em = chk("au_rs_email", "Send e-mail reminders", cfg.runsheet_email);
     var wa = chk("au_rs_wa", "Send WhatsApp reminders to staff and vendors", cfg.runsheet_whatsapp);
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
-    var save = h("button", { type: "button", cls: "btn", id: "au_rs_save", text: "Save run-sheet reminders" });
+    var save = h("button", { type: "button", cls: "btn primary", id: "au_rs_save", text: "Save run-sheet reminders" });
     while (card.firstChild) card.removeChild(card.firstChild);
     card.appendChild(h("h3", { text: "Run-sheet reminders" }));
-    card.appendChild(h("p", { cls: "mnote", text: "On the run-sheet, pick a real person as the Owner of a line. Once “Run-sheet reminders” is switched on in the list above, Helm reminds them at these times before the line starts: team members in the bell and by e-mail, staff and vendors by WhatsApp (and e-mail when they have one). Each line can choose its own time or switch its reminder off." }));
+    card.appendChild(h("p", { cls: "mnote", text: "On the run-sheet, pick a real person as the Owner of a line. Once “Run-sheet reminders” is switched on in Automations, Helm reminds them at these times before the line starts: team members in the bell and by e-mail, staff and vendors by WhatsApp (and e-mail when they have one). Each line can choose its own time or switch its reminder off." }));
     card.appendChild(h("fieldset", { cls: "au-set" }, [h("legend", { text: "Default reminder times" }), chips]));
     card.appendChild(h("fieldset", { cls: "au-set" }, [h("legend", { text: "How" }), em.el, wa.el]));
     if (cfg.trial_no_send) card.appendChild(h("p", { cls: "mnote", text: "Free trial: reminders show in the bell and the event group only (no e-mail or WhatsApp)." }));
-    card.appendChild(msg); card.appendChild(save); card.hidden = false;
+    card.appendChild(msg); card.appendChild(h("div", { cls: "actions" }, [save])); card.hidden = false;
     if (!canEdit) { Array.prototype.forEach.call(card.querySelectorAll("input,button"), function (x) { x.disabled = true; }); msg.textContent = "Only people who can edit Settings can change these."; return; }
     save.addEventListener("click", function () {
       if (!picked.length) { msg.textContent = "Pick at least one reminder time."; return; }
@@ -278,10 +299,10 @@
     txt.value = cfg.enquiry_reply_text || "";
     var bell = chk("au_eq_bell", "Show new enquiries in the bell", cfg.enquiry_notify);
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
-    var save = h("button", { type: "button", cls: "btn", id: "au_eq_save", text: "Save enquiry form" });
+    var save = h("button", { type: "button", cls: "btn primary", id: "au_eq_save", text: "Save enquiry form" });
     while (card.firstChild) card.removeChild(card.firstChild);
     card.appendChild(h("h3", { text: "Enquiry form" }));
-    card.appendChild(h("p", { cls: "mnote", text: "Share one link and every enquiry lands in Leads by itself (source “Enquiry form”, stage New). The client sees only your studio name and a short form. The form opens when “Enquiry form → Leads” is switched on in the list above." }));
+    card.appendChild(h("p", { cls: "mnote", text: "Share one link and every enquiry lands in Leads by itself (source “Enquiry form”, stage New). The client sees only your studio name and a short form. The form opens when “Enquiry form → Leads” is switched on in Automations." }));
     if (stLine) card.appendChild(stLine);
     card.appendChild(h("div", { cls: "au-link" }, [link, copy, open]));
     card.appendChild(h("fieldset", { cls: "au-set" }, [h("legend", { text: "Instant reply" }), rep.el,
@@ -289,7 +310,7 @@
     card.appendChild(bell.el);
     if (typeof cfg.enquiries_7d === "number") card.appendChild(h("p", { cls: "mnote", text: "Enquiries in the last 7 days: " + cfg.enquiries_7d }));
     if (cfg.trial_no_send) card.appendChild(h("p", { cls: "mnote", text: "Free trial: enquiries become leads, but the thank-you e-mail is not sent." }));
-    card.appendChild(msg); card.appendChild(save); card.hidden = false;
+    card.appendChild(msg); card.appendChild(h("div", { cls: "actions" }, [save])); card.hidden = false;
     if (!canEdit) { Array.prototype.forEach.call(card.querySelectorAll("input:not([readonly]),textarea,button:not(.btn.sm)"), function (x) { x.disabled = true; }); save.disabled = true; msg.textContent = "Only people who can edit Settings can change these."; return; }
     save.addEventListener("click", function () {
       var t = txt.value.trim();
@@ -310,7 +331,7 @@
     return ovOnce;
   }
 
-  /* ---- R287: "Reminders & client messages" cards say whether their automation is on.
+  /* ---- R287: the cards of Team reminders and Client messages say whether their automation is on.
      A card (or a fieldset inside one) marked data-au-key="<automation key>" gets one line at its top:
      an On / Off pill + "Change in Automations" (opens Settings -> Automations). Read-only: it never saves anything.
      No overview (old database, error) or an unknown key = no line at all. Cards built later are caught by a
@@ -321,6 +342,34 @@
     if (location.hash === "#automations") { try { global.dispatchEvent(new HashChangeEvent("hashchange")); } catch (x) {} }
     else location.hash = "#automations";
   }
+  /* R311: every "#automations" link that names one automation (data-au-go="<key>", or a "Change in Automations" line inside
+     a [data-au-key] box) opens Settings -> Automations AND goes to that row: scrolled to the middle, briefly highlighted,
+     its switch focused. Links that name no automation open the list at the top, as before. Never switches anything. */
+  var rowSeq = 0;
+  function goRow(key) {
+    var my = ++rowSeq, n = 0;
+    (function go() {
+      if (my !== rowSeq) return;
+      var row = doc.querySelector('#autoCard li.au-row[data-auto="' + String(key).replace(/[^a-z_]/gi, "") + '"]');
+      if (row && row.hidden && filterReset) filterReset();
+      if (row && row.offsetParent !== null) {
+        try { row.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { row.scrollIntoView(); }
+        row.classList.add("au-hit"); setTimeout(function () { row.classList.remove("au-hit"); }, 2600);
+        var sw = row.querySelector(".au-sw");
+        if (sw && !sw.hidden && !sw.disabled) { try { sw.focus({ preventScroll: true }); } catch (x) {} }
+        return;
+      }
+      if (n++ < 40) setTimeout(go, 250);
+    })();
+  }
+  if (typeof doc.addEventListener === "function") doc.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href="#automations"]') : null;
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var box = a.closest("[data-au-key]"), key = a.getAttribute("data-au-go") || (a.classList.contains("au-ref-go") && box ? box.getAttribute("data-au-key") : "");
+    goAutomations(e);
+    if (key) goRow(key); else rowSeq++;
+  });
+  var filterReset = null;
   function statusPaint() {
     if (!liveOn) return;
     Array.prototype.forEach.call(doc.querySelectorAll("[data-au-key]"), function (box) {
@@ -330,8 +379,7 @@
       for (var i = 0; i < box.children.length; i++) { if (box.children[i].classList.contains("au-ref")) { line = box.children[i]; break; } }
       if (!line) {
         var pill = h("span", { cls: "au-state" });
-        var a = h("a", { cls: "au-ref-go", href: "#automations", text: "Change in Automations" });
-        a.addEventListener("click", goAutomations);
+        var a = h("a", { cls: "au-ref-go", href: "#automations", text: "Change in Automations" });   // R311: the click is handled below (lands on this row)
         line = h("p", { cls: "au-ref" }, [pill, a]);
         var head = null;
         for (var j = 0; j < box.children.length; j++) { var t = box.children[j].tagName; if (t === "H3" || t === "LEGEND") { head = box.children[j]; break; } }

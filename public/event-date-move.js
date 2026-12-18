@@ -3,6 +3,7 @@
  *   HelmDateMove.plan(tasks, from, to, tz)   pure: { days, rows: [{ id, title, start, end, remindAt, depends }] }
  *                                            open tasks with a start time (also started or sent back; not done / cancelled / turned down); the same
  *                                            wall clock on the studio's clock, D calendar days later or earlier
+ *   R305: ask() also covers posted shifts, the date on the live invitation website, and names the vendors still on the old date (never changed or messaged).
  *   HelmDateMove.ask({ quoteId, from, to, label })   after the date was SAVED: asks first (nothing moves by itself), then uses the
  *                                            existing calls (ops.setSchedule keeps "Waits for"; ops.setReminderTimes for exact times).
  *                                            Only with Assign & send tasks. Resolves { asked, moved, failed, locked }; never throws.
@@ -71,9 +72,83 @@
     } catch (e) { try { if (out.asked) U.toast("The payment dates could not be checked. Look at them in Logistics, Payments.", { type: "err" }); } catch (x) {} }
     return out;
   }
-  // both questions, one after the other (task times, then payment dates); never throws
+  function dayText(d) { var B = global.BPStore; try { return (B.fmtStudioDate && B.fmtStudioDate(d, { style: "medium" })) || d; } catch (e) { return d; } }
+  // R305: open and full shifts of this event move by the same number of days; a shift that would land in the past is left
+  function planShifts(shifts, from, to, today) {
+    var a = ymd(from), b = ymd(to), days = a && b ? dayNo(b) - dayNo(a) : NaN, t = ymd(today), out = { days: 0, rows: [], past: 0 };
+    if (!isFinite(days) || days === 0) return out; out.days = days;
+    (shifts || []).forEach(function (s) {
+      var d = s && (s.status === "open" || s.status === "filled") ? ymd(s.date) : ""; if (!d || (t && d < t)) return;   // a shift already worked stays
+      var n = addDays(d, days); if (t && n < t) { out.past++; return; }
+      out.rows.push({ id: s.id, title: s.title || "Shift", from: d, to: n, taken: (s.claims || []).filter(function (c) { return c && c.status === "approved"; }).length });
+    });
+    return out;
+  }
+  async function askShifts(o) {
+    var B = global.BPStore, U = global.BPUI, out = { asked: false, moved: 0, failed: 0 };
+    try {
+      var sh = B && B.ops && B.ops.shifts; if (!sh || !sh.forEvent || !sh.move || !ymd(o.from) || !ymd(o.to)) return out;
+      var r = await sh.forEvent(o.quoteId); if (!r || !r.can_edit) return out;
+      var p = planShifts(r.shifts, o.from, o.to, B.todayLocal ? B.todayLocal() : ""), k = p.rows.length; if (!k && !p.past) return out;
+      out.asked = true; var past = p.past ? (p.past === 1 ? "1 shift" : p.past + " shifts") + " would be in the past on the new date. Change " + (p.past === 1 ? "it" : "them") + " by hand on Tasks & Crew." : "";
+      if (!k) { U.toast(past, { type: "info", timeout: 10000 }); return out; }
+      var taken = p.rows.reduce(function (a, x) { return a + x.taken; }, 0);
+      var ok = await U.confirm((k === 1 ? "1 posted shift is" : k + " posted shifts are") + " for the old date, and crew can still take " + (k === 1 ? "it" : "them") + ". Move " + (k === 1 ? "it " : "them ") + words(p.days) + "?\n\n" +
+        p.rows.map(function (x) { return x.title + ": " + dayText(x.from) + " \u2192 " + dayText(x.to); }).join("\n") +
+        (taken ? "\n\n" + (taken === 1 ? "1 person has" : taken + " people have") + " already taken a shift. Please tell them about the new date yourself." : "") + (past ? "\n\n" + past : ""),
+        { title: "Move the shifts too?", okLabel: k === 1 ? "Move 1 shift" : "Move " + k + " shifts", cancelLabel: "Leave them" });
+      if (!ok) { U.toast("The shifts were left on the old date. Close or change them on Tasks & Crew.", { type: "info", timeout: 8000 }); return out; }
+      for (var i = 0; i < k; i++) { try { var x = await sh.move(p.rows[i].id, p.rows[i].from, p.rows[i].to); if (x && x.ok) out.moved++; else out.failed++; } catch (e) { out.failed++; } }
+      if (out.failed) U.toast("Moved " + out.moved + " of " + k + " shifts. Check the rest on Tasks & Crew.", { type: "err", timeout: 10000 });
+      else U.toast("Moved " + (k === 1 ? "1 shift." : k + " shifts."), { type: "ok" });
+    } catch (e) { try { if (out.asked) U.toast("The shifts could not be checked. Look at them on Tasks & Crew.", { type: "err" }); } catch (x) {} }
+    return out;
+  }
+  // R305: the published invitation website still shows the old date -> offer to change the date there (only the date; the row is read again first)
+  async function askInvite(o) {
+    var B = global.BPStore, U = global.BPUI, out = { asked: false, changed: false }, a = ymd(o.from), b = ymd(o.to);
+    var shows = function (s) { return !!(s && s.status === "published" && s.data && ymd(s.data.date) === a); };
+    try {
+      if (!B || !B.sites || !B.sites.forQuote || !a || !b || a === b || !shows(await B.sites.forQuote(o.quoteId))) return out;
+      out.asked = true;
+      if (!(await B.auth.canEditArea("quotes"))) { U.toast("The invitation website still shows " + dayText(a) + ". Ask someone who can edit it to change the date.", { type: "info", timeout: 10000 }); return out; }
+      if (!(await U.confirm("Your invitation website is live and still shows " + dayText(a) + ". Change it to " + dayText(b) + "?\n\nGuests see the new date at once. Guests who already opened it are not told.", { title: "Update the invitation too?", okLabel: "Change the date", cancelLabel: "Leave it" }))) {
+        U.toast("The invitation still shows " + dayText(a) + ". You can change it in the Invitation Studio.", { type: "info", timeout: 8000 }); return out; }
+      var s = await B.sites.forQuote(o.quoteId); if (!shows(s)) { U.toast("The invitation was changed meanwhile. Check it in the Invitation Studio.", { type: "info", timeout: 8000 }); return out; }
+      var d = Object.assign({}, s.data, s.private_data && typeof s.private_data === "object" ? s.private_data : {}, { date: b });   // the private fields are written back as the editor does
+      if (ymd(d.rsvpBy) && ymd(d.rsvpBy) > b) { U.toast("Not changed: \u201cReply by\u201d on the invitation is after the new date. Change both in the Invitation Studio.", { type: "err", timeout: 10000 }); return out; }
+      await B.sites.save(s.id, { data: d }); out.changed = true;
+      try { global.dispatchEvent(new CustomEvent("helm:invite-date", { detail: { from: a, to: b } })); } catch (e) {}   // step 12 of the quote may be open with the old date in its form
+      U.toast("The invitation now shows " + dayText(b) + ".", { type: "ok" });
+    } catch (e) { try { if (out.asked) U.toast("The invitation could not be changed. Open the Invitation Studio to change its date.", { type: "err", timeout: 10000 }); } catch (x) {} }
+    return out;
+  }
+  // R305: vendors asked (or booked) for a day nearer to the old date than the new one. Nothing is changed or sent - the office is told.
+  function lateVendors(rows, from, to, tz) {
+    var a = dayNo(ymd(from)), b = dayNo(ymd(to)), T = global.HelmStudioTime; if (!isFinite(a) || !isFinite(b) || a === b) return [];
+    return (rows || []).filter(function (r) {
+      if (!r || r.invoice_only || (r.status !== "sent" && r.status !== "accepted") || !r.when_at) return false;
+      var w = T && T.utcToWall ? T.utcToWall(new Date(r.when_at), tz) : null, d = w ? dayNo(w.ymd) : NaN;
+      return isFinite(d) && Math.abs(d - a) < Math.abs(d - b);
+    }).map(function (r) { return { name: r.vendor_name || "Vendor", what: r.what || "", accepted: r.status === "accepted" }; });
+  }
+  async function tellVendors(o) {
+    var B = global.BPStore, U = global.BPUI, out = { asked: false, vendors: 0 };
+    try {
+      if (!B || !B.vendorRequests || !B.vendorRequests.list) return out;
+      var l = lateVendors(await B.vendorRequests.list(o.quoteId, null), o.from, o.to, B.studioTimezone ? B.studioTimezone() : "Asia/Kolkata"), k = l.length; if (!k) return out;
+      out.asked = true; out.vendors = k;
+      var go = await U.confirm((k === 1 ? "1 vendor request is" : k + " vendor requests are") + " still for the old date (" + dayText(ymd(o.from)) + "):\n\n" +
+        l.map(function (v) { return v.name + (v.what ? " - " + v.what : "") + (v.accepted ? " (accepted)" : " (no answer yet)"); }).join("\n") +
+        "\n\nHelm did not change " + (k === 1 ? "it" : "them") + " and did not tell the vendor" + (k === 1 ? "" : "s") + ". Call them, or cancel the request and ask again for " + dayText(ymd(o.to)) + ".",
+        { title: "Tell your vendors about the new date", okLabel: "Open the requests", cancelLabel: "Later" });
+      if (go && global.open) global.open("vendors.html?tab=requests&quote=" + encodeURIComponent(o.quoteId), "_blank", "noopener");
+    } catch (e) { /* no right to see vendors, or an older database: nothing to say */ }
+    return out;
+  }
+  // one question after the other: task times, payment dates, shifts, the live invitation, then the vendors (told only); never throws
   async function ask(o) {
-    o = o || {}; var t = await askTasks(o); t.pay = await askPay(o); return t;
+    o = o || {}; var t = await askTasks(o); t.pay = await askPay(o); t.shifts = await askShifts(o); t.invite = await askInvite(o); t.vendors = await tellVendors(o); return t;
   }
   async function askTasks(o) {
     o = o || {}; var B = global.BPStore, U = global.BPUI, out = { asked: false, moved: 0, failed: 0, locked: false };
@@ -114,5 +189,5 @@
     } catch (e) { try { if (out.asked) U.toast("The task times could not be checked. Look at them on Tasks & Crew.", { type: "err" }); } catch (x) {} }
     return out;
   }
-  global.HelmDateMove = { plan: plan, planPay: planPay, ask: ask };
+  global.HelmDateMove = { plan: plan, planPay: planPay, planShifts: planShifts, lateVendors: lateVendors, ask: ask };
 })(typeof window !== "undefined" ? window : globalThis);

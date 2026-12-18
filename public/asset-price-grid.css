@@ -13,8 +13,14 @@
 #itemPriceList .apg-none{margin:14px 0 4px;font-size:13px;color:var(--apg-ink3)}
 
 /* ---- category groups ---- */
-#itemPriceList .apg-group{margin-top:18px}
-#itemPriceList .apg-gh{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--apg-line);font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--apg-ink2)}
+#itemPriceList .apg-group{border-bottom:1px solid var(--apg-line)}
+#itemPriceList .apg-sum{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;min-height:44px;padding:8px 2px;cursor:pointer;list-style:none}
+#itemPriceList .apg-sum::-webkit-details-marker{display:none}
+#itemPriceList .apg-sum::before{content:"";flex:0 0 7px;width:7px;height:7px;margin:0 3px;border-right:2px solid var(--apg-ink3);border-bottom:2px solid var(--apg-ink3);transform:rotate(-45deg)}
+#itemPriceList .apg-group[open]>.apg-sum::before{transform:rotate(45deg)}
+#itemPriceList .apg-sum:focus-visible{outline:2px solid var(--apg-acc);outline-offset:1px;border-radius:6px}
+#itemPriceList .apg-group[open]>.apg-grid{padding:4px 0 18px}
+#itemPriceList .apg-gh{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--apg-ink)}
 #itemPriceList .apg-gc{font-size:11px;font-weight:600;letter-spacing:0;color:var(--apg-ink3);background:color-mix(in srgb,var(--apg-ink) 6%,transparent);border-radius:999px;padding:1px 7px;font-variant-numeric:tabular-nums}
 
 /* ---- grid: equal columns; each item spans 3 subgrid rows (name / input / helper) ---- */

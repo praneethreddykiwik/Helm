@@ -366,7 +366,7 @@
 
     function check(m) {
       return I.waConnect("verify").then(function (r) {
-        if (r && r.ok) say(m, "Connected as " + (r.display_phone || "your number") + (r.verified_name ? " (" + r.verified_name + ")" : "") + "." + (r.webhook ? "" : " Delivery ticks and STOP replies need Helm's Meta app on your account - ask Helm support."), "on");
+        if (r && r.ok) say(m, "Connected as " + (r.display_phone || "your number") + (r.verified_name ? " (" + r.verified_name + ")" : "") + "." + (r.webhook ? "" : " Delivery ticks and STOP replies do not reach Helm yet. If someone replies STOP, please stop messaging them yourself."), "on");
         else {
           var why = friendly({ message: (r && r.error) || "the check failed" }).replace(/\.$/, ""), help = codeHelp(r && r.code);
           say(m, "Saved - not connected yet (reason: " + why + ")." + (help ? " " + help : ""), "off");

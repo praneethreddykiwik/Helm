@@ -102,15 +102,15 @@ await t("6 tap targets >= 24px without moving anything", () => {
 });
 
 await t("7 OG image is versioned, every reference updated, bytes kept", () => {
-  assert.ok(existsSync("public/og/helm-og-v2.png") && !existsSync("public/og/helm-og.png"));
-  const png = readFileSync("public/og/helm-og-v2.png");
+  assert.ok(existsSync("public/og/helm-og-v3.png") && existsSync("public/og/helm-og-v2.png") && !existsSync("public/og/helm-og.png"));
+  const png = readFileSync("public/og/helm-og-v3.png");
   assert.equal(png.readUInt32BE(16), 1200); assert.equal(png.readUInt32BE(20), 630);
   const files = [...readdirSync("public").filter((f) => f.endsWith(".html")).map((f) => "public/" + f), "scripts/gen-try.mjs"];
   let refs = 0;
   for (const f of files) {
     const s = r(f);
     assert.doesNotMatch(s, /\/og\/helm-og\.png/, f + ": stale unversioned OG url");
-    if (/og\/helm-og-v2\.png/.test(s)) { refs++; if (f.endsWith(".html")) { assert.match(s, /property="og:image" content="https:\/\/www\.helm\.events\/og\/helm-og-v2\.png"/, f); assert.match(s, /name="twitter:image" content="https:\/\/www\.helm\.events\/og\/helm-og-v2\.png"/, f); } }
+    if (/og\/helm-og-v3\.png/.test(s)) { refs++; if (f.endsWith(".html")) { assert.match(s, /property="og:image" content="https:\/\/www\.helm\.events\/og\/helm-og-v3\.png"/, f); assert.match(s, /name="twitter:image" content="https:\/\/www\.helm\.events\/og\/helm-og-v3\.png"/, f); } }
   }
   assert.ok(refs >= 20, "landing, legal and marketing pages + the try-page generator");
 });

@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1240px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)} .nav a.on{color:var(--accent)}
@@ -91,11 +91,11 @@
   .lsheet{width:min(400px,96vw);text-align:center} .lsheet input{width:100%}
 </style>
 <link rel="stylesheet" href="staff-polish.css?v=5">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <link rel="stylesheet" href="crew-shifts.css?v=9"><link rel="stylesheet" href="team-status.css?v=5">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -149,7 +149,7 @@
     <div class="fgrid smgrid">
       <div class="fld"><label for="s_name">Name <span class="req" aria-hidden="true">*</span></label><input id="s_name" maxlength="120" placeholder="e.g. Ravi Kumar" autocomplete="off" aria-required="true" aria-describedby="s_name_msg"><span class="fmsg" id="s_name_msg" aria-live="polite"></span></div>
       <div class="fld" id="s_role_fld" hidden><label for="s_role">Role</label><select id="s_role" aria-describedby="s_role_hint" disabled><option value="">— Choose a role —</option></select>
-        <span class="fmsg fhint" id="s_role_hint">Roles come from Settings → Users &amp; access.</span></div>
+        <span class="fmsg fhint" id="s_role_hint">Roles come from Settings → Users &amp; invites.</span></div>
       <div class="fld"><label for="s_dept">Department <span class="req" id="s_dept_req" aria-hidden="true">*</span></label><select id="s_dept" aria-required="true" aria-describedby="s_dept_msg"><option value="">— Choose a department —</option></select>
         <div id="s_dept_new" class="deptnew" hidden><input id="s_dept_new_in" maxlength="60" placeholder="New department name" aria-label="New department name"><button type="button" class="btn sm primary" id="s_dept_new_ok">Add</button><button type="button" class="btn sm" id="s_dept_new_x" aria-label="Discard the new department">Discard</button></div><span class="fmsg" id="s_dept_msg" aria-live="polite"></span></div>
       <div class="fld"><label for="s_emp">Employment</label><select id="s_emp"><option value="">— Choose employment —</option><option value="full_time">Full-time</option><option value="part_time">Part-time</option><option value="on_call">On-call</option></select><span class="fmsg"></span></div>
@@ -195,16 +195,16 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="phone-input.js?v=9"></script>
-<script src="form-validate.js?v=6"></script>
+<script src="form-validate.js?v=7"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
-<script src="xlsx-lite.js?v=2"></script>
-<script src="smart-import-core.js?v=7"></script>
-<script src="smart-import.js?v=6"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="xlsx-lite.js?v=3"></script>
+<script src="smart-import-core.js?v=8"></script>
+<script src="smart-import.js?v=7"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script src="team-status.js?v=6"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -329,13 +329,15 @@
       }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"create the invite"}),{type:"err"}); }
     },{busyLabel:"Creating…"});
   }
+  let rates={}, ratesAsked=false;   // R307: average of the ratings given when events were closed
+  const rateLine=(id)=>{ const t=BPStore.closure.ratingText(rates[id]); return t?`<div class="meta" title="Average of the ratings given when events were closed">${esc(t)}</div>`:""; };
   function personCard(s){
     const skills=Array.isArray(s.skills)?s.skills:[];
     const linked=BPStore.staff.isLinked(s), m=linked?memberDir[s.profile_id]:null, photo=m&&m.avatar_path;
     const showPay=BPStore.staff.payVisible(s,isAdminUser);   // r20 coord (d): a team login's pay is admin-only
     return `<div class="person ${s.active===false?'off':''}" data-id="${esc(s.id)}">
       <div class="top"><div class="av"${photo?` data-avatar-path="${esc(photo)}"`:""}>${esc(initials(s.name))}</div>
-        <div><div class="nm">${esc(s.name)}${linked&&s.profile_id?' <span data-presence-uid="'+esc(s.profile_id)+'" data-presence-size="9px" hidden></span>':""}</div><div class="rl">${roleText(s)}</div></div></div>
+        <div><div class="nm">${esc(s.name)}${linked&&s.profile_id?' <span data-presence-uid="'+esc(s.profile_id)+'" data-presence-size="9px" hidden></span>':""}</div><div class="rl">${roleText(s)}</div>${rateLine(s.id)}</div></div>
       <div class="tags">
         ${linked?`<span class="tag linked" title="Name, phone, e-mail, department and title follow this person's Helm profile">🔗 Linked account</span>`:""}
         ${loginTag(s)}
@@ -372,6 +374,7 @@
       fetch:(offset)=>BPStore.staff.page({ offset, count:offset===0, includeInactive:showInactive, dept:deptF, skill:skillF,
         ids:(quoteId&&eventOnly)?[...eventCrew]:null, search:filter.trim() }).then(r=>{ if(r.total!=null) shownTotal=r.total; return r; }),
       render:(rows,info)=>{ team=info.all; render(); } });
+    if(!ratesAsked && (ratesAsked=true)) BPStore.closure.ratingAverages("staff").then(r=>{ rates=r; if(Object.keys(r).length&&team&&team.length) render(); }).catch(()=>{});
     return pager.reset();
   }
   const reloadQuiet=()=>reloadList().catch(e=>{ $("#count").textContent=""; BPUI.loadError($("#grid"),e,reloadQuiet,{what:"staff"}); const c=$("#grid .bpui-loaderr"); if(c) c.style.gridColumn="1/-1"; });
@@ -402,14 +405,14 @@
     const linked=BPStore.staff.isLinked(s), note=$("#sm_link");
     // the login role of a linked person: admins change it here (0106), everyone else sees it read-only
     $("#s_role").disabled=linked&&!isAdminUser;
-    $("#s_role_hint").textContent=linked?(isAdminUser?"This is their Helm login role — changing it changes what they can open.":"Their Helm login role — an admin can change it."):(isAdminUser?"Roles come from Settings → Users & access.":"A job title on this record. It gives no Helm login — only an admin can invite them, and picks the login role then.");
+    $("#s_role_hint").textContent=linked?(isAdminUser?"This is their Helm login role — changing it changes what they can open.":"Their Helm login role — an admin can change it."):(isAdminUser?"Roles come from Settings → Users & invites.":"A job title on this record. It gives no Helm login — only an admin can invite them, and picks the login role then.");
     // r20 planner: for a record without a login, a non-admin sets a JOB role (crew_members.role text) - it grants nothing
     { const lb=document.querySelector('label[for="s_role"]'); if(lb) lb.textContent=(!linked&&!isAdminUser)?"Job role":"Role"; }
     LOCKED.forEach(([sel])=>{ const el=$(sel); if(el.tagName==="SELECT") el.disabled=linked; else el.readOnly=linked; if(linked) el.setAttribute("aria-readonly","true"); else el.removeAttribute("aria-readonly");
       const cc=el.parentNode&&el.parentNode.querySelector&&el.parentNode.querySelector(".bpui-tel-cc"); if(cc) cc.disabled=linked; });
     if(!linked){ note.hidden=true; note.innerHTML=""; return; }
     note.innerHTML=`🔗 <b>Linked to a Helm account.</b> Name, phone, e-mail, department and title follow ${esc(s.name||"this person")}'s profile`+
-      (isAdminUser?` — <a href="control.html#users">Edit in User control</a>.`:` — an admin can change them in Settings → User control.`)+
+      (isAdminUser?` — <a href="control.html#users">Edit in Users &amp; invites</a>.`:` — an admin can change them in Settings → Users &amp; invites.`)+
       (isAdminUser?` Day rate (optional for team logins), employment type, skills and notes stay editable here.`:` Employment type, skills and notes stay editable here.`);
     note.hidden=false;
   }
@@ -824,6 +827,6 @@
   });
 </script>
 <script src="saved-filters.js?v=6"></script>
-<script src="crew-shifts.js?v=9"></script>
+<script src="crew-shifts.js?v=12"></script>
 </body>
 </html>

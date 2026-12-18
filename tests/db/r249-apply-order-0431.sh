@@ -21,7 +21,7 @@ q "create table if not exists public.helm_schema_migrations(filename text primar
 n=0; bad=""
 while read -r scope path _; do
   [ -z "${scope:-}" ] && continue; case "$scope" in \#*) continue;; esac
-  case "$path" in *0423_r246_*|*0424_r246_*|*0425_r246_*|*0430_*|*0431_r249_*|*0432_r249_*|*0433_r249_*|*0434_r252_*|*0435_r252_*|*0436_r253_*|*0437_r254_*|*0438_r254_*|*0440_r255_*|*0445_r258_*) continue;; esac
+  case "$path" in *0423_r246_*|*0424_r246_*|*0425_r246_*|*0430_*|*0431_r249_*|*0432_r249_*|*0433_r249_*|*0434_r252_*|*0435_r252_*|*0436_r253_*|*0437_r254_*|*0438_r254_*|*0440_r255_*|*0445_r258_*|*_r305_*|*_r307_*) continue;; esac   # R305 (0478-0485) is built on everything before it;
   PGDATABASE=$DB psql -X -q -v ON_ERROR_STOP=1 -1 -f "$path" >/dev/null 2>&1 || { bad="$path"; break; }
   n=$((n+1))
 done < supabase/migrations/MANIFEST
@@ -43,7 +43,12 @@ ok "events, notices, chat, outboxes, money rows untouched (same count + digest)"
 ok "the jobs still run on this order (quiet answers)" "$(q "select public.task_reminder_tick(now()) ? 'escalated' and public.runsheet_reminders_tick() ? 'done' and public.delivery_reminders_tick() ? 'queued' and public.inbox_tick() ? 'queued' and public.comms_tick() ? 'pay_reminders'")"
 CHK="$(PGDATABASE=$DB psql -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -f supabase/CHECK-PROD-MIGRATIONS.sql 2>&1)"
 ok "prod checker: 0431 + 0432 + 0433 present" "$( grep -qE '^0431_r249_money_once\|present\|' <<<"$CHK" && grep -qE '^0432_r249_cron_quiet\|present\|' <<<"$CHK" && grep -qE '^0433_r249_read_speed\|present\|' <<<"$CHK" && echo t || grep -E '^043[123]' <<<"$CHK" | head -3)"
-ok "prod checker: only 0423-0425 / 0430 missing / partial" "$( ! grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -qvE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445)_' && echo t || grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -vE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443)_' | head -3)"
+ok "prod checker: only 0423-0425 / 0430 missing / partial" "$( ! grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -qvE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445|476|47[89]|48[0-7])_' && echo t || grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -vE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445|476|47[89]|48[0-7])_' | head -3)"
+# R298 (0476): this order leaves 0445 out, so the kind -> type rule that is live here has no payment_followup / payment_claimed layer. The one-step
+# rule of 0476 has it - the answers differ, and the safety net of 0476 leaves exactly that ONE function as it is (still the layered, correct body
+# of this database). The other six are swapped. The checker then says partial 21/22 for 0476, naming only that function.
+# Which unknown layer the message names first depends on the sort order of the database (C on a Mac, en_US on CI) - any layer is fine.
+ok "0476 on this order (no 0445): the safety net leaves the kind rule as it is, the other six are one-step" "$( grep -qE '^0476_r298_notify_flat\|partial\|21/22\|body public\.notification_type_of\(text,text\)\|' <<<"$CHK" && [ "$(q "select position('r298-0476' in (select prosrc from pg_proc where oid = 'public.notification_type_of(text,text)'::regprocedure)) = 0 and public.notification_type_of('payment_followup', 'in_app') = 'other' and public.notification_type_of('team_signin') = 'team_signin' and (select count(*) = 6 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('notification_catalog', '_notify_cat', 'notify_required', 'notify_default', 'notify_allowed', 'notify_allowed_user') and position('r298-0476' in p.prosrc) > 0) and to_regprocedure('public.notification_type_of__pre0476(text,text)') is null and public._r476_why('public.notification_type_of(text,text)') ~ '^ - LEFT AS IT WAS: public[.]notification_type_of(__pre[0-9]{4})?[(]text,text[)] is not the body this file knows\$'")" = t ] && echo t || grep -E '^0476' <<<"$CHK" | head -2)"
 for f in 0423 0424 0425; do
   out="$(checks supabase/APPLY-$f.sql)"
   ok "later: APPLY-$f after 0431-0433: every check row true" "$( ! grep -qE '^[0-9]{2} [^|]*\|f(\||$)|ERROR' <<<"$out" && [ "$(grep -cE '^[0-9]{2} [^|]*\|t(\||$)' <<<"$out")" -ge 3 ] && echo t || { grep -E '\|f(\||$)|ERROR' <<<"$out" | head -3; })"

@@ -33,7 +33,8 @@ import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/
 import { render } from "./templates.ts";
 import { postalAddress, txFooter } from "../_shared/email-compliance.mjs";
 import { brandMode, cleanName, HELM_BRAND, htmlToText, sendMail } from "../_shared/mailer.ts";   // R154g: Resend or SMTP
-import { orgOfRow, senderCache, waPost, type WaSender } from "../_shared/wa-sender.ts";   // R129 (0337)
+import { studioMailer, type OwnSender } from "../_shared/studio-mail.ts";
+import { orgOfRow, reconnectCache, senderCache, waPost, type WaSender } from "../_shared/wa-sender.ts";   // R129 (0337)
 import { noticeContent } from "../_shared/wa-studio.mjs";
 import { rowReplyTo } from "../_shared/reply-to.mjs";   // R107: Reply-To = business e-mail, else the studio owner's
 import { logger } from "../_shared/log.ts";
@@ -54,7 +55,7 @@ export async function secretMatches(given: string, expected: string): Promise<bo
   return diff === 0;
 }
 
-type Res = "sent" | "skipped" | "failed" | "no_provider";
+type Res = "sent" | "skipped" | "failed" | "no_provider" | "held";   // held (R305) = the studio has to reconnect WhatsApp: the row waits
 
 // R107: display name "Helm" as before; EMAIL_BRAND_MODE=studio -> "<Studio> via Helm Events" (address unchanged)
 export function pkgFromName(studio: unknown, mode: "helm" | "studio"): string {
@@ -66,12 +67,12 @@ export function pkgFromName(studio: unknown, mode: "helm" | "studio"): string {
 // Display name as before (pkgFromName: "Helm", or "<Studio> via Helm Events" with EMAIL_BRAND_MODE=studio); Resend gets
 // the row id as Idempotency-Key ("pkg-<id>"). No provider (or no valid sender) -> "no_provider": released for a later
 // try ("retry"), never marked skipped. No valid address / no message -> "skipped" (as before).
-async function sendEmail(id: string, to: string, subject: string, html: string, text: string, studio = "", replyTo = ""): Promise<Res> {
+async function sendEmail(id: string, to: string, subject: string, html: string, text: string, studio = "", replyTo = "", own: OwnSender | null = null): Promise<Res> {
   if (!EMAIL.test(to) || !html) return "skipped";
   const env = (k: string) => Deno.env.get(k);
   const r = await sendMail({ to, subject, html, text: text || htmlToText(html), studio: null, fromName: pkgFromName(studio, brandMode(env)),
     replyTo: replyTo && EMAIL.test(replyTo) ? replyTo : null,
-    footer: txFooter("package", { app: env("APP_URL"), address: postalAddress(env) }) }, { env, idempotencyKey: "pkg-" + id });
+    footer: txFooter("package", { app: env("APP_URL"), address: postalAddress(env) }) }, { env, own, idempotencyKey: "pkg-" + id });
   if (r.status === "sent") return "sent";
   if (r.status === "not_configured") return "no_provider";
   L.error("email failed", r.provider || "unknown");
@@ -87,15 +88,20 @@ async function sendWhatsApp(to: string, text: string, sender: WaSender | null, a
   if (!content) return "skipped";
   const r = await waPost(admin, sender, { to, ...content });
   if (r.ok) return "sent";
-  return r.kind === "recipient" || r.kind === "token" || r.kind === "permission" ? "skipped" : "failed";
+  // R305: a refused token / permission waits for the reconnect, as in comms-dispatch (R236) - before, the message was dropped for good
+  return r.kind === "recipient" ? "skipped" : r.kind === "token" || r.kind === "permission" ? "held" : "failed";
 }
 
 // 0155: last STOP check right before a WhatsApp send (the claim already skipped STOP numbers).
 // "skipped" = replied STOP, "failed" = could not check (retried later), null = OK to send.
 // deno-lint-ignore no-explicit-any
-async function waStopped(admin: any, to: string): Promise<Res | null> {
+async function waStopped(admin: any, to: string, org: string | null = null): Promise<Res | null> {
   try {
-    const { data, error } = await admin.rpc("wa_recipient_opted_out", { p_phone: to });
+    // R305 (0485): a STOP to one studio stops that studio only (or Helm-wide), the rule the queue already follows. No studio,
+    // or a database without 0485 -> the older, stricter check (any studio's STOP).
+    let r = org ? await admin.rpc("wa_recipient_opted_out_for", { p_phone: to, p_org: org }) : null;
+    if (!r || (r.error && /PGRST202|42883/.test(String(r.error.code || ""))) || (!r.error && typeof r.data !== "boolean")) r = await admin.rpc("wa_recipient_opted_out", { p_phone: to });
+    const { data, error } = r;
     if (error) { L.error("stop check failed", errTag(error)); return "failed"; }
     return data === true ? "skipped" : null;
   } catch (e) { L.error("stop check error", errTag(e)); return "failed"; }
@@ -120,9 +126,11 @@ Deno.serve(async (req) => {
     const { data: rows, error } = await admin.rpc("pkg_outbox_claim", { p_limit: batch });
     if (error) { log.error("claim failed", errTag(error)); report.error(error); return json({ error: "internal error" }, 500); }
 
-    const counts = { sent: 0, skipped: 0, failed: 0, invalid: 0, no_provider: 0 };
+    const counts = { sent: 0, skipped: 0, failed: 0, invalid: 0, no_provider: 0, held: 0 };
     const rtCache = new Map<string, string>();
+    const mailbox = studioMailer(admin);   // R304 (0477): the studio's own Gmail when connected
     const waSenderOf = senderCache(admin);   // R129: one studio-number lookup per studio per run
+    const waHeld = reconnectCache(admin);    // R305: the studio's WhatsApp needs reconnecting -> its rows wait
     const led = await sendLedger(admin, "pkg", Deno.env.get("PKG_MARK_RETRY_MS"));
     for (const r of (Array.isArray(rows) ? rows : [])) {
       const id = String(r?.id ?? "");
@@ -138,11 +146,14 @@ Deno.serve(async (req) => {
       if (msg && channel === "email" && r?.audience === "client") {
         const p = (r?.payload && typeof r.payload === "object") ? r.payload : {};
         const replyTo = await rowReplyTo(admin, "pkg", id, null, { env: (k: string) => Deno.env.get(k), cache: rtCache });
-        res = await sendEmail(id, to, msg.subject, msg.html, msg.text, String(p.studio ?? ""), replyTo);
+        res = await sendEmail(id, to, msg.subject, msg.html, msg.text, String(p.studio ?? ""), replyTo, await mailbox.ofRow("pkg_outbox", id));   // R304 (0477)
       }
-      else if (msg && channel === "whatsapp") res = (await waStopped(admin, to)) ?? await sendWhatsApp(to, msg.text, await waSenderOf(await orgOfRow(admin, "pkg_outbox", id)), admin);
+      else if (msg && channel === "whatsapp") {
+        const org = await orgOfRow(admin, "pkg_outbox", id), snd = await waSenderOf(org);
+        res = !snd && await waHeld(org) ? "held" : (await waStopped(admin, to, org)) ?? await sendWhatsApp(to, msg.text, snd, admin);
+      }
       // failed / no provider -> released for a later try (never "skipped" just because e-mail is not set up)
-      const { error: mErr } = await led.mark(id, res === "sent", () => admin.rpc("pkg_outbox_mark", { p_id: id, p_status: res === "failed" || res === "no_provider" ? "retry" : res }));
+      const { error: mErr } = await led.mark(id, res === "sent", () => admin.rpc("pkg_outbox_mark", { p_id: id, p_status: res === "failed" || res === "no_provider" || res === "held" ? "retry" : res }));
       if (mErr) { log.error("mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
     }

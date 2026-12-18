@@ -284,7 +284,7 @@
         };
         acts.appendChild(mk("email", "Send a nudge by e-mail", !!ch.email, "Add the client's e-mail to the event first."));
         acts.appendChild(mk("whatsapp", "Nudge on WhatsApp", !!ch.whatsapp,
-          "Needs the client's mobile number, their WhatsApp opt-in and your studio's WhatsApp number (Settings → Notifications)."));
+          "Needs the client's mobile number, their WhatsApp opt-in and your studio's WhatsApp number (Settings → Client messages & WhatsApp)."));
         if (f && f.status === "open") {
           var dm = h("button", { type: "button", cls: "lv-btn ghost", text: "Dismiss" });
           dm.addEventListener("click", function () {
@@ -298,7 +298,7 @@
           acts.appendChild(dm);
         }
         box.appendChild(acts);
-        box.appendChild(h("p", { cls: "lv-muted lv-small", text: "The nudge uses your studio's follow-up message (Settings → Notifications → Client follow-ups) and goes to the client's e-mail / WhatsApp on the event. It is queued and sent by Helm's messaging service." }));
+        box.appendChild(h("p", { cls: "lv-muted lv-small", text: "The nudge uses your studio's follow-up message (Settings → Client messages & WhatsApp → Client follow-ups) and goes to the client's e-mail / WhatsApp on the event. It is queued and sent by Helm's messaging service." }));
       }
       box.appendChild(msg);
       body.appendChild(box);
@@ -352,22 +352,22 @@
     var rh = num("lv_rh", "at most once every (hours)", cfg.repeat_hours, 1, 168);
     // r25 (0274): the viewed-but-not-approved alert is switched on / off ONLY in Settings -> Automations
     var fe = { el: h("span", { cls: "mnote au-onoff", id: "lv_fu" }, ["“Viewed but not approved” alert for the quote's owner + admins: ",
-      h("b", { text: cfg.followup_enabled ? "on" : "off" }), " (switch it in ", h("a", { href: "#automations", text: "Automations" }), ")"]) };
+      h("b", { text: cfg.followup_enabled ? "on" : "off" }), " (switch it in ", h("a", { href: "#automations", "data-au-go": "viewed_alert", text: "Automations" }), ")"]) };
     var fd = num("lv_fd", "after (days)", cfg.followup_days, 1, 30);
     var an = cfg.auto_nudge || {};
     var autoLine = h("p", { cls: "mnote" }, [
       "Automatic nudge to the client: ", h("b", { text: an.enabled ? "on" : "off" }),
       an.enabled ? " (" + (an.delay_days || 3) + " days after opening, up to " + (an.max || 2) + ")" : " (off by default)",
-      " - switch it in ", h("a", { href: "#automations", cls: "lv-link", text: "Automations → Client follow-ups" }), "."]);
+      " - switch it in ", h("a", { href: "#automations", "data-au-go": "client_followups", cls: "lv-link", text: "Automations → Client follow-ups" }), "."]);
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
-    var save = h("button", { type: "button", cls: "btn", id: "lv_save", text: "Save client view settings" });
+    var save = h("button", { type: "button", cls: "btn primary", id: "lv_save", text: "Save client view settings" });
     while (card.firstChild) card.removeChild(card.firstChild);
-    card.appendChild(h("h3", { text: "👁 Client link views" }));
+    card.appendChild(h("h3", { text: "Client link views" }));
     card.appendChild(h("p", { cls: "mnote", text: "See when a client opens the link you sent: “Viewed 3× · last 2h ago” on quotes, a timeline on the event (device, which pages) and a bell notification. Opens by your own team and the Preview buttons are never counted. IP addresses are shown to admins only." }));
     card.appendChild(h("fieldset", { cls: "lv-set" }, [h("legend", { text: "Tracking & bell" }), tr.el, bf.el, h("div", { cls: "lv-inline" }, [br.el, rh.el])]));
     card.appendChild(h("fieldset", { cls: "lv-set" }, [h("legend", { text: "Viewed but not approved" }), h("div", { cls: "lv-inline" }, [fe.el, fd.el]),
       h("p", { cls: "mnote", text: "Shows in the Attention tab and on the dashboard, with a one-tap “Send a nudge”." }), autoLine]));
-    card.appendChild(msg); card.appendChild(save);
+    card.appendChild(msg); card.appendChild(h("div", { cls: "actions" }, [save]));
     card.hidden = false;
     if (!canEdit) {
       Array.prototype.forEach.call(card.querySelectorAll("input,button"), function (x) { x.disabled = true; });

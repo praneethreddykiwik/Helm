@@ -22,7 +22,8 @@
     if (!matched.length) return;
     cards.forEach(function (card) {
       var p = byCode[card.getAttribute("data-plan")];
-      if (!p) { card.hidden = true; return; }
+      /* R305: Enterprise has no fixed price ("Custom"), so it stays as built in when HQ has no such plan */
+      if (!p) { if (card.getAttribute("data-plan") !== "enterprise") card.hidden = true; return; }
       var h = card.querySelector("h2"); if (h && clean(p.name, 80)) h.textContent = clean(p.name, 80);
       var f = card.querySelector(".pr-for"); if (f && clean(p.description, 300)) f.textContent = clean(p.description, 300);
       var pr = priceOf(p, "USD"), m = pr && usd(pr.monthly), y = pr && pr.yearly != null ? usd(pr.yearly) : null;

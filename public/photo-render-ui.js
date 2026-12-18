@@ -171,7 +171,8 @@
   /* error code -> plain message (never shows server / technical wording) */
   var PLAIN = {
     render_not_configured: OFF_MSG, render_disabled: OFF_MSG, not_allowed: NO_PERM_MSG,
-    render_quota: 'Your studio has used all of this month’s photo renders.',
+    /* R313 (0493): the limit comes from the studio's Helm plan (+ extra pictures from Helm) */
+    render_quota: 'Your studio has used all the photo renders for this month. To get more, a studio admin can open Settings → Photo renders → Get more pictures.',
     render_rate_limited: 'Too many photos requested in the last hour — please try again a little later.',
     render_blocked: 'That photo couldn’t be made from this plan — try a different style or decor theme.',
     render_busy: 'Photo renders are very busy right now — please try again in a minute.',
@@ -379,7 +380,17 @@
     if (!s) return;
     if (s.enabled === false) showOff(OFF_MSG, !!s.can_manage);
     else if (s.can_render === false) showOff(NO_PERM_MSG, false);
-    q.textContent = 'This month: ' + (s.used_this_month || 0) + ' of ' + (s.monthly_quota != null ? s.monthly_quota : '—') + ' photos used.';
+    q.textContent = quotaLine(s.used_this_month, s.monthly_quota, s.plan_allowance) + (quotaBlock(1) ? ' ' + PLAIN.render_quota : '');
+  }
+  // R313 (0493): "23 of 30 pictures used this month (your plan includes 30)."
+  function quotaLine(used, quota, plan) {
+    return (Number(used) || 0) + ' of ' + (quota != null ? quota : '—') + ' pictures used this month' + (plan != null ? ' (your plan includes ' + plan + ')' : '') + '.';
+  }
+  // R313 (0493): the plan limit is already reached -> the plain message before anything is captured (the server refuses it anyway)
+  function quotaBlock(n) {
+    var s = state.cfg;
+    if (!s || s.monthly_quota == null || s.used_this_month == null) return '';
+    return Number(s.used_this_month) + (Number(n) || 1) > Number(s.monthly_quota) ? PLAIN.render_quota : '';
   }
 
   // R242 (0411): the plain reason a render would be refused now (Helm-wide limits), or '' (also '' on a database without 0411)
@@ -404,7 +415,7 @@
     if (c.frozen) { toast('This event is closed, so new photos can’t be made.', { type: 'err' }); return; }
     if (!c.items.length) { toast('Add some items to the floor first.', { type: 'err' }); return; }
     // R242 (0411): a Helm-wide limit already reached -> say so before anything is captured (the server refuses it anyway)
-    var capMsg = await capBlock(params.n);
+    var capMsg = quotaBlock(params.n) || await capBlock(params.n);
     if (capMsg) { toast(capMsg, { type: 'err', timeout: 7000 }); return; }
     state.cancelled = false; state.last = params;
     $('phResults').hidden = true; $('photoOff').hidden = true;
@@ -447,7 +458,8 @@
         g.appendChild(card({ id: r.id, style: P.style, camera: P.camera, quality: params.quality }, 'data:' + r.mime + ';base64,' + r.data, { readOnly: c.readOnly }));
       });
       $('phResults').hidden = false;
-      if (res.quota != null) $('phQuota').textContent = 'This month: ' + res.used + ' of ' + res.quota + ' photos used.';
+      if (res.quota != null) $('phQuota').textContent = quotaLine(res.used, res.quota, state.cfg && state.cfg.plan_allowance);
+      if (state.cfg && res.used != null) state.cfg.used_this_month = res.used;
       loadHistory();
     } catch (e) {
       if (state.cancelled || (e && e.name === 'AbortError')) { toast('Render cancelled'); return; }
@@ -556,7 +568,7 @@
     try { window.addEventListener('helm:trial', syncTitle); } catch (e) {}
     try { new MutationObserver(syncTitle).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   }
-  window.HelmPhotoRenderUI = { card: card, loadHistory: loadHistory, fetchImage: fetchImage, screenSpecs: screenSpecs, screenPayload: screenPayload, screenImages: screenImages, oldServerRefusal: oldServerRefusal, renderContext: renderContext, effective: effective, withFresh: withFresh, fitThemes: fitThemes, drawSemantic: drawSemantic, open: open, close: close, outputSize: outputSize, cameraOpts: cameraOpts, plainError: plainError, readForm: readForm, capBlock: capBlock };
+  window.HelmPhotoRenderUI = { card: card, loadHistory: loadHistory, fetchImage: fetchImage, screenSpecs: screenSpecs, screenPayload: screenPayload, screenImages: screenImages, oldServerRefusal: oldServerRefusal, renderContext: renderContext, effective: effective, withFresh: withFresh, fitThemes: fitThemes, drawSemantic: drawSemantic, open: open, close: close, outputSize: outputSize, cameraOpts: cameraOpts, plainError: plainError, readForm: readForm, capBlock: capBlock, quotaLine: quotaLine };
   window.HelmPhotoAI = { AI_LABEL: AI_LABEL, AI_NOTE: AI_NOTE, aiFileName: aiFileName, jpegWithComment: jpegWithComment, labelledBlob: labelledBlob };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })();

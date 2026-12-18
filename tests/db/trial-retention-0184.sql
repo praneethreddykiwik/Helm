@@ -35,7 +35,7 @@ declare r jsonb; u uuid; begin
   insert into public.profiles(id, email, role, org_id, must_change_password, created_at) values (u, p_email, 'admin', null, false, now())
     on conflict (id) do update set org_id = null, role = 'admin';
   perform pg_temp.login(p_email);
-  r := public.start_self_serve_trial('T ' || p_email, 'Asia/Kolkata', 'INR', 'demo');
+  r := public.start_self_serve_trial('T ' || split_part(p_email, '@', 1), 'Asia/Kolkata', 'INR', 'demo');
   perform pg_temp.su(); return (r ->> 'org_id')::uuid;
 end $$;
 -- the trial ended p_days ago; the daily billing job has moved the subscription to past_due
@@ -212,6 +212,10 @@ create or replace function pg_temp.nnot(p_org uuid, p_kind text) returns int lan
 -- 0469 (R289): manual_read_prints (hashed device / network marks of manual openings) joins the purge list after manual_reads
 \o /dev/null
 \ir ../../supabase/migrations/0469_r289_manual_unified.sql
+\o
+-- 0477 (R304): studio_mail_accounts (the studio's own Gmail: a setting) joins the KEEP list, studio_mail_oauth_states (10-minute tickets) the purge list
+\o /dev/null
+\ir ../../supabase/migrations/0477_r304_studio_gmail.sql
 \o
 
 -- ---- fixtures -----------------------------------------------------------------------------------------

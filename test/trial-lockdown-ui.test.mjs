@@ -25,7 +25,7 @@ const store = r("public/store-api.js");
 assert.match(store, /\/trial-lock\.js\?v=\d+/, "store-api loads trial-lock.js");
 assert.match(store, /hint === "trial_cap" \|\| e\.hint === "trial_locked"/, "friendly errors");
 const split = r("public/control-split.js");
-assert.match(split, /TRIAL_OFF=\{general:1,links:1,data:1,compliance:1,notify:1,reminders:1,renders:1,privacy:1,ltemplates:1\}/);
+assert.match(split, /TRIAL_OFF=\{general:1,links:1,data:1,compliance:1,notify:1,renders:1,privacy:1,ltemplates:1\}/);
 assert.match(split, /Not available in the free trial/);
 const css = r("public/trial-lock.css");
 for (const sel of ["#exportBtn", "#printBtn", "#q_pdf", "[data-csv]", "#photoModal", "#dc_add", "a[href*=\"onboarding\"]"]) assert.ok(css.includes(sel), "css hides " + sel);

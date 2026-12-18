@@ -29,7 +29,7 @@
     var canEdit = !!cfg.can_manage;
     // r25 (0274): delivery & arrival reminders are switched on / off ONLY in Settings -> Automations
     var on = { el: h("p", { cls: "mnote au-onoff", id: "dl_on" }, ["Automatic delivery & arrival reminders are ", h("b", { text: cfg.enabled ? "on" : "off" }),
-      " - switch them in ", h("a", { href: "#automations", text: "Settings → Automations" }), "."]) };
+      " - switch them in ", h("a", { href: "#automations", "data-au-go": "delivery", text: "Settings → Automations" }), "."]) };
     var ed = D.offsetsEditor(cfg.offsets || [60, 30, 0], { emptyText: "No default reminders" });
     var kinds = cfg.ping_kinds || [];
     var kv = chk("dl_k_vendor", "Vendors", kinds.indexOf("vendor") >= 0), ks = chk("dl_k_staff", "Staff members", kinds.indexOf("staff") >= 0),
@@ -42,7 +42,7 @@
       .concat((cfg.groups || []).map(function (g) { return h("option", { value: g.id, text: (g.kind === "broadcast" ? "Everyone: " : "Group: ") + (g.title || "Group") }); })));
     grp.value = cfg.chat_conversation_id || "";
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
-    var save = h("button", { type: "button", cls: "btn", id: "dl_save", text: "Save reminder settings" });
+    var save = h("button", { type: "button", cls: "btn primary", id: "dl_save", text: "Save reminder settings" });
     var trial = cfg.trial_email === true ? h("p", { cls: "mnote", text: "Free trial: nothing is sent during the trial - reminder e-mails are not sent to anyone; every send button shows a preview instead." })
       : cfg.trial_email === false ? h("p", { cls: "mnote", text: "Reminder e-mails are not sent from this studio right now (trial e-mail is off)." }) : null;
     while (card.firstChild) card.removeChild(card.firstChild);
@@ -54,7 +54,7 @@
     card.appendChild(h("fieldset", { cls: "dlv-set" }, [h("legend", { text: "Replies & alerts" }), chat.el, h("div", { cls: "dlv-fld" }, [h("label", { for: "dl_group", text: "Post in" }), grp]), bell.el, h("br"), nr.el]));
     if (trial) card.appendChild(trial);
     card.appendChild(msg);
-    card.appendChild(save);
+    card.appendChild(h("div", { cls: "actions" }, [save]));
     card.hidden = false;
     if (!canEdit) {
       Array.prototype.forEach.call(card.querySelectorAll("input,select,button"), function (x) { x.disabled = true; });

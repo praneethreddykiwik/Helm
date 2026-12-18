@@ -43,9 +43,9 @@ t('1b the owner list: sign-in, reset, invitations, security, receipts, plan acti
 });
 t('1c topics: same list in code and database (Helm vs studio scope)', () => {
   const topics = Object.keys(C.EMAIL_TOPICS).sort();
-  assert.deepEqual(topics, ['activity', 'follow_up', 'greetings', 'trial', 'welcome']);
+  assert.deepEqual(topics, ['activity', 'follow_up', 'greetings', 'reminders', 'trial', 'welcome']);   // R311 (0491): + reminders
   assert.match(MIG, /topic in \('trial', 'welcome', 'activity', 'follow_up', 'greetings'\)/);
-  for (const k of topics) assert.equal(C.EMAIL_TOPICS[k].scope, ['follow_up', 'greetings'].includes(k) ? 'studio' : 'helm', k);
+  for (const k of topics) assert.equal(C.EMAIL_TOPICS[k].scope, ['follow_up', 'greetings', 'reminders'].includes(k) ? 'studio' : 'helm', k);
   assert.match(MIG, /when p_topic in \('trial', 'welcome', 'activity'\) then p_key = public._r284_zero\(\)/);
 });
 t('1d the doc table lists every catalog e-mail with the same class', () => {

@@ -14,8 +14,8 @@ t('no sharp-cornered H / ELM left outside the kit master files', () => {
   const files = [...readdirSync(new URL('../public', import.meta.url)).filter((f) => /\.(html|js|svg)$/.test(f)).map((f) => 'public/' + f),
     ...readdirSync(new URL('../public/brand', import.meta.url)).filter((f) => f.endsWith('.svg') && !KIT.has(f)).map((f) => 'public/brand/' + f)];
   let rounded = 0;
-  for (const f of files) { const s = read(f); for (const d of SHARP) assert.ok(!s.includes(d), f + ' still has ' + d.slice(0, 18)); if (s.includes('M148 167 Q148 153 162 153')) rounded++; }
-  assert.ok(rounded >= 30, 'rounded H on ' + rounded + ' files');
+  for (const f of files) { const s = read(f); for (const d of SHARP) assert.ok(!s.includes(d), f + ' still has ' + d.slice(0, 18)); assert.ok(!s.includes('M148 167 Q148 153 162 153'), f + ' still draws the pre-R295 logo'); if (s.includes('M291.48,576.66v130.58l')) rounded++; }
+  assert.ok(rounded >= 25, 'R295 logo shape on ' + rounded + ' files');
 });
 t('the kit master files are untouched (sharp, as delivered)', () => {
   assert.ok(read('public/brand/helm-primary.svg').includes('M148 153 H232'));

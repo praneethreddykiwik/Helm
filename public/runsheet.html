@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1000px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -66,14 +66,14 @@
   .crumb a,.sub a,.rs-intro a,a#floorLink{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="runsheet-polish.css?v=6">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/resource-steps.css?v=2">
 <link rel="stylesheet" href="event-floor.css?v=4">
 <link rel="stylesheet" href="/task-waits.css?v=1">
 <link rel="stylesheet" href="/runsheet-print.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -170,16 +170,16 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
-<script src="runsheet-remind.js?v=3"></script><script src="/resource-steps.js?v=4"></script>
-<script src="event-floor.js?v=7"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
+<script src="runsheet-remind.js?v=5"></script><script src="/resource-steps.js?v=4"></script>
+<script src="event-floor.js?v=8"></script>
 <script src="/event-flow-line.js?v=1"></script>
 <script src="/task-waits.js?v=1"></script>
-<script src="/runsheet-print.js?v=2"></script>
+<script src="/runsheet-print.js?v=3"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -218,7 +218,7 @@
     $("#rows").innerHTML=items.map(i=>{
       const start=t12(i.start_time)||"—"; const end=t12(addMin(i.start_time,i.duration_min));
       return `<div class="row">
-        <div class="time">${esc(start)}${end?`<span class="dur">to ${esc(end)}${i.duration_min?` · ${esc(i.duration_min)} min`:""}</span>`:(i.duration_min?`<span class="dur">${esc(i.duration_min)} min</span>`:"")}</div>
+        <div class="time">${esc(start)}${BPStore.runsheet.nextDay(EV&&EV.eventTime,i.start_time)?`<span class="dur">next day</span>`:""}${end?`<span class="dur">to ${esc(end)}${i.duration_min?` · ${esc(i.duration_min)} min`:""}</span>`:(i.duration_min?`<span class="dur">${esc(i.duration_min)} min</span>`:"")}</div>
         <div class="what"><b>${esc(i.title)}</b>
           <div class="sub">${i.owner?`<span class="tag">👤 ${esc(i.owner)}</span>`:""}${i.location?`<span class="tag">📍 ${esc(i.location)}</span>`:""}${i.note?esc(i.note):""}<span class="rsr-slot" data-rsr="${esc(i.id)}"></span></div></div>
         <div class="rowacts">${canEdit?`<button type="button" class="ic" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.title)}">Edit</button>`:""}${canDelete?`<button type="button" class="ic del" data-del="${esc(i.id)}" data-name="${esc(i.title)}" aria-label="Remove ${esc(i.title)}">✕</button>`:""}</div>
@@ -244,6 +244,7 @@
       catch(e){ $("#addErr").textContent=BPUI.friendlyError(e,{action:"add the item",setupHint:"phase11-runsheet.sql"}); $("#addErr").hidden=false; }
     });
   }
+  { const g=BPUI.trackDirty(); g.isDirty=()=>canEdit && !!$("#r_title").value.trim(); }   // R307: a half-typed item asks before the page is left
   const editDirty=BPUI.trackDirty($("#editModal"));
   function openEdit(i){ if(!i) return; editingId=i.id; $("#e_time").value=hhmm(i.start_time); $("#e_dur").value=i.duration_min!=null?i.duration_min:"";
     $("#e_title").value=i.title||""; RR.fillOwner("e", i); $("#e_loc").value=i.location||""; $("#e_note").value=i.note||""; $("#e_grp").checked=GROUP.has_group&&GROUP.member; $("#e_err").hidden=true; $("#editModal").hidden=false; editDirty.clean(); setTimeout(()=>$("#e_time").focus(),50); }
@@ -296,7 +297,7 @@
         .catch(e=>BPUI.toast(e&&e.refused ? e.message : BPUI.friendlyError(e,{action:"update the task"}),{type:"err"})); }));
   }
   async function load(){
-    try{ items=await BPStore.runsheet.list(id); await RR.loadTargets(BPStore,id); }
+    try{ items=BPStore.runsheet.ordered(await BPStore.runsheet.list(id), EV&&EV.eventTime); await RR.loadTargets(BPStore,id); }
     catch(e){ BPUI.loadError($("#rows"),e,load,{what:"the run-sheet"}); $("#win").hidden=true; return; }
     render();
   }
@@ -312,7 +313,7 @@
     // crew-1020: crew can't read quotes; their own assigned event comes from crew_event_brief (no client / money fields)
     if(!ev){ try{ BRIEF=await BPStore.ops.crew.eventBrief(id); }catch(e){ BRIEF=null; }
       if(!BRIEF){ $("#notfound").hidden=false; return; }
-      ev={ code:BRIEF.code, title:BRIEF.title, eventDate:BRIEF.event_date };
+      ev={ code:BRIEF.code, title:BRIEF.title, eventDate:BRIEF.event_date, eventTime:BRIEF.event_time };
       canEdit=false; canDelete=false; $("#backLink").href="dashboard.html"; $("#backLink").textContent="← Back to dashboard"; renderMyTasks(); }
     // R253: the bell "You can start now" opens here (#my-tasks) - also for an office person who has tasks on this event
     if(!BRIEF && location.hash==="#my-tasks"){ try{ BRIEF=await BPStore.ops.crew.eventBrief(id); }catch(e){ BRIEF=null; }

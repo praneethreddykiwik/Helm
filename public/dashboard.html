@@ -27,7 +27,7 @@
   .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
 
   header{display:flex;align-items:center;gap:11px;padding:20px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em}
   header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -192,12 +192,12 @@
     .btn:hover,.ecard:hover,.rcard.link:hover,.rcard.link:focus-visible,.modnav .pill:hover{transform:none}
   }
 </style>
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="event-reminders.css?v=2">
 <link rel="stylesheet" href="live-board.css?v=2">
 <link rel="stylesheet" href="trial-terms.css?v=4">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -320,7 +320,7 @@
     <div class="hstep" data-need="inventory"><div class="ic">📦</div><div class="tx"><b>Inventory &amp; accountability</b><p>Items are graded A/B/C by value. Check equipment OUT to a person and back IN with a count + sign-off — anything missing shows in the loss report (chairs, mics, walkie-talkies).</p></div></div>
     <div class="hstep" data-need="plan"><div class="ic">🗓</div><div class="tx"><b>Plan &amp; tasks</b><p>Run-sheet, venue &amp; menu<span data-need="finance">, budget vs actuals</span>. Tasks are organised by section (stage, carpets, lighting…); set start times &amp; dependencies (carpet waits for stage), and flag special tasks for reminders.</p></div></div>
     <div class="hstep" data-need="ready"><div class="ic">✅</div><div class="tx"><b>Readiness → Event day<span data-need="finance"> → Close</span></b><p>The Readiness gate goes green only when everything's set. On the day, the Command centre tracks arrivals &amp; checks and a Quality engineer passes/rejects each task.<span data-need="finance"> Then Settle payments and Close with the P&amp;L.</span></p></div></div>
-    <div class="hstep"><div class="ic">👥</div><div class="tx"><b>Who sees what</b><p><span data-need="controls">Admins set each role's access in <b>Settings → User control</b> — green tick = allowed.</span><span data-unless="controls" hidden>Your admin decides what each role can open, so you only see the areas your role uses.</span> So a salesperson sees only Leads &amp; CRM, crew only their own tasks, and so on.</p></div></div>
+    <div class="hstep"><div class="ic">👥</div><div class="tx"><b>Who sees what</b><p><span data-need="controls">Admins set each role's access in <b>Settings → Roles &amp; access</b> — green tick = allowed.</span><span data-unless="controls" hidden>Your admin decides what each role can open, so you only see the areas your role uses.</span> So a salesperson sees only Leads &amp; CRM, crew only their own tasks, and so on.</p></div></div>
     <div class="hclose"><button type="button" class="btn primary" id="helpClose" data-close>Got it — let's go</button></div>
   </div>
 </div>
@@ -329,17 +329,17 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="flow-resume.js?v=12" data-mount></script><script src="live-board.js?v=3"></script>
-<script src="event-reminders.js?v=8"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="flow-resume.js?v=12" data-mount></script><script src="live-board.js?v=3"></script>
+<script src="event-reminders.js?v=9"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script src="getting-started.js?v=15"></script>
-<script src="onboarding-wizard.js?v=12"></script>
+<script src="onboarding-wizard.js?v=16"></script>
 <script src="trial-facts.js?v=9"></script>
-<script src="trial-demo.js?v=23"></script>
-<script src="trial-upgrade.js?v=3"></script>
+<script src="trial-demo.js?v=24"></script>
+<script src="trial-upgrade.js?v=4"></script>
 <script src="dash-prompts.js?v=1"></script>
 <script>
   const $ = (s) => document.querySelector(s);
@@ -878,7 +878,7 @@
     {sel:'[data-tour="today"]', uses:"finance", alt:(can)=>can("finance")?null:{desc:"One calm line for today: events on and tasks due."}, title:"Today", desc:"One calm line for today: events on, tasks due and payments overdue."},
     {sel:['[data-tour="hero"]','#hdDash'], title:"Your day at a glance", desc:"A greeting with a summary of your day and, on the right, a countdown to your next event."},
     {sel:'[data-tour="customize"]', title:"Make the dashboard yours", desc:"Click Customize to arrange your dashboard. Drag any card by its ⋮⋮ handle to change the order, tap the eye on a card to hide it, and use Reset to bring back the default layout. Press Done to save it — your layout follows your account to any computer."},
-    {sel:'[data-tour="kpis"]', uses:"finance", alt:(can)=>can("finance")?null:{desc:"Your headline counts at a glance. The cards below cover your month, what needs attention and the pipeline."}, title:"Key numbers", desc:"Your headline counts at a glance. The cards below cover your month, what needs attention, revenue and the pipeline."},
+    {sel:'[data-tour="kpis"]', uses:"finance", alt:(can)=>can("finance")?null:{desc:"Your headline counts at a glance. The cards below cover your month, what needs attention and the pipeline."}, title:"Key numbers", desc:"Your headline counts at a glance. Pick 7D, 1M, 6M or 1Y above them to change the period they count. The cards below cover your month, what needs attention, revenue and the pipeline."},
     // r47 (#286): "My events & tasks" (my_pending) - best-effort; hidden (and this step skipped) when it cannot load
     // r154c: "Continue quotes" - every open quote of mine (skipped when there is none, or for a role without quotes)
     {sel:'#hdResume', need:"quotes", uses:"edit:quotes", alt:(can)=>can("edit:quotes")?null:{desc:"Quotes you worked on that are not confirmed yet, newest first. Open takes you to the event; Hide takes one off this list (the quote is not deleted)."}, title:"Continue quotes", desc:"Every quote you started and have not got confirmed yet, newest first: the client, the step you reached and when you last edited it. Continue takes you straight back to that step; Hide takes one off this list until you work on it again (the quote itself is never deleted). See all opens Quotes › In progress."},

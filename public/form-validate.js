@@ -222,7 +222,9 @@
     var msg = o.msgEl;
     if (!msg) {
       msg = el("p", "fv-msg"); msg.id = (input.id || "fv" + (++n)) + "_fv";
-      var after = box; after.parentNode.insertBefore(msg, after.nextSibling);
+      // R299: a date field inside the calendar control (ui-pickers.js: span.uip-date-wrap) - the message goes after the
+      // whole control, not inside it (it showed above the visible box)
+      var after = (box === input && input.closest && input.closest(".uip-date-wrap")) || box; after.parentNode.insertBefore(msg, after.nextSibling);
     }
     msg.classList.add("fv-msg"); if (!msg.id) msg.id = "fv" + (++n) + "_m";
     msg.setAttribute("aria-live", "polite");

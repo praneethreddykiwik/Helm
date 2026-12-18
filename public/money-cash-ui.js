@@ -10,6 +10,9 @@
    Every amount carries data-money so privacy mode masks it. */
 (function (global) {
   "use strict";
+  // R305: the studio's own tax word (GST in India, VAT in the UAE ...) and whether Indian rules (TDS, 40A(3)) apply
+  function TW(s) { try { return global.BPStore.taxWord(s); } catch (e) { return s; } }
+  function india() { try { return global.BPStore.studioTax().country === "IN"; } catch (e) { return true; } }
   var SVGNS = "http://www.w3.org/2000/svg";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
@@ -66,15 +69,15 @@
   function explainRows(x, fmt) {
     x = x || {}; fmt = fmt || function (n) { return String(Math.round(num(n))); };
     var rows = [];
-    rows.push({ label: "Profit of this event", amount: num(x.profit), sign: "", sub: "Revenue without GST minus every cost", kind: "profit" });
+    rows.push({ label: "Profit of this event", amount: num(x.profit), sign: "", sub: TW("Revenue without GST minus every cost") + (num(x.recovered) > 0.5 ? ", plus damage money paid by the client" : ""), kind: "profit" });
     var g = num(x.gst_to_pay);
     if (Math.abs(g) > 0.5 || num(x.gst_collected) > 0.5) {
-      var sub = "GST collected " + fmt(x.gst_collected) + (num(x.gst_claimable) > 0.5 ? " − GST on vendor bills you can claim back " + fmt(x.gst_claimable) : "") + ". You pay it with your GST return.";
-      rows.push({ label: g >= 0 ? "GST you owe the government" : "GST credit from vendor bills", amount: Math.abs(g), sign: g >= 0 ? "+" : "-", sub: sub, kind: "gst" });
+      var sub = TW("GST collected ") + fmt(x.gst_collected) + (num(x.gst_claimable) > 0.5 ? TW(" − GST on vendor bills you can claim back ") + fmt(x.gst_claimable) : "") + TW(". You pay it with your GST return.");
+      rows.push({ label: g >= 0 ? TW("GST you owe the government") : TW("GST credit from vendor bills"), amount: Math.abs(g), sign: g >= 0 ? "+" : "-", sub: sub, kind: "gst" });
     }
     if (Math.abs(num(x.stock_lost)) > 0.5) rows.push({ label: "Stock lost or damaged", amount: Math.abs(num(x.stock_lost)), sign: num(x.stock_lost) >= 0 ? "+" : "-", sub: "A cost in the profit, but no cash moved.", kind: "stock" });
-    if (Math.abs(num(x.client_tds)) > 0.5) rows.push({ label: "TDS kept by the client", amount: Math.abs(num(x.client_tds)), sign: num(x.client_tds) >= 0 ? "-" : "+", sub: "Counted as paid, but it never reached your bank. Claim it back in your tax return.", kind: "tds" });
-    if (Math.abs(num(x.vendor_tds)) > 0.5) rows.push({ label: "TDS you deducted from vendors", amount: Math.abs(num(x.vendor_tds)), sign: num(x.vendor_tds) >= 0 ? "+" : "-", sub: "Still in your account: you pay it to the tax office, not the vendor.", kind: "vtds" });
+    if (Math.abs(num(x.client_tds)) > 0.5) rows.push({ label: india() ? "TDS kept by the client" : "Tax kept by the client", amount: Math.abs(num(x.client_tds)), sign: num(x.client_tds) >= 0 ? "-" : "+", sub: "Counted as paid, but it never reached your bank. " + (india() ? "Claim it back in your tax return." : "Ask your accountant if you can claim it back."), kind: "tds" });
+    if (Math.abs(num(x.vendor_tds)) > 0.5) rows.push({ label: india() ? "TDS you deducted from vendors" : "Tax you kept back from vendors", amount: Math.abs(num(x.vendor_tds)), sign: num(x.vendor_tds) >= 0 ? "+" : "-", sub: "Still in your account: you pay it to the tax office, not the vendor.", kind: "vtds" });
     var o = num(x.other);
     if (Math.abs(o) > 0.5) rows.push(o > 0
       ? { label: "Costs with no bill or payment in Helm yet", amount: o, sign: "+", sub: "Booked vendors without a bill, studio costs or corrections. When they are paid, cash left goes down by this much.", kind: "other" }
@@ -181,7 +184,7 @@
     var t = c.totals || {}, x = c.explain || {};
     var sec = el("section", "mc-cash card"); sec.setAttribute("aria-label", "Cash in and out");
     sec.appendChild(el("h2", null, "Cash in & out"));
-    sec.appendChild(el("p", "sub", "Real money that moves in your bank or cash box, by date. GST is included here because it really moves."));
+    sec.appendChild(el("p", "sub", TW("Real money that moves in your bank or cash box, by date. GST is included here because it really moves.")));
     var g = el("div", "mc-sum");
     g.appendChild(mini("Came in", fmt(t.came_in), "in")); g.appendChild(mini("Went out", fmt(t.went_out), "out"));
     g.appendChild(mini("Still to come in", fmt(t.to_come), "in")); g.appendChild(mini("Still to pay out", fmt(t.to_pay), "out"));
@@ -194,7 +197,7 @@
     p.appendChild(document.createTextNode(left >= 0 ? "After everyone is paid, this event leaves " : "After everyone is paid, this event takes "));
     p.appendChild(money(el("b", null, fmt(Math.abs(left)))));
     p.appendChild(document.createTextNode(left >= 0 ? " in your account. " : " more out than came in. "));
-    if (num(x.gst_to_pay) > 0.5) { p.appendChild(document.createTextNode("About ")); p.appendChild(money(el("b", null, fmt(x.gst_to_pay)))); p.appendChild(document.createTextNode(" of it is GST you owe the government. ")); }
+    if (num(x.gst_to_pay) > 0.5) { p.appendChild(document.createTextNode("About ")); p.appendChild(money(el("b", null, fmt(x.gst_to_pay)))); p.appendChild(document.createTextNode(TW(" of it is GST you owe the government. "))); }
     p.appendChild(document.createTextNode("That is why cash left is not the same as profit ("));
     p.appendChild(money(el("b", null, (num(x.profit) < 0 ? "−" : "") + fmt(Math.abs(num(x.profit))))));
     p.appendChild(document.createTextNode(")."));
@@ -211,7 +214,7 @@
     });
     ex.appendChild(ul);
     if (num(x.gst_blocked) > 0.5) {
-      var nb = el("p", "mh-muted"); nb.appendChild(document.createTextNode("GST on vendor bills you cannot claim back ("));
+      var nb = el("p", "mh-muted"); nb.appendChild(document.createTextNode(TW("GST on vendor bills you cannot claim back (")));
       nb.appendChild(money(el("span", null, fmt(x.gst_blocked)))); nb.appendChild(document.createTextNode(") is a real cost: it is already inside the costs and the cash out."));
       ex.appendChild(nb);
     }
@@ -255,19 +258,19 @@
   // R257: "You owe vendors" counts bills - an agreed vendor without a bill is said beside it (words only, no figure changes)
   async function noBills(q) { var B = global.BPStore; return (B && B.settlement && B.settlement.agreedNoBill && q ? await B.settlement.agreedNoBill(q) : null) || { n: 0, sum: 0 }; }
   function renderOwes(box, c, fmt, ctx) {
-    ctx = ctx || {}; var o = c.owes || {}, cl = o.client || {}, vb = o.vendors || {}, cr = o.crew || {}, cm = o.claims || {}, rf = o.refunds || {}, g = o.gst || {};
+    ctx = ctx || {}; var o = c.owes || {}, cl = o.client || {}, vb = o.vendors || {}, cr = o.crew || {}, cm = o.claims || {}, rf = o.refunds || {}, cd0 = o.credits || {}, g = o.gst || {};
     var href = function (act) { return actHref(act, c.quote_id, ctx.here); };
     var top = el("div", "mc-cols3");
     // client
     var s1 = el("section", "card mc-owe"); s1.appendChild(el("div", "mh-muted", "Client owes you"));
     s1.appendChild(money(el("div", "mc-big" + (num(cl.balance) > 0 ? " in" : ""), fmt(cl.balance))));
     var nx = cl.next, sub1 = "";
-    if (num(cl.balance) <= 0.5) sub1 = num(cl.quoted) > 0 ? "Fully paid." : "Nothing to collect yet (no price).";
+    if (num(cl.balance) <= 0.5) sub1 = c.status === "cancelled" ? "Event cancelled - nothing more to collect." : num(cl.quoted) > 0 ? "Fully paid." : "Nothing to collect yet (no price).";
     else if (nx) { var nd = dparts(nx.date); sub1 = "Next: " + (nx.label || "payment") + " " + (nd ? (nx.late ? "was due " + nd.full : "due " + nd.full + " (" + whenWords(nx.days) + ")") : "(no date)"); }
     var sp1 = el("div", "mh-muted"); sp1.appendChild(document.createTextNode(sub1));
     if (nx && num(nx.amount) > 0.5 && Math.abs(num(nx.amount) - num(cl.balance)) > 0.5) { sp1.appendChild(document.createTextNode(" · ")); sp1.appendChild(money(el("span", null, fmt(nx.amount)))); }
     s1.appendChild(sp1);
-    if (num(cl.tds) > 0.5) { var td = el("div", "mh-muted"); td.appendChild(document.createTextNode("TDS kept by the client: ")); td.appendChild(money(el("span", null, fmt(cl.tds)))); s1.appendChild(td); }
+    if (num(cl.tds) > 0.5) { var td = el("div", "mh-muted"); td.appendChild(document.createTextNode(india() ? "TDS kept by the client: " : "Tax kept by the client: ")); td.appendChild(money(el("span", null, fmt(cl.tds)))); s1.appendChild(td); }
     var b1 = el("div", "mc-acts");
     if (num(cl.balance) > 0.5) {
       if (cl.overdue) { var oc = chip({ kind: "bad", text: "Overdue" }); b1.appendChild(oc); }
@@ -305,7 +308,7 @@
       var chips = [], d = dparts(b.due_date), n = has(b.days) ? num(b.days) : null;
       chips.push({ kind: b.late ? "bad" : n !== null && n <= 1 ? "bad" : n !== null && n <= 3 ? "warn" : "", text: d ? (b.late ? "Overdue · due " + d.short : "Due " + d.short + " · " + whenWords(n)) : "No due date" });
       if (b.part) chips.push({ kind: "info", text: "Part paid" });
-      var sub = [b.bill_no ? "Bill " + b.bill_no : "", b.what || "", b.gst === "claimable" ? "GST can be claimed" : b.gst === "not_claimable" ? "GST cannot be claimed" : ""].filter(Boolean).join(" · ");
+      var sub = [b.bill_no ? "Bill " + b.bill_no : "", b.what || "", b.gst === "claimable" ? TW("GST can be claimed") : b.gst === "not_claimable" ? TW("GST cannot be claimed") : ""].filter(Boolean).join(" · ");
       oweRow(ul, b.who || "Vendor", sub, b.open, fmt, { chips: chips, href: href("bills"), label: "Pay" });
     });
     if (!(vb.bills || []).length) v.appendChild(el("p", "mh-empty", "Nothing to pay vendors on this event.")); else v.appendChild(ul);
@@ -326,12 +329,16 @@
       oweRow(ul2, "Pay back " + (x.who || "staff"), (x.what || "Expense claim") + (x.status === "approved" ? " · approved" : " · waiting approval"), x.amount, fmt,
         { chips: x.status === "approved" ? [] : [{ kind: "warn", text: "Approve first" }], href: href("claims"), label: x.status === "approved" ? "Pay back" : "Review" });
     });
+    // R305 (0480): money the client paid over the balance, still held for them
+    (cd0.items || []).forEach(function (x) { var d0 = dparts(x.date);
+      oweRow(ul2, "Credit held for the client", "Paid over the balance" + (d0 ? " on " + d0.short : "") + " · use it on a balance or give it back", x.amount, fmt, { href: href("payments"), label: "Open" });
+    });
     (rf.items || []).forEach(function (x) {
       oweRow(ul2, "Refund to the client", (x.reason || "Refund") + (x.status === "approved" ? " · approved" : " · waiting approval"), x.amount, fmt, { href: href("refunds"), label: "Open" });
     });
-    var gsub = "Collected " + fmt(g.collected) + (num(g.claimable) > 0.5 ? " − claimable on vendor bills " + fmt(g.claimable) : "") + ". Paid with your monthly GST return.";
-    oweRow(ul2, num(g.credit) > 0.5 ? "GST credit (this event)" : "GST to pay (this event)", gsub, num(g.credit) > 0.5 ? g.credit : g.to_pay, fmt, { href: href("gst"), label: "Tax by month" });
-    if (num(g.vendor_tds) > 0.5) oweRow(ul2, "TDS you deducted from vendors", "Deposit it with the tax office (challan) by the 7th of next month.", g.vendor_tds, fmt);
+    var gsub = "Collected " + fmt(g.collected) + (num(g.claimable) > 0.5 ? " − claimable on vendor bills " + fmt(g.claimable) : "") + TW(". Paid with your GST return.");
+    oweRow(ul2, num(g.credit) > 0.5 ? TW("GST credit (this event)") : TW("GST to pay (this event)"), gsub, num(g.credit) > 0.5 ? g.credit : g.to_pay, fmt, { href: href("gst"), label: "Tax by month" });
+    if (num(g.vendor_tds) > 0.5) oweRow(ul2, india() ? "TDS you deducted from vendors" : "Tax you kept back from vendors", india() ? "Deposit it with the tax office (challan) by the 7th of next month." : "Pay it to the tax office. Ask your accountant for the date.", g.vendor_tds, fmt);
     s.appendChild(ul2);
     if (!num(cr.total) && !(cm.items || []).length && !(rf.items || []).length) s.appendChild(el("p", "mh-muted", "No wages, pay-backs or refunds to pay on this event."));
     cols.appendChild(s);

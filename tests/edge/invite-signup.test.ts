@@ -368,3 +368,36 @@ Deno.test("R121: trial ended (invitation_preview trial_paused) -> 409 trial_paus
   }
 });
 
+Deno.test("R305 invite-signup resend, login never confirmed: its password (maybe a stranger's) is replaced BEFORE the link is made", async () => {
+  const UID = "c0000000-0000-4000-8000-000000000305";
+  for (const env of [RESEND, ENV]) {
+    resetSupaMock(); db({ state: { valid: true, account: "unconfirmed", confirmed: false } });
+    const base = g.__supaRpc; g.__supaRpc = (name: string) => name === "invite_auth_user_id" ? { data: UID, error: null } : base(name);
+    g.__supaAuth = (op: string) => op === "generateLink" ? { data: { properties: { hashed_token: "f".repeat(56) } }, error: null } : { data: {}, error: null };
+    const r = setEnv(env); const f = installFetch((url) => { if (url === "https://api.resend.com/emails") return jsonResponse({ id: "x" }); throw new Error("unexpected " + url); });
+    try {
+      const h = await loadHandler(FN);
+      assertEquals((await h(post({ token: TOK, resend: true }))).status, 200);
+      const ops = auth();
+      assertEquals(ops.map((a) => a.auth), ["updateUserById", env === RESEND ? "generateLink" : "inviteUserByEmail"]);
+      const up = ops[0].args as { id: string; attrs: { password: string } };
+      assertEquals(up.id, UID); assertEquals(Object.keys(up.attrs), ["password"]);
+      assert(up.attrs.password.length >= 40 && up.attrs.password.length <= 72);
+    } finally { f(); r(); }
+  }
+});
+
+Deno.test("R305 invite-signup resend: a login without a password or an already opened link is never given another password; a refusal never blocks the link", async () => {
+  for (const [state, refuse] of [[{ valid: true, account: "needs_password", confirmed: false }, false], [{ valid: true, account: "needs_password", confirmed: true }, false], [{ valid: true, account: "unconfirmed", confirmed: false }, true]] as const) {
+    resetSupaMock(); db({ state });
+    const base = g.__supaRpc; g.__supaRpc = (name: string) => name === "invite_auth_user_id" ? { data: "c0000000-0000-4000-8000-000000000305", error: null } : base(name);
+    g.__supaAuth = (op: string) => op === "updateUserById" ? { data: null, error: { status: 500, message: "x" } } : { data: {}, error: null };
+    const r = setEnv(ENV); const f = noFetch();
+    try {
+      const h = await loadHandler(FN);
+      const { result } = await captureConsoleError(() => Promise.resolve(h(post({ token: TOK, resend: true }))));
+      assertEquals(result.status, 200);
+      assertEquals(auth().some((a) => a.auth === "updateUserById"), refuse);
+    } finally { f(); r(); }
+  }
+});

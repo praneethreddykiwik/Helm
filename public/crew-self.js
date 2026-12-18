@@ -68,6 +68,12 @@
     });
   }
   function t12(t) { var B = S(); return B && B.clock12 ? B.clock12(t) : String(t || ""); }   // R257: 9:00 pm, as everywhere else
+  function forgot(ci) {
+    var day = String((ci && ci.day) || (home && home.today) || "").slice(0, 10), wd = String((ci && ci.work_day) || "").slice(0, 10);
+    if (!ci || !ci.today_ok || !ci.check_in || ci.check_out || !day || !wd || !(wd < day)) return null;
+    var hrs = ci.check_in_hours == null ? NaN : Number(ci.check_in_hours);
+    return { work_day: wd, recent: !(hrs >= 16) };   // an older database does not say how long: keep the button
+  }
   function renderCheck() {
     var box = doc.getElementById("crewCheck"); if (!box) return;
     var ci = home && home.checkin;
@@ -76,6 +82,18 @@
     box.appendChild(h("div", { cls: "cat", text: "📍 Event-day check-in" }));
     var card = h("div", { cls: "task cs-check" });
     box.appendChild(card);
+    // R305: still "in" from an EARLIER work day (they forgot to check out): today's check-in stays possible. Under 16 hours the old
+    // check-out is kept too (a shift that really ran through the night). ci.day = the server's work day (until 6 AM the evening before).
+    var open = forgot(ci);
+    if (open) {
+      card.appendChild(h("p", { cls: "rsl", text: "Your out time for " + fmtDay(open.work_day) + " is missing" + (open.recent ? "." : " - ask the office to add it.") }));
+      if (open.recent) {
+        var outOld = h("button", { type: "button", cls: "btn", text: "Check out of " + fmtDay(open.work_day) });
+        outOld.addEventListener("click", function () { doCheck("out", outOld, card); });
+        card.appendChild(h("div", { cls: "acts" }, [outOld]));
+      }
+      ci = Object.assign({}, ci, { check_in: null, check_out: null });
+    }
     // R243 (P11 OPS-03): a check-in / out pressed with no signal waits on this phone until it is sent
     var Q = global.HelmCrewQueue, qIn = !!(Q && Q.has("check", "in")), qOut = !!(Q && Q.has("check", "out"));
     if ((qIn && !ci.check_in) || (qOut && !ci.check_out)) {
@@ -91,6 +109,7 @@
     if (ci.check_in && ci.check_out) {
       card.appendChild(h("div", { cls: "tt", text: "Thank you - your day is recorded" }));
       card.appendChild(h("p", { cls: "rsl", text: "Checked in " + ci.check_in + " · checked out " + ci.check_out }));
+      card.appendChild(h("p", { cls: "rsl", text: "Working again today? Tell the office, they can add the hours." }));
       return;
     }
     if (ci.check_in) {
@@ -160,7 +179,7 @@
     Q.sender("check", async function (it) {
       var B = S(); await B.init();
       var hm = await B.ops.shifts.home(token), ci = hm && hm.checkin;
-      if (ci && it.action === "in" && ci.check_in) return;
+      if (ci && it.action === "in" && ci.check_in && !forgot(ci)) return;   // R305: yesterday's open check-in is not today's
       if (ci && it.action === "out" && ci.check_out) return;
       await B.ops.shifts.check(token, it.action, it.loc || null);
     });
@@ -212,7 +231,9 @@
           var c = h("button", { type: "button", cls: "btn ok", text: s.mode === "approval" ? "Ask for this shift" : "Take this shift" });
           c.addEventListener("click", function () {
             act(c, card, function () { return S().ops.shifts.claim(token, s.id); },
-              s.mode === "approval" ? "Asked - the office will confirm." : "It's yours - it's now in your tasks.");
+              function (r) {   // R305: it overlaps other work of theirs - the office decides
+                if (r && r.clash) return "You already work " + t12(r.clash.start) + " to " + t12(r.clash.end) + " that day - the office will decide.";
+                return s.mode === "approval" || (r && r.status === "pending") ? "Asked - the office will confirm." : "It's yours - it's now in your tasks."; });
           });
           acts.appendChild(c);
         }
@@ -223,7 +244,7 @@
   }
   async function act(btn, card, fn, okText) {
     if (busy) return; busy = true; btn.disabled = true; note(card, "");
-    try { await fn(); try { global.BPUI.toast(okText, { type: "ok" }); } catch (e) {} await load(true);
+    try { var r = await fn(); try { global.BPUI.toast(typeof okText === "function" ? okText(r) : okText, { type: "ok" }); } catch (e) {} await load(true);
       var rb = doc.getElementById("refreshBtn"); if (rb && !rb.disabled) rb.click(); }   // a shift on this event shows in the task list at once
     catch (e) { btn.disabled = false; note(card, errText(e)); }
     finally { busy = false; }

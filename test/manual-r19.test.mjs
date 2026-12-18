@@ -120,7 +120,7 @@ await t('manual: real pictures exist; every placeholder is in the capture TODO l
   const { SHOTS } = await import(new URL('scripts/manual-capture.mjs', root));
   const names = new Set(SHOTS.map((s) => s.name));
   const boxes = [...MAN.matchAll(/<div class="shot-todo" data-shot="([^"]+)" data-alt="[^"]+"><b>Screenshot to add<\/b>/g)].map((m) => m[1]);
-  assert.ok(boxes.length >= 1, 'placeholders: ' + boxes.length);   // R289: 17 of the 18 boxes are real pictures now
+  assert.equal(boxes.length, SHOTS.length, 'placeholders: ' + boxes.length);   // R307: every box is a real picture now (a new box needs an entry in SHOTS)
   assert.equal(boxes.length, (MAN.match(/data-shot="/g) || []).length - 0, 'every data-shot is a well-formed box');
   for (const b of boxes) { assert.ok(names.has(b), 'TODO list has ' + b); assert.match(b, /^[\w.-]+\.(webp|png|jpe?g)$/); }
   for (const s of SHOTS) { assert.ok(boxes.includes(s.name), 'manual has a box for ' + s.name); assert.ok(s.caption && s.path.startsWith('/')); }

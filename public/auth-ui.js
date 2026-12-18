@@ -106,6 +106,13 @@
       ".hau-input{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--bpui-line,#c9c3d3);border-radius:8px;font:inherit;font-size:18px;letter-spacing:.2em}",
       ".hau-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px}",
       ".hau-list li{padding:3px 0;color:var(--bpui-ink-2,#4a5673)}",
+      /* R310: Helm billing card - required star, the General summary, the "different name or address" tick */
+      ".acc-req{color:var(--bpui-danger,#b91c1c);font-weight:700}",
+      ".acc-sum{border:1px solid var(--line-2,var(--line,#e8e3db));border-radius:10px;padding:10px 12px;margin:6px 0 10px;font-size:13px}",
+      ".acc-sum[hidden],.acc-own[hidden]{display:none}.acc-sum-l{margin:0 0 3px;overflow-wrap:anywhere}",
+      ".acc-gen{display:inline-block;margin-top:4px;padding:4px 0;font-size:12.5px;color:var(--accent,#047857);text-decoration:underline}",
+      ".acc-diff{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}.acc-diff input{width:18px;height:18px;margin:0;accent-color:var(--accent,#047857)}",
+      ".hpf-i[aria-invalid=true]{border-color:var(--bpui-danger,#b91c1c)!important}",
       /* notice cards (MFA nudge, profile nudge, read-only) — one stack above the theme toggle, max 2 visible (1 on phones), priority-ordered */
       "@media (max-width:600px){body.hau-notes-pad{padding-bottom:var(--hau-notes-pad,0px)}}",
       ".hau-notes{position:fixed;right:20px;bottom:80px;z-index:900;display:flex;flex-direction:column;gap:10px;width:min(400px,calc(100vw - 32px));pointer-events:none;font-family:inherit}",
@@ -1006,10 +1013,10 @@
       sec.appendChild(el("p", { class: "hau-muted" }, "You sign in with Google as " + (u.email || "") + ". To use a different address, sign in with that Google account instead."));
       return sec;
     }
-    sec.appendChild(el("p", { class: "hau-muted" }, "We'll e-mail a confirmation link. Your sign-in address changes only after you click it."));
+    sec.appendChild(el("p", { class: "hau-muted" }, "We'll e-mail a link to both your current and your new address. Your sign-in address changes only after both are opened."));
     var lab = el("label", { for: "hauNewEmail", class: "hau-lbl" }, "New e-mail address");
     var inp = el("input", { id: "hauNewEmail", type: "email", class: "hau-input hau-text", maxlength: "254", autocomplete: "email", placeholder: "you@studio.com" });
-    var go = el("button", { type: "button", class: "hau-btn" }, "Send confirmation link");
+    var go = el("button", { type: "button", class: "hau-btn" }, "Send confirmation links");
     var msg = el("div", { class: "hau-err", role: "status", "aria-live": "polite" });
     var row = el("div", { class: "hau-row" }); row.appendChild(go);
     sec.appendChild(lab); sec.appendChild(inp); sec.appendChild(row); sec.appendChild(msg);
@@ -1017,7 +1024,7 @@
       if (go.disabled) return;
       msg.className = "hau-err"; msg.textContent = ""; go.disabled = true;
       st.auth.changeEmail(inp.value).then(function (r) {
-        msg.className = "hau-ok"; msg.textContent = "Check " + r.pending + " for a confirmation link. Until then you keep signing in with " + (u.email || "your current address") + ".";
+        msg.className = "hau-ok"; msg.textContent = "We sent a link to " + r.pending + " and to " + (u.email || "your current address") + ". Open both. Until then you keep signing in with " + (u.email || "your current address") + ".";
         inp.value = "";
       }, function (e) {
         msg.textContent = e && /^email_(invalid|same)$/.test(e.code || "") ? e.message : errText(e, "change your e-mail");
@@ -1098,7 +1105,7 @@
     ]).then(function (r) { return r[0] && r[1]; });
     return libsP;
   }
-  var FORM_LIB_V = "6", PHONE_LIB_V = "9";
+  var FORM_LIB_V = "7", PHONE_LIB_V = "9";
   function pathIcon(path, cls) {
     var ns = "http://www.w3.org/2000/svg", s = doc.createElementNS(ns, "svg");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "16"); s.setAttribute("height", "16"); s.setAttribute("aria-hidden", "true"); if (cls) s.setAttribute("class", cls);
@@ -2227,7 +2234,7 @@
     if (id === "suggest" || id === "suggest_mine") {
       var view = id === "suggest" ? "send" : "mine";
       if (window.HelmSuggest) return window.HelmSuggest.open({ view: view });
-      var sc = doc.createElement("script"); sc.src = "/suggest.js?v=6";
+      var sc = doc.createElement("script"); sc.src = "/suggest.js?v=10";
       sc.onload = function () { if (window.HelmSuggest) window.HelmSuggest.open({ view: view }); };
       doc.head.appendChild(sc); return;
     }
@@ -2438,18 +2445,87 @@
     body.appendChild(list);
     body.appendChild(el("p", { class: "hau-muted" }, "Billing is managed by Helm. Questions about your plan or an invoice? Contact Helm."));
   }
-  var ACC_FIELDS = [["legal_business_name", "Legal business name"], ["gstin", "GSTIN (optional)"], ["country", "Country (2 letters, e.g. IN)"],
+  var ACC_FIELDS = [["legal_business_name", "Legal business name"], ["gstin", "GSTIN (optional)"], ["country", "Country"],
     ["state", "State"], ["city", "City"], ["billing_address", "Billing address"], ["website", "Website (https://…)"], ["timezone", "Timezone"],
     ["primary_contact_name", "Primary contact name"], ["primary_contact_email", "Primary contact e-mail"], ["primary_contact_phone", "Primary contact phone"],
     ["secondary_contact_name", "Secondary contact name"], ["secondary_contact_email", "Secondary contact e-mail"], ["secondary_contact_phone", "Secondary contact phone"],
-    ["billing_contact_email", "Billing e-mail"], ["team_size_band", "Team size (1, 2-5, 6-15, 16-50, 51+)"], ["signup_source", "How did you hear about Helm?"],
-    ["business_type", "Business type (wedding, corporate, decor, catering, other)"], ["events_per_month_band", "Events per month (0-2, 3-5, 6-10, 11-20, 21+)"],
-    ["preferred_contact_method", "Preferred contact (whatsapp, phone, email)"], ["preferred_language", "Preferred language (e.g. en, hi)"],
-    ["is_business", "Registered business? (true / false)"], ["tax_id_type", "Tax ID type"],
+    ["billing_contact_email", "Billing e-mail"], ["team_size_band", "Team size"], ["signup_source", "How did you hear about Helm?"],
+    ["business_type", "Business type"], ["events_per_month_band", "Events per month"],
+    ["preferred_contact_method", "Preferred contact"], ["preferred_language", "Preferred language (e.g. en, hi)"],
+    ["is_business", "Registered business?"], ["tax_id_type", "Tax ID type"],
     ["tax_id", "Tax ID"], ["pan", "PAN (India only)"], ["billing_currency", "Billing currency (fixed - contact Helm to change)"], ["referred_by", "Referred by"]];
+  // R308/R310: the fields on screen in small titled groups; the last two are folded until opened (a search or a refused
+  // value opens them). Order on screen only: ACC_FIELDS above stays the list the server accepts.
+  // R310: the company name and address come from Settings > General (ACC_SYNC, shown as a short summary; their own
+  // boxes only behind "Use a different name or address on Helm's invoices"). Timezone is not asked here (General has it).
+  var ACC_GROUPS = [["Company", ["is_business", "website", "tax_id_type", "tax_id", "pan"]],
+    ["Main contact", ["primary_contact_name", "primary_contact_email", "primary_contact_phone", "preferred_contact_method", "preferred_language"]],
+    ["Billing", ["billing_contact_email", "billing_currency"]],
+    ["Second contact (optional)", ["secondary_contact_name", "secondary_contact_email", "secondary_contact_phone"], true],
+    ["About your studio (optional)", ["business_type", "team_size_band", "events_per_month_band", "signup_source", "referred_by"], true]];
+  var ACC_SYNC = ["legal_business_name", "billing_address", "city", "state", "country", "gstin"];
+  var ACC_MAX = { legal_business_name: 160, gstin: 15, billing_address: 500, city: 80, state: 80, tax_id: 40, pan: 10, website: 200,
+    primary_contact_name: 120, secondary_contact_name: 120, primary_contact_email: 254, secondary_contact_email: 254, billing_contact_email: 254,
+    preferred_language: 5, signup_source: 80, referred_by: 80 };
+  var ACC_AC = { primary_contact_name: ["autocomplete", "name"], primary_contact_email: ["autocomplete", "email"], website: ["inputmode", "url"],
+    pan: ["autocapitalize", "characters"], gstin: ["autocapitalize", "characters"], tax_id: ["autocapitalize", "characters"] };
+  var ACC_REQ = { primary_contact_name: "Enter the main contact's name.", primary_contact_email: "Enter the main contact's e-mail.",
+    billing_contact_email: "Enter the billing e-mail (Helm's invoices go there)." };
+  var ACC_GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;   // the server's own GSTIN check (_studio_account_apply)
+  // R310 (pure, tested): the SAVED General row -> the matching account fields. bf = HelmOnboarding.billingFromOrg when loaded.
+  function accGeneral(o, bf) {
+    o = o && typeof o === "object" ? o : {};
+    var str = function (v) { return typeof v === "string" ? v.trim() : (typeof v === "number" && isFinite(v) ? String(v) : ""); };
+    var b = o.brand && typeof o.brand === "object" && !Array.isArray(o.brand) ? o.brand : {};
+    var bl = b.billing && typeof b.billing === "object" && !Array.isArray(b.billing) ? b.billing : {};
+    var g = typeof bf === "function" ? (bf(o) || {}) : { legal_name: str(bl.legal_name), line1: str(bl.line1), line2: str(bl.line2), city: str(bl.city), state: str(bl.state), pin: str(bl.pin), country: str(bl.country) };
+    var cc = str(g.country).toUpperCase();
+    return { legal_business_name: str(g.legal_name), billing_address: [g.line1, g.line2, g.pin].map(str).filter(Boolean).join(", "),
+      city: str(g.city), state: str(g.state), country: /^[A-Z]{2}$/.test(cc) ? cc : "", gstin: str(o.gst_number).toUpperCase().replace(/\s+/g, ""), timezone: str(o.timezone) };
+  }
+  var accNorm = function (v) { return String(v == null ? "" : v).toLowerCase().replace(/[\s,]+/g, " ").trim(); };
+  // R310 (pure): a stored account value that is not what General says -> the studio uses its own invoice name/address
+  function accDiffers(a, g) { a = a || {}; return !g || ACC_SYNC.some(function (k) { var s = accNorm(a[k]); return !!s && s !== accNorm(g[k]); }); }
+  // R310 (pure): General's values for the given keys, only where General HAS a value (never clears a stored one),
+  // only what the server accepts (2-letter country, an Indian-format GSTIN) and only what changes.
+  function accSyncPatch(a, g, keys) {
+    var out = {}; a = a || {}; if (!g) return out;
+    (keys || ACC_SYNC.concat("timezone")).forEach(function (k) {
+      var v = String(g[k] == null ? "" : g[k]).trim(); if (!v) return;
+      if (k === "gstin" && !ACC_GSTIN.test(v)) return;
+      if (k === "country" && !/^[A-Z]{2}$/.test(v)) return;
+      if (accNorm(v) !== accNorm(a[k])) out[k] = v;
+    });
+    return out;
+  }
+  // R310 (pure): the required boxes -> [{ key, msg }] (empty = fine). em = an e-mail check returning { ok, error }.
+  function accRequired(vals, em) {
+    var out = [];
+    Object.keys(ACC_REQ).forEach(function (k) {
+      var v = String((vals || {})[k] == null ? "" : vals[k]).trim();
+      if (!v) { out.push({ key: k, msg: ACC_REQ[k] }); return; }
+      if (/_email$/.test(k)) { var r = em ? em(v) : { ok: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) }; if (!r || !r.ok) out.push({ key: k, msg: (r && r.error ? r.error : "Enter a valid email address") + " (" + (k === "billing_contact_email" ? "billing e-mail" : "main contact e-mail") + ")." }); }
+    });
+    return out;
+  }
   // B12: human labels for the tax-ID type (stored values unchanged)
   var TAX_ID_TYPES = [["", "-"], ["IN_GSTIN", "India - GSTIN"], ["IN_PAN", "India - PAN"], ["AE_TRN", "UAE - TRN (VAT)"], ["US_EIN", "USA - EIN"],
     ["UK_VAT", "UK - VAT number"], ["EU_VAT", "EU - VAT number"], ["AU_ABN", "Australia - ABN"], ["CA_GST", "Canada - GST/HST number"], ["SG_GST", "Singapore - GST reg. no."], ["OTHER", "Other"]];
+  // R305: every account field with a fixed set of answers is a list (stored values unchanged)
+  var same = function (a) { return [["", "-"]].concat(a.map(function (x) { return [x, x]; })); };
+  var ACC_LISTS = { tax_id_type: TAX_ID_TYPES, team_size_band: same(["1", "2-5", "6-15", "16-50", "51+"]), events_per_month_band: same(["0-2", "3-5", "6-10", "11-20", "21+"]),
+    business_type: [["", "-"], ["wedding", "Weddings"], ["corporate", "Corporate events"], ["decor", "Decor"], ["catering", "Catering"], ["other", "Other"]],
+    preferred_contact_method: [["", "-"], ["whatsapp", "WhatsApp"], ["phone", "Phone"], ["email", "E-mail"]], is_business: [["true", "Yes"], ["false", "No"]] };
+  function accList(key, st) {
+    if (key !== "country") return ACC_LISTS[key] || null;
+    var l = []; try { l = (st.countries && st.countries()) || []; } catch (e) {}
+    return l.length ? [["", "-"]].concat(l.map(function (c) { return [c.iso, c.name]; })) : null;
+  }
+  // a refused value: the server's own short sentence names the field ("country is not valid")
+  function accErr(e) {
+    var m = String((e && e.message) || "").replace(/[_\s]+/g, " ").trim();
+    return e && e.code === "22023" && m && m.length <= 160 ? m.charAt(0).toUpperCase() + m.slice(1).replace(/[.]?$/, ".") : errText(e, "save the account details");
+  }
   // B12: the "gstin" account field is the studio's tax ID - name it for the studio's country
   function accLabel(f, a, st) {
     if (f[0] !== "gstin") return f[1];
@@ -2460,31 +2536,105 @@
   function accountCard(st) {
     var box = doc.getElementById("accCard"), body = doc.getElementById("accBody");
     if (!box || !body || !st.subscription || !st.subscription.account) return;
-    st.subscription.account().then(function (a) {
+    // R310: the saved General row too (company name, address, tax ID, timezone come from there)
+    var readOrg = function () { return st.org && st.org.current ? Promise.resolve().then(function () { return st.org.current({ fresh: true }); }).catch(function () { return null; }) : Promise.resolve(null); };
+    var bf = function (o) { var OB = global.HelmOnboarding; return OB && typeof OB.billingFromOrg === "function" ? OB.billingFromOrg(o) : null; };
+    var genOf = function (o) { return o ? accGeneral(o, global.HelmOnboarding && global.HelmOnboarding.billingFromOrg ? bf : null) : null; };
+    Promise.all([st.subscription.account(), readOrg()]).then(function (all) {
+      var a = all[0], g = genOf(all[1]);
       if (!a || !a.can_edit) { box.hidden = true; return; }
       css(); box.hidden = false; body.textContent = "";
-      var grid = el("div", { class: "hpf-grid" }), inputs = {};
+      var inputs = {}, cells = {};
       ACC_FIELDS.forEach(function (f) {
+        if (f[0] === "timezone") return;   // R310: General has it
         var w = el("div", { class: "hpf-f" }), id = "acc_" + f[0];
-        w.appendChild(el("label", { for: id, class: "hpf-l", id: id + "_lbl" }, accLabel(f, a, st)));
+        var lb = el("label", { for: id, class: "hpf-l", id: id + "_lbl" }, accLabel(f, a, st));
+        if (ACC_REQ[f[0]]) lb.appendChild(el("span", { class: "acc-req", "aria-hidden": "true" }, " *"));
+        w.appendChild(lb);
         var i, cur = a[f[0]] == null ? "" : String(a[f[0]]);
-        if (f[0] === "tax_id_type") { i = el("select", { id: id, class: "hpf-i" });
-          TAX_ID_TYPES.concat(cur && !TAX_ID_TYPES.some(function (t) { return t[0] === cur; }) ? [[cur, cur]] : []).forEach(function (t) { var o = el("option", { value: t[0] }, t[1]); i.appendChild(o); }); }
+        var opts = accList(f[0], st);
+        if (opts) { i = el("select", { id: id, class: "hpf-i" });
+          opts.concat(!opts.some(function (t) { return t[0] === cur; }) ? [[cur, cur || "-"]] : []).forEach(function (t) { var o = el("option", { value: t[0] }, t[1]); i.appendChild(o); }); }
         else i = el("input", { id: id, class: "hpf-i", type: /_phone$/.test(f[0]) ? "tel" : (/_email$/.test(f[0]) ? "email" : "text") });
         i.value = cur; inputs[f[0]] = i;
+        // R311: the database limits, and the right phone keyboard / autofill (typing only - what is saved is unchanged)
+        if (i.tagName === "INPUT" && ACC_MAX[f[0]]) i.maxLength = ACC_MAX[f[0]];
+        if (ACC_AC[f[0]]) i.setAttribute(ACC_AC[f[0]][0], ACC_AC[f[0]][1]);
+        if (ACC_REQ[f[0]]) { i.required = true; i.setAttribute("aria-required", "true"); }
         if (f[0] === "billing_currency") { i.readOnly = true; i.setAttribute("aria-readonly", "true"); }   // r25 (0273): fixed per studio
-        w.appendChild(i); grid.appendChild(w);
+        w.appendChild(i); cells[f[0]] = w;
       });
-      var wrap = el("div", { class: "hpf" }); wrap.appendChild(grid); body.appendChild(wrap);
+      // R310: invoices go to the billing e-mail - start it from the main contact's e-mail when it is empty
+      var be = inputs.billing_contact_email, pe = inputs.primary_contact_email, mirror = !String(be.value).trim();
+      if (mirror && String(pe.value).trim()) be.value = pe.value.trim();
+      pe.addEventListener("input", function () { if (mirror) be.value = pe.value.trim(); });
+      be.addEventListener("input", function () { mirror = false; });
+      var wrap = el("div", { class: "hpf" }); body.appendChild(wrap);
+      // R310: name and address on Helm's invoices = General, unless the studio ticks the box (starts ticked when the
+      // stored values already differ from General, so nothing stored is hidden)
+      var inv = el("div", { class: "acc-group acc-inv" });
+      inv.appendChild(el("h4", { class: "cs-gh" }, "Name and address on Helm's invoices"));
+      var sum = el("div", { class: "acc-sum", id: "acc_sum" });
+      var line = function (t) { if (String(t || "").trim()) sum.appendChild(el("p", { class: "acc-sum-l" }, t)); };
+      // R312: the country alone (always set) is not billing details - say they are missing instead of showing only "IN"
+      if (g && ![g.legal_business_name, g.billing_address, g.city, g.state, g.gstin].some(function (t) { return String(t || "").trim(); })) {
+        sum.appendChild(el("p", { class: "acc-sum-l hau-muted" }, "Not filled in yet - add your billing details in General."));
+      } else if (g) {
+        line(g.legal_business_name); line(g.billing_address); line([g.city, g.state, g.country].filter(Boolean).join(", "));
+        if (g.gstin) line(accLabel(["gstin", "GSTIN"], { country: g.country }, st).replace(/ \(optional\)$/, "") + ": " + g.gstin);
+        if (!sum.firstChild) sum.appendChild(el("p", { class: "acc-sum-l hau-muted" }, "Not filled in yet in General."));
+      } else sum.appendChild(el("p", { class: "acc-sum-l hau-muted" }, "General could not be read just now."));
+      var link = el("a", { href: "#general", class: "acc-gen", id: "acc_gen" }, "Change in General");
+      sum.appendChild(link); inv.appendChild(sum);
+      var tick = el("label", { class: "acc-diff", for: "acc_diff" }), cb = el("input", { type: "checkbox", id: "acc_diff" });
+      cb.checked = accDiffers(a, g);
+      tick.appendChild(cb); tick.appendChild(doc.createTextNode(" Use a different name or address on Helm's invoices")); inv.appendChild(tick);
+      var own = el("div", { class: "hpf-grid acc-own", id: "acc_own" }); ACC_SYNC.forEach(function (k) { own.appendChild(cells[k]); }); inv.appendChild(own);
+      var paint = function () { own.hidden = !cb.checked; sum.hidden = cb.checked && !!g; };
+      cb.addEventListener("change", paint); paint();
+      wrap.appendChild(inv);
+      ACC_GROUPS.forEach(function (gr) {
+        var grid = el("div", { class: "hpf-grid" }); gr[1].forEach(function (k) { grid.appendChild(cells[k]); });
+        var n = gr[2] ? gr[1].filter(function (k) { return String(inputs[k].value || "").trim(); }).length : 0;
+        var sec = gr[2] ? el("details", { class: "cs-fold" }) : el("div", { class: "acc-group" });
+        sec.appendChild(gr[2] ? el("summary", null, gr[0] + (n ? " - " + n + " filled in" : "")) : el("h4", { class: "cs-gh" }, gr[0])); sec.appendChild(grid); wrap.appendChild(sec);
+      });
       var msg = el("div", { class: "hau-muted", role: "status" });
       var save = el("button", { type: "button", class: "hau-btn primary" }, "Save account details");
+      var em = st.validate && typeof st.validate.email === "function" ? st.validate.email : null;
       save.addEventListener("click", function () {
-        var patch = {}; ACC_FIELDS.forEach(function (f) { if (f[0] === "billing_currency") return; var v = String(inputs[f[0]].value || "").trim(); if (v !== (a[f[0]] == null ? "" : String(a[f[0]]))) patch[f[0]] = v; });
+        Object.keys(ACC_REQ).forEach(function (k) { inputs[k].removeAttribute("aria-invalid"); });
+        var vals = {}; Object.keys(inputs).forEach(function (k) { vals[k] = inputs[k].value; });
+        var miss = accRequired(vals, em);
+        if (miss.length) {
+          miss.forEach(function (m) { inputs[m.key].setAttribute("aria-invalid", "true"); });
+          msg.textContent = (miss.length > 1 ? "Please fill in the " + miss.length + " boxes marked *. " : "") + miss[0].msg;
+          var d0 = inputs[miss[0].key].closest("details"); if (d0) d0.open = true; try { inputs[miss[0].key].focus(); } catch (x) {}
+          return;
+        }
+        var ticked = cb.checked;
+        var patch = {}; ACC_FIELDS.forEach(function (f) {
+          if (f[0] === "billing_currency") return;
+          if (!inputs[f[0]]) return;   // timezone: General has it
+          if (!ticked && ACC_SYNC.indexOf(f[0]) >= 0) return;   // not ticked: these follow General (below)
+          var v = String(inputs[f[0]].value || "").trim(); if (v !== (a[f[0]] == null ? "" : String(a[f[0]]))) patch[f[0]] = v; });
         save.disabled = true;
-        st.subscription.updateAccount(patch).then(function (r) { a = r || a; msg.textContent = "Saved."; },
-          function (e) { msg.textContent = errText(e, "save the account details"); }).then(function () { save.disabled = false; });
+        // R310: read General again at Save (another tab may have changed it); not ticked -> General's name, address,
+        // city, state, country and GSTIN; always its timezone. Only non-empty values, never over a box the person typed.
+        readOrg().then(function (o) {
+          var gg = genOf(o) || g, add = accSyncPatch(a, gg, ticked ? ["timezone"] : ACC_SYNC.concat("timezone"));
+          Object.keys(add).forEach(function (k) { if (!(k in patch)) patch[k] = add[k]; });
+          if (!Object.keys(patch).length) return a;
+          return st.subscription.updateAccount(patch);
+        }).then(function (r) { a = r || a; msg.textContent = "Saved."; },
+          function (e) { msg.textContent = accErr(e);
+            // the server names the field: open its group and put the cursor there
+            var k = e && e.code === "22023" ? ACC_FIELDS.map(function (f) { return f[0]; }).sort(function (x, y) { return y.length - x.length; }).filter(function (k) { return String(e.message || "").replace(/ /g, "_").indexOf(k) >= 0 || String(e.message || "").indexOf(k) >= 0; })[0] : null;
+            if (k && inputs[k]) { if (ACC_SYNC.indexOf(k) >= 0 && !cb.checked) { cb.checked = true; paint(); } var d = inputs[k].closest("details"); if (d) d.open = true; try { inputs[k].focus(); } catch (x) {} }
+          }).then(function () { save.disabled = false; });
       });
-      body.appendChild(save); body.appendChild(msg);
+      var foot = el("div", { class: "actions acc-foot" }); foot.appendChild(msg); foot.appendChild(save);
+      body.appendChild(foot);
     }).catch(function () { box.hidden = true; });
   }
   function subscriptionStatus() {
@@ -2646,7 +2796,7 @@
     refreshMenu: refreshMenuIdentity,
     showNote: showNote,
     hideNote: hideNote,
-    trialNotice: trialNotice,
+    trialNotice: trialNotice, accGeneral: accGeneral, accDiffers: accDiffers, accSyncPatch: accSyncPatch, accRequired: accRequired, accSync: ACC_SYNC, accGroups: ACC_GROUPS, accFields: ACC_FIELDS,
     demoNotice: demoNotice,
     onTrial: onTrial,
     _day: day,

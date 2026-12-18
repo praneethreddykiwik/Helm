@@ -35,7 +35,8 @@ Next to **All types** there is a date filter (hover text "Filter by event date")
   - `confirmed next month`
   - `today`
 - Smart search understands tab words (cancelled, attention, overdue, confirmed, sent, archived, deleted, in progress, active), date words (today, tomorrow, this week, this month, next month, next 30 days, past) and your event types. If a phrase has any other words, Helm does a normal search instead.
-- Search does not look inside phone numbers, e-mails or amounts - open the client from **Clients** for that.
+- The **Continue**, **Edit layout**, **Re-price**, **Confirm** and **Approve link** buttons on each row open the next step for that quote. **Record payment** opens Payments & invoice. If the client has no mobile number, **Approve link** asks you to add it first, because the approval code needs it.
+- The search box on this page does not look inside phone numbers, e-mails or amounts. The **top search** finds a lead by phone or e-mail.
 
 ## Saved views
 A view remembers the tab, the type, the date filter and the search text - so "This month's weddings" is one click away.

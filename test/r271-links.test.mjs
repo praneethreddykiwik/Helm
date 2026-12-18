@@ -56,7 +56,7 @@ test('6 phone first: 44px targets, one column, wide screens get a row', () => {
 test('7 wired into Settings: its own section, search, tour, the same in a free trial', () => {
   assert.match(CTL, /<div class="card" id="slCard" hidden aria-label="Links going out"><\/div>/);
   assert.match(CTL, /<script src="studio-links\.js\?v=\d+"><\/script>/); assert.match(CTL, /href="studio-links\.css\?v=\d+"/);
-  assert.match(SPLIT, /key:"outlinks", group:"Workspace",  label:"Links going out"/); assert.match(SPLIT, /if\(id==="slCard"\) return "outlinks";/);
+  assert.match(SPLIT, /key:"outlinks", group:"Data", label:"Links going out"/); assert.match(SPLIT, /if\(id==="slCard"\) return "outlinks";/);
   assert.doesNotMatch(SPLIT, /TRIAL_OFF=\{[^}]*outlinks/); assert.doesNotMatch(CAT, /TRIAL_OFF_SECTIONS = \{[^}]*outlinks/);   // same in a free trial
   assert.match(CAT, /key: "outlinks",   label: "Links going out"/); assert.match(TOURS, /outlinks: \[\s*\{ sel: "#slCard"/); assert.match(TOURS, /"#links-going-out": "outlinks"/);
 });

@@ -16,6 +16,11 @@
     perExtraSpeaker: "Each extra speaker (₹)", setup: "Setup", power: "Power connection (add-on)", each: "Per unit (₹)", perM: "Per metre (₹)",
     perSqMDay: "Per m² per day (₹)", perHour: "Per hour (₹)", minHours: "Minimum hours", perServing: "Per serving (₹)", perTrip: "Per trip (₹)",
     perUnit: "Per unit (₹)", perDancerShow: "Per dancer per performance (₹)", perDancerHour: "Per dancer per hour (₹)" };
+  // R305: the labels above are written with the rupee sign; every studio sees its own currency
+  function cur(t) {
+    var s = ""; try { s = String(global.BPStore.studioSymbol() || "").trim(); } catch (e) {}
+    return !s || s === "\u20b9" ? String(t) : String(t).split("(\u20b9)").join("(" + s + ")").split("\u20b9").join(s);
+  }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
   function msg(box, t, kind) { clear(box); if (!t) return; var p = el("div", "msg " + (kind || "ok"), t); if (kind === "err") p.setAttribute("role", "alert"); box.appendChild(p); }
@@ -24,7 +29,7 @@
     return i;
   }
   function field(grid, id, label, v, ro) {
-    var f = el("div", "fld"), l = el("label", null, label); l.htmlFor = id; f.appendChild(l); f.appendChild(numInput(id, v, ro)); grid.appendChild(f);
+    var f = el("div", "fld"), l = el("label", null, cur(label)); l.htmlFor = id; f.appendChild(l); f.appendChild(numInput(id, v, ro)); grid.appendChild(f);
   }
   function read(type, rates) {
     var out = {}, bad = null;
@@ -47,7 +52,7 @@
       box.appendChild(sum);
       Object.keys(rates).forEach(function (k) {
         if (rates[k] && typeof rates[k] === "object") {
-          box.appendChild(el("p", "mnote", KEYS[k] || k));
+          box.appendChild(el("p", "mnote", cur(KEYS[k] || k)));
           var g = el("div", "grid"); Object.keys(rates[k]).forEach(function (k2) { field(g, "ip_" + type + "_" + k + "_" + k2, S.label(k2), rates[k][k2], ro); }); box.appendChild(g);
         } else { var g2 = el("div", "grid"); field(g2, "ip_" + type + "_" + k, KEYS[k] || k, rates[k], ro); box.appendChild(g2); }
       });

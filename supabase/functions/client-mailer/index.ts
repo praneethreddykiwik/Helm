@@ -35,6 +35,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { bearer, errTag, isAllowedOrigin, responders, UUID_RE } from "../_shared/cors.ts";
 import { BodyTooLarge, clientIp, checkLimits, readJsonCapped, tooMany } from "../_shared/limits.ts";
 import { brandMode, EMAIL_RE, sendMail } from "../_shared/mailer.ts";
+import { studioMailer } from "../_shared/studio-mail.ts";
 import { postalAddress } from "../_shared/email-compliance.mjs";
 import { studioReplyTo } from "../_shared/reply-to.mjs";
 import { outboundBlocked, TEST_MODE_TEXT } from "../_shared/trial-outbound.ts";
@@ -175,7 +176,8 @@ Deno.serve(async (req) => {
     const m = linkEmail(kind, { client: (q.client && q.client.name) || "", studio, link, brand: brandMode(envGet), address: postalAddress(envGet) });
     // R107: the client's reply goes to the studio (business e-mail, else the owner's) - never to Helm's sender
     const replyTo = await studioReplyTo(admin, String(q.org_id || ""), { business: (org && org.business_email) || null, env: envGet });
-    const res = await sendMail({ to, subject: m.subject, text: m.text, html: m.html, studio, replyTo: replyTo || null, txReason: "client_link" });
+    const res = await sendMail({ to, subject: m.subject, text: m.text, html: m.html, studio, replyTo: replyTo || null, txReason: "client_link" },
+      { own: await studioMailer(admin).of(String(q.org_id || "")) });   // R304 (0477): from the studio's own Gmail when connected
 
     const { error: logErr } = await admin.from("notifications").insert({
       quote_id: quoteId, channel: "email", recipient: to, kind: logKind,

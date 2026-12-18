@@ -105,7 +105,7 @@
   var TRIAL_SIM_REMIND = "Trial simulation - reminders are not sent to your client in the free trial.";
   function reminderLine(rem, paused) {
     if (!rem) return "";
-    if (!rem.enabled) return "Automatic client reminders are off (Settings > Reminders & client messages).";
+    if (!rem.enabled) return "Automatic client reminders are off (Settings > Client messages & WhatsApp).";
     if (paused) return "Automatic client reminders are paused for this event.";
     var parts = [];
     if (rem.before_days > 0) parts.push(plural(rem.before_days, "day") + " before");

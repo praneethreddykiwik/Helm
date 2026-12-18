@@ -62,7 +62,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 .nav.scrolled::before,.nav.menu-open::before{opacity:1}
 
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;letter-spacing:-.02em;position:relative}
-/* brand kit logo (copied as-is to /brand/): header/footer use the HELM lockup <img class="lockup">; .mark = kit symbol */.lockup{height:32px;width:auto;display:block}.mark{display:inline-block;width:26px;height:30px;flex:none;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat}.mark i{display:none}
+/* brand kit logo (copied as-is to /brand/): header/footer use the HELM lockup <img class="lockup">; .mark = kit symbol */.lockup{height:32px;width:auto;display:block}.mark{display:inline-block;width:26px;height:30px;flex:none;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat}.mark i{display:none}
 .mark.big{width:56px;height:64px}
 .menu{flex:1;display:flex;justify-content:center;position:relative}
 .mlist{list-style:none;margin:0;padding:0;display:flex;gap:4px}
@@ -70,10 +70,12 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 .mlink{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:99px;border:0;background:none;font-size:15px;font-weight:500;cursor:pointer;text-decoration:none;transition:background .3s var(--ease)}
 .mlink:hover,.mlink[aria-expanded=true]{background:rgba(16,21,17,.06)}
 .mlink svg{font-size:14px;transition:transform .4s var(--ease)}.mlink[aria-expanded=true] svg{transform:rotate(180deg)}
-.mega{position:absolute;left:50%;top:calc(100% + 10px);width:min(760px,calc(100vw - 48px));transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .35s var(--out),transform .45s var(--out),visibility 0s linear .45s;z-index:5}
+.mega{position:absolute;left:50%;top:calc(100% + 10px);width:min(760px,calc(100vw - 48px));transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .35s var(--out),transform .45s var(--out),visibility 0s linear .45s;z-index:5;pointer-events:none}
 .mega.sm{width:min(520px,calc(100vw - 48px))}
-.mi.open .mega{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
-.mega-in{display:grid;grid-template-columns:1fr 230px;gap:10px;padding:10px;border-radius:24px;background:rgba(255,255,255,.96);box-shadow:0 40px 80px -30px rgba(20,48,34,.35),0 0 0 1px var(--line)}
+.mi.open .mega{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s;pointer-events:auto}
+/* R301: a closing panel takes no pointer (it popped open again); the 10px gap under the name belongs to the open panel */
+.mega::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.mega-in{display:grid;grid-template-columns:1fr 230px;gap:10px;padding:10px;border-radius:24px;background:#fff;box-shadow:0 40px 80px -30px rgba(20,48,34,.35),0 0 0 1px var(--line)}
 .mega.sm .mega-in{grid-template-columns:1fr}
 .mg-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 .mg-item{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;padding:10px 12px;border-radius:14px;text-decoration:none;transition:background .3s var(--ease)}
@@ -203,7 +205,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 .tile{position:absolute;left:50%;top:50%;display:inline-flex;align-items:center;gap:9px;padding:10px 16px 10px 10px;border-radius:16px;background:#fff;box-shadow:var(--sh-s);font-weight:600;font-size:14px;white-space:nowrap;will-change:transform,opacity;transform:translate(-50%,-50%)}
 .tile svg{width:34px;height:34px;padding:7px;border-radius:10px;background:var(--bg2);color:var(--ink)}
 .core{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;border-radius:50%;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;will-change:transform;transform:scale(.6);box-shadow:0 40px 90px -30px rgba(8,60,40,.6)}
-.core .mark{background-image:url(/brand/helm-symbol-emerald-on-dark.svg?v=1)}
+.core .mark{background-image:url(/brand/helm-symbol-emerald-on-dark.svg?v=2)}
 .core b{font-size:24px;margin-top:6px}.core small{font-size:12px;opacity:.7}
 .ring{position:absolute;inset:-26px;border-radius:50%;border:1px solid rgba(13,138,92,.25)}.ring.r2{inset:-60px;border-color:rgba(13,138,92,.12)}
 
@@ -226,7 +228,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 .morph .eyebrow{background:rgba(184,240,211,.12);color:var(--acc-l)}.morph .h2 em{color:var(--acc-l)}
 .morph-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center;width:100%}
 .mstages{list-style:none;margin:10px 0 30px;padding:0}
-.mstages li{padding:14px 0 14px 18px;border-left:2px solid rgba(255,255,255,.14);opacity:.45;transition:opacity .5s var(--out),border-color .5s var(--out)}
+.mstages li{padding:14px 0 14px 18px;border-left:2px solid rgba(255,255,255,.14);opacity:.72;transition:opacity .5s var(--out),border-color .5s var(--out)}
 .mstages li.on{opacity:1;border-color:var(--acc-l)}
 .mstages b{display:block;font-size:18px}.mstages span{color:rgba(255,255,255,.7);font-size:15px}
 .morph .btn-dark{background:#fff;color:var(--ink)}.morph .btn-dark .bi{background:var(--ink);color:#fff}
@@ -414,6 +416,7 @@ body.lock{overflow:hidden}
  .nav.menu-open .mlink{width:100%;justify-content:space-between;font-size:22px;font-weight:700;padding:14px 4px;border-radius:0;background:none}
  .mega,.mi.open .mega{position:static;width:auto;transform:none;opacity:1;visibility:visible;display:none;transition:none}
  .mi.open .mega{display:block;padding-bottom:12px}
+  .mega::before{display:none}
  .mega-in{grid-template-columns:1fr;box-shadow:none;background:#fff}
  .mg-feat{display:none}
  .nav.menu-open .m-cta{display:grid;gap:10px;margin-top:20px}
@@ -1742,4 +1745,18 @@ main>.sec.hpin{position:relative;display:block;padding:0;min-height:0;height:cal
  .hero .scroll-cue{margin-top:24px}
  .fin .cta-row .btn{gap:10px;padding-left:22px;line-height:1.25;text-align:left}
  .fin-free{display:block;font-weight:500;font-size:13px;opacity:.72}.fin-dash{display:none}
+}
+
+/* R300 - landing fixes: 1) comparison table on phones: the Helm column stays in view while the others scroll under it;
+   "Partly" had picked up the 10px size of a drawing label  2) the film's "Just now" badge no longer covers the lead's name
+   3) the "Why Helm" heading gets a wider column, so it no longer breaks into four uneven lines */
+.cmp .pt{font:600 14px/1.45 var(--sans);letter-spacing:0}
+.cmp thead th{font-size:12px;letter-spacing:.1em}
+.lcard.hot b{padding-right:64px}
+@media (max-width:767px){
+ .cmp .hc{position:sticky;right:0;z-index:1;min-width:74px;text-align:center;box-shadow:-10px 0 16px -12px rgba(20,48,34,.35)}
+}
+@media (min-width:1024px){
+ .why .head-split{grid-template-columns:1.75fr 1fr}
+ .why .head-split .h2{font-size:clamp(30px,min(3.9vw,5.8vh),56px)}
 }

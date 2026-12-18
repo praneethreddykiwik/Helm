@@ -118,6 +118,8 @@ label > .uip-date-wrap, .field .uip-date-wrap, div > .uip-date-wrap { display: b
   width: 36px; height: 36px; justify-self: center; padding: 0; border: 0; border-radius: 999px; background: transparent;
   font: inherit; color: inherit; cursor: pointer; transition: background-color .12s ease;
 }
+.uip-cal .uip-day { min-width: 0; }   /* R305: theme.css gives every button 44px on touch - 7 of them pushed Sunday past the edge */
+@media (pointer: coarse) { .uip-cal .uip-day { width: 100%; max-width: 44px; } }
 .uip-day:hover:not(:disabled) { background: var(--accent-soft, #e3f4ed); }
 .uip-day:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent, #107a57) inset; }
 .uip-day.uip-out { color: var(--muted, #a0a5ad); }

@@ -150,6 +150,25 @@ begin
   on conflict do nothing;
 end $$;
 
+-- R298: snooze times were whole minutes shared by many rows, and the bell orders by time only - rows back from a snooze at the
+-- same minute had no fixed order, so "identical before / after" held only while the planner had never seen statistics for
+-- the notifications table (autovacuum, or any ANALYZE in an earlier suite, changed the plan and this suite failed with
+-- the same rows in another order). Every snooze time now gets its own microsecond per person, like created_at above.
+do $$
+begin
+  perform pg_temp.su();
+  set local session_replication_role = replica;
+  update public.notification_inbox_state s
+     set snoozed_until = s.snoozed_until + make_interval(secs => 0.4 + r.rn / 1000000.0),
+         snooze_returned_at = s.snooze_returned_at + make_interval(secs => 0.2 + r.rn / 1000000.0)
+    from (select x.user_id, x.notification_id, row_number() over (partition by x.user_id order by x.notification_id) as rn
+            from public.notification_inbox_state x
+           where x.org_id in ('c3000000-0000-4000-8000-000000000388', 'a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001')) r
+   where r.user_id = s.user_id and r.notification_id = s.notification_id
+     and (s.snoozed_until is not null or s.snooze_returned_at is not null);
+  set local session_replication_role = origin;
+end $$;
+
 -- ---- every answer, per person ---------------------------------------------------------------------------------------------
 create or replace function pg_temp.collect(p_mode text) returns void language plpgsql as $$
 declare r record; o uuid; v jsonb; t text;

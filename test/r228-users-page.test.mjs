@@ -49,7 +49,7 @@ await t('page header: one primary "Invite people" button (moved into the Setting
   assert.match(CS, /Array\.prototype\.forEach\.call\(main\.querySelectorAll\("\[data-cs-head-for\]"\),function\(b\)\{ hA\.appendChild\(b\); \}\);/);
   assert.match(CS, /b\.classList\.toggle\("cs-off", b\.getAttribute\("data-cs-head-for"\)!==key\)/);
   assert.match(CS, /main\.setAttribute\("data-cs-cur",key\); paintHeadActs\(key\);/);
-  assert.match(CS, /var rv=node\.closest&&node\.closest\("\[data-cs-reveal\]"\); if\(rv&&rv\.hidden\)\{ try\{ rv\.dispatchEvent\(new CustomEvent\("cs:reveal",\{bubbles:true\}\)\); \}catch\(x\)\{\} \}/);
+  assert.match(CS, /var rv=n&&n\.closest&&n\.closest\("\[data-cs-reveal\]"\); if\(rv&&rv\.hidden\)\{ try\{ rv\.dispatchEvent\(new CustomEvent\("cs:reveal",\{bubbles:true\}\)\); \}catch\(x\)\{\} \}/); assert.match(CS, /goSeq\+\+; reveal\(node\);/);   // R308: one reveal() for search, links and errors
   assert.match(CSC, /\.cs-head-acts:empty,\.cs-head-acts>\.cs-off\{display:none!important\}/);
   // every id the page / tests / tours use is still there exactly once
   for (const id of ['inv_add', 'inv_email', 'inv_role', 'inv_submit', 'inv_err', 'inv_2step', 'inv_out', 'inv_link', 'inv_copy', 'um_more', 'um_add', 'um_email', 'um_role', 'um_submit', 'um_err', 'um_2step',
@@ -256,7 +256,7 @@ await t('asset pins: control.html loads the new team-status / team-safety / cont
   for (const f of ['public/control.html', 'public/staff.html']) {
     const h = rd(f); assert.match(h, /team-status\.js\?v=6"/, f); assert.match(h, /team-status\.css\?v=5"/, f);
   }
-  assert.match(C, /team-safety\.js\?v=6"/); assert.match(C, /control-split\.js\?v=30"/); assert.match(C, /control-split\.css\?v=19"/);
+  assert.match(C, /team-safety\.js\?v=7"/); assert.match(C, /control-split\.js\?v=32"/); assert.match(C, /control-split\.css\?v=23"/);
 });
 
 console.log(`r228-users-page: ${n} test(s) passed.`);

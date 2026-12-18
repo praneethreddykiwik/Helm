@@ -38,7 +38,7 @@ t('#16: signup never seeds the business email with the login email', () => {
 t('#16: Settings save confirms the business email + keeps brand keys + saves a phone', () => {
   assert.match(ctrl, /<input id="o_phone" type="tel"/);
   assert.match(ctrl, /business_email_confirmed:!!email/);
-  assert.match(ctrl, /brand:Object\.assign\(\{\}, orgBrand, \{ logo:logo\|\|null, accent:accent\|\|null, phone:/);
+  assert.match(ctrl, /brand:Object\.assign\(\{\}, orgBrand, \{ logo:logo\|\|null, phone:/);
   assert.match(ctrl, /V\.phone\(phone\)/);
   assert.match(api, /"business_email_confirmed" in patch && \(error\.code === "PGRST204"/, 'older DB: save still works');
 });

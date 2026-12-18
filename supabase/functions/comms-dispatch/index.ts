@@ -103,6 +103,11 @@
 //                                     A studio without a connected number -> skipped. Helm's own number is never used.
 //   APP_URL                           site origin for deep links (default https://www.helm.events)
 //   COMMS_BATCH                       rows per run, 1..100 (default 25)
+//   COMMS_FULL_SWEEP_MIN              R296 (0473): minutes between two runs that open EVERY queue, 1..60 (default 10). In
+//                                     between, a run opens only the queues the database says have a message waiting
+//                                     (comms_dispatch_due - one call instead of one claim per queue). 1 = every run opens
+//                                     every queue (the behaviour before R296, and the call is not made). The uploaded-file
+//                                     clean-ups (trial files, chat files) run with the full sweep.
 //
 // Idempotent: the database hands each row out once (claim + mark, UNIQUE dedupe key) and the
 // row id is sent as the e-mail provider idempotency key. Logs carry only counts and status
@@ -118,7 +123,8 @@
 // HQ System health. (3) WhatsApp: a studio whose token Meta refused (account "error") -> its rows wait ("held" = retry with the
 // growing wait, not a failure) until the studio reconnects or the row's age rule ends it, instead of being skipped for good.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
-import { errTag, escHtml, sentryOnce } from "../_shared/cors.ts";
+import { errTag, sentryOnce } from "../_shared/cors.ts";
+import { isDocument } from "../_shared/email-from-text.mjs";
 import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/limits.ts";
 import { absoluteLink } from "./deeplink.js";
 import { FOLLOWUP_KINDS, FOLLOWUP_REASON, FOLLOWUP_REPLY_TO, placeFooter, trialReminderEmail, trialRetentionEmail, RETENTION_NOTICE_KINDS, RETENTION_TX_REASON } from "./trial-reminders.mjs";
@@ -132,20 +138,22 @@ import { payPageUrl, withPayLink } from "./pay-link.mjs";   // R269: the client'
 import { deliveryMessage } from "./delivery-reminder.mjs";   // 0241: delivery / arrival reminders
 import { vendorRequestMessage, vendorRequestHtml, vendorFlowMessage, vendorFlowHtml, VENDOR_TX_REASON } from "./vendor-request.mjs";   // 0256: vendor requests + reminders; R259 (0447): product list, change / confirmed / invoice e-mails
 import { vendorBillMessage, vendorBillHtml, VENDOR_BILL_TX_REASON, VENDOR_BILL_VENDOR_TX_REASON } from "./vendor-bill-reminder.mjs";   // R190 (0373): vendor bill due reminders
-import { helmNoticeEmail, NOTICE_TX_REASON } from "./helm-notices.mjs";   // 0244: sales requests + "ask my admin"
+import { helmNoticeEmail, noticeQuotes, NOTICE_TX_REASON } from "./helm-notices.mjs";   // 0244: sales requests + "ask my admin"
 import { runsheetReminderMessage, enquiryReplyMessage, RUNSHEET_TX_REASON, ENQUIRY_TX_REASON } from "./r24-automation.mjs";   // 0269: run-sheet reminders + enquiry replies
 import { staffEmailMessage, staffUpdateMessage, staffEmailHtml, staffUpdateHtml, STAFF_TX_REASON, OFFICE_TX_REASON, ESCALATION_TX_REASON } from "./staff-email.mjs";   // R170 (0361): tasks + task reminders e-mailed to staff
 import { cantworkMessage, cantworkHtml, CANTWORK_OFFICE_REASON, CANTWORK_STAFF_REASON } from "./cantwork-email.mjs";   // R187 (0370): day-off requests + decisions
 import { eveEmail, eveWhatsApp, EVE_VENDOR_TX_REASON, EVE_CREW_TX_REASON } from "./eve-reminder.mjs";   // R280 (0460): event tomorrow to vendors + crew
 import { replyToOf } from "../integrations-test/logic.mjs";
-import { listUnsubHeaders, mktFooter, postalAddress, txFooter, unsubLinks } from "../_shared/email-compliance.mjs";
+import { listUnsubHeaders, mktFooter, postalAddress, TX_REASONS, txFooter, unsubLinks } from "../_shared/email-compliance.mjs";
 import { brandMode, mailConfig, sendMail, type SmtpSend } from "../_shared/mailer.ts";
-import { rowReplyTo } from "../_shared/reply-to.mjs";   // R107: Reply-To fallback (business e-mail -> owner)
+import { LANE_TABLES, rowReplyTo } from "../_shared/reply-to.mjs";   // R107: Reply-To fallback (business e-mail -> owner)
+import { studioMailer, type OwnSender } from "../_shared/studio-mail.ts";   // R304 (0477): client + vendor e-mails from the studio's own Gmail
 import { runWelcomeBatch } from "../welcome-mailer/send.ts";   // R119 (0327): welcome e-mails (database switch, 48 h)
 import { orgOfRow, reconnectCache, senderCache, waPost, type WaSender } from "../_shared/wa-sender.ts";   // R129 (0337): the studio's own number
 import { fieldContent, noticeContent } from "../_shared/wa-studio.mjs";
 import { logger } from "../_shared/log.ts";
-import { noteSkip, optOutAnswer, outboxOptOutAnswer } from "../_shared/optional-mail.ts";   // R284 (0464): optional e-mail = topic opt-out + address-free links
+import { anyLane, duePlan, laneOn, sweepMinutes } from "./due-plan.mjs";   // R296 (0473): open only the queues that have something waiting
+import { noteSkip, optOutAnswer, outboxOptOutAnswer, outboxReminderAnswer } from "../_shared/optional-mail.ts";   // R284 (0464): optional e-mail = topic opt-out + address-free links
 const L = logger("comms-dispatch");
 
 const enc = new TextEncoder();
@@ -190,29 +198,41 @@ export function emailTransport(e: (k: string) => string | undefined = (k) => Den
 // -> "Helm Events"; "studio" -> the studio's sender name (0150) or "<Studio> via Helm Events". Helm's own mails (trial /
 // retention, studio "Helm") always go out as "Helm Events". opts.idempotencyKey -> Resend Idempotency-Key ("comms-<id>").
 export async function sendEmailSmtp(to: string, subject: string, text: string, studio: string, ident: Identity, extra: Extra,
-  opts: { env?: (k: string) => string | undefined; smtp?: SmtpSend; html?: string; idempotencyKey?: string } = {}): Promise<Res> {
+  opts: { env?: (k: string) => string | undefined; smtp?: SmtpSend; html?: string; idempotencyKey?: string; quotes?: string[]; own?: OwnSender | null } = {}): Promise<Res> {
   const e = opts.env || ((k: string) => Deno.env.get(k));
   const own = studio === "Helm";
   const fromName = !own && brandMode(e) === "studio" ? (String(ident.from_name ?? "").trim() || null) : null;
-  const r = await sendMail({ to, subject: subject.slice(0, 150), text, html: opts.html || `<p>${escHtml(text).replace(/\n/g, "<br>")}</p>`,
+  const r = await sendMail({ to, subject: subject.slice(0, 150), text, html: opts.html && isDocument(opts.html) ? opts.html : undefined, quotes: opts.quotes,   // R301: no html -> the mailer makes the Helm card
     studio: own ? null : studio, fromName, replyTo: replyToOf(ident.reply_to) || null, footer: extra.footer,
     ...(extra.headers && Object.keys(extra.headers).length ? { headers: extra.headers } : {}) },
-    { env: e, prefer: "smtp", ...(opts.smtp ? { smtp: opts.smtp } : {}), ...(opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {}) });
+    { env: e, prefer: "smtp", own: opts.own, ...(opts.smtp ? { smtp: opts.smtp } : {}), ...(opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {}) });
   if (r.status === "sent") return "sent";
   if (r.status === "not_configured") return "skipped";
   L.error("email failed", r.provider || "unknown");
   return "failed";
 }
-// html (R124): a designed message with its footer already placed (placeFooter); default = the plain text in a <p>
-async function sendEmail(id: string, to: string, subject: string, text: string, studio: string, ident: Identity = {}, extra?: Extra, html?: string): Promise<Res> {
+// html (R124): a designed message with its footer already placed (placeFooter); default = the Helm card made from the text (R301)
+async function sendEmail(id: string, to: string, subject: string, text: string, studio: string, ident: Identity = {}, extra?: Extra, html?: string, quotes?: string[], own?: OwnSender | null): Promise<Res> {
   if (!EMAIL.test(to) || !text || !extra) return "skipped";
-  return await sendEmailSmtp(to, subject, text, studio, ident, extra, { html, idempotencyKey: "comms-" + id });
+  return await sendEmailSmtp(to, subject, text, studio, ident, extra, { html, quotes, own, idempotencyKey: "comms-" + id });
 }
 
 // purposes that are NOT transactional (need consent + unsubscribe); pay_reminder is transactional
 export const NON_TRANSACTIONAL = new Set(["follow_up"]);
 // R284 (0464): Helm notice kinds that are optional (topic "activity"): the inbox digest the person chose in Inbox -> E-mail
 export const OPTIONAL_NOTICE_KINDS = new Set(["inbox_digest"]);
+// R311 (0491): a studio's client reminders carry "Stop these e-mails" (topic "reminders", that studio only)
+export const REMINDER_PURPOSES = new Set(["pay_reminder", "quote_expiry"]);
+// reminder answer -> { extra } (link + one-click headers), { skip } (the client stopped this studio's reminders) or
+// { keep } (no answer: a database without 0491 -> the service footer as before, never blocks a payment reminder)
+export function reminderExtra(u: any, studio: string, app: string, purpose = "pay_reminder", e: (k: string) => string | undefined = env): { extra?: Extra; skip?: true; keep?: true } {
+  if (!u || u.ok !== true) return { keep: true };
+  if (u.opted_out === true) return { skip: true };
+  const links = unsubLinks(String(u.token ?? ""), { app, functionsUrl: String(e("SUPABASE_URL") || "").replace(/\/+$/, "") + "/functions/v1" });
+  if (!links) return { keep: true };
+  return { extra: { footer: mktFooter(links.page, { app, address: postalAddress(e), sender: studio || "your event planner",
+             reason: purpose === "quote_expiry" ? TX_REASONS.client_link : TX_REASONS.pay_reminder, linkText: "Stop these e-mails" }), headers: listUnsubHeaders(links.oneClick, e("UNSUB_MAILTO")) } };
+}
 const env = (k: string) => Deno.env.get(k);
 // footer + headers for a non-transactional e-mail, or null (= do not send: opted out, or no token
 // because 0165 is not applied yet - fail closed, never send marketing mail without an unsubscribe)
@@ -327,9 +347,13 @@ async function sendWhatsApp(to: string, text: string, kind: WaKind = "general", 
 // 0155: last STOP check right before a WhatsApp send. "skipped" = the number replied STOP,
 // "failed" = could not check (the row is retried later), null = OK to send.
 // deno-lint-ignore no-explicit-any
-async function waStopped(admin: any, to: string): Promise<Res | null> {
+async function waStopped(admin: any, to: string, org: string | null = null): Promise<Res | null> {
   try {
-    const { data, error } = await admin.rpc("wa_recipient_opted_out", { p_phone: to });
+    // R305 (0485): a STOP to one studio stops that studio only (or Helm-wide), the rule the queue already follows. No studio,
+    // or a database without 0485 -> the older, stricter check (any studio's STOP).
+    let r = org ? await admin.rpc("wa_recipient_opted_out_for", { p_phone: to, p_org: org }) : null;
+    if (!r || (r.error && /PGRST202|42883/.test(String(r.error.code || ""))) || (!r.error && typeof r.data !== "boolean")) r = await admin.rpc("wa_recipient_opted_out", { p_phone: to });
+    const { data, error } = r;
     if (error) { L.error("stop check failed", errTag(error)); return "failed"; }
     return data === true ? "skipped" : null;
   } catch (e) { L.error("stop check error", errTag(e)); return "failed"; }
@@ -424,14 +448,21 @@ Deno.serve(async (req) => {
     const waHeld = reconnectCache(admin);    // R236 (MSG-01): the studio's WhatsApp needs reconnecting -> rows wait
     // R236 (JOB-03): rows the provider already accepted whose mark failed before -> marked sent now, never sent again
     const waits = markWaits(Deno.env.get("COMMS_MARK_RETRY_MS"));
-    const sentBefore = await ledgerOpen(admin);
+    // R296 (0473): ONE call names the queues with a message waiting; this run opens only those. Every COMMS_FULL_SWEEP_MIN
+    // minutes (10; 1 = every run, the behaviour before R296) - and whenever the answer is missing / not understood - it opens
+    // every queue as before. A queue that is not opened is not claimed: its rows stay exactly as they are.
+    const plan = await duePlan(admin, sweepMinutes(Deno.env.get("COMMS_FULL_SWEEP_MIN")));
+    const on = (lane: string) => laneOn(plan, lane);
+    // deno-lint-ignore no-explicit-any
+    const NOCLAIM = { data: [] as any[], error: null as any };
+    const sentBefore = anyLane(plan) ? await ledgerOpen(admin) : new Set<string>();   // nothing waiting -> nothing to replay
     const already = (lane: string, id: string) => sentBefore.has(lane + ":" + id);
     const mark = async (lane: string, id: string, sent: boolean, rpc: string, args: Record<string, unknown>, ref: string | null = null) => {
       const err = await markWithRetry(() => admin.rpc(rpc, args), sent, waits);
       if (err && sent && !await ledgerNote(admin, lane, id, ref, waits)) log.error("ledger note failed", lane);
       return err;
     };
-    const { data: rows, error } = await admin.rpc("comms_outbox_claim", { p_limit: batch });
+    const { data: rows, error } = !on("comms") ? NOCLAIM : await admin.rpc("comms_outbox_claim", { p_limit: batch });
     if (error) { log.error("claim failed", errTag(error)); report.error(error); await beat(admin, "error"); return json({ error: "internal error" }, 500); }
 
     const origin = appOrigin();
@@ -441,11 +472,14 @@ Deno.serve(async (req) => {
     // lane (it also carries WhatsApp rows, so it is still claimed) is released for retry - never marked "skipped".
     const mailOn = !!emailTransport();
     if (!mailOn) log.warn("no e-mail provider - e-mail lanes not claimed", undefined, { why: mailConfig(env, "smtp").note ? "sender" : "unset" });
-    const NOCLAIM = { data: [] as any[], error: null as any };
     // R107: a studio row's Reply-To - its own reply-to (0150), else business e-mail, else the owner's (one lookup per studio)
     const rtCache = new Map<string, string>();
     const withReply = async (lane: string, rowId: string, ident: Identity): Promise<Identity> =>
       ({ ...ident, reply_to: (await rowReplyTo(admin, lane, rowId, ident.reply_to, { env, cache: rtCache })) || null });
+    // R304 (0477): e-mails to a studio's clients and vendors go out from the studio's own Gmail when it connected one (staff,
+    // trial and Helm's own mails never do). Google's secrets not set -> no call; no studio connected -> one call per run.
+    const mailbox = studioMailer(admin, { env });
+    const ownOf = (lane: string, rowId: string) => mailbox.ofRow((LANE_TABLES as Record<string, string>)[lane], rowId);
     for (const r of (Array.isArray(rows) ? rows : [])) {
       if (overBudget()) break;   // R168: stop cleanly - the rest stay claimed (lease) and go out next tick
       const id = String(r?.id ?? "");
@@ -466,18 +500,23 @@ Deno.serve(async (req) => {
         ident = await withReply("outbox", id, ident);
         let extra: Extra | null = { footer: txFooter(purpose === "invite_site" || purpose === "booklet_link" ? "client_link" : "pay_reminder", { app: origin, address: postalAddress(env) }) };
         if (purpose === "quote_expiry") extra = { footer: txFooter("client_link", { app: origin, address: postalAddress(env) }) };   // 0262: a client-link reminder
+        if (REMINDER_PURPOSES.has(purpose)) {
+          const rx = reminderExtra(await outboxReminderAnswer(admin, id), String(payload.studio ?? ""), origin, purpose);
+          if (rx.extra) extra = rx.extra;
+          else if (rx.skip) { extra = null; await noteSkip(admin, "comms", id, null, "reminders", "opted_out"); }
+        }
         if (NON_TRANSACTIONAL.has(purpose)) {
           // R284 (0464): this studio's follow-up topic (or everything from it); a database without 0464 -> the 0165 call
           const u: any = await outboxOptOutAnswer(admin, id);
           extra = marketingExtra(u, String(payload.studio ?? "") || "your event planner", "you asked " + (String(payload.studio ?? "") || "this planner") + " about an event", origin);
           if (!extra) await noteSkip(admin, "comms", id, null, "follow_up", u && u.ok === true && u.opted_out === true ? "opted_out" : "no_link");
         }
-        res = extra ? await sendEmail(id, to, msg.subject, msg.text, String(payload.studio ?? ""), ident, extra, msg.html) : "skipped";
+        res = extra ? await sendEmail(id, to, msg.subject, msg.text, String(payload.studio ?? ""), ident, extra, msg.html, undefined, await ownOf("outbox", id)) : "skipped";
       }
       else if (channel === "whatsapp") {
         const org = await orgOfRow(admin, "comms_outbox", id), snd = await waSenderOf(org);
         res = !snd && await waHeld(org) ? "held"   // R236 (MSG-01): token broken -> wait for the reconnect
-          : (await waStopped(admin, to)) ?? await sendWhatsApp(to, msg.text, purpose === "wa_forward" && String(payload.type ?? "") === "event_reminder" ? "event_reminder" : "general", snd);
+          : (await waStopped(admin, to, org)) ?? await sendWhatsApp(to, msg.text, purpose === "wa_forward" && String(payload.type ?? "") === "event_reminder" ? "event_reminder" : "general", snd);
       }
       const mErr = await mark("comms", id, res === "sent", "comms_outbox_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
@@ -486,9 +525,9 @@ Deno.serve(async (req) => {
     // 0184: retention settings once per run, so the day 5 / 7 / 8 copy can say how long data is kept
     // (a database without 0184, or the switch off -> null / off -> the original "nothing is deleted" copy)
     let retention: { delete_enabled?: boolean; retention_days?: number } | null = null;
-    try { const { data, error } = await admin.rpc("trial_retention_mail_settings"); if (!error && data && typeof data === "object") retention = data; } catch (_) { retention = null; }
+    if (on("trial_reminder")) try { const { data, error } = await admin.rpc("trial_retention_mail_settings"); if (!error && data && typeof data === "object") retention = data; } catch (_) { retention = null; }
     // 0120: free-trial reminder e-mails (a database without 0120 just has nothing to claim)
-    const { data: trows, error: tErr } = mailOn && !overBudget() ? await admin.rpc("trial_reminder_email_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: trows, error: tErr } = on("trial_reminder") && mailOn && !overBudget() ? await admin.rpc("trial_reminder_email_claim", { p_limit: batch }) : NOCLAIM;
     if (tErr) log.error("trial claim skipped", errTag(tErr));
     for (const r of (Array.isArray(trows) ? trows : [])) {
       if (overBudget()) break;   // R168
@@ -507,10 +546,10 @@ Deno.serve(async (req) => {
     }
     // 0184: post-trial mails to the studio owner (a database without 0184 just has nothing to claim).
     // Deletion warnings are service notices (transactional footer); the follow-ups are nudges (Helm unsubscribe).
-    const { data: rrows, error: rErr } = mailOn && !overBudget() ? await admin.rpc("trial_retention_email_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: rrows, error: rErr } = on("trial_retention") && mailOn && !overBudget() ? await admin.rpc("trial_retention_email_claim", { p_limit: batch }) : NOCLAIM;
     if (rErr) log.error("retention claim skipped", errTag(rErr));
     // R124 (0333): Day 0 / 2 / 14 have their own claim, so an older dispatcher can never mark them skipped; same mark.
-    const { data: frows, error: fErr } = mailOn && !overBudget() ? await admin.rpc("trial_followup_email_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: frows, error: fErr } = on("trial_retention") && mailOn && !overBudget() ? await admin.rpc("trial_followup_email_claim", { p_limit: batch }) : NOCLAIM;
     if (fErr) log.error("follow-up claim skipped", errTag(fErr));
     for (const r of [...(Array.isArray(rrows) ? rrows : []), ...(Array.isArray(frows) ? frows : [])]) {
       if (overBudget()) break;   // R168
@@ -539,7 +578,7 @@ Deno.serve(async (req) => {
     // (only while deletion is switched on; status 'deleted' + _trial_retention_block 'already_deleted'; studio-upload buckets;
     // first folder = the studio id), trial-files.mjs re-checks every row and removes ONLY those names; the result goes back
     // with trial_retention_files_mark. Counts only in the log. Any error: logged, the files wait for the next run.
-    if (!overBudget()) {
+    if (plan.full && !overBudget()) {   // R296: with the full sweep (every COMMS_FULL_SWEEP_MIN minutes), not every minute
       try {
         const f = await removeTrialFiles(admin, { overBudget });
         for (const e of f.errors) { log.error("trial files step failed", errTag(e)); report.error(e); }
@@ -551,7 +590,7 @@ Deno.serve(async (req) => {
     // studio's 7-day grace over, never sample / held studios, chat-media only, first folder = the studio id, one live message
     // older than the cutoff); chat-files.mjs re-checks every row, records it BEFORE the delete, removes ONLY the names the
     // database accepted, records the result AFTER. Counts only in the log. Any error: logged, the files wait for the next run.
-    if (!overBudget()) {
+    if (plan.full && !overBudget()) {   // R296: with the full sweep
       try {
         const c = await removeChatFiles(admin, { overBudget });
         for (const e of c.errors) { log.error("chat files step failed", errTag(e)); report.error(e); }
@@ -560,7 +599,7 @@ Deno.serve(async (req) => {
       } catch (e) { log.error("chat files step failed", errTag(e)); report.error(e); }
     }
     // 0132: "you've been assigned ..." WhatsApp to staff (a database without 0132 has nothing to claim)
-    const { data: arows, error: aErr } = overBudget() ? NOCLAIM : await admin.rpc("assign_notify_claim", { p_limit: batch });
+    const { data: arows, error: aErr } = !on("assign_notify") || overBudget() ? NOCLAIM : await admin.rpc("assign_notify_claim", { p_limit: batch });
     if (aErr) log.error("assign claim skipped", errTag(aErr));
     for (const r of (Array.isArray(arows) ? arows : [])) {
       if (overBudget()) break;   // R168
@@ -579,7 +618,7 @@ Deno.serve(async (req) => {
       else if (!sender && await waHeld(meta?.org_id ?? await orgOfRow(admin, "assign_notify_outbox", id))) res = "held";   // R236 (MSG-01)
       else if (!sender) { res = "skipped"; await assignWa(admin, id, null, "not_set_up"); }
       else if (meta && meta.template && fieldContent(meta.template, meta.params, link)) {
-        const stop = await waStopped(admin, to);
+        const stop = await waStopped(admin, to, meta.org_id);
         if (stop) res = stop;
         else {
           const w = await waPost(admin, sender, { to, ...fieldContent(meta.template, meta.params, link)! });
@@ -588,7 +627,7 @@ Deno.serve(async (req) => {
           if (w.ok || res === "skipped") await assignWa(admin, id, w.wamid, w.ok ? "sent" : "failed");
         }
       }
-      else res = (await waStopped(admin, to)) ?? await sendWhatsApp(to, text, "task_assigned", sender);
+      else res = (await waStopped(admin, to, sender.orgId)) ?? await sendWhatsApp(to, text, "task_assigned", sender);
       const mErr = await mark("assign", id, res === "sent", "assign_notify_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("assign mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
@@ -596,7 +635,7 @@ Deno.serve(async (req) => {
     // R130 (0338): task reminders, late reminders and office alerts (task_reminder_tick queues them every minute).
     // From the studio's own number only; not connected -> "not_set_up" (the Live Status line says so). A database
     // without 0338 just has nothing to claim.
-    const { data: rmRows, error: trErr } = overBudget() ? NOCLAIM : await admin.rpc("task_wa_claim", { p_limit: batch });
+    const { data: rmRows, error: trErr } = !on("task_wa") || overBudget() ? NOCLAIM : await admin.rpc("task_wa_claim", { p_limit: batch });
     if (trErr && !/PGRST202|42883/.test(String(trErr.code || ""))) log.error("reminder claim skipped", errTag(trErr));
     for (const r of (Array.isArray(rmRows) ? rmRows : [])) {
       if (overBudget()) break;   // R168
@@ -621,7 +660,7 @@ Deno.serve(async (req) => {
       counts[st === "sent" ? "sent" : st === "retry" && /^(whatsapp_needs_reconnect|token|permission)$/.test(String(reason)) ? "held" : st === "retry" || st === "failed" ? "failed" : "skipped"]++;
     }
     // 0241: delivery / arrival reminders (a database without 0241 just has nothing to claim). E-mail only.
-    const { data: drows, error: dErr } = mailOn && !overBudget() ? await admin.rpc("delivery_reminder_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: drows, error: dErr } = on("delivery_reminder") && mailOn && !overBudget() ? await admin.rpc("delivery_reminder_claim", { p_limit: batch }) : NOCLAIM;
     if (dErr) log.error("delivery claim skipped", errTag(dErr));
     for (const r of (Array.isArray(drows) ? drows : [])) {
       if (overBudget()) break;   // R168
@@ -637,7 +676,7 @@ Deno.serve(async (req) => {
     }
     // 0256: vendor requests + "still waiting" reminders (e-mail lane only; WhatsApp rows stay queued for a future
     // lane; a database without 0256 just has nothing to claim). The claim re-checks each row and mints a fresh link.
-    const { data: vrows, error: vErr } = mailOn && !overBudget() ? await admin.rpc("vendor_request_claim", { p_limit: batch, p_channel: "email" }) : NOCLAIM;
+    const { data: vrows, error: vErr } = on("vendor_request") && mailOn && !overBudget() ? await admin.rpc("vendor_request_claim", { p_limit: batch, p_channel: "email" }) : NOCLAIM;
     if (vErr) log.error("vendor request claim skipped", errTag(vErr));
     for (const r of (Array.isArray(vrows) ? vrows : [])) {
       if (overBudget()) break;   // R168
@@ -647,7 +686,7 @@ Deno.serve(async (req) => {
       const ident: Identity = await withReply("vendor", id, (r?.identity && typeof r.identity === "object") ? r.identity as Identity : {});
       const extra: Extra = { footer: txFooter(VENDOR_TX_REASON, { app: origin, address: postalAddress(env) }) };
       const vqhtml = msg.text ? vendorRequestHtml(r, origin, { address: postalAddress(env) }) || undefined : undefined;   // R259: "" on a database without 0447
-      const res: Res = already("vendor_request", id) ? "sent" : msg.text ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, vqhtml) : "skipped";
+      const res: Res = already("vendor_request", id) ? "sent" : msg.text ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, vqhtml, undefined, await ownOf("vendor", id)) : "skipped";
       const mErr = await mark("vendor_request", id, res === "sent", "vendor_request_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("vendor request mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
@@ -655,7 +694,7 @@ Deno.serve(async (req) => {
     // R259 (0447): "can you change your offer", "booking confirmed" and "please send your invoice" (by hand + the automatic ones). Same table and
     // mark as above, its own claim: vendor_request_claim never hands these out, so an older version of this function leaves them waiting. A
     // database without 0447 has nothing to claim. Every row is re-checked there (invoice in, cancelled, switched off, trial / sample).
-    const { data: vfrows, error: vfErr } = mailOn && !overBudget() ? await admin.rpc("vendor_flow_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: vfrows, error: vfErr } = on("vendor_request") && mailOn && !overBudget() ? await admin.rpc("vendor_flow_claim", { p_limit: batch }) : NOCLAIM;
     if (vfErr && !/PGRST202|42883/.test(String(vfErr.code || ""))) log.error("vendor flow claim skipped", errTag(vfErr));
     for (const r of (Array.isArray(vfrows) ? vfrows : [])) {
       if (overBudget()) break;   // R168
@@ -665,7 +704,7 @@ Deno.serve(async (req) => {
       const ident: Identity = await withReply("vendor", id, (r?.identity && typeof r.identity === "object") ? r.identity as Identity : {});
       const extra: Extra = { footer: txFooter(VENDOR_TX_REASON, { app: origin, address: postalAddress(env) }) };
       const vfhtml = msg.text ? vendorFlowHtml(r, origin, { address: postalAddress(env) }) || undefined : undefined;
-      const res: Res = already("vendor_request", id) ? "sent" : msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, vfhtml) : "skipped";
+      const res: Res = already("vendor_request", id) ? "sent" : msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, vfhtml, undefined, await ownOf("vendor", id)) : "skipped";
       const mErr = await mark("vendor_request", id, res === "sent", "vendor_request_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("vendor flow mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
@@ -673,7 +712,7 @@ Deno.serve(async (req) => {
     // R190 (0373): vendor bill due reminders - to the studio's "who pays vendors" people (and, only when the studio turned
     // it on, to the vendor). vendor_bill_reminder_claim re-checks each row (bill still open, still a payer / still the
     // vendor's address, studio may send). A database without 0373 has nothing to claim.
-    const { data: vbrows, error: vbErr } = mailOn && !overBudget() ? await admin.rpc("vendor_bill_reminder_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: vbrows, error: vbErr } = on("vendor_bill") && mailOn && !overBudget() ? await admin.rpc("vendor_bill_reminder_claim", { p_limit: batch }) : NOCLAIM;
     if (vbErr && !/PGRST202|42883/.test(String(vbErr.code || ""))) log.error("vendor bill claim skipped", errTag(vbErr));
     for (const r of (Array.isArray(vbrows) ? vbrows : [])) {
       if (overBudget()) break;   // R168
@@ -683,13 +722,13 @@ Deno.serve(async (req) => {
       const ident: Identity = await withReply("vendorBill", id, (r?.identity && typeof r.identity === "object") ? r.identity as Identity : {});
       const extra: Extra = { footer: txFooter(String(r?.audience ?? "") === "vendor" ? VENDOR_BILL_VENDOR_TX_REASON : VENDOR_BILL_TX_REASON, { app: origin, address: postalAddress(env) }) };
       const vhtml = msg.text ? vendorBillHtml(r, origin, { address: postalAddress(env) }) || undefined : undefined;
-      const res: Res = already("vendor_bill", id) ? "sent" : msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, vhtml) : "skipped";
+      const res: Res = already("vendor_bill", id) ? "sent" : msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, vhtml, undefined, String(r?.audience ?? "") === "vendor" ? await ownOf("vendorBill", id) : null) : "skipped";
       const mErr = await mark("vendor_bill", id, res === "sent", "vendor_bill_reminder_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("vendor bill mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
     }
     // 0269: run-sheet reminders (e-mail lane; a database without 0269 just has nothing to claim)
-    const { data: rsrows, error: rsErr } = mailOn && !overBudget() ? await admin.rpc("runsheet_reminder_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: rsrows, error: rsErr } = on("runsheet") && mailOn && !overBudget() ? await admin.rpc("runsheet_reminder_claim", { p_limit: batch }) : NOCLAIM;
     if (rsErr) log.error("run-sheet claim skipped", errTag(rsErr));
     for (const r of (Array.isArray(rsrows) ? rsrows : [])) {
       if (overBudget()) break;   // R168
@@ -705,7 +744,7 @@ Deno.serve(async (req) => {
     }
     // R170 (0361): tasks given to staff + task reminders / late / office alerts by e-mail (staff_email_claim re-checks each
     // row: task still open, same person, studio not on a trial, event live). A database without 0361 has nothing to claim.
-    const { data: srows, error: sErr } = mailOn && !overBudget() ? await admin.rpc("staff_email_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: srows, error: sErr } = on("staff_email") && mailOn && !overBudget() ? await admin.rpc("staff_email_claim", { p_limit: batch }) : NOCLAIM;
     if (sErr && !/PGRST202|42883/.test(String(sErr.code || ""))) log.error("staff e-mail claim skipped", errTag(sErr));
     for (const r of (Array.isArray(srows) ? srows : [])) {
       if (overBudget()) break;   // R168
@@ -726,7 +765,7 @@ Deno.serve(async (req) => {
     // R172 (0363): "your tasks changed" notices to staff - change lines collected per person per event (5 quiet minutes,
     // max 15), re-checked by staff_update_claim (studio may send, switch on, same person, event live or the cancel notice).
     // A database without 0363 has nothing to claim.
-    const { data: urows, error: uErr } = mailOn && !overBudget() ? await admin.rpc("staff_update_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: urows, error: uErr } = on("staff_update") && mailOn && !overBudget() ? await admin.rpc("staff_update_claim", { p_limit: batch }) : NOCLAIM;
     if (uErr && !/PGRST202|42883/.test(String(uErr.code || ""))) log.error("staff update claim skipped", errTag(uErr));
     for (const r of (Array.isArray(urows) ? urows : [])) {
       if (overBudget()) break;   // R168
@@ -748,7 +787,7 @@ Deno.serve(async (req) => {
     // existing helm_event_reminder template). A database without 0460 has nothing to claim.
     for (const ch of ["email", "whatsapp"] as const) {
       if (ch === "email" && !mailOn) continue;   // R154g: rows wait untouched
-      const { data: evrows, error: evErr } = overBudget() ? NOCLAIM : await admin.rpc("eve_reminder_claim", { p_limit: batch, p_channel: ch });
+      const { data: evrows, error: evErr } = !on("eve_" + ch) || overBudget() ? NOCLAIM : await admin.rpc("eve_reminder_claim", { p_limit: batch, p_channel: ch });
       if (evErr && !/PGRST202|42883/.test(String(evErr.code || ""))) log.error("eve reminder claim skipped", errTag(evErr));
       for (const r of (Array.isArray(evrows) ? evrows : [])) {
         if (overBudget()) break;   // R168
@@ -760,7 +799,7 @@ Deno.serve(async (req) => {
           const msg = eveEmail(r, origin);
           const ident: Identity = await withReply("eve", id, (r?.identity && typeof r.identity === "object") ? r.identity as Identity : {});
           const extra: Extra = { footer: txFooter(String(r?.audience ?? "") === "vendor" ? EVE_VENDOR_TX_REASON : EVE_CREW_TX_REASON, { app: origin, address: postalAddress(env) }) };
-          res = msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra) : "skipped";
+          res = msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, undefined, undefined, String(r?.audience ?? "") === "vendor" ? await ownOf("eve", id) : null) : "skipped";
           if (res === "skipped" && !msg.text) reason = "bad_fields";
         } else {
           const sender = await waSenderOf(org);
@@ -770,7 +809,7 @@ Deno.serve(async (req) => {
           else if (!sender) { res = "skipped"; reason = "whatsapp_not_connected"; }
           else if (!content || !PHONE.test(to)) { res = "skipped"; reason = "bad_fields"; }
           else {
-            const stop = await waStopped(admin, to);
+            const stop = await waStopped(admin, to, org);
             if (stop) { res = stop; reason = stop === "skipped" ? "opted_out" : "stop_check"; }
             else {
               const w = await waPost(admin, sender, { to, ...content });
@@ -787,7 +826,7 @@ Deno.serve(async (req) => {
     }
     // R187 (0370): day-off requests to the office + the decision to the staff member (cantwork_email_claim re-checks each
     // row: still waiting / still decided, same person, studio not on a trial). A database without 0370 has nothing to claim.
-    const { data: cwrows, error: cwErr } = mailOn && !overBudget() ? await admin.rpc("cantwork_email_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: cwrows, error: cwErr } = on("cantwork") && mailOn && !overBudget() ? await admin.rpc("cantwork_email_claim", { p_limit: batch }) : NOCLAIM;
     if (cwErr && !/PGRST202|42883/.test(String(cwErr.code || ""))) log.error("day-off e-mail claim skipped", errTag(cwErr));
     for (const r of (Array.isArray(cwrows) ? cwrows : [])) {
       if (overBudget()) break;
@@ -803,7 +842,7 @@ Deno.serve(async (req) => {
       counts[res]++;
     }
     // 0269: instant replies to the public enquiry form (a database without 0269 has nothing to claim)
-    const { data: eqrows, error: eqErr } = mailOn && !overBudget() ? await admin.rpc("enquiry_reply_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: eqrows, error: eqErr } = on("enquiry_reply") && mailOn && !overBudget() ? await admin.rpc("enquiry_reply_claim", { p_limit: batch }) : NOCLAIM;
     if (eqErr) log.error("enquiry reply claim skipped", errTag(eqErr));
     for (const r of (Array.isArray(eqrows) ? eqrows : [])) {
       if (overBudget()) break;   // R168
@@ -812,14 +851,14 @@ Deno.serve(async (req) => {
       const msg = enquiryReplyMessage(r);
       const ident: Identity = await withReply("enquiry", id, (r?.identity && typeof r.identity === "object") ? r.identity as Identity : {});
       const extra: Extra = { footer: txFooter(ENQUIRY_TX_REASON, { app: origin, address: postalAddress(env) }) };
-      const res: Res = already("enquiry", id) ? "sent" : msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra) : "skipped";
+      const res: Res = already("enquiry", id) ? "sent" : msg.text && EMAIL.test(to) ? await sendEmail(id, to, msg.subject, msg.text, String(r?.studio ?? ""), ident, extra, undefined, undefined, await ownOf("enquiry", id)) : "skipped";
       const mErr = await mark("enquiry", id, res === "sent", "enquiry_reply_mark", { p_id: id, p_status: markStatus(res) });
       if (mErr) { log.error("enquiry reply mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }
       counts[res]++;
     }
     // 0244: Helm's own notices - a plan request to sales@helm.events, "Ask my admin to upgrade" to the studio's
     // admins (recipients resolved by the claim, never from the row; a database without 0244 has nothing to claim)
-    const { data: hrows, error: hErr } = mailOn && !overBudget() ? await admin.rpc("helm_notice_outbox_claim", { p_limit: batch }) : NOCLAIM;
+    const { data: hrows, error: hErr } = on("helm_notice") && mailOn && !overBudget() ? await admin.rpc("helm_notice_outbox_claim", { p_limit: batch }) : NOCLAIM;
     if (hErr) log.error("notice claim skipped", errTag(hErr));
     for (const r of (Array.isArray(hrows) ? hrows : [])) {
       if (overBudget()) break;   // R168
@@ -844,7 +883,7 @@ Deno.serve(async (req) => {
             ex = marketingExtra(u, "Helm", (NOTICE_TX_REASON as Record<string, string>)[kind] || "you use Helm", origin);
             if (!ex) { await noteSkip(admin, "helm_notice", id, null, "activity", u && u.ok === true && u.opted_out === true ? "opted_out" : "no_link"); outs.push("skipped"); continue; }
           }
-          outs.push(await sendEmail(id + "-" + i, tos[i], msg.subject, msg.text, "Helm", ident, ex));
+          outs.push(await sendEmail(id + "-" + i, tos[i], msg.subject, msg.text, "Helm", ident, ex, undefined, noticeQuotes(kind, data)));
         }
         res = outs.includes("sent") ? "sent" : outs.includes("failed") ? "failed" : "skipped";
       }
@@ -854,14 +893,14 @@ Deno.serve(async (req) => {
     }
     // R119 (0327): welcome e-mails - only while the database switch is on; a database without 0327 -> nothing claimed.
     // R154g: HELM_WELCOME_EMAILS_ENABLED set to anything but "true" -> the lane is off (nothing claimed, rows stay queued).
-    if (mailOn && !overBudget() && welcomeLaneOn(Deno.env.get("HELM_WELCOME_EMAILS_ENABLED"))) try {   // R154g: no provider -> not claimed; R168: skip when over budget
+    if (on("welcome") && mailOn && !overBudget() && welcomeLaneOn(Deno.env.get("HELM_WELCOME_EMAILS_ENABLED"))) try {   // R154g: no provider -> not claimed; R168: skip when over budget
       const w = await runWelcomeBatch(admin, batch, { env });
       if (w.error) log.error("welcome claim skipped", errTag(w.error));
       counts.sent += w.counts.sent; counts.skipped += w.counts.skipped; counts.failed += w.counts.failed; counts.invalid += w.counts.invalid;
     } catch (e) { log.error("welcome lane failed", errTag(e)); report.error(e); }
     log.info("run", counts);
     if (counts.failed > 0) report.fail("send_failed");   // failed sends (retried) or rows that could not be marked
-    await beat(admin, mailOn ? "ok" : "no_provider", { ...counts, replayed: sentBefore.size });   // R236: HQ System health
+    await beat(admin, mailOn ? "ok" : "no_provider", { ...counts, replayed: sentBefore.size, full_run: plan.full ? 1 : 0, lanes_due: plan.full ? 0 : plan.lanes.size });   // R236: HQ System health
     return json({ status: "ok", ...counts });
   } catch (e) {
     if (e instanceof BodyTooLarge) return json({ error: "payload too large" }, 413);

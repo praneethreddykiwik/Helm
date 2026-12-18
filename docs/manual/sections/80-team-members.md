@@ -10,14 +10,14 @@ areas: admin
 **Settings → Users & invites** lists everyone in your studio. Only admins see this section.
 
 ## Invite people
-1. At the top, in **Invite by email link** (recommended), type the e-mail, pick a role and press **Send invite**. A typo like gamil.com asks "Did you mean…?" first.
+1. Press **Invite people**. In **Invite by email link** (recommended), type the e-mail, pick a role and press **Send invite**. A typo like gamil.com asks "Did you mean…?" first.
 2. Helm e-mails the invitation (you can also copy the link). It works for 7 days, and they choose their own password.
 3. **Add user** (under More options) creates the login now with a temporary password shown to you once. Not in a free trial.
 
-The seat meter shows **X of Y seats used** for your plan - open invites count as seats. When all seats are used, the invite buttons switch off until you free a seat or move to a bigger plan.
+A line above the table shows how many of your plan's team invites are used - open invites count as seats. When all seats are used, the invite buttons switch off until you free a seat or move to a bigger plan.
 
 ## The table
-Each row shows **Name**, **E-mail**, **Role** and a status: last signed in, Invited (and when the link expires), Never signed in, or Deactivated. Admins also show **Two-step: on** or **not set up**. Use **Search name, email, phone, title…** or the tabs (Active, Invited – not signed up, Never signed in, Incomplete profiles, Deactivated) to narrow it down. On a phone each person is a card.
+Each row shows **Name**, **E-mail**, **Role** and a status: last signed in, Invited (and when the link expires), Never signed in, or Deactivated. Admins also show **Two-step: on** or **not set up**. Use **Search name, email, phone, title…** or the tabs (Everyone, Active, Invited, Not signed in, Incomplete profile, Deactivated) to narrow it down. On a phone each person is a card.
 
 ## What you can do
 1. **Change a role** - pick the new role in the Role column. It saves at once (**Role updated.**). You can't change your own role. A retired role shows **Retired role — choose a new one**.

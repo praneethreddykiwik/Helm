@@ -3,8 +3,9 @@
  * build-trial-manual.mjs - R292 (0471): the FREE-TRIAL manual, its own edition of chapters (owner, 14 Dec 2026:
  * "a different manual for free and paid - the trial has limited features").
  *
- *   node scripts/build-trial-manual.mjs          rewrite the chapter block of 0471 + supabase/APPLY-0471.sql
+ *   node scripts/build-trial-manual.mjs          rewrite the newest content migration (scripts/manual-release.mjs: 0490) + its APPLY file
  *   node scripts/build-trial-manual.mjs --check  exit 1 if either file is out of date (CI)
+ * 0471 itself is RELEASED and frozen - this script never writes it again (R307).
  *
  * Sources: docs/manual/trial/*.md (the safe Markdown subset of scripts/build-manual.mjs). Front matter:
  *   key: t-leads          chapter id - every trial chapter key starts with "t-"
@@ -17,7 +18,7 @@
  * <figure class="mshot" data-shot> token that public/manual.js signs from the private bucket - never an <img>.
  * Links: [text](#t-key) to another trial chapter only.
  * ========================================================================== */
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { md, esc } from './build-manual.mjs';
@@ -26,8 +27,6 @@ import { ascii } from './build-role-manual.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'docs/manual/trial');
 const SHOTS = join(ROOT, 'docs/manual/screenshots');
-const MIG = join(ROOT, 'supabase/migrations/0471_r292_trial_manual.sql');
-const APPLY = join(ROOT, 'supabase/APPLY-0471.sql');
 const CHECK = process.argv.includes('--check');
 export const PARTS = ['Start here', 'Leads & sales', 'Quotes & clients', 'Planning & layouts', 'Event day', 'Money', 'Team & crew', 'Settings', 'Help'];
 // the v6 chapters that only make sense during a trial - hidden from paid studios (kept, never deleted)
@@ -91,23 +90,6 @@ export function trialChaptersFor(list, role, viewable) {
   return list.filter((c) => r0 === 'admin' || (!c.admin && (!c.areas.length || c.areas.some((a) => viewable.includes(a))))).map((c) => c.key);
 }
 
-const START = '-- @gen:r292-trial-chapters';
-const END = '-- @gen:end';
-export function render(text, list) {
-  const a = text.indexOf(START), b = text.indexOf(END);
-  if (a < 0 || b < a) throw new Error('chapter markers missing');
-  return (text.slice(0, a + START.length) + '\n' + seedSql(list) + '\n' + text.slice(b))
-    .replace(/= \d+ \/\*trial_n\*\//g, '= ' + list.length + ' /*trial_n*/');
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const list = collect();
-  let bad = 0;
-  for (const f of [MIG, APPLY]) {
-    const cur = readFileSync(f, 'utf8');
-    const want = render(cur, list);
-    if (cur !== want) { if (CHECK) { console.error(f + ' is out of date - run node scripts/build-trial-manual.mjs'); bad = 1; } else writeFileSync(f, want); }
-  }
-  if (bad) process.exit(1);
-  console.log((CHECK ? 'checked ' : 'wrote ') + list.length + ' trial chapters');
+  import('./manual-release.mjs').then(({ writeRelease }) => writeRelease(CHECK, 'build-trial-manual'));   // it imports this file back - no top-level await
 }

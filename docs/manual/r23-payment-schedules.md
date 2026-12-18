@@ -24,12 +24,14 @@ When the client approves and no plan was saved, Helm adds your default schedule 
 
 ## Reminders
 - **To your team** - with "Remind my team when a client payment is due" on, people who can edit Finance get a bell the working day before (Sundays skipped), on the due day, then every 3 days while it is late; also by e-mail for people who chose inbox e-mails.
-- **To the client** - "Payment reminders" in Settings → Automations (off until you switch it on). Timing is set in Reminders & client messages: days before, on the day, then every N days while overdue, up to a maximum. Each reminder asks for the amount still left and links to the client's payment page. **Send reminder to the client** on the payment card sends one by hand (it shows the exact words first).
+- **To the client** - "Payment reminders" in Settings → Automations (off until you switch it on). Timing is set in Client messages & WhatsApp: days before, on the day, then every N days while overdue, up to a maximum. Each reminder asks for the amount still left and links to the client's payment page. **Send reminder to the client** on the payment card sends one by hand (it shows the exact words first).
 - **Overdue payment alert** (off by default) gives the team one bell notice when a payment is late.
 - Before the client approves or the booking is confirmed there are no automatic reminders and nothing is marked overdue. **Pause automatic reminders for this event** stops them for one event.
 
+- If the due date moves (for example the event moved), the new date gets its own reminder, once.
+
 ## Payments coming in
-- **When you record a payment**, every planned payment it fully covers is marked Paid. A part payment shows as "Part paid" with the amount still left.
+- **When you record a payment**, every planned payment it fully covers is marked Paid. A part payment shows as "Part paid" with the amount still left. Marking it **Paid** asks how the client paid and records only what is left.
 - The client's page shows "Payment schedule" with each payment marked paid, part paid, due or overdue, and a **Pay this payment** step: a one-time code, then how to pay (your UPI ID and note), then **I have paid** with the amount and reference. That records no money - your team gets a notice and records the payment. Not in a free trial.
 - Online payment through Helm is not switched on yet; the client page says so.
 - To change or remove a payment, go to **Logistics → Client payments**.

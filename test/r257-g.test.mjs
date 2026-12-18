@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const API = read('public/store-api.js'), FL = read('public/flow.html'), PO = read('public/portal.html'), AP = read('public/approve.html'), BK = read('public/booklet.js'), Q = read('public/quotes.html'),
+const API = read('public/store-api.js'), FL = read('public/flow.html'), PO = read('public/portal.html'), AP = read('public/approve.html'), BK = read('public/booklet.js'), Q = read('public/quotes.html'), DOC = read('public/quote-doc.js'),
   SQL = read('supabase/migrations/0443_r257_owner_film.sql'), LV = read('public/link-views.js'), B3 = read('public/builder-3d.js'), INV = read('public/inventory-layout.js');
 const fn = (name) => { const a = API.indexOf('  BPStore.' + name + ' = function'); assert.ok(a > 0, name); return API.slice(a, API.indexOf('\n  };', a) + 5); };
 const ctx = { BPStore: { todayLocal: () => '2026-11-25', fmtDateIN: (d) => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) }, location: { pathname: '/approve', host: 'app.helm.events' }, URL };
@@ -37,8 +37,8 @@ test('2 without a plan: a due day that has passed is "now"', () => {
   assert.equal(S.paidState({ total: 100, paid: 10, event_date: '2026-11-26', balance_due_days: 3 }).dueNow, true);
   assert.equal(S.paidState({ total: 100, paid: 10, event_date: '2026-12-26', balance_due_days: 3 }).dueNow, false);
   assert.match(PO, /PLAN\|\|!ASKED\?"":ps\.dueNow\?" now":ps\.balanceDue/); assert.match(AP, /ps\.dueNow\?" now":/); assert.match(BK, /< todayOf\(\)\) return "Balance " \+ money\(b\) \+ " due now"/);
-  assert.match(FL, /t\.balanceDue<BPStore\.todayLocal\(\) \? /); assert.match(Q, /overdue\?"Balance due now\. "/);
-  for (const s of [FL, PO, AP, BK]) assert.match(s, /payPlanLine\(/); assert.match(Q, /plan\.rows\.map\(/);
+  assert.match(FL, /t\.balanceDue<BPStore\.todayLocal\(\) \? /); assert.match(DOC, /overdue \? "Balance due now\. "/);
+  for (const s of [FL, PO, AP, BK]) assert.match(s, /payPlanLine\(/); assert.match(DOC, /plan\.rows\.map\(/);
 });
 test('2 the booklet: a full plan is the plan - no invented advance on top', () => {
   const B = {}; vm.runInNewContext(BK, { window: B, globalThis: B, document: undefined, console, URLSearchParams, Intl, Date }); const H = B.HelmBooklet || globalThis.HelmBooklet; if (!H) return;

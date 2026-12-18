@@ -79,12 +79,35 @@
   }
   function colIndex(ref) { const m = /^([A-Z]+)/.exec(ref || ""); if (!m) return -1; let n = 0; for (const ch of m[1]) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
   function fmtNum(v) { const n = Number(v); if (!Number.isFinite(n)) return String(v); return String(Math.round(n * 1e10) / 1e10); }
-  // sheet XML -> string[][] (values only)
-  function parseSheet(xml, shared) {
+  // R305: a date cell is stored as a day number (46037); its cell style says it is a date. styles.xml -> { styleIndex: true }
+  function dateStyles(xml) {
+    const out = Object.create(null); if (!xml) return out;
+    const custom = Object.create(null), fr = /<numFmt\b([^>]*)\/?>/g; let m;
+    while ((m = fr.exec(xml))) {
+      const id = (/\bnumFmtId="(\d+)"/.exec(m[1]) || [])[1], code = unxml((/\bformatCode="([^"]*)"/.exec(m[1]) || [])[1] || "");
+      // quoted text, escaped characters and [colour / locale] parts are not the format itself; a time alone has no d or y
+      if (id) custom[id] = /[dy]/i.test(code.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/\[[^\]]*\]/g, "").replace(/general/gi, ""));
+    }
+    const xfs = (/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(xml) || [])[1] || "", xr = /<xf\b([^>]*)>/g; let i = 0;
+    while ((m = xr.exec(xfs))) {
+      const id = (/\bnumFmtId="(\d+)"/.exec(m[1]) || [])[1], n = Number(id);
+      if (id in custom ? custom[id] : (n >= 14 && n <= 17) || n === 22) out[i] = true;
+      i++;
+    }
+    return out;
+  }
+  // day number -> "2026-01-15" ("2026-01-15 14:30" when the cell also holds a time); null = not a usable date
+  function serialDate(v, is1904) {
+    const n = Number(v) + (is1904 ? 1462 : 0); if (!Number.isFinite(n) || n < 1 || n >= 2958466) return null;
+    const iso = new Date(Math.round((Date.UTC(1899, 11, 30) + n * 86400000) / 60000) * 60000).toISOString();
+    return iso.slice(0, 10) + (iso.slice(11, 16) === "00:00" ? "" : " " + iso.slice(11, 16));
+  }
+  // sheet XML -> string[][] (values only); rows.truncated = the sheet has more rows than we read
+  function parseSheet(xml, shared, dates, is1904) {
     const rows = []; const rowRe = /<row\b([^>]*)>([\s\S]*?)<\/row>/g; let rm, nextRow = 0;
     while ((rm = rowRe.exec(xml))) {
       const rAttr = /\br="(\d+)"/.exec(rm[1]); const ri = rAttr ? Number(rAttr[1]) - 1 : nextRow; nextRow = ri + 1;
-      if (ri >= MAX_ROWS + 1) break;
+      if (ri >= MAX_ROWS + 1) { rows.truncated = /<v>|<is>/.test(xml.slice(rm.index)); break; }   // empty formatted rows do not count
       const cells = []; const cRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let cm, nextCol = 0;
       while ((cm = cRe.exec(rm[2]))) {
         const attrs = cm[1]; const body = cm[2] || "";
@@ -98,7 +121,10 @@
         else if (t === "b") val = v === "1" ? "TRUE" : v === "0" ? "FALSE" : v;
         else if (t === "e") val = "";
         else if (t === "str") val = v;
-        else val = v === "" ? "" : fmtNum(v);
+        else {
+          const sm = dates && v !== "" ? /\bs="(\d+)"/.exec(attrs) : null;
+          val = v === "" ? "" : (sm && dates[sm[1]] && serialDate(v, is1904)) || fmtNum(v);
+        }
         cells[ci] = val;
       }
       for (let i = 0; i < cells.length; i++) if (cells[i] == null) cells[i] = "";
@@ -135,7 +161,9 @@
     const shared = parseShared(await readEntry(u8, dir, "xl/sharedStrings.xml"));
     const sheetXml = await readEntry(u8, dir, firstSheetPath(wb, rels, dir));
     const names = []; const nr = /<sheet\b[^>]*\bname="([^"]*)"/g; let m; while ((m = nr.exec(wb))) names.push(unxml(m[1]));
-    return { rows: parseSheet(sheetXml || "", shared), sheetNames: names };
+    const styles = dateStyles(await readEntry(u8, dir, "xl/styles.xml"));
+    const rows = parseSheet(sheetXml || "", shared, styles, /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wb));
+    return { rows, sheetNames: names, truncated: rows.truncated === true };
   }
   // rows -> CSV text (plain RFC-4180 quoting; formula neutralising happens at validation)
   function toCSV(rows) {

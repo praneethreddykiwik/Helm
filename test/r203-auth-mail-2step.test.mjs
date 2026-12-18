@@ -115,10 +115,10 @@ await t('store-api + login.html map create_failed / send_unconfirmed to plain wo
   assert.match(LOGIN, /if\(x&&x\.code==="create_failed"\)\{ showErr\(\$\("#err"\),x\.message\); return "done"; \}/);
   assert.match(LOGIN, /if\(x && x\.code==="send_unconfirmed"\)\{ ok\.textContent=x\.message;/);
 });
-await t('invite-signup stays verify_jwt = false; 10 functions keep verify_jwt = true (R294: + hq-system-health)', () => {
+await t('invite-signup stays verify_jwt = false; 11 functions keep verify_jwt = true (R294: + hq-system-health; R304: + gmail-connect)', () => {
   const cfg = read('supabase/config.toml');
   assert.match(cfg, /\[functions\.invite-signup\][^\n]*\nverify_jwt = false/);
-  assert.equal((cfg.match(/^verify_jwt = true$/gm) || []).length, 10);
+  assert.equal((cfg.match(/^verify_jwt = true$/gm) || []).length, 11);
 });
 await t('smoke docs: the optional auth e-mail check + auth_mail_timeout', () => {
   const md = read('tests/smoke/README.md');
@@ -178,11 +178,11 @@ await t('Settings: R202\'s Admin two-step note (shown before the click) stays qu
 await t('asset pins: store-api v374 + auth-ui v63 everywhere, page-tours v56', () => {
   for (const f of readdirSync(new URL('../public/', import.meta.url)).filter((x) => x.endsWith('.html'))) {
     const s = read('public/' + f);
-    const m = s.match(/store-api\.js\?v=(\d+)/); if (m) assert.equal(m[1], '431', f);
-    const a = s.match(/auth-ui\.js\?v=(\d+)/); if (a) assert.equal(a[1], '69', f);
-    const p = s.match(/page-tours\.js\?v=(\d+)/); if (p) assert.equal(p[1], '95', f);
+    const m = s.match(/store-api\.js\?v=(\d+)/); if (m) assert.equal(m[1], '443', f);
+    const a = s.match(/auth-ui\.js\?v=(\d+)/); if (a) assert.equal(a[1], '76', f);
+    const p = s.match(/page-tours\.js\?v=(\d+)/); if (p) assert.equal(p[1], '100', f);
   }
-  assert.match(API, /AUTH_UI_VERSION = "69"/);
+  assert.match(API, /AUTH_UI_VERSION = "76"/);
 });
 
 console.log(`r203-auth-mail-2step: ${n} passed`);

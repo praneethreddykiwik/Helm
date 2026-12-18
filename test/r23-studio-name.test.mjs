@@ -22,7 +22,7 @@ const constSrc = (src, name) => { const at = src.indexOf(`const ${name} =`); ass
 await t('Settings: studio name read-only with a lock + support note; the link is shown, never edited', () => {
   assert.match(CTL, /<input id="o_name" maxlength="120" autocomplete="organization" placeholder="e\.g\. Aurora Events" readonly aria-readonly="true" aria-describedby="o_name_lock">/);
   assert.match(CTL, /id="o_name_lock">Set when the studio was created\. Contact Helm support to change it\.<\/p>/);
-  assert.match(CTL, /<h3 class="s-58d955e">Studio link <svg class="lock-ico"/);
+  assert.match(CTL, /<h4 class="cs-gh">Studio link <svg class="lock-ico"/);
   assert.match(CTL, /id="slugLock">Set when the studio was created\. Contact Helm support to change it\.<\/p>/);
   assert.doesNotMatch(CTL, /id="o_slug"|o_slug_save|links\.rename|set_studio_link_name/, 'no link editor left');
 });
@@ -31,7 +31,7 @@ await t('Settings: the General save never sends the studio name', () => {
   const save = CTL.slice(CTL.indexOf('$("#o_save").addEventListener("click"'));
   assert.match(save, /const patch=\{ business_email:/);
   assert.doesNotMatch(save.slice(0, save.indexOf('BPStore.org.save(patch)')), /name:ccv\(|patch\.name=/);
-  assert.match(save, /HelmCCInputs\.first\(\[G\.email,G\.phone,G\.logo,G\.accent,G\.currency,G\.tz,G\.tax\]\)/);
+  assert.match(save, /HelmCCInputs\.first\(\[G\.email,G\.phone,G\.logo,G\.currency,G\.tz,G\.tax\]\)/);
 });
 
 await t('onboarding: studio step shows the name read-only and never sends it', () => {

@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=139"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=149"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -10,7 +10,7 @@
   if (!d.classList.contains("helm-trial")) { d.classList.add("helm-trial"); d.classList.add("helm-trial-early"); }
   if (!document.getElementById("trialLockCss")) { var l = document.createElement("link"); l.id = "trialLockCss"; l.rel = "stylesheet"; l.href = "/trial-lock.css?v=9"; document.head.appendChild(l); } } } catch (e) {} })();
 (function () { try { if (/^\/(hq|hq-referrals)(\.html)?\/?$/.test(location.pathname || "")) return; if (!document.getElementById("trialLock")) {
-  var s = document.createElement("script"); s.id = "trialLock"; s.src = "/trial-lock.js?v=10"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "trialLock"; s.src = "/trial-lock.js?v=11"; document.head.appendChild(s); } } catch (e) {} })();
 /* =========================================================================
    BPStore — shared persistence for the landing page + builder.
    Tiered backend, chosen once at init(), with graceful fallback:
@@ -251,7 +251,7 @@ window.HelmUrl = HelmUrl;
   }
   function sessGet(key, uid) { const e = sessEntry(key, uid); return e && e.fresh ? e.val : null; }
   function sessSet(key, uid, val) { try { sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), uid: uid || null, val: val })); } catch (e) {} }
-  function sessClear() { try { sessionStorage.removeItem("bp_sess_role"); sessionStorage.removeItem("bp_sess_access"); sessionStorage.removeItem("bp_sess_org"); sessionStorage.removeItem(PROFILE_SESS_KEY); sessionStorage.removeItem(CHECKOUT_SESS_KEY); sessionStorage.removeItem(PW_OK_KEY); sessionStorage.removeItem("bp_studio_slug"); } catch (e) {} swrClear(); memoClear(); }
+  function sessClear() { try { sessionStorage.removeItem("bp_sess_role"); sessionStorage.removeItem("bp_sess_access"); sessionStorage.removeItem("bp_sess_org"); sessionStorage.removeItem(PROFILE_SESS_KEY); sessionStorage.removeItem(CHECKOUT_SESS_KEY); sessionStorage.removeItem(PW_OK_KEY); sessionStorage.removeItem("bp_studio_slug"); Object.keys(sessionStorage).forEach((k) => { if (k.indexOf("helm_chatdraft:") === 0) sessionStorage.removeItem(k); }); } catch (e) {} swrClear(); memoClear(); }   // R305: unsent chat text goes with the sign-in
   /* ---- per-tab stale-while-revalidate cache (perf pass 2, Oct 2026) ----
      Studio-wide, rarely-changing reads (pricing config, item rate cards, organization row, demo / trial status) are
      answered from sessionStorage for this tab and refreshed in the background. An entry is used ONLY when the user id
@@ -343,11 +343,15 @@ window.HelmUrl = HelmUrl;
   const USER_LOCAL_KEYS = ["bps.clip", "wa_pin", "wa_mute", "wa_fav", "bp_chat_ping", "helm_org_country", "helm_ev_showall", "helm.trial", "helm.studioTax", "helm.studioTz"];   // 0181: helm.trial = the cached free-trial flag
   // r59 (audit BS-07): + every per-user "recent searches" list (helm_ss_recent_<user id>) and this tab's search hand-off
   const USER_LOCAL_PREFIXES = ["helm_ss_recent_"];
-  function userLocalClear() {
+  function userLocalClear(keepDrafts) {
     USER_LOCAL_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
     try { const del = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && USER_LOCAL_PREFIXES.some((p) => k.indexOf(p) === 0)) del.push(k); }
       del.forEach((k) => localStorage.removeItem(k)); } catch (e) {}
     try { sessionStorage.removeItem("helm_ss_hs"); } catch (e) {}
+    // R305: unsaved typing of the quote flow (client name, phone, e-mail, amounts) never waits for the next person in this tab
+    // (signed out by the idle / session limit: kept, so the same person gets it back; flow.html drops it for anybody else)
+    if (!keepDrafts) try { const del = []; for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); if (k && (k.indexOf("helm_flow_draft_") === 0 || k.indexOf("helm_flow_other:") === 0)) del.push(k); }
+      del.forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
   }
   let authRequired = false;     // true when Supabase enforces login (RLS) and nobody is signed in
 
@@ -1957,7 +1961,7 @@ window.HelmUrl = HelmUrl;
     }
     stopSignedInPollers();
     currentUser = null; roleCache = null; accessCache = null; rolePromise = null; accessPromise = null; pendingStep = null;
-    sessClear(); userLocalClear(); lsDel(SESSION_START_KEY); authRequired = true;
+    sessClear(); userLocalClear(true); lsDel(SESSION_START_KEY); authRequired = true;
     let page = "dashboard.html";
     try { page = HelmUrl.here(); } catch (e) {}
     try { if (global.BPUI && global.BPUI.allowUnload) global.BPUI.allowUnload(); } catch (e) {}
@@ -2004,7 +2008,7 @@ window.HelmUrl = HelmUrl;
     loadAuthUi();
   }
   // Account menu / two-step banner live in auth-ui.js (loaded on signed-in staff pages only).
-  const AUTH_UI_VERSION = "69";
+  const AUTH_UI_VERSION = "76";
   let authUiLoading = null;
   function loadAuthUi() {
     if (authUiLoading || typeof document === "undefined") return authUiLoading;
@@ -2020,7 +2024,7 @@ window.HelmUrl = HelmUrl;
   // 0061 universal search (top-bar trigger + Cmd/Ctrl+K palette). Studio pages only:
   // never on HQ / public client pages; studio-search.js re-checks the role (no clients).
   // verify-166: PR #166 merged four branches that each shipped a different store-api.js as v=232 (and shell-b as 114) - re-bumped so no browser keeps a stale copy
-  const STUDIO_SEARCH_VERSION = "25";
+  const STUDIO_SEARCH_VERSION = "28";
   // nav trail (breadcrumbs + Recent records). Pages may call HelmTrail.setCurrent before
   // nav-trail.js loads: this stub queues the calls; nav-trail.js replays them after boot.
   const NAV_TRAIL_VERSION = "8";
@@ -2046,7 +2050,7 @@ window.HelmUrl = HelmUrl;
   }
   // 0185 — the "Sample" badge on sample rows (every studio page) + the upgrade data choice cards.
   // trial-upgrade.js asks my_demo_status() / my_upgrade_status() itself and does nothing without sample data.
-  const TRIAL_UPGRADE_VERSION = "3";
+  const TRIAL_UPGRADE_VERSION = "4";
   let trialUpgradeLoading = false;
   function loadTrialUpgrade() {
     if (trialUpgradeLoading || typeof document === "undefined" || global.HelmTrialUpgrade) return;
@@ -3057,10 +3061,10 @@ window.HelmUrl = HelmUrl;
         if (type === "recovery") recoveryLinkClear();
         const { data, error } = await supa.auth.verifyOtp({ token_hash: String(tokenHash || ""), type: type === "signup" ? "email" : type });
         if (error) throw error;
-        if (data && data.user) { currentUser = data.user; hadSession = true; }
+        if (data && data.user && data.user.id) { currentUser = data.user; hadSession = true; }   // R305: the first of two e-mail-change links answers with a message, not a login
         // R204: this exact session came from a reset link (Supabase signs it amr "otp", not "recovery")
         if (type === "recovery" && data && data.session) recoveryLinkMark(data.session);
-        return { user: (data && data.user) || null };
+        return { user: (data && data.user && data.user.id) ? data.user : null, session: !!(data && data.session) };
       } finally { localAuthOp--; }
     },
     // does MY login still have no password (0205 my_needs_password)? null = unknown (not applied / offline)
@@ -3085,7 +3089,10 @@ window.HelmUrl = HelmUrl;
       if (!name) { const e = new Error("Enter your full name."); e.code = "name_required"; throw e; }
       const bad = passwordProblem(newPassword); if (bad) { const e = new Error(bad); e.code = "weak_password"; throw e; }
       const attrs = { password: newPassword, data: { full_name: name } };
-      const { data, error } = await supa.auth.updateUser(attrs);   // attrs is local: dropped with this call
+      let { data, error } = await supa.auth.updateUser(attrs);   // attrs is local: dropped with this call
+      // R305: they typed the password this login already has (their own earlier sign-up) - fine, only save the name
+      if (error && /same_password|different from the old/i.test(String(error.code || "") + " " + String(error.message || ""))) ({ data, error } = await supa.auth.updateUser({ data: { full_name: name } }));
+      if (error && /current.?password/i.test(String(error.code || "") + " " + String(error.message || ""))) { const e = new Error("We couldn't set the password here. Go to the sign-in page and use \"Forgot password?\" with this e-mail address to choose one."); e.code = "reauth_required"; e.cause = error; throw e; }
       if (error) throw ((global.BPUI && global.BPUI.isNetworkError && global.BPUI.isNetworkError(error)) ? error : authError(error, "password"));   // r29
       if (data && data.user && currentUser && data.user.id === currentUser.id) currentUser = data.user;
       try { sessionStorage.removeItem(INVITE_SET_PW_KEY); } catch (e) {}
@@ -3734,20 +3741,26 @@ window.HelmUrl = HelmUrl;
     // every quote, light columns (pickers, calendar, availability…). A database that
     // is missing one of the named columns falls back to select * rather than a 400.
     // Quotes moved to Archive / Deleted (0040) are left out, guarded like page().
-    async list() {
-      const endCols = await quoteEndCols();
+    // R307: day ("yyyy-mm-dd") = only the events of that date, the same rows and columns otherwise (clash check of one event)
+    async list(day) {
+      const endCols = await quoteEndCols(), onDay = (q) => (quoteDay(day) ? q.eq("event_date", day) : q);
       const r = await withShelf(async (shelf) => {
         const data = await sbAll(() => {
           let q = supa.from("quotes").select(QUOTE_LIST_COLS + endCols + (shelf ? QUOTE_SHELF_COLS : ""));
           if (shelf) q = q.is("archived_at", null).is("deleted_at", null);
-          return q.order("updated_at", { ascending: false }).order("id", { ascending: false });
+          return onDay(q).order("updated_at", { ascending: false }).order("id", { ascending: false });
         });
         return { data };
       }).catch(async (e) => {
         if (!isMissingColumn(e)) throw e;   // an even older schema (pre lifecycle columns): select *
-        return { data: await sbAll(() => supa.from("quotes").select("*").order("updated_at", { ascending: false }).order("id", { ascending: false })) };
+        return { data: await sbAll(() => onDay(supa.from("quotes").select("*")).order("updated_at", { ascending: false }).order("id", { ascending: false })) };
       });
       return (r.data || []).map(mapQuoteSummary);
+    },
+    // R305: the archived (not deleted) events, only their day and stage - Reports says how many are not in its files
+    async archivedDays() {
+      const rows = await sbAll(() => supa.from("quotes").select("id,event_date,created_at,lifecycle_stage").not("archived_at", "is", null).is("deleted_at", null).order("id"));
+      return (rows || []).map((q) => ({ day: q.event_date || String(q.created_at || "").slice(0, 10), stage: q.lifecycle_stage || "quote" }));
     },
     // one page of a list view: { rows, hasMore, offset }
     //   o.view    QUOTE_VIEWS (default "all")       o.search  code / title / client name
@@ -3989,6 +4002,18 @@ window.HelmUrl = HelmUrl;
       }
       return Array.isArray(data) ? data[0] : data;
     },
+    // R305: did the quote's details (price, client, status ...) change since the page read them (updated_at = stamp)? One small
+    // read; asked right before "Save quotation", whose server call takes no lock token. Same counter as updateMeta above.
+    async changedSince(quoteId, stamp) {
+      if (!stamp) return false;
+      const rev = metaRevFor(quoteId, stamp);
+      const { data, error } = await supa.from("quotes").select(rev != null ? "updated_at,meta_rev" : "updated_at").eq("id", quoteId).maybeSingle();
+      if (error) throw error;
+      if (!data) return false;
+      return rev != null ? String(data.meta_rev) !== String(rev) : !sameStamp(data.updated_at, stamp);
+    },
+    // how many detail changes lie between two reads of this quote by this page (null = not known)
+    revMoved(quoteId, from, to) { const a = metaRevFor(quoteId, from), b = metaRevFor(quoteId, to); return a == null || b == null ? null : Number(b) - Number(a); },
     // 0042: "Delete" moves the quote to the Deleted shelf (Restore brings it back); the
     // server refuses a hard delete of a quote that is not on that shelf
     async remove(quoteId) { await rpc("move_quote_to_shelf", { p_quote_id: quoteId, p_shelf: "delete" }); return true; },
@@ -4251,6 +4276,7 @@ window.HelmUrl = HelmUrl;
   }
   const quotes = {
     list: () => memoRead("quotes.list", MEMO_LIST_MS, () => shareInflight("quotes.list", () => qt().list())),
+    listDay: (day) => qt().list(day),   // R307: only the events of one date ("yyyy-mm-dd"), always fresh
     // paged list view + counters (perf): see sbq.page / sbq.counts
     PAGE_SIZE,
     VIEWS: QUOTE_VIEWS.slice(),
@@ -4432,6 +4458,9 @@ window.HelmUrl = HelmUrl;
     },
     // Display title follows TYPE_LOC_GUESTS_DDMMMYY (event-name.js) and refreshes when type /
     // city / guests / date change — unless the user renamed it. The code is never touched.
+    // R305: the check before "Save quotation" (this browser's own storage has no second person: never changed)
+    changedSince: (id, stamp) => (mode === "supabase" ? sbq.changedSince(id, stamp) : Promise.resolve(false)),
+    revMoved: (id, from, to) => (mode === "supabase" ? sbq.revMoved(id, from, to) : null),
     updateMeta: async (id, patch, expectedUpdatedAt) => qt().updateMeta(id, await autoTitlePatch(id, patch), expectedUpdatedAt),
     // 0197: record how an over-capacity quote was resolved (venue / reduce / extend / proceed + note);
     // null clears it. Returns the stored decision. The server checks the shape and the studio.
@@ -5065,6 +5094,8 @@ window.HelmUrl = HelmUrl;
       post: (quoteId, s) => rpc("open_shift_post", { p_quote: quoteId, p_title: s.title, p_date: s.date, p_start: s.start || null, p_end: s.end || null,
         p_wage: s.wage == null || s.wage === "" ? null : Number(s.wage), p_basis: s.basis === "hour" ? "hour" : "day", p_needed: Number(s.needed) || 1,
         p_mode: s.mode || null, p_department: s.department || null, p_category: s.category || null, p_note: s.note || null }),
+      // R305 (0482): the event moved -> one shift moves with it. null = a database without 0482
+      async move(shiftId, from, to) { try { return await rpc("open_shift_move", { p_shift: shiftId, p_from: from, p_to: to }); } catch (e) { if (rpcMissing(e)) return null; throw e; } },
       setStatus: (shiftId, action) => rpc("open_shift_set_status", { p_shift: shiftId, p_action: action }),
       decide: (claimId, approve, reason) => rpc("open_shift_decide", { p_claim: claimId, p_approve: !!approve, p_reason: reason || null }),
       async timesheet(quoteId) { if (!supa) return null; try { return await rpc("event_timesheet", { p_quote: quoteId }); } catch (e) { if (rpcMissing(e)) return null; throw e; } },
@@ -5615,10 +5646,26 @@ window.HelmUrl = HelmUrl;
     } catch {}
   };
   let leadArchiveHasRestored = null;   // null = unknown, false = DB has no restored_at column yet (pre-0139)
+  // R305: a search that is a phone number, however it is typed ("98765 43210", "+91 98765-43210") -> its last 10 digits,
+  // "" for anything else. The saved number may be with or without the country code.
+  function leadTelDigits(term) {
+    const t = String(term == null ? "" : term).trim(); if (!/^[\d\s+().-]+$/.test(t)) return "";
+    const d = t.replace(/\D/g, ""); return d.length >= 7 ? d.slice(-10) : "";
+  }
+  // R305: nothing was written - the lead is not on the board any more (or this login may not change it). Never "saved".
+  function leadGone() { const e = new Error("This lead is no longer on the board. Someone may have archived it."); e.leadGone = true; return e; }
   const leads = {
     async list() {
       if (mode === "supabase") {
         return memoRead("leads.list", MEMO_LIST_MS, () => shareInflight("leads.list", () => sbAll(() => supa.from("leads").select("*").order("updated_at", { ascending: false }).order("id", { ascending: false }))));
+      }
+      return readLeadsLs();
+    },
+    // R312: the same leads in the same order, only the columns the dashboard and Business count with (status, link to a
+    // quote, dates, name, type) - every lead was downloaded with all its notes, answers and history just for counts
+    async listLite() {
+      if (mode === "supabase") {
+        return memoRead("leads.listLite", MEMO_LIST_MS, () => shareInflight("leads.listLite", () => sbAll(() => supa.from("leads").select("id,name,status,quote_id,created_at,updated_at,event_type,event_date").order("updated_at", { ascending: false }).order("id", { ascending: false }))));
       }
       return readLeadsLs();
     },
@@ -5638,14 +5685,14 @@ window.HelmUrl = HelmUrl;
       a.unshift(row); writeLeadsLs(a); pushArchiveLs("created", row); return row;
     },
     async setStatus(id, status) {
-      if (mode === "supabase") { const { error } = await supa.from("leads").update({ status }).eq("id", id); if (error) throw error; return true; }
-      const a = readLeadsLs(); const r = a.find((x) => x.id === id);
-      if (r) { r.status = status; r.updated_at = now(); writeLeadsLs(a); pushArchiveLs("updated", r); } return true;
+      if (mode === "supabase") { const { data, error } = await supa.from("leads").update({ status }).eq("id", id).select("id"); if (error) throw error; if (!data || !data.length) throw leadGone(); return true; }
+      const a = readLeadsLs(); const r = a.find((x) => x.id === id); if (!r) throw leadGone();
+      r.status = status; r.updated_at = now(); writeLeadsLs(a); pushArchiveLs("updated", r); return true;
     },
     async update(id, patch) {
-      if (mode === "supabase") { const { error } = await supa.from("leads").update(patch).eq("id", id); if (error) throw error; return true; }
-      const a = readLeadsLs(); const r = a.find((x) => x.id === id);
-      if (r) { Object.assign(r, patch, { updated_at: now() }); writeLeadsLs(a); pushArchiveLs("updated", r); } return true;
+      if (mode === "supabase") { const { data, error } = await supa.from("leads").update(patch).eq("id", id).select("id"); if (error) throw error; if (!data || !data.length) throw leadGone(); return true; }
+      const a = readLeadsLs(); const r = a.find((x) => x.id === id); if (!r) throw leadGone();
+      Object.assign(r, patch, { updated_at: now() }); writeLeadsLs(a); pushArchiveLs("updated", r); return true;
     },
     async remove(id) {
       if (mode === "supabase") { const { error } = await supa.from("leads").delete().eq("id", id); if (error) throw error; return true; }
@@ -5709,10 +5756,13 @@ window.HelmUrl = HelmUrl;
         let q = supa.from("leads").select("*", o.count ? { count: "exact" } : undefined);
         if (o.status) q = q.eq("status", o.status);
         if (o.unquoted) q = q.is("quote_id", null).or("status.is.null,status.neq.lost");   // R303: leads a quote can still be made for
-        const s = orIlike(["name", "phone", "email", "event_type", "source"], o.search); if (s) q = q.or(s);
+        let s = orIlike(["name", "phone", "email", "event_type", "source"], o.search);
+        const tel = leadTelDigits(o.search); if (s && tel) s += ",phone.ilike." + pgQuote("%" + tel + "%");   // R305
+        if (s) q = q.or(s);
         return sbPage(q.order("updated_at", { ascending: false }).order("id", { ascending: false }), o);
       }
-      const rows = readLeadsLs().filter((l) => (!o.status || l.status === o.status) && (!o.unquoted || (!l.quote_id && l.status !== "lost")) && textHit(o.search, [l.name, l.phone, l.email, l.event_type, l.source]))
+      const telLs = leadTelDigits(o.search);
+      const rows = readLeadsLs().filter((l) => (!o.status || l.status === o.status) && (!o.unquoted || (!l.quote_id && l.status !== "lost")) && (textHit(o.search, [l.name, l.phone, l.email, l.event_type, l.source]) || (telLs && textHit(telLs, [l.phone]))))
         .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")) || String(b.id).localeCompare(String(a.id)));
       return arrPage(rows, o);
     },
@@ -5762,7 +5812,9 @@ window.HelmUrl = HelmUrl;
         const COLS = leadArchiveHasRestored === false ? COLS0 : COLS0 + ",restored_at";
         let q = supa.from("lead_archive").select(COLS);
         if (o.stage) q = q.eq("status", o.stage);
-        if (o.source) q = q.ilike("source", likeEscape(String(o.source).trim()));
+        // R305: one filter label can stand for several saved spellings ("enquiry_form", "Enquiry form") -> a list
+        const srcs = (Array.isArray(o.source) ? o.source : [o.source]).map((v) => String(v == null ? "" : v)).filter((v) => v.trim());
+        if (srcs.length) q = q.or(srcs.map((v) => "source.ilike." + pgQuote(likeEscape(v))).join(","));
         const s = orIlike(["name", "phone", "event_type", "source", "action"], o.search); if (s) q = q.or(s);
         let r;
         try { r = await sbPage(q.order("archived_at", { ascending: false }).order("id", { ascending: false }), o); }
@@ -5812,8 +5864,8 @@ window.HelmUrl = HelmUrl;
       a = a.slice().sort((x, y) => String(y.archived_at || "").localeCompare(String(x.archived_at || "")) || String(y.id).localeCompare(String(x.id)));
       const liveLs = {}; readLeadsLs().forEach((l) => { liveLs[l.id] = l.status; });
       const newest = leads._newestArchive(a, liveLs);
-      const src = String(o.source || "").trim().toLowerCase();
-      const rows = a.filter((r) => (!o.stage || r.status === o.stage) && (!src || String(r.source || "").trim().toLowerCase() === src) &&
+      const src = (Array.isArray(o.source) ? o.source : [o.source]).map((v) => String(v == null ? "" : v).trim().toLowerCase()).filter(Boolean);
+      const rows = a.filter((r) => (!o.stage || r.status === o.stage) && (!src.length || src.indexOf(String(r.source || "").trim().toLowerCase()) >= 0) &&
         textHit(o.search, [r.name, r.phone, r.event_type, r.source, r.action]));
       const pg = arrPage(rows, o);
       if (o.latest) pg.rows = pg.rows.filter((x) => !x.lead_id || newest[x.lead_id] === x.id);
@@ -5848,6 +5900,7 @@ window.HelmUrl = HelmUrl;
       const live = readLeadsLs();
       if (live.some((x) => x.id === rec.lead_id)) throw new Error("A live lead with this id already exists - nothing was changed.");
       const row = Object.assign({}, rec.snapshot || {}, { id: rec.lead_id, updated_at: now() });
+      if (row.quote_id && live.some((x) => x.quote_id === row.quote_id)) throw new Error("Another lead on the board already has this quote. Archive that lead first, then restore this one.");   // 0478
       if (!row.name) row.name = rec.name || "Restored lead";
       if (!row.status) row.status = rec.status || "new";
       live.unshift(row); writeLeadsLs(live);
@@ -5928,8 +5981,19 @@ window.HelmUrl = HelmUrl;
       if (mode === "supabase") return sbCount(supa.from("nurture").select("id", { count: "exact", head: true }).eq("status", "active").lte("next_followup", today));
       return readLs(NURTURE_LS).filter((n) => n.status === "active" && n.next_followup && n.next_followup <= today).length;
     },
+    // R305: the next time a birthday / anniversary comes round (YYYY-MM-DD, today counts; 29 Feb -> 28 Feb in other years),
+    // like _next_occasion() on the server. A date still to come stays as it is. null without a usable date.
+    _nextYearly(date) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date || "")); if (!m) return null;
+      const today = BPStore.todayLocal(), y = +today.slice(0, 4); if (m[0] >= today) return m[0];
+      const at = (yr) => yr + "-" + m[2] + "-" + (m[2] === "02" && m[3] === "29" && new Date(Date.UTC(yr, 1, 29)).getUTCMonth() !== 1 ? "28" : m[3]);
+      return at(y) < today ? at(y + 1) : at(y);
+    },
+    _isYearly: (type) => /^(birthday|anniversary|client_anniversary|corporate_annual_day)$/.test(String(type || "")),
     async add(n) {
       n = { ...n, phone: phoneOrThrow(n && n.phone, false) };
+      // R305: a client added by hand becomes "Due" like one that came from a lead's birthday
+      if (!n.next_followup && n.occasion_date && this._isYearly(n.occasion_type)) n.next_followup = this._nextYearly(n.occasion_date);
       if (mode === "supabase") { const { data, error } = await supa.from("nurture").insert(n).select().single(); if (error) throw error; return data; }
       const a = readLs(NURTURE_LS); const row = { id: uid(), status: "active", ...n, created_at: now() }; a.push(row); localStorage.setItem(NURTURE_LS, JSON.stringify(a)); return row;
     },
@@ -5986,8 +6050,11 @@ window.HelmUrl = HelmUrl;
     async convertToLead(id) {
       const all = await this.list(); const n = (all || []).find((x) => x.id === id);
       if (!n) throw new Error("contact not found");
+      // R305: occasion_date is often a birth date or an old wedding day. The lead gets the NEXT one, or no date - never a past event.
+      const od = String(n.occasion_date || "").slice(0, 10);
+      const eventDate = !od ? null : od >= BPStore.todayLocal() ? od : this._isYearly(n.occasion_type) ? this._nextYearly(od) : null;
       const lead = await leads.add({ name: n.name, phone: n.phone || null, email: n.email || null,
-        source: "Repeat / referral", event_type: n.occasion || null, event_date: n.occasion_date || null,
+        source: "Repeat / referral", event_type: n.occasion || null, event_date: eventDate,
         notes: n.note || null, status: "new" });
       await this.update(id, { status: "won" });
       return lead;
@@ -6051,8 +6118,9 @@ window.HelmUrl = HelmUrl;
       // this, saving the proposal from the workspace (flow.html sends only concept/theme/
       // scope) would wipe the colour palette and reference images the planner set on the
       // Proposal screen — set_proposal and the local upsert both overwrite the whole row.
-      let cur = {};
-      try { cur = (await this.get(quoteId)) || {}; } catch (e) { cur = {}; }
+      // R305: a failed read is an error, never "nothing saved yet" (empty colours / pictures were written over the real
+      // ones). A caller that sends all five fields needs no read.
+      const cur = ["concept", "theme", "scope", "palette", "images"].every((k) => p[k] !== undefined) ? {} : ((await this.get(quoteId)) || {});
       const pick = (k, dflt) => (p[k] !== undefined ? p[k] : (cur[k] !== undefined && cur[k] !== null ? cur[k] : dflt));
       const merged = { concept: pick("concept", null), theme: pick("theme", null),
         scope: pick("scope", []), palette: pick("palette", []), images: pick("images", []) };
@@ -6349,15 +6417,18 @@ window.HelmUrl = HelmUrl;
       // who is busy on this date? (assigned to another event on the same day)
       let busy = new Set(); const off = new Map(), offAsk = new Set();   // R174: off = marked "can't work" that day (note kept); R187: offAsk = still waiting for approval
       if (date && mode === "supabase" && supa) {
-        try {
-          const { data: evs } = await supa.from("quotes").select("id").eq("event_date", date);
-          const ids = (evs || []).map((e) => e.id).filter((i) => i !== excludeQuote);
+        // R305: the same answer as Tasks & Crew (cancelled / closed events and cancelled / refused tasks hold nobody); an older database: the rows, same rule
+        let st = null; try { st = await ops.shifts.dayStatus(date, excludeQuote); } catch { st = null; }
+        if (!Array.isArray(st)) try {
+          const { data: evs } = await supa.from("quotes").select("id,status,lifecycle_stage,deleted_at").eq("event_date", date);
+          const ids = (evs || []).filter((e) => !e.deleted_at && !["cancelled", "lost"].includes(e.status) && !["settlement", "closed", "cancelled", "archived"].includes(e.lifecycle_stage))
+            .map((e) => e.id).filter((i) => i !== excludeQuote);
           if (ids.length) {
-            const { data: ts } = await supa.from("event_tasks").select("crew_id").in("quote_id", ids).not("crew_id", "is", null);
-            (ts || []).forEach((t) => busy.add(t.crew_id));
+            const { data: ts } = await supa.from("event_tasks").select("crew_id,status").in("quote_id", ids).not("crew_id", "is", null);
+            (ts || []).filter((t) => t.status !== "cancelled" && t.status !== "rejected").forEach((t) => busy.add(t.crew_id));
           }
         } catch {}
-        try { const st = await ops.shifts.dayStatus(date, excludeQuote); (st || []).forEach((x) => { if (x && x.unavailable) { busy.add(x.crew_id); off.set(x.crew_id, x.note || ""); if (x.approval === "pending") offAsk.add(x.crew_id); } }); } catch {}   // r23: days off count as busy; R174: and say so; R187: pending kept apart
+        try { (st || []).forEach((x) => { if (x && Array.isArray(x.booked) && x.booked.length) busy.add(x.crew_id); if (x && x.unavailable) { busy.add(x.crew_id); off.set(x.crew_id, x.note || ""); if (x.approval === "pending") offAsk.add(x.crew_id); } }); } catch {}   // r23: days off count as busy; R174: and say so; R187: pending kept apart
       }
       const scored = crew.map((c) => {
         const dept = (c.department || "").toLowerCase();
@@ -6957,6 +7028,12 @@ window.HelmUrl = HelmUrl;
     // Like id() but THROWS when the lookup fails, so callers can tell "no studio"
     // (null) from "couldn't check" (error) — onboarding must only follow a real null.
     resolveId: () => orgIdStrict(),
+    // R305: "this login belongs to a studio, but has no access to it" = an admin turned the person's access off.
+    // Asked only when resolveId() said "no studio". Any doubt (error, offline) -> false.
+    async accessTurnedOff() {
+      if (!supa || !currentUser) return false;
+      try { const { data, error } = await supa.from("profiles").select("org_id").eq("id", currentUser.id).maybeSingle(); return !error && !!(data && data.org_id); } catch (e) { return false; }
+    },
     // opts.fresh: read the saved row from the server (an edit form must never start from the tab cache)
     async current(opts) { if (!supa) return null;
       const oid = await this.id();
@@ -7006,6 +7083,31 @@ window.HelmUrl = HelmUrl;
     // Full portability package (organizations/profiles/quotes/event_attendees/invitations),
     // gated on has_area('users','view'); every table filtered by current_org_id server-side.
     exportPackage: () => rpc("export_tenant_organization_package", {}),
+    // R307 (0486): the full download, one part of one section per call, so a studio with years of data never times out.
+    // Answers { sections, parts } - parts = JSON text pieces for one Blob. null = a database without 0486 (the old download)
+    async exportFull(onStep) {
+      let st; try { st = await rpc("export_studio_start", {}); } catch (e) { if (rpcMissing(e)) return null; throw e; }
+      if (!st || !st.export || !Array.isArray(st.sections)) throw new Error("No data returned.");
+      const parts = ["{\n\"exported_at\": " + JSON.stringify(st.exported_at) + ",\n\"org_id\": " + JSON.stringify(st.org_id)], counts = {};
+      let org = null;
+      for (let i = 0; i < st.sections.length; i++) {
+        const key = String(st.sections[i].key); let after = null, n = 0, guard = 0;
+        if (onStep) onStep(i + 1, st.sections.length, st.sections[i].group);
+        const one = key === "organizations";
+        parts.push(",\n" + JSON.stringify(key) + ": " + (one ? "" : "["));
+        do {
+          const r = await rpc("export_studio_section", { p_export: st.export, p_section: key, p_after: after });
+          if (!r || !Array.isArray(r.rows)) throw new Error("The download stopped at " + key + ".");
+          if (one) { org = r.rows[0] || null; parts.push(JSON.stringify(org)); n = org ? 1 : 0; break; }
+          if (r.rows.length) parts.push((n ? ",\n" : "\n") + r.rows.map((x) => JSON.stringify(x)).join(",\n"));
+          n += r.rows.length; after = r.next || null;
+          if (after && (!r.rows.length || ++guard > 5000)) throw new Error("The download stopped at " + key + ".");
+        } while (after);
+        if (!one) parts.push("]"); counts[key] = n;
+      }
+      parts.push(",\n\"row_counts\": " + JSON.stringify(counts) + "\n}\n");
+      return { parts, counts, organizations: org, org_id: st.org_id };
+    },
   };
 
   /* r19-studio-name (pure): the studio row + my_trial_status() answer -> what the UI shows. Text only (callers use
@@ -7588,6 +7690,8 @@ window.HelmUrl = HelmUrl;
       p_to: String(to || "").slice(0, 200), p_opt_in: !!optIn, p_consent_text: optIn ? String(consentText || "").slice(0, 500) : null }),
     sendLog: (siteId) => (supa ? rpc("event_site_send_log", { p_site: siteId }).catch(() => []) : Promise.resolve([])),
     unpublish: (id) => rpc("publish_event_site", { p_id: id, p_publish: false }),
+    // R305 (0484): leave a guest reply out of the count / put it back - nothing is deleted
+    rsvpHide: (id, hidden) => rpc("event_site_rsvp_hide", { p_id: id, p_hidden: !!hidden }),
     // Upload an invitation photo to Supabase Storage (public bucket 'invite-media').
     // Path is prefixed with the org id so storage RLS keeps tenants isolated.
     // opts.keepAlpha (R154, builder screen logos): keep a transparent background (WebP / PNG instead of white-backed)
@@ -8857,10 +8961,10 @@ window.HelmUrl = HelmUrl;
         // kept for callers but no longer opens a second channel on the same tables
         void chanName;
         return rtShared("chat:" + (cflt || "all"), { cb: cb, onStatus: onStatus }, (fan, fanSt) => rtLive((st) => supa.channel("chat-rt")
-          .on("postgres_changes", cspec("chat_messages"), () => fan())
+          .on("postgres_changes", cspec("chat_messages"), (p) => fan(p))   // R305: the event goes along, so the chat page re-reads only that chat
           // R235: no chat_reactions binding - 0156 took that table out of the Realtime publication (it never fired); a reaction
           // bumps its chat_messages row (trigger zz_a156_reaction_bump: reactions_changed_at), which the binding above already hears
-          .on("postgres_changes", cspec("chat_conversations"), () => fan())
+          .on("postgres_changes", cspec("chat_conversations"), (p) => fan(p))
           .subscribe((status) => { st(status); fanSt(status); }), () => { try { fan(); } catch (e) {} }));
       } catch (e) { if (onStatus) onStatus("ERROR"); return { unsubscribe() {} }; }
     },
@@ -9052,12 +9156,30 @@ window.HelmUrl = HelmUrl;
     (c.events || []).map((e) => e && e.id).filter(Boolean).sort().join(",")].join("|");
   const calendar = {
     // Pull every commitment across all events and detect date clashes.
-    async load() {
+    // R307: day ("yyyy-mm-dd", online only) = the events of that date and only THEIR stock, bookings, crew and venues. Every clash
+    // is between events of one and the same date, so for that date the answer is the same as reading the studio's whole history.
+    async load(day) {
+      // R305: a list that could not be read is remembered, so the page never says "No conflicts" for something it did not
+      // check. A role that may not see a list (42501) or a database without the table is not a failure.
+      const unchecked = [], miss = (what) => (e) => { const U = global.BPUI, c = String((e && e.code) || "");
+        if (c !== "42501" && Number(e && e.status) !== 403 && !(U && ((U.isMissingTable && U.isMissingTable(e)) || (U.isMissingFunction && U.isMissingFunction(e)))) && unchecked.indexOf(what) < 0) unchecked.push(what);
+        return []; };
+      const one = quoteDay(day) && mode === "supabase" ? day : "", dayEvents = one ? await quotes.listDay(one) : null;
+      const ids = one ? dayEvents.filter(calEvLive).map((e) => e.id) : null;
+      // the rows of these events (100 ids a request), everything without a day
+      const ofEvents = async (build) => { if (!ids) return sbAll(build);
+        const parts = []; for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+        return [].concat(...await Promise.all(parts.map((p) => sbAll(() => build().in("quote_id", p))))); };
+      const resP = (ids ? ofEvents(() => supa.from("inventory_reservations").select("*").order("created_at").order("id")) : inventory.reservations()).catch(miss("stock"));
       let [events, invRes, vendorBk, items, team, vends, tasks, plans, pricingCfg, shortRows] = await Promise.all([
-        quotes.list(),
-        inventory.reservations().catch(() => []),
-        bookings.listAll().catch(() => []),
-        inventory.items(true).catch(() => []),
+        dayEvents || quotes.list(),
+        resP,
+        (async () => { if (!ids) return bookings.listAll(); const org = await orgIdStrict(); if (!org) return [];
+          return ofEvents(() => supa.from("event_resources").select("*").eq("org_id", org).order("id")); })().catch(miss("vendors")),
+        (async () => { if (!ids) return inventory.items(true);
+          const need = [...new Set((await resP).map((r) => r.item_id).filter(Boolean))], got = [];
+          for (let i = 0; i < need.length; i += 100) got.push(...await sbAll(() => supa.from("inventory_items").select("id,name,total_qty,unit").in("id", need.slice(i, i + 100)).order("id")));
+          return got; })().catch(miss("stock")),
         staff.list(true).catch(() => []),
         vendors.listAll(true).catch(() => []),
         (async () => {
@@ -9065,16 +9187,16 @@ window.HelmUrl = HelmUrl;
           // la-fetch (security gap): explicit studio filter (RLS is still the gate) + paged with the shared
           // safety cap, not one unbounded read that PostgREST silently cut at 1000 rows
           const org = await orgIdStrict(); if (!org) return [];
-          return sbAll(() => supa.from("event_tasks").select("id,quote_id,crew_id,title,status").eq("org_id", org).not("crew_id", "is", null).order("id"));
-        })().catch(() => []),
+          return ofEvents(() => supa.from("event_tasks").select("id,quote_id,crew_id,title,status").eq("org_id", org).not("crew_id", "is", null).order("id"));
+        })().catch(miss("staff")),
         (async () => {
           // venue name/address per event (for the venue-double-booking check)
           if (mode !== "supabase") return [];
           const org = await orgIdStrict(); if (!org) return [];
-          return sbAll(() => supa.from("event_plan").select("quote_id,venue_name,venue_address").eq("org_id", org).order("quote_id"));
-        })().catch(() => []),
+          return ofEvents(() => supa.from("event_plan").select("quote_id,venue_name,venue_address").eq("org_id", org).order("quote_id"));
+        })().catch(miss("venues")),
         config.getPricing().catch(() => ({})),   // for the venue-clash buffer (parallel, no extra round-trip)
-        inventory.shortages().catch(() => []),   // 0197: open stock shortages ("Short: 10 x Air Cooler - sourcing from ...")
+        ids ? [] : inventory.shortages().catch(miss("stock")),   // 0197: open stock shortages ("Short: 10 x Air Cooler - sourcing from ...")
       ]);
       // Cancelled / closed events and finished tasks don't hold anything: leave them out of clash checks.
       // 0198: a closed event never clashes, whatever its status (and neither does an archived / deleted one).
@@ -9205,7 +9327,7 @@ window.HelmUrl = HelmUrl;
           text: shortageText(r, { itemName: (itemById[r.item_id] || {}).name, vendorName: v && v.name, bookingStatus: b && b.status }) };
       });
       agenda.forEach((a) => { a.shortages = shortages.filter((x) => x.event && x.event.id === a.event.id); });
-      return { agenda, conflicts, shortages, counts: { events: events.length, dated: events.filter((e) => e.eventDate).length } };
+      return { agenda, conflicts, shortages, unchecked, counts: { events: events.length, dated: events.filter((e) => e.eventDate).length } };
     },
     // cal-events-1018: ids of this studio's SAMPLE (free-trial seed, is_demo) quotes, for the calendar's "Sample" chip.
     // Read-only, RLS = own studio; advisory: a database without is_demo / any error = no sample ids.
@@ -9218,8 +9340,18 @@ window.HelmUrl = HelmUrl;
     },
     // Phase 49 — the conflicts that involve one specific event (for the workspace card)
     async conflictsForEvent(quoteId) {
-      const { conflicts } = await this.load();
-      return conflicts.filter((c) => (c.events || []).some((e) => e && e.id === quoteId));
+      // R307: first the event's own date, then only that date (the whole history of the studio was read for one event)
+      let day = null;
+      if (mode === "supabase") {
+        const { data, error } = await supa.from("quotes").select("id,event_date").eq("id", quoteId).maybeSingle();
+        if (error) throw error;
+        day = data && quoteDay(String(data.event_date || "").slice(0, 10));
+        if (!day) return Object.assign([], { unchecked: [] });   // no date (or not readable): it can not clash with a date
+      }
+      const { conflicts, unchecked } = await this.load(day);
+      const mine = conflicts.filter((c) => (c.events || []).some((e) => e && e.id === quoteId));
+      mine.unchecked = unchecked || [];   // R305: what could not be read (the list itself stays a plain array)
+      return mine;
     },
     // 0198: open "acknowledged" marks for these conflict keys -> { key: {by, at, note} }.
     // null = this database has no 0198 yet (the page hides "Mark acknowledged").
@@ -9256,7 +9388,7 @@ window.HelmUrl = HelmUrl;
         if (me) return { clash: true, type: "unavailable", approval: me.approval || "approved",
           detail: (me.approval === "pending" ? "asked for " : "on an approved day off on ") + (BPStore.fmtStudioDate ? BPStore.fmtStudioDate(date) : date)
             + (me.approval === "pending" ? " off (waiting for approval)" : "") + (me.note ? " (" + me.note + ")" : "") }; } catch (e) {} }
-      const events = await quotes.list();
+      const events = quoteDay(date) ? await quotes.listDay(date) : [];   // R307: that day only, not the whole history
       // 0198: a cancelled / closed / archived event on that day holds nobody - never a clash
       const sameDay = events.filter((e) => calEvLive(e) && e.eventDate === date && e.id !== excludeQuote);
       if (!sameDay.length) return { clash: false };
@@ -9278,6 +9410,18 @@ window.HelmUrl = HelmUrl;
   /* ---------------- run-sheet: timed event-day schedule (Phase 11) ---------------- */
   const RUN_LS = "bp_runsheet";
   const runsheet = {
+    // R305: an event that starts at noon or later runs past midnight - its lines before 6 AM are the night AFTER it (same rule as event-delay.js)
+    nextDay(eventTime, t) {
+      const mn = (v) => { const m = /^\s*(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([AaPp])?/.exec(String(v == null ? "" : v)); if (!m) return NaN;
+        let h = +m[1]; if (m[3]) h = (h % 12) + (/p/i.test(m[3]) ? 12 : 0); return h < 24 && +m[2] < 60 ? h * 60 + +m[2] : NaN; };
+      return mn(eventTime) >= 720 && mn(t) < 360;
+    },
+    // the lines in the order they happen (same rows; list() keeps the saved clock order)
+    ordered(rows, eventTime) {
+      const late = [], rest = [], none = [];
+      (Array.isArray(rows) ? rows : []).forEach((r) => (!(r && r.start_time) ? none : runsheet.nextDay(eventTime, r.start_time) ? late : rest).push(r));
+      return rest.concat(late, none);
+    },
     async list(quoteId) {
       if (mode === "supabase") {
         const { data, error } = await supa.from("run_sheet_items").select("*").eq("quote_id", quoteId).order("start_time").order("seq");
@@ -9436,7 +9580,7 @@ window.HelmUrl = HelmUrl;
       const changeRevenueExTax = Math.round((changeRevenue - changeTax) * 100) / 100;
       const revenueExTax = Math.round((revenue - tax) * 100) / 100;
       const estMargin = revenueExTax - estCost, actMargin = revenueExTax - actCost, finalMargin = revenueExTax - finalCost;
-      return { revenue, revenueExTax, tax, taxRate, changeTax, changeRevenueExTax, baseRevenue, changeRevenue, estCost, actCost, finalCost, changeCost, vendorExtra,
+      return { status: (ev && ev.status) || null, revenue, revenueExTax, tax, taxRate, changeTax, changeRevenueExTax, baseRevenue, changeRevenue, estCost, actCost, finalCost, changeCost, vendorExtra,
         estMargin, actMargin, finalMargin,
         estMarginPct: revenueExTax ? Math.round(estMargin / revenueExTax * 100) : null,
         finalMarginPct: revenueExTax ? Math.round(finalMargin / revenueExTax * 100) : null,
@@ -9566,8 +9710,8 @@ window.HelmUrl = HelmUrl;
     // Audit Phase 8: "paid" is a money event — in Supabase mode it goes through
     // settle_milestone (receipt in the ledger + overpayment lock); the DB refuses a
     // direct paid write. Other statuses (due / invoiced / waived) stay plain edits.
-    async setStatus(id, status) {
-      if (status === "paid" && mode === "supabase") return this.settle(id);
+    async setStatus(id, status, method) {
+      if (status === "paid" && mode === "supabase") return this.settle(id, method);
       return this.update(id, { status, paid_at: status === "paid" ? now() : null });
     },
     // r239 (0404): one key per milestone, kept in sessionStorage until the server answers - a retry after a lost answer
@@ -9837,9 +9981,19 @@ window.HelmUrl = HelmUrl;
     // bump the arrived count (never below 0); delta usually +1/-1
     async checkIn(id, delta) {
       if (mode === "supabase") {
-        const { data, error } = await supa.from("event_guests").select("arrived").eq("id", id).single();
-        if (error) throw error;
-        return this.update(id, { arrived: Math.max(0, Number((data && data.arrived) || 0) + Number(delta || 0)) });
+        // R305: two people tapping at the same moment both wrote the same new total and one guest was lost. Write only
+        // if the number is still the one we read; if someone else got in first, read again and add to THEIR number.
+        for (let i = 0; i < 8; i++) {
+          const { data, error } = await supa.from("event_guests").select("arrived").eq("id", id).single();
+          if (error) throw error;
+          const was = data ? data.arrived : null, next = Math.max(0, Number(was || 0) + Number(delta || 0));
+          let q = supa.from("event_guests").update({ arrived: next }).eq("id", id);
+          q = was == null ? q.is("arrived", null) : q.eq("arrived", was);
+          const w = await q.select("id"); if (w.error) throw w.error;
+          if (w.data && w.data.length) return true;
+          await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
+        }
+        throw new Error("Couldn't save the count. Try again.");
       }
       const a = readLs(GUEST_LS); const g = a.find((x) => x.id === id); const cur = g ? Number(g.arrived || 0) : 0;
       return this.update(id, { arrived: Math.max(0, cur + Number(delta || 0)) });
@@ -9849,14 +10003,24 @@ window.HelmUrl = HelmUrl;
       localStorage.setItem(GUEST_LS, JSON.stringify(readLs(GUEST_LS).filter((g) => g.id !== id))); return true;
     },
     // seed the day-of guest groups from the logistics guest list (event_checklist section 'guests')
-    async pullFromLogistics(quoteId) {
+    async pullFromLogistics(quoteId, ask) {
       const existing = await this.list(quoteId);
       const have = new Set(existing.map((g) => (g.label || "").toLowerCase()));
       let rows = [];
       try { rows = await checklist.list(quoteId, "guests"); } catch { rows = []; }
       let added = 0;
-      for (const r of rows) { const label = r.title || "Guests"; if (have.has(label.toLowerCase())) continue;
-        await this.add(quoteId, { label, expected: Number(r.qty || 0) }); added++; }
+      // R309: a declined group ("na") is not copied - Logistics counts it as 0. A number that is already on Event day may have been typed by a
+      // person, so it NEVER changes by itself: only the Refresh button passes ask(changes), and only a Yes there writes the Logistics number.
+      // Who has arrived is never touched; two groups with one name are left alone.
+      const twice = (list, f, l) => list.filter((x) => String(f(x) || "").toLowerCase() === l).length > 1, diff = [];
+      for (const r of rows) { const label = r.title || "Guests", l = label.toLowerCase(), want = r.status === "na" ? 0 : Number(r.qty || 0);
+        if (have.has(l)) {
+          const g = existing.find((x) => (x.label || "").toLowerCase() === l);
+          if (g && Number(g.expected || 0) !== want && (want > 0 || r.status === "na") && !twice(existing, (x) => x.label, l) && !twice(rows, (x) => x.title || "Guests", l)) diff.push({ id: g.id, label: g.label, from: Number(g.expected || 0), to: want, declined: r.status === "na" });
+          continue; }
+        if (r.status === "na") continue;
+        await this.add(quoteId, { label, expected: want }); added++; }
+      if (diff.length && typeof ask === "function" && await ask(diff)) { for (const d of diff) { await this.update(d.id, { expected: d.to }); added++; } }
       return added;
     },
   };
@@ -9936,6 +10100,12 @@ window.HelmUrl = HelmUrl;
   // What was added on the event day (extra food, an extra table). A list only: it never changes the bill, the budget or a payment.
   // Rows are cancelled with a reason, never deleted. list -> null = a database without 0440 (the pages hide the card).
   const extras = {
+    // R305: the change request that carries this extra ("Extra ref x-...", extras-bill.js), approved or still open; null = none, or not allowed to see it
+    async onBill(quoteId, extraId) {
+      const ref = "Extra ref x-" + String(extraId || "").replace(/-/g, "").slice(0, 8);
+      const l = (await budget.listChanges(quoteId).catch(() => [])).filter((c) => c && String(c.detail || "").indexOf(ref) >= 0);
+      return l.find((c) => c.status === "approved") || l.find((c) => c.status === "requested") || null;
+    },
     async list(quoteId) { if (!supa || !quoteId) return null; try { return await rpc("event_extras_list", { p_quote: quoteId }); } catch (e) { if (rpcMissing(e)) return null; throw e; } },
     // requestId = once per press (a lost answer pressed again adds nothing twice)
     add: (quoteId, item, requestId) => rpc("event_extra_add", { p_quote: quoteId, p_item: item || {}, p_request: requestId || null }),
@@ -10062,7 +10232,8 @@ window.HelmUrl = HelmUrl;
     async summary(quoteId) {
       const [b, ms, bk, exp, pays, refs] = await Promise.all([
         budget.summary(quoteId), milestones.list(quoteId), bookings.list(quoteId), expenses.list(quoteId),
-        milestones.payments(quoteId).catch(() => []), refunds.list(quoteId).catch(() => []),
+        // R305: a failed read is an error (the page says so, with Retry) - never "nothing paid". Refunds: [] only when the table itself is missing
+        milestones.payments(quoteId), refunds.list(quoteId).catch((e) => { if (e && (e.code === "42P01" || e.code === "PGRST205")) return []; throw e; }),
       ]);
       // "Received" = money actually collected, summed from the quote_payments LEDGER —
       // the single source of truth that holds EVERY receipt (both the advance and any
@@ -10083,19 +10254,26 @@ window.HelmUrl = HelmUrl;
       // R274 (0457, owner 1 Dec 2026): an APPROVED recovery from the client (damage / loss) is owed too - pending ones are not agreed yet,
       // deductions from a deposit move no money, voided rows are hidden by refunds.list. Same rule as the server (_r457_recovery_due).
       const recoveryDue = Math.round((refs || []).filter((r) => r && r.kind === "recovery" && r.status === "approved" && !r.voided_at).reduce((a, r) => a + Number(r.amount || 0), 0) * 100) / 100;
-      const revenue = b.revenue, balance = Math.round((revenue - gross + recoveryDue) * 100) / 100;   // the client's balance includes tax (+ approved recoveries)
+      const revenue = b.revenue;   // the client's balance includes tax (+ approved recoveries)
+      // R305 (0480): a refund that gave back money paid over a LOWERED price was not a payment towards the bill (server: _r480_settled);
+      // a cancelled event owes nothing more (only an approved recovery)
+      const noted = (refs || []).filter((r) => r && r.kind === "refund" && r.status === "processed").reduce((a, r) => a + Number(r.settles_overpaid || 0), 0);
+      const cancelled = b.status === "cancelled";
+      const owe = (tds) => { const ex = gross + tds - revenue, settled = Math.round(Math.min(refundedOut, Math.max(noted, ex > 0.5 ? ex : 0)) * 100) / 100;
+        return { settled, balance: Math.round(((cancelled ? 0 : revenue - gross + settled - tds) + recoveryDue) * 100) / 100 }; };
+      const first = owe(0);
       const vend = bk.filter((x) => x.status !== "cancelled");
       const vendorCost = vend.reduce((a, x) => a + Number(x.cost || 0), 0);
       const vendorAdvance = vend.reduce((a, x) => a + Number(x.advance || 0), 0);
       const vendorOutstanding = vend.filter((x) => !x.settled).reduce((a, x) => a + Math.max(0, Number(x.cost || 0) - Number(x.advance || 0)), 0);
       const expTotal = exp.reduce((a, e) => a + Number(e.amount || 0), 0);
       const expPaid = exp.filter((e) => e.status === "paid").reduce((a, e) => a + Number(e.amount || 0), 0);
-      const out = { revenue, revenueExTax: b.revenueExTax != null ? b.revenueExTax : revenue, tax: b.tax || 0, received, balance, pricingMissing: !!b.pricingMissing, estCost: b.estCost, actCost: b.actCost, finalCost: b.finalCost,
+      const out = { revenue, revenueExTax: b.revenueExTax != null ? b.revenueExTax : revenue, tax: b.tax || 0, received, balance: first.balance, refundSettled: first.settled, cancelled, pricingMissing: !!b.pricingMissing, estCost: b.estCost, actCost: b.actCost, finalCost: b.finalCost,
         estMargin: b.estMargin, actMargin: b.actMargin, finalMargin: b.finalMargin,
         milestones: ms, bookings: vend, expenses: exp, vendorCost, vendorAdvance, vendorOutstanding, expTotal, expPaid, receivedGross: gross, refundedOut, clientTds: 0, recoveryDue };
       // R189 (0372): TDS the client deducted counts as settled (same rule as the server close gate); 0 on an older database
       try { const t = await moneyLock.tds(quoteId); const tds = t && isFinite(+t.total) ? Number(t.total) : 0;
-        if (tds) { out.clientTds = tds; out.balance = Math.round((balance - tds) * 100) / 100; } } catch (_) { /* older database: no TDS */ }
+        if (tds) { const o = owe(tds); out.clientTds = tds; out.balance = o.balance; out.refundSettled = o.settled; } } catch (_) { /* older database: no TDS */ }
       return out;
     },
     // Vendor bills overlay (one rule, shared by Settlement + the event workspace): per booking
@@ -10239,6 +10417,16 @@ window.HelmUrl = HelmUrl;
       if (mode === "supabase") { const { data, error } = await supa.from("event_ratings").select("*").eq("quote_id", quoteId).order("created_at"); if (error) throw error; return data; }
       return readLs(RATE_LS).filter((r) => r.quote_id === quoteId);
     },
+    // R307 (0486): { <vendor or staff id>: { avg, count } } for the Vendors / Staff lists; {} when the server has no answer (older
+    // database, no right) - the lists work without it
+    async ratingAverages(kind) {
+      if (mode !== "supabase") return {};
+      try { const r = await rpc("rating_averages", { p_kind: kind }); return r && typeof r === "object" && !Array.isArray(r) ? r : {}; } catch (e) { return {}; }
+    },
+    ratingText(r) {   // "★ 3.5 · 2 ratings" or ""
+      const a = Number(r && r.avg), n = Math.round(Number(r && r.count)); if (!(a >= 1 && a <= 5) || !(n > 0)) return "";
+      return "★ " + (Math.round(a * 10) / 10) + " · " + n + (n === 1 ? " rating" : " ratings");
+    },
     async addRating(quoteId, r) {
       if (mode === "supabase") { const { data, error } = await supa.from("event_ratings").insert({ quote_id: quoteId, ...r }).select().single(); if (error) throw error; return data; }
       const a = readLs(RATE_LS); const row = { id: uid(), quote_id: quoteId, ...r, created_at: now() }; a.push(row); localStorage.setItem(RATE_LS, JSON.stringify(a)); return row;
@@ -10252,10 +10440,11 @@ window.HelmUrl = HelmUrl;
       const s = await settlement.summary(quoteId);
       const cost = s.finalCost;                      // best-known total cost: actuals where entered, else the estimate — per line, plus vendor spend & approved change cost
       // E13: revenue is EX-TAX; the tax collected is shown separately (payable), margin on ex-tax revenue
-      const rev = s.revenueExTax != null ? s.revenueExTax : s.revenue, tax = s.tax || 0;
+      let rev = s.revenueExTax != null ? s.revenueExTax : s.revenue, tax = s.tax || 0;
       // retest2-1017: a PROCESSED refund is money given back, so it reduces profit (matches
       // settlement net profit, closure P&L, event_pnl and the Business page)
-      const refunds = Number(s.refundedOut || 0);
+      // R305: the part that gave back money paid over a lowered price is already in the lower revenue
+      const refunds = Math.round((Number(s.refundedOut || 0) - Number(s.refundSettled || 0)) * 100) / 100;
       let profit = rev - cost - s.expPaid - refunds, costOut = cost, billsIncluded = false;
       // retest-1018: the server event_pnl (vendor bills + payouts) is the one profit every other page
       // shows - use it when installed so this P&L never disagrees with Settlement / Business
@@ -10263,6 +10452,7 @@ window.HelmUrl = HelmUrl;
         const v = await vendorBills.pnl(quoteId);
         if (v && v.source === "server" && Number.isFinite(Number(v.net_profit))) {
           profit = Number(v.net_profit); costOut = Number(v.vendors || 0) + Number(v.other || 0);
+          if (v.cancelled === true) { rev = Number(v.revenue) || 0; tax = Number(v.tax) || 0; }   // R305 (0480): a cancelled event = the money kept
           billsIncluded = true;   // manager-1019: vendor bills are already in this profit - callers must not add the bills delta again
         }
       } catch (_) { /* fall back to the settlement maths */ }
@@ -11987,7 +12177,7 @@ window.HelmUrl = HelmUrl;
           revenue: Math.round(mlist.filter((x) => x.currency === g.currency).reduce((a, x) => a + (Number(x.revenue) || 0), 0) * 100) / 100,
           avgMargin: w.length ? Math.round(w.reduce((a, x) => a + (x.marginPct || 0), 0) / w.length) : null };
       });
-      return { vendors, taskSlips, losses, margins: { events: mlist, withRevenue, noRevenue, totalProfit, avgMargin, byCurrency } };
+      return { vendors, taskSlips, losses, margins: { events: mlist, skipped: pls.length - mlist.length /* R305: could not be loaded */, withRevenue, noRevenue, totalProfit, avgMargin, byCurrency } };
     },
   };
 
@@ -12016,7 +12206,9 @@ window.HelmUrl = HelmUrl;
   // R38: the studio admin area is now called "Settings". Texts written by older database code (error messages,
   // the notification catalog) can still carry the old name; they are shown with the new one. Display only. r38-keep
   const SETTINGS_NAME = [[/\b[Tt]he Control[ -]Cent(?:er|re)'s\b/g, "the Settings page's"], [/\bControl[ -]Cent(?:er|re)'s\b/g, "the Settings page's"],   // r38-keep
-    [/\b[Tt]he Control[ -]Cent(?:er|re)\b/g, "Settings"], [/\bControl[ -]Cent(?:er|re)\b/g, "Settings"], [/\bCONTROL[ -]CENT(?:ER|RE)\b/g, "SETTINGS"]];   // r38-keep
+    [/\b[Tt]he Control[ -]Cent(?:er|re)\b/g, "Settings"], [/\bControl[ -]Cent(?:er|re)\b/g, "Settings"], [/\bCONTROL[ -]CENT(?:ER|RE)\b/g, "SETTINGS"],   // r38-keep
+    // R308: places that moved in Settings, still named the old way in database messages (display only)
+    [/Reminders & client messages/g, "Client messages & WhatsApp"], [/(can't open this event \(Settings ?(?:->|\u2192) ?)Users & access/g, "$1Roles & access"], [/(Settings ?(?:->|\u2192) ?)User control/g, "$1Users & invites"]];
   function settingsName(t) { let s = String(t == null ? "" : t); SETTINGS_NAME.forEach(([a, b]) => { s = s.replace(a, b); }); return s; }
   global.HelmSettingsName = settingsName;
   // r7: a phone for staff / nurture → { ok, value: E.164 | null, error }. Digits with an optional
@@ -12934,6 +13126,11 @@ window.HelmUrl = HelmUrl;
       : Promise.resolve(null)),
     // { mode: "live" | "simulated", sent, to, from?, reply_to?, reason?, error? }; throws when not deployed / refused
     sendTest: (channel) => (supa && fnUrl("integrations-test") ? callFn("integrations-test", { action: "test", channel: channel }) : Promise.reject(new Error("Needs a signed-in studio."))),
+    // R304 (0477): the studio's own Gmail for client + vendor e-mails. gmailMine() = what the page shows (null = server without
+    // 0477); gmailBegin() = a one-use ticket (admin + fresh two-step code); gmailCall = the gmail-connect edge function
+    gmailMine: () => (supa ? rpc("my_studio_mail", {}).catch((e) => { if (rpcMissing(e)) return null; throw e; }) : Promise.resolve(null)),
+    gmailBegin: () => (supa ? rpc("studio_mail_begin", {}) : Promise.reject(new Error("Needs a signed-in studio."))),
+    gmailCall: (action, more) => (supa && fnUrl("gmail-connect") ? callFn("gmail-connect", Object.assign({ action: action }, more || {})) : Promise.reject(new Error("Needs a signed-in studio."))),
     // R129 (0337): the studio's OWN WhatsApp number. waConnect("verify" | "templates" | "status") -> the wa-connect edge
     // function (admin only); waDisconnect() frees the number; waReady() -> { connected, display_phone, verified_name } (members)
     waConnect: (action) => (supa && fnUrl("wa-connect") ? callFn("wa-connect", { action: action }) : Promise.reject(new Error("Needs a signed-in studio."))),
@@ -13538,6 +13735,8 @@ window.HelmUrl = HelmUrl;
         : Promise.resolve(null)),
       setSettings: (enabled, monthlyQuota, hourlyLimit) => rpc("photo_render_settings_set",
         { p_enabled: !!enabled, p_monthly_quota: Math.round(Number(monthlyQuota) || 0), p_hourly_limit: Math.round(Number(hourlyLimit) || 0) }),
+      // R313 (0493): "Get more pictures" - a request to Helm HQ (no payment); { id, duplicate }
+      requestMore: (images, note) => rpc("photo_render_request_more", { p_images: Math.round(Number(images) || 0) || null, p_note: note ? String(note).slice(0, 500) : null }),
       // R242 (0411): Helm-wide render limits for this studio (renders paused / today's pictures used / Helm-wide day or month
       // full) - numbers + flags only. null = a database without 0411 (no Helm-wide limits there).
       capStatus: () => (supa && mode === "supabase"
@@ -14321,7 +14520,7 @@ window.HelmUrl = HelmUrl;
     ".bpui-dialog h2,.bpui-card h2{margin:0 0 8px;font-size:18px;line-height:1.3;color:var(--bpui-ink)}",
     ".bpui-dialog p,.bpui-card p{margin:0 0 14px;color:var(--bpui-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}",
     ".bpui-dialog label{display:block;font-weight:600;font-size:14px;text-transform:none;letter-spacing:normal;margin:4px 0 6px;color:var(--bpui-ink)}",
-    ".bpui-dialog input,.bpui-dialog textarea{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--bpui-line);border-radius:8px;",
+    ".bpui-dialog input,.bpui-dialog select,.bpui-dialog textarea{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--bpui-line);border-radius:8px;",
     "background:var(--bpui-bg);color:var(--bpui-ink);font:inherit}",
     ".bpui-dialog textarea{min-height:96px;resize:vertical}",
     ".bpui-dialog [aria-invalid=true]{border-color:var(--bpui-danger);box-shadow:0 0 0 1px var(--bpui-danger)}",
@@ -14633,8 +14832,16 @@ window.HelmUrl = HelmUrl;
   function toastPlace(o) {
     if (!o || o.place !== "top") return "main";
     try { if (global.matchMedia && global.matchMedia("(max-width:640px)").matches) return "main"; } catch (e) {}
+    if (mainAtTop()) return "main";   // R299: both stacks would share the top-right corner - one stack, so cards never overlap
     return "top";
   }
+  // R299: is the MAIN stack at the top of a wide screen right now? The CSS rule "a dialog is open -> toasts go to the top"
+  // (PP1028 #8) is true on every signed-in page: the closed bell panel is a role=dialog with no [hidden] of its own. So an
+  // error card sat 20px from the top, OVER the header (bell, New quote), and the top-right stack - placed under the header -
+  // was drawn across it. Same test as that CSS rule. Phones keep ONE stack; R300: it starts under the header there too.
+  function onPhone() { try { return !!(global.matchMedia && global.matchMedia("(max-width:640px)").matches); } catch (e) { return false; } }
+  function dialogRuleOn() { try { return !!doc.querySelector("[role=dialog][aria-modal=true]:not([hidden]), dialog[open]"); } catch (e) { return false; } }
+  function mainAtTop() { return !onPhone() && dialogRuleOn(); }
   // toast(msg, {type, title, timeout:ms (0 = sticky), action:{label,onClick}, href, linkLabel, icon})
   //   type: 'info' | 'ok'/'success' | 'warn'/'warning' | 'err'/'error' | 'security'
   //   href: a same-site link — "Open" action + clicking the card opens it.
@@ -14665,6 +14872,9 @@ window.HelmUrl = HelmUrl;
       // R199: the top-right stack sits BELOW the app header (measured each time: the shell's sticky bar, an older page's
       // header) so it never covers the search, bell or New quote buttons
       if (place === "top") { try { topRoot.style.top = Math.max(16, Math.round(headerBottom()) + 12) + "px"; topRoot.style.bottom = "auto"; } catch (e) {} }
+      // R299: the main stack, when it is at the top, starts under the header too ("" = the stylesheet's own place)
+      // R300: phones too - the same CSS rule put the cards 20px from the top there, across the bell and New quote
+      if (place === "main") { try { toastRoot.style.top = dialogRuleOn() ? Math.max(20, Math.round(headerBottom()) + (onPhone() ? 8 : 12)) + "px" : ""; } catch (e) {} }
       var lane = o.quiet ? L.quiet : (type === "err" || type === "sec") ? L.assertive : L.polite;
       var text = String(msg == null ? "" : msg), title = o.title != null ? String(o.title) : "";
       var key = type + "|" + title + "|" + text, same = title + "|" + text, existing = null;
@@ -14769,6 +14979,9 @@ window.HelmUrl = HelmUrl;
   function mirrorBanner(el) {
     if (!el || el.nodeType !== 1 || !el.isConnected) return;
     var spec = bannerToastSpec(bannerInfo(el)); if (!spec) return;
+    // R299: a message already inside a card on screen is not shown again. (Save refused on the quote flow: the summary card
+    // lists every field problem; the fields' own messages, off screen for a moment, were copied into more cards on top of it.)
+    if (toastShows(spec.text)) return;
     if (bannerSeen) { if (bannerSeen.get(el) === spec.type + "|" + spec.text) return; bannerSeen.set(el, spec.type + "|" + spec.text); }
     // one toast per banner place (#umsg, #msg, ...): a new message there replaces the previous card (a fixed error goes away)
     var host = el.id ? el : (el.parentElement && el.parentElement.closest ? el.parentElement.closest("[id]") : null);
@@ -14776,6 +14989,10 @@ window.HelmUrl = HelmUrl;
     if (k && bannerOpen[k]) { try { bannerOpen[k].close(); } catch (e) {} }
     var hnd = toast(spec.text, { type: spec.type, timeout: spec.timeout, place: "top", quiet: true });
     if (k) bannerOpen[k] = { close: function () { hnd.close(); }, el: el, err: spec.type === "err" };
+  }
+  function toastShows(text) {
+    text = String(text || ""); if (!text) return false;
+    return Array.prototype.some.call(doc.querySelectorAll(".bpui-toasts .bpui-toast"), function (c) { return String(c.__bpuiSame || "").indexOf(text) >= 0; });
   }
   // R257: the page took its error message away (fixed, or cleared for the next try): the copy goes too - it stayed until it was closed by hand
   function sweepBanners() {
@@ -14978,7 +15195,8 @@ window.HelmUrl = HelmUrl;
         var input = null, errEl = null;
         if (kind === "prompt") {
           form.appendChild(h("label", { for: id + "-i", class: label === heading || label === text ? "sr-only" : null }, label));
-          input = o.multiline ? h("textarea", { id: id + "-i", rows: "4" }) : h("input", { id: id + "-i", type: o.type || "text", autocomplete: "off" });
+          input = o.options ? h("select", { id: id + "-i" }) : o.multiline ? h("textarea", { id: id + "-i", rows: "4" }) : h("input", { id: id + "-i", type: o.type || "text", autocomplete: "off" });
+          if (o.options) o.options.forEach(function (p) { input.appendChild(h("option", { value: p[0] }, p[1])); });   // R305: a choice [[value, words]]
           if (o.placeholder) input.setAttribute("placeholder", o.placeholder);
           if (o.required) input.setAttribute("aria-required", "true");
           if (o.maxLength) input.setAttribute("maxlength", o.maxLength);
@@ -15043,7 +15261,7 @@ window.HelmUrl = HelmUrl;
 
         doc.body.appendChild(ov);
         activate(ov, { own: true, onEscape: function () { close(cancelValue); } });
-        if (input) { input.focus(); try { input.select(); } catch (e) {} }
+        if (input) { input.focus(); try { if (input.select) input.select(); } catch (e) {} }
         else if (o.danger && cancelBtn) cancelBtn.focus();   // destructive: default to the safe choice
         else okBtn.focus();
       });
@@ -15063,6 +15281,26 @@ window.HelmUrl = HelmUrl;
     }
     return el ? [el] : [];
   }
+  // R305 (keyboard / screen reader): a row button that had the focus is usually redrawn by its own action. Afterwards, when the focus
+  // was lost, it goes to the same button in the new list (same data-* ids), else to the first button of that list. Never steals focus.
+  function focusBack(el) {
+    if (!el || !el.getAttributeNames || doc.activeElement !== el) return function () {};
+    var names = el.getAttributeNames().filter(function (n) { return n.indexOf("data-") === 0; });
+    var vals = names.map(function (n) { return el.getAttribute(n); }), box = names.length && el.parentElement ? el.parentElement.closest("[id]") : null;
+    return function () {
+      var a = doc.activeElement; if (a && a !== doc.body && a !== doc.documentElement) return;
+      var can = function (b) { return b && b.isConnected && !b.disabled && b.getClientRects().length > 0; }, to = can(el) ? el : null;
+      if (!to && box && box.isConnected) {
+        var best = -1;
+        Array.prototype.forEach.call(box.querySelectorAll(el.tagName + "[" + names[0] + "]"), function (b) {
+          if (!can(b) || b.getAttribute(names[0]) !== vals[0]) return;
+          var n = 0; names.forEach(function (k, i) { if (b.getAttribute(k) === vals[i]) n++; }); if (n > best) { best = n; to = b; }
+        });
+        if (!to) to = Array.prototype.filter.call(box.querySelectorAll("button, a[href]"), can)[0] || null;
+      }
+      if (to) { try { to.focus({ preventScroll: true }); } catch (e) {} }
+    };
+  }
   // guard(el, asyncFn, {busyLabel}) — prevents double submits.
   // If el is disabled/aria-disabled or already busy → resolves undefined WITHOUT calling fn.
   // Otherwise sets disabled + aria-busy, awaits fn(), re-enables in finally.
@@ -15080,9 +15318,9 @@ window.HelmUrl = HelmUrl;
       if (el) { if (busy) busy.delete(el); el.removeAttribute("aria-busy"); el.classList.remove("bpui-busy"); if (label != null) el.textContent = label; }
       targets.forEach(function (t) { t.disabled = false; });
     };
-    var p;
+    var back = focusBack(el), p;
     try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); }
-    return p.then(function (v) { restore(); return v; }, function (e) { restore(); throw e; });
+    return p.then(function (v) { restore(); back(); return v; }, function (e) { restore(); back(); throw e; });
   }
 
   /* ----------------------------------------------------------- loadError */
@@ -15815,7 +16053,7 @@ window.HelmUrl = HelmUrl;
   // Pages that only know "the studio" (settlement, budget, inventory, closure, ...) format
   // money through here. The studio's tax country is remembered for the tab session when
   // the pricing config loads; until then (and for every Indian studio) the output is
-  // byte-identical to the old "₹" + toLocaleString("en-IN").
+  // "₹" + Indian grouping; paise always as 2 digits and the minus before the ₹ (R305).
   var STUDIO_TAX_KEY = "helm.studioTax";
   BPStore.rememberStudioTax = function (cfg) {
     cfg = cfg || {}; var o = { taxCountry: cfg.taxCountry || "IN", taxRegion: cfg.taxRegion || "", currency: cfg.currency || "" };
@@ -15827,12 +16065,23 @@ window.HelmUrl = HelmUrl;
     try { if (typeof document !== "undefined") BPStore.localizeCurrency(document); } catch (e) {}
     return BPStore._studioTax;
   };
+  // R305: waits for the studio's tax country when this browser does not remember it yet (first page after sign-in); else answers at once
+  BPStore.studioTaxReady = async function () {
+    try { if (sessionStorage.getItem(STUDIO_TAX_KEY) || localStorage.getItem(STUDIO_TAX_KEY)) return; } catch (e) {}
+    if (BPStore.mode() === "supabase" && !BPStore.auth.user()) return;
+    try { await BPStore.config.getPricing(); } catch (e) { /* the default stays */ }
+  };
   BPStore.studioTax = function () {
     if (BPStore._studioTax) return BPStore._studioTax;
     var o = null; try { o = JSON.parse(sessionStorage.getItem(STUDIO_TAX_KEY) || "null"); } catch (e) {}
     if (!o) { try { o = JSON.parse(localStorage.getItem(STUDIO_TAX_KEY) || "null"); } catch (e) {} }
     if (!o || typeof o !== "object") o = null;
     return (BPStore._studioTax = BPStore.tax.resolve(o || {}));
+  };
+  // R305: a sentence written with "GST" in the studio's own tax word (VAT, Sales tax ...); India unchanged
+  BPStore.taxWord = function (text) {
+    var t = BPStore.studioTax(), n = t && t.country !== "IN" ? String(t.name || "Tax") : "";
+    return n ? String(text).replace(/\bGST\b/g, function () { return n; }) : text;
   };
   // ---- per-QUOTE money (live-round1 B11) ------------------------------------------
   // A quote is priced in ITS OWN tax country/currency: pricing.taxCountry (snapshot keys) >
@@ -15849,7 +16098,6 @@ window.HelmUrl = HelmUrl;
   BPStore.quoteTax = function (q) { return BPStore.tax.resolve(BPStore.quoteTaxCfg(q)); };
   BPStore.quoteMoney = function (n, q, opts) {
     var r = q && q.country && q.symbol ? q : BPStore.quoteTax(q), x = Number(n || 0); if (opts && opts.round) x = Math.round(x);
-    if (r.country === "IN") return "\u20b9" + x.toLocaleString("en-IN");
     return BPStore.tax.money(x, r);
   };
   // ---- qts-1018: ONE status label + ONE invoice total for every screen ----------------------
@@ -15937,7 +16185,6 @@ window.HelmUrl = HelmUrl;
   };
   BPStore.studioMoney = function (n, opts) {
     var r = BPStore.studioTax(), x = Number(n || 0); if (opts && opts.round) x = Math.round(x);
-    if (r.country === "IN") return "\u20b9" + x.toLocaleString("en-IN");
     return BPStore.tax.money(x, r);
   };
   // ---- 0094: money across MANY quotes is totalled PER CURRENCY (never ₹ + AED together) ----
@@ -15957,7 +16204,7 @@ window.HelmUrl = HelmUrl;
     cur = String(cur || "").trim().toUpperCase() || "INR";
     var x = Number(n || 0); if (!isFinite(x)) x = 0; if (opts && opts.round) x = Math.round(x);
     if (cur === BPStore.studioCurrency()) return BPStore.studioMoney(x);
-    if (cur === "INR") return "₹" + x.toLocaleString("en-IN");
+    if (cur === "INR") return BPStore.tax.money(x, BPStore.tax.resolve({ taxCountry: "IN" }));
     var cc = { AED: "AE", USD: "US", GBP: "GB", SGD: "SG", AUD: "AU", CAD: "CA" }[cur];
     if (cc) return BPStore.tax.money(x, BPStore.tax.resolve({ taxCountry: cc }));
     return (x < 0 ? "− " : "") + cur + " " + Math.abs(x).toLocaleString("en-US");

@@ -115,7 +115,8 @@ t('discovery / venue / menu / proposal / layout / quote limits', () => {
   assert.match(F.layout({ g_len: '200', g_wid: '' }).errors.g_wid, /both/);
   assert.match(F.layout({ g_len: '10', g_wid: '50' }).errors.g_len, /at least 20/);
   assert.ok(F.layout({ g_len: '', g_wid: '' }).ok && F.layout({ g_len: '200', g_wid: '140.5' }).ok);
-  assert.match(F.quote({ q_chairs: '0' }).errors.q_chairs, /at least 1/);
+  assert.equal(F.quote({ q_chairs: '0' }).errors.q_chairs, undefined);   // R307 (owner): 0 = the venue gives the chairs
+  assert.ok(F.quote({ q_chairs: '-1' }).errors.q_chairs);
   assert.match(F.quote({ q_guests: '10.5' }).errors.q_guests, /whole number/);
   assert.match(F.quote({ q_other: '-1' }).errors.q_other, /negative/);
   assert.match(F.quote({}, { pkgNoPrice: 'Standard — Vegetarian' }).errors.q_platePrice, /has no price set — set it in Settings › Menus/);
@@ -149,7 +150,8 @@ t('flow.html: budget saves with step 1, never marks Discovery; only edited secti
   // each section writes only its own fields (plan row shared by venue + menu notes; discovery row holds the budget)
   assert.match(flow, /function gatherPlan\(which\)\{ const P=planRow\|\|\{\}, ven=which==null\|\|which==="venue", men=which==null\|\|which==="menu";/);
   const sd = flow.slice(flow.indexOf('async function saveDiscovery'), flow.indexOf('async function saveVenue'));
-  assert.match(sd, /discFields\(discRow\)/); assert.doesNotMatch(sd, /#d_bmax/);
+  assert.match(sd, /discFields\(await BPStore\.discovery\.get\(id\)\)/);   // R305: the row as it is on the server now
+  assert.doesNotMatch(sd, /#d_bmax/);
   assert.match(flow, /location:d\.location\|\|null/);   // the Discovery page's location is no longer wiped by a flow save
 });
 t('flow.html: step 1 validated on autosave + explicit save; ticks / next-step from saved data', () => {
@@ -218,7 +220,7 @@ t('resume v3: one browser entry PER QUOTE (fallback), unfinished quotes only, de
   assert.doesNotMatch(flow, /await resumeP/);
 });
 t('unsaved typing survives leaving (same tab), never over a newer server copy', () => {
-  assert.match(flow, /sessionStorage\.setItem\(DRAFT_KEY, JSON\.stringify\(\{ at:Date\.now\(\), v:o \}\)\)/);
+  assert.match(flow, /sessionStorage\.setItem\(DRAFT_KEY, JSON\.stringify\(\{ at:Date\.now\(\), u:userId, b:discBase\(\), v:o \}\)\)/);
   assert.match(flow, /if\(isFinite\(srv\) && \+d\.at && srv>\+d\.at\+1000\)\{ draftClear\(\); return; \}/);
   assert.match(flow, /dirty=false; draftClear\(\); \$\("#leaveModal"\)\.hidden=true;/);
 });
@@ -229,7 +231,7 @@ t('new quotes elsewhere: lead Convert + quote modal refuse a past event date (st
   assert.match(Q, /if\(\(dv && dv<today && dv!==sv\) \|\| \(!dv && de\.getAttribute\("data-date-rejected"\)==="past"\)\)\{ errEl\.textContent="Event date can't be in the past\.";/);
 });
 t('pins', () => {
-  assert.match(flow, /flow-validate\.js\?v=5/); assert.match(flow, /flow-resume\.js\?v=([7-9]|\d{2,})/);
-  assert.match(flow, /flow-autosave\.js\?v=5/); assert.match(flow, /flow-polish\.css\?v=13/);
+  assert.match(flow, /flow-validate\.js\?v=8/); assert.match(flow, /flow-resume\.js\?v=([7-9]|\d{2,})/);
+  assert.match(flow, /flow-autosave\.js\?v=5/); assert.match(flow, /flow-polish\.css\?v=14/);
 });
 console.log(`flow-validation: ${n} passed`);

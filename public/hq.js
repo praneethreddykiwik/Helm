@@ -697,11 +697,21 @@
     call("hq_today_panel").then(function (td) { if (td && !Array.isArray(td) && td.signups) renderAttention(LASTOV[0], LASTOV[1], td); }).catch(function () {});
   }
   function openSignups() { if (!canTab("requests")) return; showTab("requests"); reqTab("signups"); loadRequestsTab(); }
+  function reviewDone(id) {
+    var note = ask("What did you do with this payment? (for example: recorded and plan activated)"); if (note == null) return;
+    call("hq_payment_review_done", { p_id: id, p_note: note || null }).then(function () { refreshToday(); })
+      .catch(showErr);
+  }
   // r282 (0462): Overview -> Today: new sign-ups, trials ending within 3 days, free-trial deletions due within 7 days
   // (hq_today_panel; a database without it shows the older list)
   function renderToday(td, add, open) {
     var seen = {};
     if (!td || typeof td !== "object") return seen;
+    // R307 (0486): a subscription payment that is not in rupees - Razorpay took the money, Helm booked nothing
+    (Array.isArray(td.payment_reviews) ? td.payment_reviews : []).forEach(function (x) {
+      add(attRow("payment", "bad", (x.studio || "Unknown studio") + " — paid " + String(x.currency || "").slice(0, 3) + " " + num(x.amount).toFixed(2) + ", check by hand",
+        "payment " + (x.ref || "") + (x.paid_on ? " on " + date(x.paid_on) : "") + " is not booked: record it and activate the plan, then mark it handled", can("billing.write") ? function () { reviewDone(x.id); } : null, "Mark handled"));
+    });
     var sg = td.signups || {}, un = num(sg.unread);
     if (un > 0) add(attRow("user", "warn", plural(un, "new sign-up", "new sign-ups") + " you haven't opened",
       (signNames(sg.recent, un) || "see New sign-ups") + " · " + int(sg.week) + " new studios in 7 days", canSign() ? openSignups : null, "See them"));
@@ -1231,6 +1241,9 @@
     // r282 (0461): free-trial deletion status of this studio (shown only when it is in the deletion list)
     var tdBox = el("div", { cls: "card", id: "dTrialDel", hidden: "hidden" }); wrap.appendChild(tdBox);
     if (canTab("studios")) loadDetailTrialDel(org, tdBox, my);
+    // R313 (0493): photo renders this month - plan amount, extra pictures from Helm, per-studio number
+    var prBox = el("div", { cls: "card", id: "dRenders" }); wrap.appendChild(prBox);
+    if (canTab("studios")) loadRenders(org, prBox).catch(function () { prBox.hidden = true; });
 
     var bName = el("button", { cls: "btn primary", type: "button", text: "Change studio name & link" });
     bName.addEventListener("click", function () { dTab("ident"); });
@@ -1564,7 +1577,55 @@
     "hq.subscription.set": "Subscription changed", "hq.subscription.activate": "Plan activated", "hq.payment.record": "Payment recorded",
     "hq.payment.void": "Payment voided", "hq.trial.extend": "Trial extended", "hq.studio_account.set": "Business details saved", "hq.mfa.reset": "Two-step reset",
     "hq.reveal": "A masked detail was shown", "hq.credit.grant": "Credit added", "hq.studio.owner_recover": "Studio owner recovered",
-    "hq.studio.member_promote": "Member made admin", "hq.studio.member_deactivate": "Studio login deactivated" };
+    "hq.studio.member_promote": "Member made admin", "hq.studio.member_deactivate": "Studio login deactivated",
+    "hq.render.topup": "Extra photo renders added", "hq.render.override": "Photo renders per month changed" };
+  /* R313 (0493): one studio's photo renders this month (hq_render_studio) + Billing edit: extra pictures for this month
+     (note required, in the activity log) and a per-studio number in place of the plan's */
+  async function loadRenders(org, box) {
+    var r = await call("hq_render_studio", { p_org: org });
+    clear(box);
+    if (!r || Array.isArray(r)) { box.hidden = true; return; }
+    box.appendChild(el("h2", { text: "Photo renders this month" }));
+    box.appendChild(el("div", { cls: "facts" }, [
+      fact("Used", int(r.used_this_month) + " of " + int(r.limit)),
+      fact("Plan includes", int(r.plan_allowance) + (r.plan_name ? " (" + r.plan_name + ")" : "")),
+      fact("Per-studio number (Helm)", r.hq_override != null ? int(r.hq_override) + " a month" : "not set (plan amount)"),
+      fact("Extra from Helm", int(r.topup_this_month)),
+      fact("Cost estimate", "US$" + Number(r.cost_this_month_usd || 0).toFixed(2))]));
+    var ul = el("ul", { cls: "list" });
+    (Array.isArray(r.topups) ? r.topups : []).forEach(function (t) {
+      ul.appendChild(el("li", null, [el("span", { cls: "m", text: "+" + int(t.images) + " · " + (t.note || "") }),
+        el("span", { cls: "muted", text: ist(t.granted_at) + (t.granted_by ? " · " + t.granted_by : "") })]));
+    });
+    if (ul.firstChild) box.appendChild(ul);
+    if (!can("billing.write")) return;
+    var n = el("input", { type: "number", min: "1", max: "10000", step: "1", "aria-label": "Extra pictures", placeholder: "50" });
+    var note = el("input", { type: "text", maxlength: "500", "aria-label": "Note", placeholder: "Who asked, paid or free" });
+    var bGive = el("button", { cls: "btn primary", type: "button", text: "Add extra pictures for this month" });
+    bGive.addEventListener("click", function () {
+      var v = Number(n.value);
+      if (!Number.isInteger(v) || v < 1 || v > 10000) { showErr(new Error("Extra pictures: a whole number from 1 to 10000")); return; }
+      if (String(note.value || "").trim().length < 3) { showErr(new Error("Add a note (who asked, paid or free)")); return; }
+      busy(bGive, function () { return call("hq_render_topup", { p_org: org, p_images: v, p_note: note.value }).then(function () { okMsg("Extra pictures added for this month."); return loadRenders(org, box); }); });
+    });
+    var ov = el("input", { type: "number", min: "0", max: "100000", step: "1", "aria-label": "Pictures per month for this studio", placeholder: "plan" });
+    if (r.hq_override != null) ov.value = r.hq_override;
+    var ovNote = el("input", { type: "text", maxlength: "500", "aria-label": "Reason", placeholder: "Why (required)" });
+    var bOv = el("button", { cls: "btn", type: "button", text: "Save per-studio number" });
+    bOv.addEventListener("click", function () {
+      var s = String(ov.value || "").trim();
+      if (s && !(/^\d+$/.test(s) && Number(s) <= 100000)) { showErr(new Error("Pictures per month: 0 to 100000, or empty for the plan amount")); return; }
+      if (String(ovNote.value || "").trim().length < 3) { showErr(new Error("Add a note (why)")); return; }
+      busy(bOv, function () { return call("hq_render_override_set", { p_org: org, p_monthly: s === "" ? null : Number(s), p_note: ovNote.value }).then(function () { okMsg("Saved."); return loadRenders(org, box); }); });
+    });
+    box.appendChild(el("div", { cls: "form" }, [el("label", { cls: "fld" }, [el("span", { text: "Extra pictures (this month only)" }), n]),
+      el("label", { cls: "fld wide" }, [el("span", { text: "Note" }), note])]));
+    box.appendChild(el("div", { cls: "actions" }, [bGive]));
+    box.appendChild(el("div", { cls: "form" }, [el("label", { cls: "fld" }, [el("span", { text: "Pictures per month for this studio (empty = plan)" }), ov]),
+      el("label", { cls: "fld wide" }, [el("span", { text: "Reason" }), ovNote])]));
+    box.appendChild(el("div", { cls: "actions" }, [bOv]));
+    box.appendChild(el("p", { cls: "muted", text: "Online payment is not switched on: agree the price with the studio, then add the pictures here. Every change is in Security & activity." }));
+  }
   async function loadUsage(org, box, d, useBox) {
     var u = await call("hq_studio_usage", { p_org: org }); u = u && !Array.isArray(u) ? u : {};
     if (useBox) {
@@ -1667,6 +1728,18 @@
     if (!t || !isFinite(n) || !(n > 0) || n > 100000) throw new Error("Type the exchange rate: rupees for 1 " + (cur || "unit") + " (more than 0, up to 100000)");
     return n;
   }
+  // pure (R305): the start date to propose. A plan that is still running renews the day AFTER it ends, so no paid day is lost.
+  function renewFrom(sub, today) {
+    var end = String((sub && sub.current_period_end) || "").slice(0, 10);
+    if (!sub || sub.status !== "active" || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < today) return "";
+    return new Date(Date.parse(end + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+  }
+  // pure (R305): paid days that a period starting on start would overwrite
+  function paidDaysLost(sub, start, today) {
+    var next = renewFrom(sub, today); if (!next || !/^\d{4}-\d{2}-\d{2}$/.test(String(start || "")) || start >= next) return 0;
+    var from = start > today ? start : today;
+    return Math.max(0, Math.round((Date.parse(next + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 864e5));
+  }
   function activateBox(org, name, sub, billCurrency) {
     var box = el("div", { id: "activatePlan", cls: "card" });
     box.appendChild(el("h2", { text: "Activate plan" }));
@@ -1684,7 +1757,7 @@
     var meth = el("select", { "aria-label": "Paid by" });
     [["upi", "UPI"], ["bank", "Bank transfer"], ["card", "Card"], ["cash", "Cash"], ["other", "Other"]].forEach(function (o) { meth.appendChild(el("option", { value: o[0], text: o[1] })); });
     var today = istDay(Date.now());
-    var start = el("input", { type: "date", "aria-label": "Period start" }); start.value = today;
+    var start = el("input", { type: "date", "aria-label": "Period start" }), next = renewFrom(sub, today); start.value = next || today;
     var paid = el("input", { type: "date", "aria-label": "Paid on" }); paid.value = today;
     var ref = el("input", { type: "text", maxlength: "120", placeholder: "UTR / reference", "aria-label": "Payment reference" });
     // r122 (A): paid in which currency (the studio's billing currency by default) + the rate to INR for any other one
@@ -1696,6 +1769,7 @@
     var fxFld = field("Rate: rupees for 1 " + defCur, fxIn);
     var showFx = function () { fxFld.hidden = selCur.value === "INR"; var s = fxFld.querySelector ? fxFld.querySelector("span") : null; if (s) s.textContent = "Rate: rupees for 1 " + selCur.value; };
     selCur.addEventListener("change", showFx); showFx();
+    if (next) box.appendChild(el("div", { cls: "muted", text: "Current plan runs to " + date(sub.current_period_end) + ". The new period starts the day after. To change the plan today instead, set Period start to today." }));
     var endTxt = el("div", { cls: "muted" });
     var showEnd = function () { var e = periodEnd(start.value, selIv.value); endTxt.textContent = e ? "Plan period: " + date(start.value) + " – " + date(e) : ""; };
     selIv.addEventListener("change", showEnd); start.addEventListener("change", showEnd); showEnd();
@@ -1704,10 +1778,10 @@
     go.addEventListener("click", function () {
       if (go.disabled) return;
       var a; try { a = activateArgs(org, selPlan.value, selIv.value, amt.value, meth.value, start.value, paid.value, ref.value, selCur.value, fxIn.value); } catch (e) { showErr(e); return; }
-      var pe = periodEnd(a.p_period_start || today, a.p_interval);
+      var pe = periodEnd(a.p_period_start || today, a.p_interval), lost = paidDaysLost(sub, a.p_period_start || today, today);
       if (!window.confirm("Activate " + (selPlan.options[selPlan.selectedIndex] ? selPlan.options[selPlan.selectedIndex].text.split(" · ")[0] : a.p_plan_code) +
         " (" + a.p_interval + ") for " + (name || "this studio") + "?\n\nPayment " + moneyBoth(a.p_amount, a.p_currency) + (a.p_fx_rate_to_inr ? " at " + a.p_fx_rate_to_inr + " INR per " + a.p_currency : "") + " by " + a.p_method + (a.p_reference ? " (" + a.p_reference + ")" : "") +
-        "\nPeriod " + date(a.p_period_start || today) + " – " + date(pe) + "\n\nThis records the payment with a GST invoice and makes the plan active now.")) return;
+        "\nPeriod " + date(a.p_period_start || today) + " – " + date(pe) + (lost ? "\n\nCareful: " + lost + (lost === 1 ? " already paid day" : " already paid days") + " will be lost (the current plan runs to " + date(sub.current_period_end) + ")." : "") + "\n\nThis records the payment with a GST invoice and makes the plan active now.")) return;
       go.disabled = true;
       call("hq_activate_plan", a).then(function (r) {
         var inv = r && r.payment && r.payment.invoice_no;
@@ -2675,6 +2749,9 @@
     $("#plCode").value = p.code || ""; $("#plCode").readOnly = !!p.code; $("#plName").value = p.name || ""; $("#plActive").checked = p.code ? !!p.active : true;
     $("#plPrice").value = p.price_monthly == null ? "" : p.price_monthly; $("#plInrY").value = ir.yearly == null ? "" : ir.yearly;
     $("#plUsdM").value = u.monthly == null ? "" : u.monthly; $("#plUsdY").value = u.yearly == null ? "" : u.yearly;
+    // R313 (0493): photo renders included per month; empty = the Helm default for that plan (shown as the placeholder)
+    var rn = $("#plRenders"); if (rn) { rn.value = p.photo_renders_stored == null ? "" : p.photo_renders_stored; rn.placeholder = p.photo_renders_monthly == null ? "30" : String(p.photo_renders_monthly);
+      rn.dataset.was = p.photo_renders_stored == null ? "" : String(p.photo_renders_stored); }
     var co = planCo.filter(function (x) { return x.code === p.code; })[0];
     if (co) fillPlanCoForm(co, "INR"); else { $("#pcCode").value = p.code || ""; $("#pcDesc").value = ""; $("#pcFeat").value = ""; $("#pcRzpM").value = ""; $("#pcRzpY").value = ""; clear($("#pcCur")).appendChild(el("option", { value: "INR", text: "INR" })); }
     ed.hidden = false; try { ed.scrollIntoView({ behavior: "smooth", block: "start" }); $("#plName").focus(); } catch (e) {}
@@ -2695,7 +2772,7 @@
     plans.forEach(function (p) {
       var edit = el("button", { cls: "btn sm", type: "button", text: "Edit" }), u = usd[p.code] || {};
       edit.addEventListener("click", function () { openPlanEditor(p, u, inr[p.code] || {}); });
-      tb.appendChild(el("tr", null, [el("td", null, [el("strong", { text: p.name }), el("div", { cls: "muted m", text: p.code })]),
+      tb.appendChild(el("tr", null, [el("td", null, [el("strong", { text: p.name }), el("div", { cls: "muted m", text: p.code + (p.photo_renders_monthly != null ? " · " + int(p.photo_renders_monthly) + " photo renders / month" : "") })]),
         el("td", { cls: "n", text: moneyRaw(p.price_monthly, p.currency) }),   // r126: this column is the plan's own currency, the two USD columns sit beside it
         el("td", { cls: "n", text: u.monthly == null ? "—" : moneyRaw(u.monthly, "USD") }), el("td", { cls: "n", text: u.yearly == null ? "—" : moneyRaw(u.yearly, "USD") }),
         el("td", null, [el("span", { cls: "pill " + (p.active ? "ok" : ""), text: p.active ? "visible" : "hidden" })]), el("td", { cls: "n", text: int(p.studios) }), el("td", null, [can("billing.write") ? edit : null])]));
@@ -2780,6 +2857,12 @@
     if (u) st.push(["the USD prices", function () { return call("hq_upsert_plan_price", u); }]);   // r25: the fixed USD price next to INR
     if (iy) st.push(["the ₹ yearly price", function () { return call("hq_upsert_plan_price", { p_plan_code: code, p_currency: "INR", p_price_monthly: pm, p_price_yearly: Number(iy) }); }]);
     if (co) st.push(["the website / checkout text", function () { return call("hq_set_plan_checkout", co); }]);
+    // R313 (0493): photo renders per month - saved only when changed (empty = back to the Helm default)
+    var rn = $("#plRenders"), rv = rn ? String(rn.value || "").trim() : "";
+    if (rn && rv !== (rn.dataset.was || "")) {
+      if (rv && !(/^\d+$/.test(rv) && Number(rv) <= 100000)) { showErr(new Error("Photo renders per month: a whole number from 0 to 100000 (or empty for the Helm default)")); return; }
+      st.push(["the photo renders per month", function () { return call("hq_set_plan_renders", { p_code: code, p_images: rv === "" ? null : Number(rv) }); }]);
+    }
     busy($("#btnPlan"), function () { return saveSteps(st).then(function () { okMsg("Plan saved. Visible plans show on the website pricing page."); $("#planEditor").hidden = true; loadPlans().catch(showErr); },
       function (e) { loadPlans().catch(function () {}); throw e; }); });
   }
@@ -2837,7 +2920,7 @@
   /* ---------------- r27 (0277): the HQ team - roles, two-step, sessions, monitoring ----------------
      hq_staff_list (staff.read) gives HQ people only - never studio data. Owners add people / change roles; Owner +
      Security pause people and sign them out everywhere. The database checks every one of these again. */
-  var ACT_WORDS = { "hq.view": "looked", "hq.staff.invite": "added someone to HQ", "hq.staff.role": "changed a role", "hq.staff.suspend": "paused someone",
+  var ACT_WORDS = { "hq.view": "looked", "hq.render.topup": "added extra photo renders", "hq.render.override": "changed a studio's photo renders per month", "hq.staff.invite": "added someone to HQ", "hq.staff.role": "changed a role", "hq.staff.suspend": "paused someone",
     "hq.staff.restore": "gave access back", "hq.staff.remove": "removed someone", "hq.staff.signout": "signed someone out", "hq.staff.settings": "changed sign-in rules",
     "hq.studio.suspend": "paused a studio", "hq.studio.reactivate": "restarted a studio", "hq.studio.identity": "changed a studio name / link",
     "hq.subscription.activate": "activated a plan", "hq.payment.record": "recorded a payment", "hq.payment.void": "voided a payment",
@@ -2847,7 +2930,7 @@
     "hq.subscription.set": "changed a subscription by hand", "hq.subscription.activated": "activated a plan", "hq.studio_account.set": "saved a studio's business details",
     "hq.studio.owner_recover": "recovered a studio owner", "hq.studio.member_promote": "made a studio member an admin", "hq.studio.member_deactivate": "deactivated a studio login", "hq.studio.flag_clear": "cleared a studio flag", "hq.studio.test_mode": "switched a test studio on / off", "hq.billing.auto_past_due": "marked a studio past due (automatic)",
     "hq.billing.refresh": "refreshed past-due", "hq.billing.settings": "changed invoice settings", "hq.checkout.settings": "changed checkout settings",
-    "hq.payment.provider_settled": "a payment settled online", "hq.payment.realised": "marked an export payment realised", "hq.plan.checkout": "changed a plan's website text",
+    "hq.payment.provider_settled": "a payment settled online", "hq.payment.needs_review": "kept a payment to check by hand", "hq.payment.review_done": "marked a payment as handled", "hq.payment.realised": "marked an export payment realised", "hq.plan.checkout": "changed a plan's website text",
     "hq.plan.price": "changed a plan price", "hq.plan.upsert": "saved a plan", "hq.tax_rule.upsert": "saved a tax rule", "hq.operator.add": "added someone to HQ", "hq.operator.remove": "removed someone from HQ",
     "hq.referral.approve": "approved a referral", "hq.referral.attach": "attached a referral", "hq.referral.code_off": "turned a referral code off", "hq.referral.code_on": "turned a referral code on",
     "hq.referral.partner_code": "saved a partner code", "hq.referral.reject": "rejected a referral", "hq.referral.settings": "changed referral settings", "hq.referral.tick": "checked referrals (automatic)",

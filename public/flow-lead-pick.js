@@ -57,8 +57,9 @@
 
     function setField(id, v) { var el = $(id); if (!el) return; el.value = v; el.dispatchEvent(new root.Event("input", { bubbles: true })); el.dispatchEvent(new root.Event("change", { bubbles: true })); }
     function snapshot() { var o = {}; FIELDS.forEach(function (k) { var el = $(k); o[k] = el ? el.value : ""; }); return o; }
+    function keepTied(l) { try { if (!store) return; if (l) store.setItem(KEY + ":tied", JSON.stringify(l)); else store.removeItem(KEY + ":tied"); } catch (e) {} }
     function missing() { return NEED.filter(function (n) { var el = $(n[0]); return el && !String(el.value || "").trim(); }).map(function (n) { return n[1]; }); }
-    function remember() { try { if (!store) return; if (chosen) store.setItem(KEY, JSON.stringify(chosen)); else store.removeItem(KEY); } catch (e) {} }
+    function remember() { try { if (!store) return; if (chosen) store.setItem(KEY, JSON.stringify(Object.assign({ before: before }, chosen))); else store.removeItem(KEY); } catch (e) {} }
 
     function pick(l) {
       if (done) return;
@@ -120,14 +121,20 @@
       chosen: function () { return done ? null : chosen; },
       pick: pick, reset: reset,
       // the page was reloaded with unsaved typing: the draft brought the boxes back, this brings back WHICH lead they came from
-      restore: function () { var v = null; try { v = store && JSON.parse(store.getItem(KEY) || "null"); } catch (e) {}
+      restore: function () { var v = null, t = null; try { t = store && JSON.parse(store.getItem(KEY + ":tied") || "null"); } catch (e) {} if (t && t.id) linked = { id: String(t.id), name: String(t.name || "Lead"), source: t.source || null, status: t.status || "new", maybe: true };
+        try { v = store && JSON.parse(store.getItem(KEY) || "null"); } catch (e) {}
         var el = $("c_name"); if (!v || !v.id || !el || !String(el.value || "").trim()) { chosen = null; remember(); return false; }
-        chosen = { id: String(v.id), name: String(v.name || "Lead"), source: v.source || null, status: v.status || "new" }; input.value = chosen.name; clear.hidden = false; note.textContent = "Filled from " + chosen.name + "."; return true; },
+        chosen = { id: String(v.id), name: String(v.name || "Lead"), source: v.source || null, status: v.status || "new" }; input.value = chosen.name; clear.hidden = false; note.textContent = "Filled from " + chosen.name + ".";
+        if (v.before && typeof v.before === "object") { before = {}; FIELDS.forEach(function (k) { before[k] = String(v.before[k] == null ? "" : v.before[k]); }); }   // R309: Clear after a reload empties the lead's answers too
+        return true; },
       // step 1 is saved. No lead picked = the quote has made its own, nothing left to pick. A picked lead is now linked; it
       // can still be swapped (or cleared) while the page is open - the next save of step 1 lets the old one go.
       linked: function () { return linked; },
+      // R309: the pair (lead, this quote) the page is about to write, or null when it was let go - kept over a reload, so a save that
+      // failed half-way never leaves a lead on a quote for someone else. { maybe: true } = not confirmed yet
+      tied: function (l) { linked = l || null; keepTied(linked); },
       saved: function (used) {
-        linked = used || null;
+        linked = used || null; keepTied(null);
         if (!linked) { if (!chosen) { done = true; close(); host.hidden = true; remember(); } return; }
         if (chosen && chosen.id === linked.id && !isOpen) note.textContent = "Linked to the lead " + linked.name + ". Wrong one? Pick another, or press Clear.";
       },

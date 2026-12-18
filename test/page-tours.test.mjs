@@ -87,10 +87,9 @@ t('Roles & access tour: can see vs can change, admin always full, the Finance sw
   assert.match(by('#matrix .chip:not(.perm) .pen').title, /Can change/);
   assert.match(by('#mgrClose').title, /Managers can close events/);
   assert.match(by('#matrix .chip:not(.perm) .pen').desc, /change things/);
-  assert.match(by('#matrix .chip[data-area="discount_approve"]').title, /Finance: approve discounts/);
-  assert.match(by('#matrix .chip[data-area="discount_approve"]').desc, /Nobody can approve their own/);
-  assert.match(by('#matrix .chip[data-area="close_owed"]').title, /Finance: close with money owed/);
-  assert.match(by('#matrix .chip[data-area="close_owed"]').desc, /reason/);
+  // R311: the matrix groups fold - the two money switches are one step on the "Money & closing events" group
+  { const m = by('#matrix .rm-fold[data-rm-grp="Money & closing events"] > summary');
+    assert.match(m.desc, /approve discounts \(nobody approves their own\)/); assert.match(m.desc, /reason/); }
   // the Finance permissions the steps point at are real access-matrix areas
   const S = r('store-api.js');
   assert.match(S, /key: "discount_approve", label: "Approve discounts \(price decreases\)"[^}]*group: "Finance", permission: true/);

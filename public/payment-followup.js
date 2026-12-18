@@ -176,6 +176,10 @@
   function fillForm(quoteId) {
     var o = prefill(quoteId), amt = document.getElementById("pay_amount"); if (!o || !amt || !onFlow()) return;
     var old = document.getElementById("pfuForm"); if (old) return;
+    // R305: how the client says they paid, and their reference - unless the person already chose something
+    var sel = document.getElementById("pay_method"), ref = document.getElementById("pay_ref");
+    if (sel && o.method && sel.value === "cash" && sel.querySelector('option[value="' + String(o.method).replace(/[^a-z_]/g, "") + '"]')) { sel.value = o.method; try { sel.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {} }
+    if (ref && !ref.value && o.reference) ref.value = o.reference;
     amt.value = String(o.amount); try { amt.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
     var host = document.getElementById("payAdv"); if (!host) return;
     var p = el("p", "psch-soft pfu-form"); p.id = "pfuForm"; p.setAttribute("role", "status");

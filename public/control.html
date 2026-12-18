@@ -20,7 +20,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1240px;margin:0 auto;padding:0 24px 60px}   /* r22: room for the settings nav + a full-width members table (was 960px) */
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;flex-wrap:wrap;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -286,19 +286,19 @@
 </style>
 <link rel="stylesheet" href="pkg-review.css?v=4">
 <link rel="stylesheet" href="comms-settings.css?v=3"><link rel="stylesheet" href="task-reminders.css?v=4"><link rel="stylesheet" href="money-lock.css?v=2">
-<link rel="stylesheet" href="payment-schedule.css?v=8"><link rel="stylesheet" href="automations.css?v=6">
+<link rel="stylesheet" href="payment-schedule.css?v=8"><link rel="stylesheet" href="automations.css?v=8">
 <link rel="stylesheet" href="delivery-tracker.css?v=2">
 <link rel="stylesheet" href="venues.css?v=8">
-<link rel="stylesheet" href="studio-templates.css?v=5"><link rel="stylesheet" href="asset-price-grid.css?v=3">
+<link rel="stylesheet" href="studio-templates.css?v=5"><link rel="stylesheet" href="asset-price-grid.css?v=4">
 <link rel="stylesheet" href="menu-pkg-editor.css?v=6"><link rel="stylesheet" href="layout-rules.css?v=1">
 <link rel="stylesheet" href="team-safety.css?v=4"><link rel="stylesheet" href="team-status.css?v=5">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="event-reminders.css?v=2">
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
-<link rel="stylesheet" href="control-split.css?v=19">
+<link rel="stylesheet" href="control-split.css?v=23">
 <link rel="stylesheet" href="roles-matrix.css?v=2"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="studio-links.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -328,10 +328,54 @@
 
     <!-- ============ PRICING PANE ============ -->
     <div id="pane-pricing">
-    <div class="card" id="accCard" hidden>
-      <h3>Studio account</h3>
-      <p class="mnote">Used on your Helm invoices (GST place of supply) and for Helm to reach you. Contact phone numbers are visible only to studio admins and Helm.</p>
-      <div id="accBody"></div>
+    <!-- R308: cards stand in the order they show in their section (the Settings menu script groups them) -->
+    <!-- ==== Studio > General ==== -->
+    <div class="card" id="orgCard">
+      <h3>Studio profile</h3>
+      <p class="mnote">What clients see on quotes, booklets and e-mails.</p>
+      <div id="billPrompt" class="msg warn" role="status" data-no-toast hidden></div>
+      <div id="orgMsg" role="status" aria-live="polite"></div>
+      <div id="orgErr"></div>
+      <div class="grid">
+        <div class="fld"><label for="o_name">Studio / business name <svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z"/></svg></label><input id="o_name" maxlength="120" autocomplete="organization" placeholder="e.g. Aurora Events" readonly aria-readonly="true" aria-describedby="o_name_lock"><p class="lock-note" id="o_name_lock">Set when the studio was created. Contact Helm support to change it.</p></div>
+        <div class="fld"><label for="o_logo">Logo URL</label><input id="o_logo" type="url" maxlength="600" spellcheck="false" placeholder="https://…/logo.png"><p class="mnote">Shown on the client portal, proposal and booklet.</p></div>
+        <div class="fld"><label for="o_phone">Business phone *</label><input id="o_phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Enter business phone" data-ph-own="1"></div>
+        <div class="fld"><label for="o_email">Business email</label><input id="o_email" type="email" maxlength="254" autocomplete="email" spellcheck="false" placeholder="hello@studio.com" aria-describedby="o_email_hint"><p class="lock-note" id="o_email_hint">Client replies go here. If empty, they go to the studio owner's email.</p></div>
+        <div class="fld" id="o_location_fld"><label for="o_location">Location (city, country) *</label><input id="o_location" maxlength="120" autocomplete="off" placeholder="e.g. Hyderabad, India"></div>
+        <div class="fld cs-locrow"><span class="p-clbl">Location shown to clients</span><p class="lock-note">The same as the city in your billing details.</p><button type="button" class="loc-link" id="o_locown" aria-controls="o_location_fld" aria-expanded="false" hidden>Different city shown to clients?</button></div>
+      </div>
+      <h4 class="cs-gh">Country, tax and time</h4>
+      <div class="grid">
+        <div class="fld"><label for="o_country">Country (sets tax &amp; currency)</label><select id="o_country" data-picker="search"></select></div>
+        <div class="fld"><label for="o_currency">Currency</label><input id="o_currency" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="INR"></div>
+        <div class="fld"><label for="o_gst" id="o_gst_lbl">GSTIN (optional)</label><input id="o_gst" maxlength="40" autocapitalize="characters" spellcheck="false" placeholder="22AAAAA0000A1Z5"></div>
+        <div class="fld"><label for="o_tz">Timezone</label><input id="o_tz" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Asia/Kolkata"></div>
+      </div>
+      <h4 class="cs-gh">Billing details</h4>
+      <p class="mnote">Shown on quotations and invoices. Required: legal name, address, city, state, PIN, business phone and location.</p>
+      <div class="grid">
+        <div class="fld"><label for="o_legal">Legal / business name *</label><input id="o_legal" maxlength="120" autocomplete="organization"></div>
+        <div class="fld"><label for="o_line1">Billing address *</label><input id="o_line1" maxlength="160" autocomplete="address-line1"></div>
+        <div class="fld"><label for="o_line2">Address line 2</label><input id="o_line2" maxlength="160" autocomplete="address-line2"></div>
+        <div class="fld"><label for="o_city">City *</label><input id="o_city" maxlength="60" autocomplete="address-level2"></div>
+        <div class="fld"><label for="o_state" id="o_state_lbl">State *</label><select id="o_state_sel" autocomplete="address-level1" hidden></select><input id="o_state" maxlength="60" autocomplete="address-level1" list="o_state_list"><datalist id="o_state_list"></datalist></div>
+        <div class="fld"><label for="o_pin" id="o_pin_lbl">PIN code *</label><input id="o_pin" maxlength="6" inputmode="numeric" pattern="[1-9][0-9]{5}" autocomplete="postal-code" placeholder="6-digit PIN"></div>
+      </div>
+      <div class="actions"><button type="button" class="btn primary" id="o_save">Save studio settings</button></div>
+      <div id="orgSaveMsg" role="status" aria-live="polite"></div>
+      <div class="s-e3ae377" id="slugBox" hidden>
+        <h4 class="cs-gh">Studio link <svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z"/></svg></h4>
+        <p class="slug-url"><b id="slugUrlVal">helm.events/your-studio</b></p>
+        <p class="mnote s-759e41d">Your workspace and every link you send clients and crew start with it, e.g. <code id="slugPreview">www.helm.events/your-studio/quote/…</code>.</p>
+        <p class="lock-note" id="slugLock">Set when the studio was created. Contact Helm support to change it.</p>
+      </div>
+    </div>
+    <div class="card" id="tdControl" data-td-control hidden aria-label="Demo data"></div>
+    <div class="card" id="tuControl" data-tu-control hidden aria-label="Sample data"></div>
+    <!-- ==== Studio > Plan & billing ==== -->
+    <div class="card" id="subCard" hidden>
+      <h3>Subscription</h3>
+      <div id="subBody"></div>
     </div>
     <!-- R247 (0429, FILE-04): how full the studio's file storage is (storage-usage-settings.js; hidden without 0429 / access) -->
     <div class="card" id="stoCard" hidden>
@@ -341,108 +385,12 @@
       <p class="mnote" id="sto_line" role="status"></p>
       <ul class="sto-list" id="sto_list"></ul>
     </div>
-    <div class="card" id="tdControl" data-td-control hidden aria-label="Demo data"></div>
-    <div class="card" id="tuControl" data-tu-control hidden aria-label="Sample data"></div>
-    <div class="card" id="subCard" hidden>
-      <h3>Subscription</h3>
-      <div id="subBody"></div>
+    <div class="card" id="accCard" hidden>
+      <h3>Details Helm uses to bill and contact you</h3>
+      <p class="mnote">Helm uses these to bill your studio and reach you. Clients never see them. Contact phone numbers are visible only to studio admins and Helm. Boxes marked * are needed.</p>
+      <div id="accBody"></div>
     </div>
-    <div class="card">
-      <h3>Organization / studio</h3>
-      <div id="billPrompt" class="msg warn" role="status" data-no-toast hidden></div>
-      <div id="orgMsg" role="status" aria-live="polite"></div>
-      <div id="orgErr"></div>
-      <div class="grid">
-        <div class="fld"><label for="o_country">Country (sets tax &amp; currency)</label><select id="o_country" data-picker="search"></select></div>
-        <div class="fld"><label for="o_name">Studio / business name <svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z"/></svg></label><input id="o_name" maxlength="120" autocomplete="organization" placeholder="e.g. Aurora Events" readonly aria-readonly="true" aria-describedby="o_name_lock"><p class="lock-note" id="o_name_lock">Set when the studio was created. Contact Helm support to change it.</p></div>
-        <div class="fld"><label for="o_email">Business email</label><input id="o_email" type="email" maxlength="254" autocomplete="email" spellcheck="false" placeholder="hello@studio.com" aria-describedby="o_email_hint"><p class="lock-note" id="o_email_hint">Client replies go here. If empty, they go to the studio owner's email.</p></div>
-        <div class="fld"><label for="o_phone">Business phone *</label><input id="o_phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Enter business phone" data-ph-own="1"></div>
-        <div class="fld" id="o_location_fld"><label for="o_location">Location (city, country) *</label><input id="o_location" placeholder="e.g. Hyderabad, India"></div>
-        <div class="fld"><label for="o_logo">Logo URL</label><input id="o_logo" type="url" maxlength="600" spellcheck="false" placeholder="https://…/logo.png"></div>
-        <div class="fld"><label for="o_accent">Accent colour</label><input id="o_accent" maxlength="12" spellcheck="false" placeholder="#047857"></div>
-        <div class="fld"><label for="o_currency">Currency</label><input id="o_currency" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="INR"></div>
-        <div class="fld"><label for="o_tz">Timezone</label><input id="o_tz" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Asia/Kolkata"></div>
-        <div class="fld"><label for="o_gst" id="o_gst_lbl">GSTIN (optional)</label><input id="o_gst" maxlength="40" autocapitalize="characters" spellcheck="false" placeholder="22AAAAA0000A1Z5"></div>
-      </div>
-      <h3>Billing details</h3>
-      <p class="mnote">Shown on quotations and invoices. Required: legal name, address, city, state, PIN, business phone and location.</p>
-      <div class="grid">
-        <div class="fld"><label for="o_legal">Legal / business name *</label><input id="o_legal" maxlength="120" autocomplete="organization"></div>
-        <div class="fld"><label for="o_line1">Billing address *</label><input id="o_line1" maxlength="160" autocomplete="address-line1"></div>
-        <div class="fld"><label for="o_line2">Address line 2</label><input id="o_line2" maxlength="160" autocomplete="address-line2"></div>
-        <div class="fld"><label for="o_city">City *</label><input id="o_city" maxlength="60" autocomplete="address-level2"><button type="button" class="loc-link" id="o_locown" aria-controls="o_location_fld" aria-expanded="false" hidden>Different city shown to clients?</button></div>
-        <div class="fld"><label for="o_state" id="o_state_lbl">State *</label><select id="o_state_sel" autocomplete="address-level1" hidden></select><input id="o_state" maxlength="60" autocomplete="address-level1" list="o_state_list"><datalist id="o_state_list"></datalist></div>
-        <div class="fld"><label for="o_pin" id="o_pin_lbl">PIN code *</label><input id="o_pin" maxlength="6" inputmode="numeric" pattern="[1-9][0-9]{5}" autocomplete="postal-code" placeholder="6-digit PIN"></div>
-      </div>
-      <div class="actions"><button type="button" class="btn primary" id="o_save">Save studio settings</button></div>
-      <div id="orgSaveMsg" role="status" aria-live="polite"></div>
-      <div class="s-e3ae377" id="slugBox" hidden>
-        <h3 class="s-58d955e">Studio link <svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z"/></svg></h3>
-        <p class="slug-url"><b id="slugUrlVal">helm.events/your-studio</b></p>
-        <p class="mnote s-759e41d">Your workspace and every link you send clients and crew start with it, e.g. <code id="slugPreview">www.helm.events/your-studio/quote/…</code>.</p>
-        <p class="lock-note" id="slugLock">Set when the studio was created. Contact Helm support to change it.</p>
-      </div>
-    </div>
-
-    <!-- client link auto-expire (0039) — revealed for studio admins only -->
-    <div class="card" id="lxCard" hidden>
-      <h3>Client links — auto-expire</h3>
-      <p class="mnote">Optional. When on, every link you send outside the studio stops working a set number of calendar days (weekends count) after it was sent. It never makes a link last longer: if the usual limit after the event comes first, that one still applies.</p>
-      <div id="lxMsg" role="status" aria-live="polite"></div>
-      <div id="lxErr"></div>
-      <div class="lxswitchrow">
-        <label class="lxtoggle" for="lx_on"><input type="checkbox" role="switch" id="lx_on" aria-describedby="lx_state"> <span>Auto-expire client links</span></label>
-        <span class="lxstate" id="lx_state" aria-live="polite">Disabled</span>
-      </div>
-      <div class="grid s-56f4356">
-        <div class="fld"><label for="lx_days">Days after the link is sent (1–365)</label><input id="lx_days" type="number" min="1" max="365" step="1" inputmode="numeric" value="10" aria-describedby="lx_example" data-hardened="1"></div>
-      </div>
-      <p class="mnote s-d2c171b" id="lx_example" aria-live="polite">Off — links follow only the usual limits after the event.</p>
-      <details class="lxwhich">
-        <summary>Which links this covers</summary>
-        <ul>
-          <li><b>Quote approval link</b> — and the client portal and payment pages it opens (counted from when the link was first created).</li>
-          <li><b>Payment links</b> — a pay-online link never outlives the approval link it came from.</li>
-          <li><b>Proposal link</b> — counted from when it was first published.</li>
-          <li><b>Crew task links</b> — counted from the last time a task was assigned to that person.</li>
-          <li><b>Invitation websites</b> (and their photos) — counted from when the site was published. Invitations usually go out weeks before the event, so a short limit will switch them off before the day.</li>
-        </ul>
-      </details>
-      <fieldset class="lxmove" id="lx_moveSet" hidden>
-        <legend>When a quote's client link expires (and it was never approved, confirmed or paid)</legend>
-        <label for="lx_move_keep"><input type="radio" name="lx_move" id="lx_move_keep" value="keep" checked> Keep it in Quotes <span>(default)</span></label>
-        <label for="lx_move_archive"><input type="radio" name="lx_move" id="lx_move_archive" value="archive"> Move to Archive</label>
-        <label for="lx_move_delete"><input type="radio" name="lx_move" id="lx_move_delete" value="delete"> Move to Deleted quotes <span>(nothing is erased — restore it any time)</span></label>
-        <p class="mnote s-937b1b6" id="lx_moveNote" aria-live="polite">Only quotes the studio never confirmed, that the client never approved or paid, with no payment or approval on record. Confirmed and paid events never move. A quote you restore stays put for the same number of days.</p>
-        <p class="mnote s-3598ad4" id="lx_moveWait" aria-live="polite"></p>
-      </fieldset>
-      <p class="mnote s-d2c171b">Links you already sent count from when they were sent, so any older than the limit stop working as soon as you save. Switching this off, or raising the number, makes them work again. To give someone a fresh link, send it again (Send approval link, publish the proposal again, or assign the crew member a task). Anyone opening an expired link sees the usual “this link has expired — please contact the studio for a new one” page.</p>
-      <div class="actions"><button type="button" class="btn primary" id="lx_save">Save link expiry</button></div>
-    </div>
-    <!-- R271 (0454): Settings > Links going out - every link the studio sent, turn off / back on (studio-links.js; studio admins only, hidden without 0454) -->
-    <div class="card" id="slCard" hidden aria-label="Links going out"></div>
-
-    <!-- r23 (0262) quote "Valid until" - quote-validity.js fills it; hidden until the server answers -->
-    <div class="card" id="qvCard" hidden>
-      <h3>Quote validity</h3>
-      <p class="mnote">Every new quote gets a "Valid until" date. Your client sees it on their quote and booklet, gets a reminder before it ends, and after it ends sees "This quote has expired - ask us for an updated one" with a button that tells you. Anyone who can edit quotes can extend a quote with one click.</p>
-      <p class="mnote" id="qv_ro" hidden>Read-only: only a studio admin (or someone allowed to edit Settings) can change these.</p>
-      <label class="qvchk" for="qv_on"><input type="checkbox" id="qv_on"> Give new quotes a valid-until date</label>
-      <div class="grid">
-        <div class="fld"><label for="qv_days">Quotes are valid for (days)</label><input id="qv_days" type="number" min="1" max="365" step="1" inputmode="numeric" placeholder="14" data-hardened="1"></div>
-        <div class="fld"><label for="qv_rem">Remind before it ends (days)</label><input id="qv_rem" inputmode="numeric" autocomplete="off" placeholder="3, 1" maxlength="40" aria-describedby="qv_rem_help"><p class="mnote" id="qv_rem_help">Days before the last day, e.g. 3, 1 (0 = on the last day). Up to 5.</p></div>
-      </div>
-      <label class="qvchk" for="qv_lock"><input type="checkbox" id="qv_lock"> An expired quote can't be approved by the client</label>
-      <label class="qvchk" for="qv_over"><input type="checkbox" id="qv_over"> Staff may pick a custom date on a quote (admins always can)</label>
-      <p class="mnote au-onoff">The reminders (bell for your team, e-mail to the client) are switched on or off in <a href="#automations">Settings → Automations</a>.</p>
-      <div id="qv_msg" role="status" aria-live="polite"></div>
-      <div class="actions"><button type="button" class="btn primary" id="qv_save">Save quote validity</button></div>
-      <div class="qvapply" id="qv_apply_row" hidden>
-        <p class="mnote" id="qv_apply_note"></p>
-        <button type="button" class="btn" id="qv_apply">Apply to open quotes…</button>
-      </div>
-    </div>
-
+    <!-- ==== Studio > Hide amounts ==== -->
     <!-- "Hide amounts" privacy PIN (0157) - privacy-pin-settings.js fills it; hidden until the server answers -->
     <div class="card" id="privPinCard" hidden>
       <h3>Hide amounts — privacy PIN</h3>
@@ -458,16 +406,10 @@
         <div class="actions"><button type="button" class="btn" id="pp_reset">Forgot the PIN? Reset to 0000</button><button type="button" class="btn primary" id="pp_save">Save privacy PIN</button></div>
       </div>
     </div>
-
-    <!-- client package flow (0069) — pkg-review.js fills it; hidden until the server answers -->
-    <div class="card" id="pkgFlowCard" data-pkg-settings hidden>
-      <h3>Client package flow</h3>
-      <p class="mnote">How clients choose a package from their booklet link, and what happens next. Who reviews choices is set in the role matrix (“Package selections (review)” and “Package payment alerts”).</p>
-      <div class="pkr-sbody"></div>
-    </div>
-
+    <!-- ==== Quotes & money > Pricing & coupons ==== -->
     <div class="card" id="pricingCard">
       <h3>Default pricing (applies to every new quote)</h3>
+      <p class="mnote">Quotes you already saved keep their prices.</p>
       <div id="pricingErr"></div>
       <div class="grid">
         <div class="fld"><label for="p_chair" id="p_chair_lbl">Price / chair (₹)</label><input id="p_chair" type="number" min="0" step="0.01" inputmode="decimal" class="hbp-mi"></div>
@@ -487,22 +429,35 @@
       </div>
       <div class="actions"><button type="button" class="btn primary" id="savePricing">Save pricing</button></div>
     </div>
-
+    <div class="card" id="itemPricingCard" hidden>
+      <h3>Item pricing (rate cards)</h3>
+      <p class="mnote">Rates for items priced by size, power or days, such as a stage by m² or a generator by kVA. Items you do not adjust keep their flat price from Floor plan prices &amp; limits. Open a line to see its rates.</p>
+      <p class="mnote" data-ip-ro hidden>Read-only: your role can view these rates but not change them.</p>
+      <div data-ip-body></div>
+    </div>
     <!-- r21 (0242) ONE studio-wide target margin for Insights benchmarks + the R197 (0376) event money header (default 25) - target-margin-settings.js fills it; hidden until the server answers -->
     <div class="card" id="tmCard" hidden>
       <h3>Target margin</h3>
-      <p class="mnote">One value for the whole studio, so everyone sees the same colours on Insights and on every event's money header.</p>
+      <p class="mnote">The profit you aim for on each event. One value for the whole studio.</p>
       <p class="mnote" id="tm_ro" hidden>Read-only: only a studio admin (or someone allowed to edit Settings) can change it.</p>
       <div class="grid">
-        <div class="fld"><label for="tm_pct">Target margin %</label><input id="tm_pct" type="number" min="0" max="90" step="0.5" inputmode="decimal" placeholder="25" aria-describedby="tm_help tm_err"><p class="mnote" id="tm_help">Used by Insights benchmarks and the event money header (Budget, Payments, Closure) to colour events green/amber/red. A number from 0 to 90 (default 25). How far below still counts as amber is a money rule below.</p><p class="fv-msg" id="tm_err" aria-live="polite" hidden></p></div>
+        <div class="fld"><label for="tm_pct">Target margin %</label><input id="tm_pct" type="number" min="0" max="90" step="0.5" inputmode="decimal" placeholder="25" aria-describedby="tm_help tm_err"><p class="mnote" id="tm_help">Colours events green, amber or red on Insights and on the event money header. 0 to 90 (default 25). How far below still counts as amber is set in Money rules &amp; event stages.</p><p class="fv-msg" id="tm_err" aria-live="polite" hidden></p></div>
       </div>
       <div id="tm_msg" role="status" aria-live="polite"></div>
       <div class="actions" id="tm_actions"><button type="button" class="btn primary" id="tm_save">Save target margin</button></div>
     </div>
-
-    <!-- R189 (0372) money rules (overtime, half day, allowance, client TDS, big gap, frozen P&L, late adjustments, cancelled events) - money-lock-ui.js fills it; hidden until the server answers -->
-    <div class="card" id="mlkCard" data-mlk-mount="settings" hidden></div>
-
+    <div class="card" id="couponCard">
+      <h3>Coupons</h3>
+      <p class="mnote">Discount codes your team can add to a quote.</p>
+      <div id="couponList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
+      <div class="addrow">
+        <input id="co_code" placeholder="Code e.g. DIWALI10" aria-label="Coupon code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <select id="co_kind" aria-label="Coupon type"><option value="percent">% off</option><option value="flat">₹ off</option></select>
+        <input id="co_val" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Value" aria-label="Coupon value">
+        <button type="button" class="btn" id="co_add">+ Add coupon</button>
+      </div>
+    </div>
+    <!-- ==== Quotes & money > Payment schedules ==== -->
     <!-- r23 (0264) payment schedules: templates, the default, applied on approval, reminders + how clients pay - payment-schedule-settings.js fills it; hidden until the server answers -->
     <div class="card" id="pstCard" hidden>
       <h3>Payment schedules</h3>
@@ -541,11 +496,13 @@
       </fieldset>
       <div class="pst-foot"><span class="pst-msg" id="pst_msg" role="status" aria-live="polite"></span><button type="button" class="btn primary" id="pst_save">Save payment settings</button></div>
     </div>
-
+    <!-- ==== Quotes & money > Money rules & event stages ==== -->
+    <!-- R189 (0372) money rules (overtime, half day, allowance, client TDS, big gap, frozen P&L, late adjustments, cancelled events) - money-lock-ui.js fills it; hidden until the server answers -->
+    <div class="card" id="mlkCard" data-mlk-mount="settings" hidden></div>
     <!-- r23 (0263) stage rules + stage history switch - stage-machine-settings.js fills it; hidden until the server answers -->
     <div class="card" id="smCard" hidden>
       <h3>Event stages</h3>
-      <p class="mnote">Helm records every stage change of a quote / event (Draft, Sent, Viewed, Approved, Confirmed ... Closed) with who, when and why. A move outside the usual order is logged as a warning.</p>
+      <p class="mnote">Helm records every stage change of a quote or event (Draft, Sent, Approved ... Closed) with who, when and why.</p>
       <p class="mnote" id="sm_ro" hidden>Read-only: only a studio admin can change these.</p>
       <div class="grid">
         <div class="fld"><label for="sm_mode">Stage rules</label><select id="sm_mode"><option value="warn">Warn - allow and log moves outside the usual order (recommended)</option><option value="enforce">Enforce - refuse moves outside the usual order</option></select><p class="mnote" id="sm_help">Enforce never blocks client links, payments or automatic jobs - only a team member's out-of-order move.</p></div>
@@ -555,17 +512,121 @@
       <div id="sm_msg" role="status" aria-live="polite"></div>
       <div class="actions" id="sm_actions"><button type="button" class="btn primary" id="sm_save">Save stage settings</button></div>
     </div>
-
-    <div class="card" id="itemPricingCard" hidden>
-      <h3>Item pricing (rate cards)</h3>
-      <p class="mnote">Prices for items you adjust in the layout builder: stage by size (m²), generator by kVA and days, DJ by setup and power connection, lighting, LED wall, chandelier, photo booth, chocolate fountain, chariot, smoke effects and dancers. Items that are not adjusted keep their flat catalog price. Who can change these is set in the role matrix (“Item pricing (rate cards)”).</p>
-      <p class="mnote" data-ip-ro hidden>Read-only: your role can view these rates but not change them.</p>
-      <div data-ip-body></div>
+    <!-- ==== Quotes & money > Menus & catalog ==== -->
+    <div class="card" id="chairCard">
+      <h3>Chair types &amp; prices</h3>
+      <p class="mnote">The chairs you rent out. They show up in quotes and the builder.</p>
+      <div id="chairList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
+      <div class="addrow s-0dff578">
+        <input id="ch_name" maxlength="80" placeholder="Chair type e.g. Chiavari" aria-label="Chair type name">
+        <input id="ch_price" type="number" min="0" step="1" placeholder="Price / chair (₹)" aria-label="Price per chair">
+        <button type="button" class="btn" id="ch_add">+ Add chair type</button>
+      </div>
     </div>
-
-    <div class="card">
+    <div class="card" id="plateCard">
+      <h3>Plate types &amp; prices (catering)</h3>
+      <p class="mnote">Catering plates and the price of each.</p>
+      <div id="plateList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
+      <div class="addrow s-0dff578">
+        <input id="pl_name" maxlength="80" placeholder="Plate type e.g. Veg / Non-veg / Special" aria-label="Plate type name">
+        <input id="pl_price" type="number" min="0" step="1" placeholder="Price / plate (₹)" aria-label="Price per plate">
+        <button type="button" class="btn" id="pl_add">+ Add plate type</button>
+      </div>
+    </div>
+    <div class="card" id="dishCard">
+      <h3>Dishes catalog (menu)</h3>
+      <p class="mnote s-020d693">The dishes staff can search &amp; add to an event's menu. Add your studio's specialities here.</p>
+      <input class="s-31b5119" id="dishFilter" type="search" maxlength="100" autocomplete="off" placeholder="Filter dishes…" aria-label="Filter dishes">
+      <div class="s-5f8400a" id="dishList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
+      <div class="addrow s-07db89a">
+        <input id="dc_cat" maxlength="200" autocomplete="off" list="dc_cat_list" placeholder="Category e.g. Starters (veg)" aria-label="Dish category" aria-required="true"><datalist id="dc_cat_list"></datalist>
+        <input id="dc_name" maxlength="200" autocomplete="off" placeholder="Dish name" aria-label="Dish name" aria-required="true">
+        <select id="dc_kind" aria-label="Dish type"><option value="veg">Veg</option><option value="nonveg">Non-veg</option><option value="special">Special</option></select>
+        <button type="button" class="btn" id="dc_add">+ Add dish</button>
+      </div>
+      <div class="cc-row-errs" id="dc_errs" data-cc-errs></div>
+      <p class="mnote cc-row-ok" id="dc_ok" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="menuCard">
+      <h3>Menu packages (Standard / Gold / Premium)</h3>
+      <p class="mnote s-020d693">The 6 packages clients and staff pick from. Set the price per plate here; open Dishes to add, remove or reorder what is in a package.</p>
+      <div id="menuTplList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
+    </div>
+    <!-- ==== Quotes & money > Client links & packages ==== -->
+    <!-- client link auto-expire (0039) — revealed for studio admins only -->
+    <div class="card" id="lxCard" hidden>
+      <h3>Client links — auto-expire</h3>
+      <p class="mnote">Optional. When on, every link you send outside the studio stops working a set number of calendar days (weekends count) after it was sent. It never makes a link last longer: if the usual limit after the event comes first, that one still applies.</p>
+      <div id="lxMsg" role="status" aria-live="polite"></div>
+      <div id="lxErr"></div>
+      <div class="lxswitchrow">
+        <label class="lxtoggle" for="lx_on"><input type="checkbox" role="switch" id="lx_on" aria-describedby="lx_state"> <span>Auto-expire client links</span></label>
+        <span class="lxstate" id="lx_state" aria-live="polite">Disabled</span>
+      </div>
+      <div class="grid s-56f4356">
+        <div class="fld"><label for="lx_days">Days after the link is sent (1–365)</label><input id="lx_days" type="number" min="1" max="365" step="1" inputmode="numeric" value="10" aria-describedby="lx_example" data-hardened="1"></div>
+      </div>
+      <p class="mnote s-d2c171b" id="lx_example" aria-live="polite">Off — links follow only the usual limits after the event.</p>
+      <details class="lxwhich">
+        <summary>Which links this covers</summary>
+        <ul>
+          <li><b>Quote approval link</b> — and the client portal and payment pages it opens (counted from when the link was first created).</li>
+          <li><b>Payment links</b> — a pay-online link never outlives the approval link it came from.</li>
+          <li><b>Proposal link</b> — counted from when it was first published.</li>
+          <li><b>Crew task links</b> — counted from the last time a task was assigned to that person.</li>
+          <li><b>Invitation websites</b> (and their photos) — counted from when the site was published. Invitations usually go out weeks before the event, so a short limit will switch them off before the day.</li>
+        </ul>
+      </details>
+      <details class="lxwhich">
+        <summary>What happens to links you already sent</summary>
+        <p class="mnote">Links you already sent count from when they were sent, so any older than the limit stop working as soon as you save. Switching this off, or raising the number, makes them work again. To give someone a fresh link, send it again (Send approval link, publish the proposal again, or assign the crew member a task). Anyone opening an expired link sees the usual “this link has expired — please contact the studio for a new one” page.</p>
+      </details>
+      <fieldset class="lxmove" id="lx_moveSet" hidden>
+        <legend>When a quote's client link expires (and it was never approved, confirmed or paid)</legend>
+        <label for="lx_move_keep"><input type="radio" name="lx_move" id="lx_move_keep" value="keep" checked> Keep it in Quotes <span>(default)</span></label>
+        <label for="lx_move_archive"><input type="radio" name="lx_move" id="lx_move_archive" value="archive"> Move to Archive</label>
+        <label for="lx_move_delete"><input type="radio" name="lx_move" id="lx_move_delete" value="delete"> Move to Deleted quotes <span>(nothing is erased — restore it any time)</span></label>
+        <p class="mnote s-937b1b6" id="lx_moveNote" aria-live="polite">Only quotes the studio never confirmed, that the client never approved or paid, with no payment or approval on record. Confirmed and paid events never move. A quote you restore stays put for the same number of days.</p>
+        <p class="mnote s-3598ad4" id="lx_moveWait" aria-live="polite"></p>
+      </fieldset>
+      <div class="actions"><button type="button" class="btn primary" id="lx_save">Save link expiry</button></div>
+    </div>
+    <!-- r23 (0262) quote "Valid until" - quote-validity.js fills it; hidden until the server answers -->
+    <div class="card" id="qvCard" hidden>
+      <h3>Quote validity</h3>
+      <p class="mnote">Every new quote gets a "Valid until" date. Your client sees it on their quote and booklet, gets a reminder before it ends, and after it ends sees "This quote has expired - ask us for an updated one" with a button that tells you. Anyone who can edit quotes can extend a quote with one click.</p>
+      <p class="mnote" id="qv_ro" hidden>Read-only: only a studio admin (or someone allowed to edit Settings) can change these.</p>
+      <label class="qvchk" for="qv_on"><input type="checkbox" id="qv_on"> Give new quotes a valid-until date</label>
+      <div class="grid">
+        <div class="fld"><label for="qv_days">Quotes are valid for (days)</label><input id="qv_days" type="number" min="1" max="365" step="1" inputmode="numeric" placeholder="14" data-hardened="1"></div>
+        <div class="fld"><label for="qv_rem">Remind before it ends (days)</label><input id="qv_rem" inputmode="numeric" autocomplete="off" placeholder="3, 1" maxlength="40" aria-describedby="qv_rem_help"><p class="mnote" id="qv_rem_help">Days before the last day, e.g. 3, 1 (0 = on the last day). Up to 5.</p></div>
+      </div>
+      <label class="qvchk" for="qv_lock"><input type="checkbox" id="qv_lock"> An expired quote can't be approved by the client</label>
+      <label class="qvchk" for="qv_over"><input type="checkbox" id="qv_over"> Staff may pick a custom date on a quote (admins always can)</label>
+      <p class="mnote au-onoff">The reminders (bell for your team, e-mail to the client) are switched on or off in <a href="#automations">Settings → Automations</a>.</p>
+      <div id="qv_msg" role="status" aria-live="polite"></div>
+      <div class="actions"><button type="button" class="btn primary" id="qv_save">Save quote validity</button></div>
+      <div class="qvapply" id="qv_apply_row" hidden>
+        <p class="mnote" id="qv_apply_note"></p>
+        <button type="button" class="btn" id="qv_apply">Apply to open quotes…</button>
+      </div>
+    </div>
+    <!-- client package flow (0069) — pkg-review.js fills it; hidden until the server answers -->
+    <div class="card" id="pkgFlowCard" data-pkg-settings hidden>
+      <h3>Client package flow</h3>
+      <p class="mnote">How clients choose a package from their booklet link, and what happens next. Who reviews choices is set in the role matrix (“Package selections (review)” and “Package payment alerts”).</p>
+      <div class="pkr-sbody"></div>
+    </div>
+    <!-- ==== Floor plans > Floor plan prices & limits ==== -->
+    <div class="card" id="objCard">
+      <h3>Object &amp; item prices (layout builder)</h3>
+      <p class="mnote s-020d693">The price of one of each object on the floor plan. Leave a box empty to use Helm's default. Chairs use “Price / chair” in Pricing &amp; coupons.</p>
+      <div id="itemPriceList"></div>
+      <div class="actions"><button type="button" class="btn primary" id="saveItemPrices">Save item prices</button></div>
+    </div>
+    <div class="card" id="capCard">
       <h3>Capacity limits (layout builder)</h3>
-      <p class="mnote s-020d693">The most the layout builder will accept for each. Going over shows a red “Maximum is …” note under the field in the builder and keeps the app fast on very large events.</p>
+      <p class="mnote s-020d693">The most the layout builder will accept for each. Going over shows a red “Maximum is …” note in the builder.</p>
       <div class="grid">
         <div class="fld"><label for="cap_guests">Max guests</label><input id="cap_guests" type="number" min="1" step="1"></div>
         <div class="fld"><label for="cap_chairs">Max chairs</label><input id="cap_chairs" type="number" min="1" step="1"></div>
@@ -580,34 +641,18 @@
       </div>
       <div class="actions"><button type="button" class="btn primary" id="saveCaps">Save capacity limits</button></div>
     </div>
-
-    <div class="card">
-      <h3>Object &amp; item prices (layout builder)</h3>
-      <p class="mnote s-020d693">Per-unit price for each object placed on the floor plan. These drive the live price breakdown in the builder. Chairs are priced with the “Price / chair” rate above. Leave blank to use the built-in default.</p>
-      <div id="itemPriceList"></div>
-      <div class="actions"><button type="button" class="btn primary" id="saveItemPrices">Save item prices</button></div>
+    <!-- ==== Floor plans > Layout rules ==== -->
+    <div class="card" id="rulesCard">
+      <h3>Default layout rules (per event type)</h3>
+      <p class="mnote s-020d693">What the layout generator starts from for each event type: seats, round tables, aisle, buffet, bars, exits and what goes on the floor.</p>
+      <div id="layoutRuleList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
     </div>
-
-    <!-- Vendors are managed on the dedicated Vendors & Partners page (removed the
-         duplicate here to avoid two places editing the same data). -->
-
-    <div class="card">
-      <h3>Coupons</h3>
-      <div id="couponList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
-      <div class="addrow">
-        <input id="co_code" placeholder="Code e.g. DIWALI10" aria-label="Coupon code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <select id="co_kind" aria-label="Coupon type"><option value="percent">% off</option><option value="flat">₹ off</option></select>
-        <input id="co_val" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Value" aria-label="Coupon value">
-        <button type="button" class="btn" id="co_add">+ Add coupon</button>
-      </div>
-    </div>
-
-    <div class="card">
+    <!-- ==== Data > Import & custom fields ==== -->
+    <div class="card" id="impCard">
       <h3>Import from Excel</h3>
-      <p class="mnote">Bring in staff, dishes, inventory and vendors from your own Excel (.xlsx) or CSV sheet — any column names, any order. Helm matches the columns for you, keeps extra columns as custom fields, shows a preview (errors per row) and only then imports. Rows already in Helm are skipped unless you choose to update them. Nothing is ever deleted.</p>
+      <p class="mnote">Bring in staff, dishes, inventory and vendors from your own Excel (.xlsx) or CSV sheet, in any column order. You see a preview before anything is imported. Rows already in Helm are skipped unless you choose to update them. Nothing is ever deleted.</p>
       <div class="actions"><button type="button" class="btn" id="imp_staff">Import staff</button>&nbsp;<button type="button" class="btn" id="imp_menu">Import dishes</button>&nbsp;<button type="button" class="btn" id="imp_inventory">Import inventory</button>&nbsp;<button type="button" class="btn" id="imp_vendors">Import vendors</button>&nbsp;<a class="btn" href="onboarding.html#s1">Import price list</a></div>
     </div>
-
     <div class="card" id="cfCard">
       <h3>Custom fields</h3>
       <p class="mnote">Extra details you keep on staff, dishes, inventory and vendors (for example IFSC code, joining date, allergens, warehouse). Imports add them automatically; here you can add, rename or hide them. Hiding a field keeps the saved values.</p>
@@ -619,53 +664,9 @@
         <button type="button" class="btn" id="cf_add">+ Add field</button>
       </div>
     </div>
-
-    <div class="card">
-      <h3>Chair types &amp; prices</h3>
-      <div id="chairList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
-      <div class="addrow s-0dff578">
-        <input id="ch_name" placeholder="Chair type e.g. Chiavari" aria-label="Chair type name">
-        <input id="ch_price" type="number" min="0" step="1" placeholder="Price / chair (₹)" aria-label="Price per chair">
-        <button type="button" class="btn" id="ch_add">+ Add chair type</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Plate types &amp; prices (catering)</h3>
-      <div id="plateList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
-      <div class="addrow s-0dff578">
-        <input id="pl_name" placeholder="Plate type e.g. Veg / Non-veg / Special" aria-label="Plate type name">
-        <input id="pl_price" type="number" min="0" step="1" placeholder="Price / plate (₹)" aria-label="Price per plate">
-        <button type="button" class="btn" id="pl_add">+ Add plate type</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Dishes catalog (menu)</h3>
-      <p class="mnote s-020d693">The dishes staff can search &amp; add to an event's menu. Add your studio's specialities here.</p>
-      <input class="s-31b5119" id="dishFilter" type="search" maxlength="100" autocomplete="off" placeholder="Filter dishes…" aria-label="Filter dishes">
-      <div class="s-5f8400a" id="dishList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
-      <div class="addrow s-07db89a">
-        <input id="dc_cat" maxlength="200" autocomplete="off" list="dc_cat_list" placeholder="Category e.g. Starters (veg)" aria-label="Dish category" aria-required="true"><datalist id="dc_cat_list"></datalist>
-        <input id="dc_name" maxlength="200" autocomplete="off" placeholder="Dish name" aria-label="Dish name" aria-required="true">
-        <select id="dc_kind" aria-label="Dish type"><option value="veg">Veg</option><option value="nonveg">Non-veg</option><option value="special">Special</option></select>
-        <button type="button" class="btn" id="dc_add">+ Add dish</button>
-      </div>
-      <div class="cc-row-errs" id="dc_errs" data-cc-errs></div>
-      <p class="mnote cc-row-ok" id="dc_ok" role="status" aria-live="polite"></p>
-    </div>
-
-    <div class="card" id="menuCard">
-      <h3>Menu packages (Standard / Gold / Premium)</h3>
-      <p class="mnote s-020d693">The 6 fixed menu packages. Set each one's price per plate and pick its dishes: choose a category, then a dish from your Dishes catalog (veg / non-veg is filled in for you). Remove a dish with its &times;, drag to reorder, or use &ldquo;Paste as text&rdquo; for bulk edits. Staff pick a package on the event's Menu screen to pre-fill the dishes in one click.</p>
-      <div id="menuTplList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
-    </div>
-
-    <div class="card">
-      <h3>Default layout rules (per event type)</h3>
-      <p class="mnote s-020d693">What the layout generator starts from for each event type: seats, round tables, aisle, buffet, bars, exits and what goes on the floor.</p>
-      <div id="layoutRuleList"><div class="row s-1a1aca0"><span class="bpui-loading"><i class="bpui-spin2" aria-hidden="true"></i>Loading…</span></div></div>
-    </div>
+    <!-- ==== Data > Links going out ==== -->
+    <!-- R271 (0454): Settings > Links going out - every link the studio sent, turn off / back on (studio-links.js; studio admins only, hidden without 0454) -->
+    <div class="card" id="slCard" hidden aria-label="Links going out"></div>
     </div><!-- /pane-pricing -->
 
     <!-- ============ USER CONTROL PANE (admin only) ============ -->
@@ -754,7 +755,7 @@
         <div id="ts_xfer"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="accessCard">
         <h3>Access control — who can see &amp; do what</h3>
         <p class="mnote">Pick a role. On each row, <b>Can see</b> lets that role open it and <b>Can change</b> also lets them edit it.
           Every switch saves straight away. <b>Default</b> means it is how new studios start; <b>Changed</b> means your studio changed it. Admin always has full access.</p>
@@ -768,17 +769,17 @@
         <div id="matrix"></div>
       </div>
 
-      <div class="card compliance">
+      <div class="card compliance" id="expCard">
         <div class="cx-head">
           <span class="cx-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
           </span>
           <h3 class="cx-title">Data Portability &amp; Compliance Archive</h3>
         </div>
-        <p class="cx-sub">Download a single, portable <b>JSON archive</b> of your studio's data — organisation profile, team members, events, attendees and invitations. This is a read-only export: <b>nothing is changed or deleted</b>. Only the studio owner or an admin can download it, and every download is recorded in the activity log.</p>
+        <p class="cx-sub">Download a single, portable <b>JSON archive</b> of your studio's data — studio details and team, events with their quotes and tasks, payments, costs, leads, staff, vendors, stock and price lists. Not in the file: pictures and uploaded files, floor plans, team chat, the activity log and your Helm billing details (e-mail us for those). Links, passwords and codes are never in it, ID numbers in the extra fields of staff and vendors are partly hidden. This is a read-only export: <b>nothing is changed or deleted</b>. Only the studio owner or an admin can download it, and every download is recorded in the activity log.</p>
         <div class="cx-trust">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          <span>Data is collected directly from your secure tenant partition and compiled on-the-fly.</span>
+          <span>The file is made fresh each time, from your own studio only.</span>
         </div>
         <div class="cx-actions">
           <button class="cx-btn" type="button" id="btn-export-gdpr">
@@ -798,7 +799,7 @@
         <p class="mnote" id="cfr_state" role="status" aria-live="polite"></p>
         <p class="mnote" id="cfr_preview" hidden></p>
         <p class="mnote" id="cfr_done" hidden></p>
-        <button class="btn primary" type="button" id="cfr_save" disabled>Save</button>
+        <div class="actions"><button class="btn primary" type="button" id="cfr_save" disabled>Save</button></div>
       </div>
     </div>
 
@@ -833,7 +834,12 @@
         .ntable .nt{display:block;font-weight:600;color:var(--ink);font-size:13px}
         .ntable .nd{display:block;font-weight:400;color:var(--ink-3);font-size:11.5px;line-height:1.4;margin-top:2px}
         .ntable tr.ngrp th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);background:var(--panel-2);padding:7px 10px}
-        .ntable tr.ngrp th span{position:sticky;left:10px}
+        .ntable tr.ngrp th{padding:0}
+        .ngb{position:sticky;left:0;display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:100%;padding:8px 12px;border:0;background:none;color:var(--ink);font:600 13px/1.3 var(--font);text-transform:none;letter-spacing:0;text-align:left;cursor:pointer}
+        .ngb::before{content:"";flex:0 0 7px;width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(-45deg);transition:transform .12s}
+        .ngb[aria-expanded="true"]::before{transform:rotate(45deg)}
+        .ngb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+        .ngc{font-weight:400;font-size:12px;color:var(--ink-3)}
         .ncell{appearance:none;position:relative;width:30px;height:30px;border-radius:8px;border:2px solid var(--line);background:var(--panel-2);color:#fff;font:700 13px/1 var(--font);cursor:pointer;display:inline-grid;place-items:center;padding:0}
         .ncell.on{background:#2eb872;border-color:#2eb872}
         .ncell:hover,.nch:hover{border-color:var(--accent)}
@@ -857,12 +863,11 @@
       </style>
       <div id="nmsg" role="status" aria-live="polite"></div>
 
-      <div class="card">
+      <div class="card" id="nfCard">
         <h3>Notifications — who hears about what</h3>
-        <p class="mnote">Each row is something Helm tells your team about. A green tick means that role sees it in their 🔔 bell — tap to switch it.
-          <b>Texts &amp; e-mails</b> are the automatic SMS / e-mail that go to staff; switch one off and it is logged but not sent.
-          Messages to clients marked <b>required</b> (approval codes, receipts, payment links) always go out.
-          Money notifications start on only for roles with Budget &amp; finance access. Nothing changes until you change it here, and every change is recorded in the Audit log.</p>
+        <p class="mnote">Open a group, then tap a box: a green tick means that role sees it in the bell. Each tap saves straight away.
+          <b>Texts &amp; e-mails</b> go to staff; switch one off and it is logged but not sent.
+          Messages to clients marked <b>required</b> (approval codes, receipts, payment links) always go out.</p>
         <div class="ntools">
           <input id="nf_q" type="search" placeholder="Search notifications…" autocomplete="off" aria-label="Search notifications">
           <select id="nf_grp" aria-label="Show group"><option value="">All groups</option></select>
@@ -879,7 +884,7 @@
         <div class="nlegend mnote"><span><i aria-hidden="true"></i>changed from the default</span><span>₹ finance = starts on only for roles with finance access</span></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="npCard">
         <h3>Per-person overrides</h3>
         <p class="mnote">Mute a notification for one person, or show it to them even if their role hides it. Everyone else keeps their role's setting.</p>
         <div class="ntools"><select id="np_user" aria-label="Person"><option value="">Choose a person…</option></select></div>
@@ -889,56 +894,28 @@
       <!-- 0266: notification inbox + e-mail digest defaults (built + wired by inbox-settings.js; hidden before 0266) -->
       <div class="card" id="inboxCard" hidden></div>
 
-      <!-- 0095: photo-realistic renders (wired by photo-render-settings.js; the image model runs server-side) -->
-      <div class="card" id="prCard" hidden>
-        <h3>✦ Photo renders</h3>
-        <p class="mnote">The builder’s “✦ Render” button turns a floor plan into a realistic photograph of the event. Each photo
-          counts toward your studio’s monthly limit, so set one below. Who may make them:
-          <b>Users &amp; access → Photo renders</b> (edit).</p>
-        <p class="mnote" id="pr_status"></p>
-        <label class="cmchk" for="pr_on"><input type="checkbox" id="pr_on"> Photo renders switched on for this studio</label>
-        <div class="cmgrid">
-          <label for="pr_quota">Photos per month <input type="number" id="pr_quota" min="0" max="10000" step="1"></label>
-          <label for="pr_hourly">Render requests per hour <input type="number" id="pr_hourly" min="1" max="500" step="1"></label>
-        </div>
-        <p class="mnote" id="pr_msg" role="status"></p>
-        <button type="button" class="btn" id="pr_save">Save photo render settings</button>
-      </div>
-
-      <!-- r24 (0269): Automations - one list of everything Helm does by itself + run-sheet reminders + the enquiry form
-           (built + wired by automations.js; the two settings cards stay hidden before 0269) -->
-      <div class="card" id="autoCard" hidden></div>
-      <div class="card" id="rsrCard" hidden></div>
-      <div class="card" id="enqCard" hidden></div>
-
-      <!-- R280 (0460): event tomorrow reminders to vendors + crew (eve-reminders-ui.js; hidden before 0460, on / off in Automations) -->
-      <div class="card" id="eveCard" hidden></div>
-
-      <!-- 0241: delivery / arrival reminders (built + wired by delivery-settings.js; hidden before 0241) -->
-      <div class="card" id="dlvCard" hidden></div>
-
-      <!-- r23 (0265): crew availability / open shifts / self check-in settings (built by crew-shifts.js; hidden before 0265) -->
-      <div class="card" id="crewCfgCard" hidden></div>
-
-      <!-- r23 (0261): client link views + "viewed but not approved" (built + wired by link-views.js; hidden before 0261) -->
-      <div class="card" id="lvCard" data-link-views-settings hidden></div>
-
-      <!-- R130 (0338): WhatsApp task reminders (task-reminders-ui.js) -->
-      <div class="card" id="trmCard" hidden></div>
-
       <!-- R205 (0383): "Ravi (Planner) signed in" bell notices for the owner + admins (signin-notice-ui.js; hidden before 0383) -->
       <div class="card" id="sinCard" hidden></div>
 
+      <!-- R308 ==== Team reminders: event (evrCard, event-reminders.js puts it here), event tomorrow, tasks, run-sheet, deliveries ==== -->
+      <!-- R280 (0460): event tomorrow reminders to vendors + crew (eve-reminders-ui.js; hidden before 0460, on / off in Automations) -->
+      <div class="card" id="eveCard" hidden></div>
+      <!-- R130 (0338): WhatsApp task reminders (task-reminders-ui.js) -->
+      <div class="card" id="trmCard" hidden></div>
+      <div class="card" id="rsrCard" hidden></div>
+      <!-- 0241: delivery / arrival reminders (built + wired by delivery-settings.js; hidden before 0241) -->
+      <div class="card" id="dlvCard" hidden></div>
+
+      <!-- R308 ==== Client messages & WhatsApp ==== -->
       <!-- 0078: automatic client messages + WhatsApp forwarding (wired by comms-settings.js) -->
       <div class="card" id="commsCard" hidden>
         <h3>Automatic client messages &amp; WhatsApp</h3>
-        <p class="mnote">Helm can remind clients about payments, follow up on proposals they opened, warn your team about stock clashes and copy notifications to WhatsApp.
-          Each one is <b>off</b> until you switch it on in <a href="#automations">Settings → Automations</a> (the one place for every on / off switch); here you set how they work. Messages are sent by the server, never twice, and each one is logged on the event.
+        <p class="mnote">When payment reminders and follow-ups go out, and what they say. Each one is <b>off</b> until you switch it on in <a href="#automations">Settings → Automations</a>.
           WhatsApp is used only after you add your studio's WhatsApp number below.</p>
         <div id="cm_err"></div>
         <fieldset class="cmset" data-au-key="pay_reminders">
           <legend>Payment reminders</legend>
-          <p class="mnote au-onoff au-onoff-only"><span class="au-onoff-l">On / off: <a href="#automations">Automations → Payment reminders</a></span></p>
+          <p class="mnote au-onoff au-onoff-only"><span class="au-onoff-l">On / off: <a href="#automations" data-au-go="pay_reminders">Automations → Payment reminders</a></span></p>
           <div class="cmchans"><span>Send by</span>
             <label class="cmchk" for="cm_pay_email"><input type="checkbox" id="cm_pay_email"> E-mail</label>
             <label class="cmchk" for="cm_pay_wa"><input type="checkbox" id="cm_pay_wa"> WhatsApp</label></div>
@@ -948,13 +925,15 @@
             <div class="fld"><label for="cm_pay_max">Max overdue reminders (0–10)</label><input id="cm_pay_max" type="number" min="0" inputmode="numeric" aria-required="true"></div>
             <div class="fld"><span class="cmlbl">On the due date</span><label class="cmchk" for="cm_pay_due"><input type="checkbox" id="cm_pay_due"> Remind on the day</label></div>
           </div>
-          <div class="fld"><label for="cm_pay_tpl">Message</label><textarea id="cm_pay_tpl" rows="3" maxlength="1000"></textarea></div>
-          <p class="mnote">Placeholders: {client} {studio} {event} {label} {amount} {due} {status} {pay_details} {pay_link} {upi}. The pay details (online link, UPI ID, payment note from Payment schedules) are added at the end when the message has none of them. Reminders stop as soon as the milestone is paid; an event can pause them.</p>
           <p class="cmprev" id="cm_pay_prev" aria-live="polite"></p>
+          <details class="cs-fold"><summary>Change the words of this message</summary>
+            <div class="fld"><label for="cm_pay_tpl">Message</label><textarea id="cm_pay_tpl" rows="3" maxlength="1000"></textarea></div>
+            <p class="mnote">Placeholders: {client} {studio} {event} {label} {amount} {due} {status} {pay_details} {pay_link} {upi}. The pay details (online link, UPI ID, payment note from Payment schedules) are added at the end when the message has none of them. Reminders stop as soon as the milestone is paid; an event can pause them.</p>
+          </details>
         </fieldset>
         <fieldset class="cmset" data-au-key="client_followups">
           <legend>Client follow-ups</legend>
-          <p class="mnote au-onoff"><span class="au-onoff-l">On / off: <a href="#automations">Automations → Client follow-ups</a> </span>(follow up when a client opened their booklet or quote but hasn't approved)</p>
+          <p class="mnote au-onoff"><span class="au-onoff-l">On / off: <a href="#automations" data-au-go="client_followups">Automations → Client follow-ups</a> </span>(follow up when a client opened their booklet or quote but hasn't approved)</p>
           <div class="cmchans"><span>Send by</span>
             <label class="cmchk" for="cm_fu_email"><input type="checkbox" id="cm_fu_email"> E-mail</label>
             <label class="cmchk" for="cm_fu_wa"><input type="checkbox" id="cm_fu_wa"> WhatsApp</label></div>
@@ -962,25 +941,62 @@
             <div class="fld"><label for="cm_fu_delay">Days after opening (1–30)</label><input id="cm_fu_delay" type="number" min="0" inputmode="numeric" aria-required="true"></div>
             <div class="fld"><label for="cm_fu_max">Max follow-ups (1–5)</label><input id="cm_fu_max" type="number" min="0" inputmode="numeric" aria-required="true"></div>
           </div>
-          <div class="fld"><label for="cm_fu_tpl">Message</label><textarea id="cm_fu_tpl" rows="3" maxlength="1000"></textarea></div>
-          <p class="mnote">Placeholders: {client} {studio} {event}. Follow-ups stop once the client approves, picks a package, or the event is cancelled.</p>
           <p class="cmprev" id="cm_fu_prev" aria-live="polite"></p>
+          <details class="cs-fold"><summary>Change the words of this message</summary>
+            <div class="fld"><label for="cm_fu_tpl">Message</label><textarea id="cm_fu_tpl" rows="3" maxlength="1000"></textarea></div>
+            <p class="mnote">Placeholders: {client} {studio} {event}. Follow-ups stop once the client approves, picks a package, or the event is cancelled.</p>
+          </details>
         </fieldset>
         <fieldset class="cmset" data-au-key="low_stock">
           <legend>Inventory</legend>
-          <p class="mnote au-onoff">Warn in the 🔔 bell when events on the same date need more of an item than you own.<span class="au-onoff-l"> On / off: <a href="#automations">Automations → Low stock warnings</a></span></p>
+          <p class="mnote au-onoff">Warn your team in the bell when events on the same date need more of an item than you own.<span class="au-onoff-l"> On / off: <a href="#automations" data-au-go="low_stock">Automations → Low stock warnings</a></span></p>
         </fieldset>
         <fieldset class="cmset" data-au-key="wa_forward">
           <legend>WhatsApp forwarding</legend>
           <p class="mnote">Team members who opt in on their profile get a WhatsApp copy of their bell notifications, with a link that opens the exact page. Max 30 per person per hour.</p>
           <div class="cmgrid">
             <div class="fld"><label for="cm_wa_num">Studio WhatsApp number</label><input id="cm_wa_num" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="e.g. 98XXXXXXXX"></div>
-            <div class="fld"><span class="cmlbl">Forwarding</span><p class="mnote au-onoff au-onoff-only"><span class="au-onoff-l">On / off: <a href="#automations">Automations → WhatsApp copies of notifications</a></span></p></div>
+            <div class="fld"><span class="cmlbl">Forwarding</span><p class="mnote au-onoff au-onoff-only"><span class="au-onoff-l">On / off: <a href="#automations" data-au-go="wa_forward">Automations → WhatsApp copies of notifications</a></span></p></div>
           </div>
-          <div class="table-scroll"><table class="ntable cmroles" id="cm_roles"><caption class="sr-only">Which notifications each role may receive on WhatsApp</caption></table></div>
+          <details class="cs-fold"><summary>Which notifications each role may get on WhatsApp</summary>
+            <div class="table-scroll"><table class="ntable cmroles" id="cm_roles"><caption class="sr-only">Which notifications each role may receive on WhatsApp</caption></table></div>
+          </details>
         </fieldset>
         <div class="cmfoot"><span id="cm_msg" class="ncount" role="status" aria-live="polite"></span><button type="button" class="btn primary" id="cm_save">Save automatic messages</button></div>
       </div>
+      <!-- r23 (0261): client link views + "viewed but not approved" (built + wired by link-views.js; hidden before 0261) -->
+      <div class="card" id="lvCard" data-link-views-settings hidden></div>
+      <div class="card" id="enqCard" hidden></div>
+
+      <!-- r24 (0269): Automations - one list of everything Helm does by itself (automations.js also fills rsrCard + enqCard; they stay hidden before 0269) -->
+      <div class="card" id="autoCard" hidden></div>
+
+      <!-- R308 ==== Floor plans > Photo renders, Team > Crew & shifts ==== -->
+      <!-- 0095: photo-realistic renders (wired by photo-render-settings.js; the image model runs server-side) -->
+      <div class="card" id="prCard" hidden>
+        <h3>Photo renders</h3>
+        <p class="mnote">The “✦ Render” button in the builder turns a floor plan into a realistic photo of the event. Each photo
+          counts toward your monthly limit. Who may make them: <b>Roles &amp; access → Photo renders</b>.</p>
+        <p class="mnote" id="pr_status"></p>
+        <!-- R313 (0493): limit reached -> ask Helm for more pictures (no online payment) -->
+        <div id="pr_more_box" hidden>
+          <p class="mnote" id="pr_more_msg" role="status"></p>
+          <div class="cmgrid" id="pr_more_form" hidden>
+            <div class="fld"><label for="pr_more_n">How many more pictures this month</label><input type="number" id="pr_more_n" min="1" max="10000" step="1" value="50"></div>
+            <div class="fld"><label for="pr_more_note">Note for Helm (optional)</label><input type="text" id="pr_more_note" maxlength="300"></div>
+          </div>
+          <div class="actions"><button type="button" class="btn" id="pr_more">Get more pictures</button></div>
+        </div>
+        <label class="cmchk" for="pr_on"><input type="checkbox" id="pr_on"> Photo renders switched on for this studio</label>
+        <div class="cmgrid">
+          <div class="fld"><label for="pr_quota">Your own limit (photos per month, up to your plan)</label><input type="number" id="pr_quota" min="0" max="10000" step="1"></div>
+          <div class="fld"><label for="pr_hourly">Render requests per hour</label><input type="number" id="pr_hourly" min="1" max="500" step="1"></div>
+        </div>
+        <p class="mnote" id="pr_msg" role="status"></p>
+        <div class="actions"><button type="button" class="btn primary" id="pr_save">Save photo render settings</button></div>
+      </div>
+      <!-- r23 (0265): crew availability / open shifts / self check-in settings (built by crew-shifts.js; hidden before 0265) -->
+      <div class="card" id="crewCfgCard" hidden></div>
     </div>
   </div>
   </main>
@@ -1027,43 +1043,43 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
-<script src="event-reminders.js?v=8"></script><script src="cc-field-rules.js?v=3"></script>
-<script src="xlsx-lite.js?v=2"></script>
-<script src="smart-import-core.js?v=7"></script>
-<script src="smart-import.js?v=6"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="event-reminders.js?v=9"></script><script src="cc-field-rules.js?v=3"></script>
+<script src="xlsx-lite.js?v=3"></script>
+<script src="smart-import-core.js?v=8"></script>
+<script src="smart-import.js?v=7"></script>
 <script src="hq-invoice.js?v=3"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
-<script src="pkg-review.js?v=10"></script>
-<script src="onboarding-core.js?v=12"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
+<script src="pkg-review.js?v=11"></script>
+<script src="onboarding-core.js?v=13"></script>
 <script src="studio-billing-form.js?v=4"></script>
-<script src="comms-settings.js?v=7"></script><script src="wa-setup-note.js?v=1"></script><script src="task-reminders-ui.js?v=9"></script><script src="signin-notice-ui.js?v=3"></script>
-<script src="delivery-tracker.js?v=3"></script>
-<script src="delivery-settings.js?v=4"></script>
-<script src="inbox-settings.js?v=4"></script><script src="crew-shifts.js?v=9"></script>
-<script src="link-views.js?v=6"></script><script src="studio-links.js?v=1"></script>
-<script src="automations.js?v=12"></script><script src="eve-reminders-ui.js?v=1"></script>
-<script src="photo-render-settings.js?v=3"></script><script src="storage-usage-settings.js?v=1"></script><script src="chat-retention-settings.js?v=1"></script>
-<script src="form-validate.js?v=6"></script>
-<script src="cc-inputs.js?v=5"></script>
+<script src="comms-settings.js?v=7"></script><script src="wa-setup-note.js?v=1"></script><script src="task-reminders-ui.js?v=10"></script><script src="signin-notice-ui.js?v=3"></script>
+<script src="delivery-tracker.js?v=4"></script>
+<script src="delivery-settings.js?v=6"></script>
+<script src="inbox-settings.js?v=6"></script><script src="crew-shifts.js?v=12"></script>
+<script src="link-views.js?v=8"></script><script src="studio-links.js?v=1"></script>
+<script src="automations.js?v=14"></script><script src="eve-reminders-ui.js?v=3"></script>
+<script src="photo-render-settings.js?v=4"></script><script src="storage-usage-settings.js?v=2"></script><script src="chat-retention-settings.js?v=2"></script>
+<script src="form-validate.js?v=7"></script>
+<script src="cc-inputs.js?v=6"></script>
 <script src="privacy-pin-settings.js?v=7"></script>
 <script src="venues-core.js?v=11"></script>
 <script src="venues-admin.js?v=10"></script>
 <script src="studio-templates-core.js?v=6"></script>
 <script src="studio-templates.js?v=15"></script>
-<script src="team-safety.js?v=6"></script><script src="team-status.js?v=6"></script>
-<script src="item-pricing.js?v=2"></script><script src="target-margin-settings.js?v=3"></script><script src="money-lock-ui.js?v=3"></script><script src="quote-validity.js?v=6"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=9"></script><script src="payment-schedule-settings.js?v=6"></script>
-<script src="asset-price-grid.js?v=7"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=5"></script><script src="layout-rules.js?v=3"></script>
-<script src="trial-demo.js?v=23"></script>
-<script src="trial-upgrade.js?v=3"></script>
+<script src="team-safety.js?v=7"></script><script src="team-status.js?v=6"></script>
+<script src="item-pricing.js?v=3"></script><script src="target-margin-settings.js?v=3"></script><script src="money-lock-ui.js?v=5"></script><script src="quote-validity.js?v=6"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=10"></script><script src="payment-schedule-settings.js?v=7"></script>
+<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=6"></script><script src="layout-rules.js?v=3"></script>
+<script src="trial-demo.js?v=24"></script>
+<script src="trial-upgrade.js?v=4"></script>
 <script src="settings-search-core.js?v=2"></script>
-<script src="search-catalog.js?v=18"></script>
-<script src="control-split.js?v=30"></script>
-<script src="role-defaults.js?v=4"></script><script src="access-deps.js?v=1"></script>
+<script src="search-catalog.js?v=20"></script>
+<script src="control-split.js?v=32"></script>
+<script src="role-defaults.js?v=5"></script><script src="access-deps.js?v=2"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1548,7 +1564,7 @@
     const b=o.brand||{}; orgBrand=(b&&typeof b==="object"&&!Array.isArray(b))?b:{};
     if($("#o_phone")) $("#o_phone").value=typeof b.phone==="string"?b.phone:"";
     $("#o_name").value=o.name||""; $("#o_email").value=o.business_email||""; $("#o_logo").value=b.logo||"";
-    $("#o_accent").value=b.accent||""; $("#o_currency").value=o.currency||""; $("#o_tz").value=o.timezone||""; $("#o_gst").value=o.gst_number||"";
+    $("#o_currency").value=o.currency||""; $("#o_tz").value=o.timezone||""; $("#o_gst").value=o.gst_number||"";
     if($("#o_location")) $("#o_location").value=o.location||"";
     paintCountry(OB?OB.billingFromOrg(o).country:"IN");
     paintBilling(o);
@@ -1650,14 +1666,13 @@
     const V=BPStore.validate, card=$("#o_save").closest(".card"), G=ccGen();
     saveMsg("",""); if(BF) BF.clearAll(card);
     // cc-inputs-sweep-a: the bound General inputs show their own message under the field (first one focused)
-    if(G && window.HelmCCInputs.first([G.email,G.phone,G.logo,G.accent,G.currency,G.tz,G.tax])){ saveMsg("",""); return; }
+    if(G && window.HelmCCInputs.first([G.email,G.phone,G.logo,G.currency,G.tz,G.tax])){ saveMsg("",""); return; }
     const ccv=(b,id)=>{ const v=b?b.value():null; return v!=null?v:$("#"+id).value.trim(); };   // trimmed + normalised (e-mail lower-case, #rrggbb, https)
     // cc-general-billing: every problem is shown UNDER its own field (red border), the first one is focused
     const errs=[]; const bad=(el,msg)=>{ if(el && !errs.some(x=>x.el===el)) errs.push({ el, msg }); };
-    const email=ccv(G&&G.email,"o_email"), logo=ccv(G&&G.logo,"o_logo"), accent=ccv(G&&G.accent,"o_accent");
+    const email=ccv(G&&G.email,"o_email"), logo=ccv(G&&G.logo,"o_logo");
     if(email){ const r=V.email(email); if(!r.ok) bad($("#o_email"), r.error); }
     if(logo){ const r=V.url(logo); if(!r.ok) bad($("#o_logo"), "Logo URL: "+r.error); }
-    if(accent && !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) bad($("#o_accent"), "Accent colour must be a hex colour like #047857.");
     const phone=$("#o_phone")?$("#o_phone").value.trim():"";
     if(phone){ const r=V.phone(phone); if(!r.ok) bad($("#o_phone"), r.error); }
     const gstRaw=ccv(G&&G.tax,"o_gst").toUpperCase().replace(/\s+/g,"");
@@ -1677,20 +1692,21 @@
     // 0089: switching country re-labels tax/currency for NEW quotes only - ask first
     const prevTaxCountry=BPStore.tax.code(pricingCfg.taxCountry||"IN");
     if(newCountry!==prevTaxCountry && pricingLoaded){ const tp=BPStore.tax.profile(newCountry);
-      if(!(await BPUI.confirm(`Switch your studio to ${tp.name}? New quotes will use ${tp.tax} and ${tp.known?tp.currency:"your currency"}. Quotes you already saved, sent or got paid keep their price, tax and currency exactly as they are.`,{title:"Change country",okLabel:"Switch country"}))) return; }
+      if(!(await BPUI.confirm(`Switch your studio to ${tp.name}? New quotes will use ${tp.tax} and ${tp.known?tp.currency:"your currency"}.${tp.rate==null&&newCountry!=="US"?" Tax starts at 0% until you set your own rate under Pricing.":""} Quotes you already saved, sent or got paid keep their price, tax and currency exactly as they are.`,{title:"Change country",okLabel:"Switch country"}))) return; }
     // cc-general-billing: merge into the SAVED row, never into a copy read minutes ago (another tab,
     // the welcome wizard or a cached read may have written brand keys since) - zero data loss
     try{ const fresh=await BPStore.org.current({ fresh:true }); const fb=fresh&&fresh.brand;
       if(fb && typeof fb==="object" && !Array.isArray(fb)) orgBrand=fb; }
     catch(e){ saveMsg("err",errMsg(e,"check the latest studio settings before saving")); return; }
     // #16: an email saved HERE is the studio's public contact (business_email_confirmed); the booklet
-    // never shows an unconfirmed (e.g. signup) email. Brand keys we don't edit here are kept.
+    // never shows an unconfirmed (e.g. signup) email. Brand keys we don't edit here (R310: the accent colour too) are kept.
     const ctp=BPStore.tax.profile(newCountry);   // an emptied currency box falls back to the country's currency, not always INR
+    const typedCur=ccv(G&&G.currency,"o_currency").toUpperCase(), ownCur=!ctp.known && /^[A-Z]{3}$/.test(typedCur);   // R305: an emptied box never changes prices
     const patch={ business_email:email?email.toLowerCase():null, business_email_confirmed:!!email,
       currency:ccv(G&&G.currency,"o_currency").toUpperCase()||(ctp&&ctp.known?ctp.currency:"INR"), timezone:ccv(G&&G.tz,"o_tz")||"Asia/Kolkata",
       location:($("#o_location")?$("#o_location").value.trim():"")||null,
       gst_number:gstRaw||null,
-      brand:Object.assign({}, orgBrand, { logo:logo||null, accent:accent||null, phone:phone?phone.slice(0,40):null }) };
+      brand:Object.assign({}, orgBrand, { logo:logo||null, phone:phone?phone.slice(0,40):null }) };
     if(billing){ const bp=OB.billingPatch({ name:$("#o_name").value, brand:patch.brand }, billing);
       patch.brand=bp.brand; patch.location=bp.location; patch.gst_number=bp.gst_number; }
     if(!billing && newCountry!==orgCountry){ patch.brand=Object.assign({}, patch.brand, { billing:Object.assign({}, (orgBrand&&orgBrand.billing)||{}, { country:newCountry }) }); }
@@ -1707,13 +1723,15 @@
         const next=Object.assign({}, pricingCfg, { taxCountry:newCountry, country:newCountry, currency:tp.known?tp.currency:(patch.currency||"INR") });
         if(region && newCountry!=="IN") next.taxRegion=region; else delete next.taxRegion;
         if(window.HelmCountry && ["IN","AE","US"].includes(newCountry)) next.gstPct=window.HelmCountry.defaultRate(newCountry, region);
-        else if(tp.rate!=null) next.gstPct=tp.rate;
+        else next.gstPct=tp.rate!=null?tp.rate:0;   // R305: no known rate -> 0 until the studio sets its own, never India's 18
+        if(newCountry!=="IN" || (pricingCfg.cateringGstPct!=null && Number(pricingCfg.cateringGstPct)===Number(pricingCfg.gstPct))) next.cateringGstPct=next.gstPct;
         try{ await BPStore.config.setPricing(next); pricingCfg=next; $("#p_gst").value=next.gstPct??""; $("#p_country").value=newCountry; $("#p_region").value=next.taxRegion||""; pLastDefault=next.gstPct; paintTaxFields(); }catch(e){ saveMsg("err",errMsg(e,"update the tax for the new country")); return; }
       }
-      else if(pricingLoaded && newCountry!=="IN" && ($("#o_state").value.trim().slice(0,60))!==(pricingCfg.taxRegion||"")){
+      else if(pricingLoaded && newCountry!=="IN" && (($("#o_state").value.trim().slice(0,60))!==(pricingCfg.taxRegion||"") || (ownCur && typedCur!==pricingCfg.currency))){
         // 0089: same country, new state/emirate -> store the region; a US studio still on the old
         // state's default rate moves to the new state's base rate (a custom rate is kept)
         const region=$("#o_state").value.trim().slice(0,60), next=Object.assign({}, pricingCfg, { taxRegion:region });
+        if(ownCur) next.currency=typedCur;   // R305: prices follow the typed currency where Helm has no fixed one
         if(window.HelmCountry && newCountry==="US" && Number(pricingCfg.gstPct)===window.HelmCountry.defaultRate("US", pricingCfg.taxRegion||"")) next.gstPct=window.HelmCountry.defaultRate("US", region);
         try{ await BPStore.config.setPricing(next); pricingCfg=next; $("#p_gst").value=next.gstPct??""; $("#p_region").value=region; paintTaxFields(); }catch(e){ saveMsg("err",errMsg(e,"update the tax region")); return; }
       }
@@ -2740,10 +2758,13 @@
     btn.disabled=true; const label=btn.innerHTML; btn.textContent="Preparing…";
     setSt("processing","Compiling your studio's archive…");
     try{
-      const pkg = await BPStore.org.exportPackage();
+      // R307 (0486): everything, section by section; a database without it gives the older, smaller file
+      let pkg = await BPStore.org.exportFull((i,n,g)=>setSt("processing",`Compiling your studio's archive… ${i} of ${n} (${g})`));
+      const parts = pkg ? pkg.parts : null;
+      if(!pkg) pkg = await BPStore.org.exportPackage();
       if(!pkg){ throw new Error("No data returned."); }
       // RPC is org-scoped server-side; the filename comes from the studio's slug / id and the India date.
-      const blob = new Blob([JSON.stringify(pkg, null, 2)], { type:"application/json" });
+      const blob = new Blob(parts||[JSON.stringify(pkg, null, 2)], { type:"application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = expFileName(pkg);
@@ -2901,6 +2922,7 @@
       <button type="button" class="btn sm" id="rmReset"${n?"":" disabled"}>Reset to defaults</button>`;
     const rb=$("#rmReset"); if(rb) rb.addEventListener("click", ()=>resetRole(selRole, rb));
   }
+  const rmOpen=new Set(); let rmSeeded=false;
   function renderMatrix(){
     renderMgrClose();
     const locked = selRole==="admin";
@@ -2910,8 +2932,13 @@
       return;
     }
     let html="";
+    // R311: each group folds behind its heading with a count ("3 of 5 open · 1 changed") - the page was ~4,100 px long.
+    // Folding only hides rows on screen; every switch saves exactly as before. rmOpen = the groups the person opened.
+    if(!rmSeeded){ rmSeeded=true; const f=sectionsFor()[0]; if(f) rmOpen.add(f.title); }   // the first group starts open
     sectionsFor().forEach(s=>{
-      html+=`<section class="rm-sec"><div class="mgroup">${esc(s.title)}</div>${s.blurb?`<p class="rm-blurb">${esc(s.blurb)}</p>`:""}<div class="chips rm-rows">`;
+      const nOn=s.rows.filter(({a})=>locked||!!cellNow(selRole,a.key).view).length, nCh=locked?0:s.rows.filter(({a})=>cellChanged(selRole,a)===true).length;
+      html+=`<details class="cs-fold rm-fold" data-rm-grp="${esc(s.title)}"${rmOpen.has(s.title)?" open":""}><summary>${esc(s.title)} <span class="ngc">${nOn} of ${s.rows.length} switched on${nCh?` · ${nCh} changed`:""}</span></summary>`;
+      html+=`<section class="rm-sec">${s.blurb?`<p class="rm-blurb">${esc(s.blurb)}</p>`:""}<div class="chips rm-rows">`;
       s.rows.forEach(({a, r})=>{
         const cell = locked ? {view:true,edit:true} : cellNow(selRole,a.key);
         const lb=esc(r.label||a.label), help=r.help?`<span class="rm-help">${esc(r.help)}</span>`:"";
@@ -2930,7 +2957,7 @@
           <div class="rm-sw"><button type="button" class="cview sw" aria-pressed="${!!cell.view}" aria-label="${lb}: can see"${locked?" disabled":""}>Can see</button>
           <button type="button" class="pen sw${cell.edit?" on":""}" data-pen="1" title="Can change (also switches on Can see)" aria-pressed="${!!cell.edit}" aria-label="${lb}: can change"${locked?" disabled":""}>Can change</button></div></div>`;
       });
-      html+=`</div></section>`;
+      html+=`</div></section></details>`;
     });
     const hasAny = !locked && AREAS.some(a=>{ const c=MTX[selRole]&&MTX[selRole][a.key]; return c&&c.view; });
     const sugg = ROLE_SUGGEST[selRole];
@@ -2941,6 +2968,7 @@
       if(sugg){ const b=document.createElement("button"); b.type="button"; b.className="btn sm"; b.id="mtxSuggest"; b.textContent="Apply suggested access"; box.appendChild(b); }
       $("#matrix").prepend(box);
     }
+    $("#matrix").querySelectorAll("details.rm-fold").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) rmOpen.add(d.dataset.rmGrp); else rmOpen.delete(d.dataset.rmGrp); }));
     if(locked) return;
     { const sb=$("#mtxSuggest"); if(sb) sb.addEventListener("click", ()=>applySuggested(selRole, sb)); }
     $("#matrix").querySelectorAll(".chip").forEach(chip=>{
@@ -3060,19 +3088,28 @@
     renderPeople();
     if(typeof HelmCommsSettings!=="undefined") HelmCommsSettings.init();   // 0078
   }
+  // the server's list comes back to the same group several times: put each group together, in the order it first appears
+  function npCat(){ const l=(NP&&NP.catalog)||[], g=[]; l.forEach(c=>{ if(!g.includes(c.group)) g.push(c.group); }); return g.flatMap(x=>l.filter(c=>c.group===x)); }
   function npMatches(c){
     const q=($("#nf_q").value||"").trim().toLowerCase(), g=$("#nf_grp").value;
     return (!g||c.group===g) && (!q || (c.label+" "+c.description+" "+c.group).toLowerCase().includes(q));
   }
+  // R308: each group of the matrix is folded behind its heading ("Payments - 6 notifications - 1 changed"). npOpen = the groups the
+  // person opened; a search or a chosen group opens what it found. Rows stay in the page (hidden), so Settings search still finds them.
+  const npOpen=new Set();
+  function npGroupToggle(g, on){ if(on) npOpen.add(g); else npOpen.delete(g);
+    $("#nf_rows").querySelectorAll("tr").forEach(tr=>{ if(tr.dataset.grp!==g) return; const b=tr.querySelector(".ngb"); if(b) b.setAttribute("aria-expanded", String(on)); else tr.hidden=!on; }); }
   function renderNotify(){
     if(npErr||!NP){ $("#nf_table").hidden=true; if(npErr) BPUI.loadError($("#nf_err"), npErr, reloadNotify, {what:"notification settings"}); return; }
     $("#nf_err").innerHTML=""; $("#nf_table").hidden=false;
-    const roles=(NP.roles||[]).filter(r=>r!=="worker"), cat=NP.catalog||[], cols=roles.length+2;
+    const roles=(NP.roles||[]).filter(r=>r!=="worker"), cat=npCat(), cols=roles.length+2;
     const gsel=$("#nf_grp"); if(gsel.options.length<2){ const gs=[]; cat.forEach(c=>{ if(!gs.includes(c.group)) gs.push(c.group); }); gsel.innerHTML='<option value="">All groups</option>'+gs.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join(""); }
     $("#nf_head").innerHTML=`<tr><th scope="col" class="nlbl">Notification</th>${roles.map(r=>`<th scope="col">${esc(roleLbl(r))}</th>`).join("")}<th scope="col" class="nchs">Texts &amp; e-mails</th></tr>`;
-    let html="", last=null;
-    cat.filter(npMatches).forEach(c=>{
-      if(c.group!==last){ last=c.group; html+=`<tr class="ngrp"><th colspan="${cols}" scope="colgroup"><span>${esc(c.group)}</span></th></tr>`; }
+    let html="", last=null; const shown=cat.filter(npMatches), all=!!(($("#nf_q").value||"").trim()||$("#nf_grp").value);
+    const chgIn=(c)=>Object.values((NP.in_app||{})[c.type]||{}).concat(Object.values((NP.outbound||{})[c.type]||{})).filter(x=>x&&(x.on!==x.default)&&!x.required).length;
+    shown.forEach(c=>{ const open=all||npOpen.has(c.group);
+      if(c.group!==last){ last=c.group; const mine=shown.filter(x=>x.group===c.group), ch=mine.reduce((a,x)=>a+chgIn(x),0);
+        html+=`<tr class="ngrp" data-grp="${esc(c.group)}"><th colspan="${cols}" scope="colgroup"><button type="button" class="ngb" aria-expanded="${open}"><span class="ngn">${esc(c.group)}</span><span class="ngc">${mine.length} notification${mine.length===1?"":"s"}${ch?` · ${ch} changed`:""}</span></button></th></tr>`; }
       const ia=(NP.in_app&&NP.in_app[c.type])||{};
       const cells=roles.map(r=>{ const x=ia[r]||{on:true,default:true}; const chg=x.on!==x.default;
         const lbl=`${c.label} — ${roleLbl(r)}: ${x.on?"shown":"hidden"} in the bell${chg?" (changed from the default)":""}`;
@@ -3083,7 +3120,7 @@
         if(o.switchable){ const chg=o.on!==o.default; const lbl=`${c.label} — automatic ${nm} to staff: ${o.on?"on":"off"}${chg?" (changed from the default)":""}`;
           return `<button type="button" class="nch${o.on?" on":""}${chg?" chg":""}" data-type="${esc(c.type)}" data-ch="${esc(ch)}" aria-pressed="${!!o.on}" aria-label="${esc(lbl)}" title="${esc(lbl)}">${esc(nm)} ${o.on?"on":"off"}</button>`; }
         return ""; }).join("") || '<span class="nnone">Bell only</span>';
-      html+=`<tr><th scope="row" class="nlbl"><span class="nt">${esc(c.label)}</span><span class="nd">${esc(typeof HelmSettingsName==="function"?HelmSettingsName(c.description):c.description)}</span>${c.money?'<span class="nbadge" title="Starts on only for roles with Budget &amp; finance access">₹ finance</span>':""}</th>${cells}<td class="nchs">${chs}</td></tr>`;
+      html+=`<tr data-grp="${esc(c.group)}" data-cs-reveal${open?"":" hidden"}><th scope="row" class="nlbl"><span class="nt">${esc(c.label)}</span><span class="nd">${esc(typeof HelmSettingsName==="function"?HelmSettingsName(c.description):c.description)}</span>${c.money?'<span class="nbadge" title="Starts on only for roles with Budget &amp; finance access">₹ finance</span>':""}</th>${cells}<td class="nchs">${chs}</td></tr>`;
     });
     $("#nf_rows").innerHTML = html || `<tr><td colspan="${cols}" class="nnone" style="text-align:left">No notification matches your search.</td></tr>`;
     const n=Number(NP.changed)||0;
@@ -3095,9 +3132,10 @@
     if(!NP||!id){ box.innerHTML=`<p class="mnote">${NP?"Pick a person to see or change their bell.":""}</p>`; return; }
     const u=npUsers.find(x=>x.id===id)||{}; const ov={};
     (NP.people||[]).filter(p=>p.user_id===id).forEach(p=>{ ov[p.type]=p.enabled; });
-    let html="", last=null;
-    (NP.catalog||[]).forEach(c=>{
-      if(c.group!==last){ last=c.group; html+=`<div class="mgroup">${esc(c.group)}</div>`; }
+    let html="", last=null; const cat=npCat(); const open=new Set([...box.querySelectorAll("details[open]")].map(d=>d.dataset.grp)), same=box.dataset.for===id; box.dataset.for=id;
+    cat.forEach(c=>{
+      if(c.group!==last){ if(last!==null) html+="</details>"; last=c.group; const mine=cat.filter(x=>x.group===c.group), n=mine.filter(x=>x.type in ov&&ov[x.type]!=null).length;
+        html+=`<details class="cs-fold" data-grp="${esc(c.group)}"${(same&&open.has(c.group))||(!same&&n)?" open":""}><summary>${esc(c.group)} <span class="ngc">${mine.length}${n?` · ${n} set for this person`:""}</span></summary>`; }
       const x=((NP.in_app||{})[c.type]||{})[u.role]; const roleOn = x ? !!x.on : true;
       const v = ov[c.type]===true ? "1" : ov[c.type]===false ? "0" : "";
       html+=`<div class="nprow${v?" ov":""}"><span class="nt">${esc(c.label)}</span>
@@ -3106,7 +3144,7 @@
           <option value="1"${v==="1"?" selected":""}>Always show</option>
           <option value="0"${v==="0"?" selected":""}>Never show</option></select></div>`;
     });
-    box.innerHTML=html;
+    box.innerHTML=html+(last!==null?"</details>":"");
   }
   // SERIALIZED like saveCell: each toggle is computed from the state re-read after the
   // previous save, so fast clicks never send conflicting values built from stale state.
@@ -3137,7 +3175,9 @@
     if(isCell) btn.textContent = on ? "✓" : "";
     else btn.textContent = String(btn.textContent||"").replace(/ (on|off)$/, on ? " on" : " off");
   }
+  $("#nf_rows").addEventListener("cs:reveal",(e)=>{ const tr=e.target.closest("tr[data-grp]"); if(tr) npGroupToggle(tr.dataset.grp, true); });
   $("#nf_rows").addEventListener("click",(e)=>{
+    const gb=e.target.closest(".ngb"); if(gb){ npGroupToggle(gb.closest("tr").dataset.grp, gb.getAttribute("aria-expanded")!=="true"); return; }
     const cell=e.target.closest(".ncell"), ch=e.target.closest("button.nch");
     if(cell) npOptimistic(cell, true); else if(ch) npOptimistic(ch, false);
     if(cell){ const t=cell.dataset.type, r=cell.dataset.role;

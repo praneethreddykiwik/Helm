@@ -55,11 +55,12 @@
       else global.localStorage.removeItem(key);
     } catch (e) { memOnly = true; }
   }
-  // drop what must never be sent: a check-in / out from another day, anything older than 3 days
+  // drop what must never be sent: a check-in from another day, a check-out older than 6 hours (R305: the server saves the time it
+  // ARRIVES, and pressing Check out before midnight is still right after it), anything older than 3 days
   function prune(list) {
     var now = Date.now(), today = localDay(now), keep = [];
     list.forEach(function (x) {
-      var old = !(x.at > 0) || now - x.at > MAX_AGE, otherDay = x.kind === "check" && localDay(x.at) !== today;
+      var old = !(x.at > 0) || now - x.at > MAX_AGE, otherDay = x.kind === "check" && (x.action === "out" ? now - x.at > 6 * 3600000 : localDay(x.at) !== today);
       if (old || otherDay) expiredNotes.push(x); else keep.push(x);
     });
     return keep;

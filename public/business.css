@@ -123,7 +123,7 @@ html[data-shell="b"] body.bz-body { background: var(--hb-bg2); color: var(--hb-i
 .bz-header .mark::after{content:none}
 
 /* brand kit symbol (as-is) replaces the old gradient tile */
-.bz-header .mark{background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat !important;border-radius:0 !important;box-shadow:none !important}
+.bz-header .mark{background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat !important;border-radius:0 !important;box-shadow:none !important}
 
 /* ===================== r21 business ui: calmer layout =====================
    One card header style, a source chip under the title, section jump links, the profit section

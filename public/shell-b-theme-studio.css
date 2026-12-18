@@ -127,7 +127,7 @@ html[data-shell="b"][data-hb-theme="studio"] :is(.btn,button):disabled { opacity
 
 /* inputs */
 html[data-shell="b"][data-hb-theme="studio"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea) {
-  background:var(--c8-su); color:var(--c8-ink); border:1px solid var(--c8-ln2); border-radius:10px; box-shadow:none; }
+  background-color:var(--c8-su); color:var(--c8-ink); border:1px solid var(--c8-ln2); border-radius:10px; box-shadow:none; }
 html[data-shell="b"][data-hb-theme="studio"] :is(input,select,textarea)::placeholder { color:var(--c8-ink3); opacity:1; }
 html[data-shell="b"][data-hb-theme="studio"] :is(input,select,textarea):focus { border-color:var(--c8-ac); box-shadow:var(--focus-halo); outline:none; }
 html[data-shell="b"][data-hb-theme="studio"] :is(input[type=checkbox],input[type=radio],input[type=range]) { accent-color:var(--c8-ac); }
@@ -170,6 +170,7 @@ html[data-shell="b"][data-hb-theme="studio"] :is(.menu,.dropdown,.popover,.dd-me
 
 /* muted text helpers */
 html[data-shell="b"][data-hb-theme="studio"] :is(.muted,.sub,.meta,.hint,small):not([data-money]):not(.hbp-m) { color:var(--c8-ink3); }
+html[data-shell="b"][data-hb-theme="studio"] .banner #b_meta { color:#c7d0e6; }   /* R305: the dark event banner keeps its light text */
 
 /* ---------- 5. KEY PAGES ---------- */
 /* dashboard: neutral hero + KPI tiles, single accent */

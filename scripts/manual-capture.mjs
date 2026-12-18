@@ -15,7 +15,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SHOTS = [
-  { name: 'm-chat.png', path: '/chat', caption: 'Team chat with an event group open' },
+  // R307: nothing open - the last box (team chat) is a real picture now. New box: { name: 'm-x.webp', path: '/page', caption: '...' }
 ];
 
 async function main() {

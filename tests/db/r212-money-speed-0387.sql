@@ -14,6 +14,11 @@
 \set ON_ERROR_STOP 0
 set client_min_messages = warning;
 begin;
+-- R305 (0480): the profit of a CANCELLED event is worked out in a new way on purpose (r305-money checks it), so cancelled events left by other suites are
+-- set aside here: this suite puts the 0387 text back and compares it with the text before it. Rolled back with everything else.
+set local session_replication_role = replica; update public.quotes set status = 'quote' where status = 'cancelled';
+-- R307 (0486): the same for damage money already paid by a client (its own profit line now, r307-finish checks it)
+update public.event_refunds set status = 'pending' where kind = 'recovery' and status = 'processed'; set local session_replication_role = origin;
 create temp table _rm(name text, result text); grant all on _rm to anon, authenticated, service_role;
 create temp table _rkv(k text primary key, v text); grant all on _rkv to anon, authenticated, service_role;
 create temp table _out(state text, who text, k text, v text, primary key (state, who, k)); grant all on _out to anon, authenticated, service_role;
@@ -386,7 +391,9 @@ do $$ declare n_new int; n_old int; n_diff int; n_err int; d text; begin
     format('diff=%s first=%s err=%s new=%s old=%s', n_diff, d, n_err, n_new, n_old));
   perform pg_temp.res('08 _r387_event_pnl(quote, studio, ledger) = _vb_event_pnl for every event; the no-lines ledger = the ledger minus its lines',
     not exists (select 1 from _out a join _out b on b.state = 'new' and b.who = 'server' and b.k = 'pnl:' || substr(a.k, 6)
-                 where a.state = 'new' and a.who = 'server' and a.k like 'r387:%' and a.v is distinct from b.v)
+                 where a.state = 'new' and a.who = 'server' and a.k like 'r387:%'
+                   -- R307 (0486): this file puts the 0387 body of _r387_event_pnl back, which does not know the line recovered_client yet
+                   and (a.v::jsonb - 'recovered_client') is distinct from (b.v::jsonb - 'recovered_client'))
     and not exists (select 1 from _out a join _out b on b.state = 'new' and b.who = 'server' and b.k = 'money:' || substr(a.k, 15)
                      where a.state = 'new' and a.who = 'server' and a.k like 'money_nolines:%'
                        and a.v is distinct from case when b.v = 'null' then 'null' else (b.v::jsonb - 'lines')::text end)

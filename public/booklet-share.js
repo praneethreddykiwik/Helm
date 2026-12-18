@@ -65,6 +65,7 @@
   function approvalDone(q) {
     if (!q) return true;   // could not read the quote: never offer an approval step on it
     const ap = String(q.approvalStatus || q.approval_status || "none");
+    if ((q.consentStale || q.consent_stale) && q.status !== "cancelled" && q.lifecycleStage !== "closed" && !q.closedAt) return false;   // R305: the price changed after the approval - the client is asked again
     if (ap === "approved" || ap === "paid" || q.status === "cancelled" || q.lifecycleStage === "closed" || q.closedAt) return true;
     try { const B = global.BPStore; if (B && B.quoteStatus && B.quoteStatus(q, {}).confirmed) return true; } catch (e) {}
     return false;
@@ -100,10 +101,11 @@
     const msg = el("p", "bk-err"); msg.setAttribute("role", "alert");
     inner.appendChild(go); inner.appendChild(msg); inner.appendChild(out); box.appendChild(inner);
     // R113 (0322): a free-trial studio (active or ended) sends the client NO code - their page is a test-mode approval
+    let trial = false;
     try {
       if (st.trialOrg && typeof st.trialOrg.status === "function") st.trialOrg.status().then((t) => {
         if (!t || t.is_trial_org !== true || doc.getElementById("bkTrialNote")) return;
-        askSmall.textContent = TRIAL_ASK;
+        trial = true; askSmall.textContent = TRIAL_ASK;
         const n = el("p", "bk-meta", TRIAL_NOTE); n.id = "bkTrialNote"; n.setAttribute("role", "note"); inner.insertBefore(n, go);
       }).catch(() => {});
     } catch (e) {}
@@ -111,7 +113,9 @@
     go.addEventListener("click", async () => {
       msg.textContent = "";
       const c = (q && q.client && typeof q.client === "object") ? q.client : {};
-      if (!String(c.email || "").trim() && !String(c.phone || "").trim()) { msg.textContent = "Add the client's email or phone on the quote before sending for approval."; return; }
+      // R305: the approval code is tied to the client's mobile number - without one the client can not approve (even by e-mail)
+      // (a free trial sends no code, so there an e-mail address is enough, as before)
+      if (String(c.phone || "").replace(/\D/g, "").length < 8 && !(trial && String(c.email || "").trim())) { msg.textContent = "Add the client's mobile number first - the approval code needs it."; return; }
       try { if (global.HelmCapacity && !(await global.HelmCapacity.gate({ quoteId: quoteId, quote: q, why: "send" }))) return; } catch (e) {}
       const total = q && (q.total != null ? q.total : (q.pricing && q.pricing.total));
       if (!Number(total)) { let ok = true; try { if (global.BPUI && global.BPUI.confirm) ok = await global.BPUI.confirm("No quotation total saved yet. Send anyway?", { title: "Send for approval?", okLabel: "Send anyway" }); } catch (e) {} if (!ok) return; }

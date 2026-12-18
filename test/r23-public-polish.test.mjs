@@ -68,7 +68,7 @@ t('header content = the home page: logo, 4 menus, Sign in, Start free trial; no 
     const h = read('public/' + f);
     const hdr = f === 'index.html' ? h.match(/<header class="nav" id="top">[\s\S]*?<\/header>/)[0] : h.slice(h.indexOf(MARK_START), h.indexOf(MARK_END));
     for (const label of ['Product', 'Solutions', 'Resources', 'Pricing']) assert.match(hdr, new RegExp('aria-expanded="false" aria-controls="[a-z-]+">' + label + '<'), f + ' ' + label);
-    assert.match(hdr, /viewBox="-14 -10 1530 660"/, f + ' HELM lockup');
+    assert.match(hdr, /viewBox="46 413 1408 674"/, f + ' HELM lockup');
     assert.match(hdr, />Sign in<\/a>/, f);
     assert.match(hdr, /href="\/signup\?mode=trial">Start free trial<\/a>/, f);
     assert.ok(!/Log in/.test(h), f + ': "Log in" left');
@@ -92,7 +92,7 @@ t('generated header: in-page links point at the home page, ids namespaced, no cl
 });
 t('/try: the same HELM logo, Sign in and the home trial link (the full menu stays off the full-bleed sandbox)', () => {
   const tr = buildTry(read('public/builder.html'));
-  assert.match(tr, /<a class="try-logo" href="\/" aria-label="Helm home"><svg class="try-lockup hl-logo" viewBox="-14 -10 1530 660"/);
+  assert.match(tr, /<a class="try-logo" href="\/" aria-label="Helm home"><svg class="try-lockup hl-logo" viewBox="46 413 1408 674"/);
   assert.match(tr, /mask="url\(#try-hlm-gap\)"/);
   assert.match(tr, /<a class="try-signin" href="\/login">Sign in<\/a>/);
   assert.match(tr, /<a class="try-cta" href="\/signup\?mode=trial">/);

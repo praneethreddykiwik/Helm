@@ -23,8 +23,16 @@
       .then(function (r) { return r.json().then(function (j) { return r.ok ? { ok: true, data: j } : { ok: false, error: "" }; }, function () { return { ok: false, error: "" }; }); })
       .catch(function () { return { ok: false, error: "network" }; });
   }
+  // R301: true when the BROWSER filled this box (autofill), not a bot - a real person's message must not be thrown away
+  function autofilled(el) { return [":autofill", ":-webkit-autofill"].some(function (s) { try { return el.matches(s); } catch (e) { return false; } }); }
+  // R301: the message sits right under the box it is about (on a phone it was far below, off the screen); no box = above the button
+  function placeErr(e, el) {
+    var home = $("cs-send"); if (e._for) { e._for.removeAttribute("aria-describedby"); e._for = null; }
+    if (el && el.type !== "checkbox") { el.insertAdjacentElement("afterend", e); el.setAttribute("aria-describedby", e.id); e._for = el; }
+    else home.parentNode.insertBefore(e, home);
+  }
   function err(msg, field) {
-    var e = $("cs-err"); e.textContent = msg || ""; e.hidden = !msg;
+    var e = $("cs-err"); placeErr(e, field && FIELDS[field] ? $(FIELDS[field]) : null); e.textContent = msg || ""; e.hidden = !msg;
     Object.keys(FIELDS).forEach(function (k) { $(FIELDS[k]).removeAttribute("aria-invalid"); });
     if (field && FIELDS[field]) { var el = $(FIELDS[field]); el.setAttribute("aria-invalid", "true"); try { el.focus(); } catch (x) {} }
   }
@@ -37,6 +45,17 @@
     var plan = String(new URLSearchParams(location.search).get("plan") || "").trim().toLowerCase();
     if (PLANS[plan]) $("cs-plan").value = plan;
   } catch (x) {}
+
+  // R307: something is typed and not sent yet - the browser asks before the page is left (never after it was sent, and not
+  // when an e-mail / phone link is opened, which keeps the page)
+  (function () {
+    var off = 0; if (!window.addEventListener) return;
+    document.addEventListener("click", function (ev) { var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null; if (a && /^(mailto|tel|sms):/i.test(a.getAttribute("href") || "")) off = Date.now() + 2000; }, true);
+    window.addEventListener("beforeunload", function (ev) {
+      if (Date.now() < off || $("cs-form").hidden || !["cs-name", "cs-email", "cs-phone", "cs-company", "cs-city", "cs-message"].some(function (i) { var n = $(i); return n && n.value.trim() !== ""; })) return;
+      ev.preventDefault(); ev.returnValue = "";
+    });
+  })();
 
   $("cs-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -51,7 +70,7 @@
     var body = { name: name, email: email, phone: phone || null, company: company, city: $("cs-city").value.trim() || null,
       team_size: $("cs-team").value || null, events_per_year: $("cs-events").value || null, plan: $("cs-plan").value || null,
       message: $("cs-message").value.trim() || null, consent: true, source: "contact_page" };
-    var trap = $("cs-website").value; if (trap) body.website = trap;
+    var trap = $("cs-hp"); if (trap.value && !autofilled(trap)) body.website = trap.value;
     var btn = $("cs-send"); btn.disabled = true; btn.textContent = "Sending…";
     (cap ? cap.pass() : Promise.resolve({ ok: true, pass: null })).then(function (c) {
       if (!c.ok) return { ok: false, captcha: c.message };

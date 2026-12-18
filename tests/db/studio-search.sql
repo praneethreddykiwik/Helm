@@ -109,9 +109,10 @@ do $$ declare j jsonb; begin
   perform pg_temp.res('23 studio B sees only its own lead', pg_temp.titles(j, 'leads') = 'Ravi Kumar B', pg_temp.titles(j, 'leads'));
   perform pg_temp.res('24 studio B: no studio A rows', j::text !~ '(RCPT-RAVI-A1|a0000000|"Ravi Crew"|"Ravi chairs")', j::text);
   j := pg_temp.s('a_admin@a.test', '+91999990');
-  perform pg_temp.res('25 phone numbers are not searchable', pg_temp.n(j, 'leads') = 0 and pg_temp.n(j, 'staff') = 0 and pg_temp.n(j, 'vendors') = 0, j::text);
+  -- R307 (0486): leads are found by phone / e-mail (owner choice, 17 Dec 2026); staff and vendors still are not
+  perform pg_temp.res('25 a phone number finds the lead only', pg_temp.titles(j, 'leads') = 'Ravi Kumar' and pg_temp.n(j, 'staff') = 0 and pg_temp.n(j, 'vendors') = 0, j::text);
   j := pg_temp.s('a_admin@a.test', 'ravi@a');
-  perform pg_temp.res('26 e-mail addresses are not searchable', pg_temp.n(j, 'leads') = 0, j::text);
+  perform pg_temp.res('26 an e-mail address finds the lead, own studio only, and is not in the answer', pg_temp.titles(j, 'leads') = 'Ravi Kumar' and j::text !~ '(@|\+91)', j::text);
 end $$;
 
 -- ---- role matrix is the authority -------------------------------------------------------------

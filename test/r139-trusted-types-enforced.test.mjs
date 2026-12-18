@@ -59,8 +59,9 @@ t('print pop-ups never document.write into about:blank (no policy there) - HelmP
   for (const f of ['public/quotes.html', 'public/flow.html']) {
     const s = r(f);
     assert.doesNotMatch(s, /w\.document\.write\(/, f);
-    assert.match(s, /HelmPrintDoc\(w, html\)/, f);
+    assert.match(s, /HelmQuoteDoc\.download\(id/, f);
   }
+  const qd = r('public/quote-doc.js'); assert.doesNotMatch(qd, /\.write\(/); assert.match(qd, /HelmPrintDoc\(w, html\)/);   // R305: one shared document
   assert.match(TT, /window\.HelmPrintDoc = function \(w, html\) \{\n    var d = w\.document;/);
   assert.match(TT, /if \(MODE === 'enforce'\) clean\(t\.content\);/, 'print body goes through the same sanitizer');
   assert.match(TT, /new w\.CSSStyleSheet\(\)/, 'print CSS through a constructable sheet');

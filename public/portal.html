@@ -17,7 +17,7 @@
       radial-gradient(760px 440px at -8% 0%,#ffe9d6 0%,transparent 52%),var(--bg)}
   .wrap{max-width:760px;margin:0 auto;padding:0 20px 60px}
   header{display:flex;align-items:center;gap:11px;padding:22px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header b{font-size:15px} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px;margin-bottom:16px}
@@ -53,11 +53,11 @@
   .hero h1{overflow-wrap:anywhere}
   .loading,.bad{text-align:center;padding:60px 20px;color:var(--ink-3)}
 </style>
-<link rel="stylesheet" href="/theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="/theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="/public-pages-v2.css?v=7">
 <link rel="stylesheet" href="/trial-sim.css?v=2"><link rel="stylesheet" href="/portal-pay.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/public-theme.js?v=4"></script>
+<script src="/public-theme.js?v=5"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -130,9 +130,9 @@
 <script src="/trial-preview-frame.js?v=1"></script>
 <script src="/console-warning.js?v=1"></script>
 <script src="/telemetry.js?v=14"></script>
-<script src="/config.js?v=116"></script>
+<script src="/config.js?v=117"></script>
 <script src="/event-name.js?v=9"></script>
-<script src="/country-profile.js?v=7"></script><script src="/client-api.js?v=53"></script><script src="/trial-sim.js?v=3" data-trial-sim="quote"></script><script src="/portal-pay.js?v=1" defer></script>
+<script src="/country-profile.js?v=7"></script><script src="/client-api.js?v=65"></script><script src="/trial-sim.js?v=3" data-trial-sim="quote"></script><script src="/portal-pay.js?v=1" defer></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>(s==null?"":String(s)).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -178,6 +178,7 @@
     const e=d.event||{};
     try{ const t=d.tax&&typeof d.tax==="object"?d.tax:null;
       qTax=t&&t.country?BPStore.tax.resolve({ taxCountry:t.country, taxName:t.taxName, currency:t.currency||d.currency, taxRegion:t.region, gstPct:t.rate, taxExempt:t.exempt, taxInclusive:t.inclusive }):null; }catch(_){ qTax=null; }
+    if(qTax) BPStore._studioTax=qTax;   // R309: dates and times follow the quote's country; this page only, nothing stored
     // studio branding (multi-tenant): show the studio's name and logo to the client
     if(d.studio){ if(d.studio.name) $("#brandName").textContent=d.studio.name; if(BPStore.paintStudio) BPStore.paintStudio(d.studio); }   // R261 (owner): Helm's green on every client page - the studio keeps its name and logo
     // E3/E4: friendly title + proper event-type label; the auto code is only the reference
@@ -192,7 +193,7 @@
     const apBadge = ap==="paid"?'<span class="stat ok" id="paidBadge">Payment received</span>':ap==="approved"?'<span class="stat ok">Approved</span>':ap==="sent"?'<span class="stat st">Awaiting your approval</span>':"";
     $("#badges").innerHTML=`<span class="stat ${e.status==='confirmed'?'ok':'q'}">${esc(e.status||"")}</span>${apBadge}`;
     // approval CTA when pending
-    if(ap==="sent"||ap==="none"||!ap){ const c=$("#approveCta"); c.hidden=false; c.href=LINK?("/"+LINK.studio+"/quote/"+encodeURIComponent(token)):("/approve.html?token="+encodeURIComponent(token)); }
+    if(ap==="sent"||ap==="none"||!ap||d.reapproval_required===true){ const c=$("#approveCta"); c.hidden=false; if(d.reapproval_required===true) c.textContent="The price changed - review & approve the new total →"; c.href=LINK?("/"+LINK.studio+"/quote/"+encodeURIComponent(token)):("/approve.html?token="+encodeURIComponent(token)); }
     // proposal
     const p=d.proposal;
     if(p){ $("#proposalCard").hidden=false;
@@ -212,10 +213,12 @@
     $("#outstanding").innerHTML = out>0 ? `Outstanding balance: <b style="color:var(--warn-text,#8f5f00)">${inr(out)}</b>` : (ms.length?'<b style="color:var(--safe-text,#0f7a43)">All payments settled ✓</b>':"");
     // gallery
     const g=(d.gallery||[]);
+    // R305: a share PAGE (Drive, Dropbox, Google Photos, OneDrive, iCloud) is not a picture: it is shown as a link tile, never as a broken image
+    const isSharePage=(u)=>/^https?:\/\/(?:(?:drive|docs)\.google\.com\/(?:file|open|drive|folderview)|photos\.(?:app\.goo\.gl|google\.com)\/|(?:www\.)?dropbox\.com\/(?!.*[?&](?:raw|dl)=1)|(?:1drv\.ms|onedrive\.live\.com|(?:www|share)\.icloud\.com)\/)/i.test(u||"");
     if(g.length){ $("#galleryCard").hidden=false;
       let n=0;
-      $("#gallery").innerHTML=g.filter(m=>isUrl(m.url)).map(m=> m.kind==="video"
-        ? `<a href="${isUrl(m.url)?esc(m.url):"#"}" target="_blank" rel="noopener noreferrer" class="chip" style="height:120px;display:flex;align-items:center;justify-content:center"><span aria-hidden="true">▶</span>&nbsp;${esc(m.caption||"Video")}</a>`
+      $("#gallery").innerHTML=g.filter(m=>isUrl(m.url)).map(m=> (m.kind==="video"||isSharePage(m.url))
+        ? `<a href="${isUrl(m.url)?esc(m.url):"#"}" target="_blank" rel="noopener noreferrer" class="chip" style="height:120px;display:flex;align-items:center;justify-content:center"><span aria-hidden="true">${m.kind==="video"?"▶":"🔗"}</span>&nbsp;${esc(m.caption||(m.kind==="video"?"Video":"Open photo"))}</a>`
         : `<img src="${isUrl(m.url)?esc(m.url):""}" alt="${esc(m.caption||("Event photo "+(++n)))}" loading="lazy" decoding="async">`).join(""); }
   }
   // 0098: "paid" status only means SOME money is in - the ledger says advance vs paid in full
@@ -295,6 +298,9 @@
   // E11: booklet, invitation, quotation & terms, floor plan, receipts, planner contact - only what exists
   function lnk(href,label,ext){ const a=document.createElement("a"); a.className="lnk"; a.href=href; a.textContent=label;
     if(ext){ a.target="_blank"; a.rel="noopener noreferrer"; } return a; }
+  // R305: a receipt carries a moment, not a day - show the day it was in the studio's country (the same day as the booklet)
+  const rcDay=(v)=>{ const s=String(v||""), HC=window.HelmCountry; if(!/T\d|\d \d{2}:/.test(s) || !HC || !HC.todayIn) return v;
+    const z=(HC.timezone?HC.timezone((qTax&&qTax.country)||"IN", qTax&&qTax.region):"")||(HC.viewerZone?HC.viewerZone():""); return HC.todayIn(z, s)||v; };
   const fmtD=(iso)=>{ const HC=window.HelmCountry; const s=HC&&HC.formatDate?HC.formatDate((qTax&&qTax.country)||"IN",String(iso||"").slice(0,10),{weekday:false}):""; return s||BPStore.fmtDateIN(iso); };
   async function extras(d){
     let x=null; try{ x=await BPStore.portal.extras(token); }catch(_){}
@@ -311,7 +317,7 @@
       if(rc.length){ $("#receiptsCard").hidden=false; const box=$("#receipts"); box.textContent="";
         rc.slice(0,100).forEach(r=>{ const row=document.createElement("div"); row.className="prow";
           const g=document.createElement("span"); g.className="g"; g.textContent=(r.number?String(r.number).slice(0,60):"Receipt");
-          const dd=document.createElement("div"); dd.className="due"; dd.textContent=[fmtD(r.date), r.method?String(r.method).slice(0,40):""].filter(Boolean).join(" · "); g.appendChild(dd);
+          const dd=document.createElement("div"); dd.className="due"; dd.textContent=[fmtD(rcDay(r.date)), r.method?String(r.method).slice(0,40):""].filter(Boolean).join(" · "); g.appendChild(dd);
           const a=document.createElement("span"); a.className="amt"; a.textContent=inr(r.amount);
           row.appendChild(g); row.appendChild(a); box.appendChild(row); }); }
       // R191 (0374): damage / loss charges - only when the studio shows them on the portal (off by default)

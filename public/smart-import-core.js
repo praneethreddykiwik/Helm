@@ -62,13 +62,14 @@
 
   /* ---------------- value parsers ---------------- */
   // "₹1,50,000.50", "$1,200", "AED 500", "Rs. 450/-", "1.5k", "2 lakh", "(300)" → number | null | NaN(invalid)
-  function parseAmount(raw) {
+  // opts.plain: a count, not money - "50 m" is metres, not 50 million (R305)
+  function parseAmount(raw, opts) {
     if (raw == null) return null;
     if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
     let s = clean(raw).toLowerCase();
     if (!s || s === "-" || s === "\u2014" || s === "na" || s === "n/a" || s === "nil") return null;
     let mult = 1;
-    const unit = s.match(/(\d)\s*(k|thousand|lakh|lakhs|lac|lacs|l|cr|crore|crores|m|mn|million)\s*$/);
+    const unit = !(opts && opts.plain) && s.match(/(\d)\s*(k|thousand|lakh|lakhs|lac|lacs|l|cr|crore|crores|m|mn|million)\s*$/);
     if (unit) {
       const u = unit[2]; unit.index += 1;
       mult = u === "k" || u === "thousand" ? 1e3 : /^(lakh|lakhs|lac|lacs|l)$/.test(u) ? 1e5 : /^(cr|crore|crores)$/.test(u) ? 1e7 : 1e6;
@@ -89,7 +90,12 @@
     let s = typeof raw === "number" ? (Number.isInteger(raw) ? String(raw) : raw.toFixed(0)) : clean(raw);
     if (!s) return { value: null };
     if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, "");
-    if (/^\d(\.\d+)?e\+?\d+$/i.test(s)) s = Number(s).toFixed(0);
+    if (/^\d(\.\d+)?e\+?\d+$/i.test(s)) {
+      // R305: Excel shows a long number as 9.19848E+11 and saves only those digits - the rest of the number is gone
+      const have = s.split(/e/i)[0].replace(/\D/g, "").length, need = Number(s.split(/e\+?/i)[1]) + 1;
+      if (have < need && (/\+/.test(s) || have < 9)) return { value: null, error: "Excel shortened this phone number. Format the column as Text and save the file again" };
+      s = Number(s).toFixed(0);
+    }
     const first = s.split(/\s*(?:[,;\/|]|\bor\b)\s*/i).filter(Boolean)[0] || s;   // "98480 12345 / 040-2345678"
     let p = first.replace(/(ext|x)\.?\s*\d+$/i, "");
     const plus = /^\s*(\+|00)/.test(p);
@@ -489,6 +495,13 @@
   }
 
   /* ---------------- row building + validation ---------------- */
+  // R305: the sheet has no diet for this dish -> work it out from the course or the name (the same rule as the dish
+  // editor, flow-dish-editor.js kindOf). Used for NEW dishes only; an update never changes what the sheet does not say.
+  const NONVEG = /\b(chicken|mutton|lamb|goat|gosht|murg[h]?|keema|kheema|fish|prawns?|shrimps?|crab|lobster|egg|eggs|anda|meat|beef|pork|bacon|ham|seafood|tuna|salmon|pomfret|surmai|nalli|paya|haleem)\b/i;
+  function guessKind(course, name) {
+    const n = String(name || "");
+    return /non[\s-]?veg/i.test(String(course || "")) || (NONVEG.test(n) && !/\begg[\s-]?less\b/i.test(n)) ? "nonveg" : "veg";
+  }
   function isBlankRow(r) { return !(r || []).some((c) => clean(c) !== ""); }
   function parseTyped(f, raw, opts) {
     const t = f.type;
@@ -496,7 +509,7 @@
     if (t === "phone") return parsePhone(raw);
     if (t === "email") return parseEmail(raw);
     if (t === "money" || t === "number" || t === "int") {
-      const n = parseAmount(raw);
+      const n = parseAmount(raw, { plain: t !== "money" });
       if (n === null) return { value: null };
       if (Number.isNaN(n)) return { value: null, error: f.label + " should be a number" };
       if (n < 0) return { value: null, error: f.label + " cannot be negative" };
@@ -552,7 +565,11 @@
       // name from first + last when there is no name column
       if (!fields.name && (attributes.first_name || attributes.last_name)) fields.name = [attributes.first_name, attributes.last_name].filter(Boolean).join(" ");
       // menu: diet → dish kind (veg/nonveg); exact diet kept as an attribute
-      if (entity === "menu") fields.kind = attributes.diet === "nonveg" || attributes.diet === "egg" ? "nonveg" : "veg";
+      let kindGuess = null;
+      if (entity === "menu") {
+        if (attributes.diet) fields.kind = attributes.diet === "nonveg" || attributes.diet === "egg" ? "nonveg" : "veg";
+        else kindGuess = guessKind(fields.category, fields.name);
+      }
       if (entity === "staff" && attributes.monthly_salary != null && fields.day_rate == null && opts.deriveDayRate) fields.day_rate = Math.round(attributes.monthly_salary / 26);
       def.fields.filter((f) => f.required).forEach((f) => {
         if (fields[f.key] == null || fields[f.key] === "") {
@@ -563,7 +580,9 @@
       if (fields.name && String(fields.name).length > 300) errors.push("Name is longer than 300 characters");
       const keys = Object.keys(attributes);
       if (keys.length > MAX_ATTRS) { errors.push("Too many custom fields (" + keys.length + "); ignore some columns"); }
-      out.push({ line: headerIndex + 2 + i, fields, attributes, errors, warnings, raw: r });
+      const row = { line: headerIndex + 2 + i, fields, attributes, errors, warnings, raw: r };
+      if (kindGuess) row.kindGuess = kindGuess;
+      out.push(row);
     }
     return { rows: out, skippedBlank, truncated, dateOrder };
   }
@@ -616,7 +635,7 @@
     (mapping || []).forEach((m) => { if (m && m.target === "custom" && m.key && !seenK.has(m.key)) { seenK.add(m.key); defs.push({ key: m.key, label: String(m.label || m.key).slice(0, 80), type: "text" }); } });
     entityDef(entity).fields.forEach((f) => { if (!f.std && (mapping || []).some((m) => m && m.target === "field:" + f.key)) defs.push({ key: f.key, label: f.label, type: f.type === "money" || f.type === "number" || f.type === "int" ? "number" : f.type === "date" ? "date" : f.type === "bool" ? "bool" : "text" }); });
     const list = rows.filter((r) => r.action === "create" || r.action === "update").map((r) => {
-      const o = { i: r.line, action: r.action, fields: r.fields, attributes: r.attributes };
+      const o = { i: r.line, action: r.action, fields: r.action === "create" && r.kindGuess ? Object.assign({}, r.fields, { kind: r.kindGuess }) : r.fields, attributes: r.attributes };
       if (r.action === "update") o.id = r.match && r.match.id;
       return o;
     });

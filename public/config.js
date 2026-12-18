@@ -98,6 +98,9 @@ window.SUPABASE_CONFIG = {
     // Helm's OWN WhatsApp number (WHATSAPP_TOKEN + WHATSAPP_PHONE_ID secrets): only the staff phone "Verify" code
     // (send-phone-code). Keep false until those secrets and the phone_verification template exist on that project.
     whatsappHelm: false,
+    // R305: the package messages to the client (booklet code, "quote ready", "declined") are sent only by pkg-client-notify, which
+    // is off. false = the screens say so and "Require a WhatsApp code" can't be turned on. Set true only once it runs.
+    pkgNotify: false, // pkg-client-notify (HELM_PKG_NOTIFY_ENABLED + secret + its 2-minute job)
     email: true       // client-mailer + send-otp e-mail → Resend or SMTP (SMTP_* secrets). false = "Send by email" + e-mail code switched off
   },
   // Bot protection on sign-in / sign-up / password reset (Cloudflare Turnstile).

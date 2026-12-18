@@ -173,10 +173,10 @@ t('FILE-04: Settings storage card (DOM-only module, general section, #storage li
   assert.doesNotMatch(M, /innerHTML|insertAdjacentHTML|outerHTML/);
   assert.match(M, /B\.storageUsage\.get\(\)/);
   assert.match(CH, /<div class="card" id="stoCard" hidden>/); assert.match(CH, /<script src="storage-usage-settings\.js\?v=\d+"><\/script>/);
-  assert.match(CH, /"#storage":"stoCard"/); assert.match(CS, /id==="stoCard"/); assert.match(CS, /"#storage":"general"/);
+  assert.match(CH, /"#storage":"stoCard"/); assert.match(CS, /id==="stoCard"/); assert.match(CS, /"#storage":"billing"/);
   assert.match(SA, /rpc\("storage_usage", \{\}\)/);
   assert.match(SA, /storage_usage_high: \["/); assert.match(SA, /if \(k === "storage_usage_high"\) return "control\.html#storage";/);
-  assert.match(PT, /sel: "#stoCard", title: "File storage"/); assert.match(PT, /"#storage": "general"/);
+  assert.match(PT, /sel: "#stoCard", title: "File storage"/); assert.match(PT, /"#storage": "billing"/);
 });
 
 t('PERF-05: /try text (legal line, tray heading) is 12 px or larger on phones', () => {

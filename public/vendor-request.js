@@ -402,10 +402,10 @@
     var p = parts(), t = p.taxable + p.cgst + p.sgst + p.igst;
     if (flow()) {
       t = r2(t + (readInv().tax || 0)); $("vi-sum-n").textContent = p.taxable > 0 && isFinite(t) ? inr(t) : "-";
-      var ag = cur.agreed_amount; $("vi-total").textContent = !locked() && p.taxable > 0 && ag != null && Number(ag) > 0 && t > Number(ag) + 0.005 ? "This is above the agreed " + inr(ag) + ". The studio will check it." : "";
+      var ag = cur.agreed_amount; $("vi-total").textContent = !locked() && p.taxable > 0 && ag != null && Number(ag) > 0 && p.taxable > Number(ag) + 0.005 ? "The amount before tax is above the agreed " + inr(ag) + ". The studio will check it." : "";
       return;
     }
-    $("vi-total").textContent = isFinite(t) && p.taxable > 0 ? "Invoice total: " + inr(t) + (cur && Number(cur.agreed_amount) > 0 && t > Number(cur.agreed_amount) + 0.005 ? " (above the agreed " + inr(cur.agreed_amount) + " - the studio will check it)" : "") : "";
+    $("vi-total").textContent = isFinite(t) && p.taxable > 0 ? "Invoice total: " + inr(t) + (cur && Number(cur.agreed_amount) > 0 && p.taxable > Number(cur.agreed_amount) + 0.005 ? " (before tax above the agreed " + inr(cur.agreed_amount) + " - the studio will check it)" : "") : "";
   }
   function openInvoice(prev) {
     replaces = prev && prev.status === "queried" ? prev.id : null;

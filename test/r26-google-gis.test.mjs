@@ -303,7 +303,7 @@ t('CSP + COOP: Google only on the sign-in rule it shares with the public forms (
   for (const r of v.headers) {
     const csp = (r.headers || []).find((h) => h.key === 'Content-Security-Policy');
     if (!csp) continue;
-    const isAuth = /login/.test(r.source) && !r.has;
+    const isAuth = (/login/.test(r.source) || r.source === '/') && !r.has;   // r302: "/" = the same public-forms policy
     const isStaging = !!(r.has && r.has[0].value === 'helm-v01.vercel.app');
     if (isAuth) {
       assert.match(csp.value, /script-src [^;]*https:\/\/accounts\.google\.com\/gsi\/client[ ;]/, r.source);

@@ -95,5 +95,5 @@ test('17 a payment reminder carries the client page (pay, or say paid); never a 
   assert.equal(P.payPageUrl('javascript:x', { approval_token: T }), '');
   const m = P.withPayLink({ subject: 'S', text: 'Hi <b>' }, o + '/portal.html?token=' + T); assert.match(m.text, /tell us you have paid: https:\/\/www\.helm\.events\/portal\.html\?token=/); assert.match(m.html, /Hi &lt;b&gt;/); assert.match(m.html, /Open your payment page/);
   assert.deepEqual(P.withPayLink({ subject: 'S', text: 't' }, ''), { subject: 'S', text: 't' });
-  const I = read('supabase/functions/comms-dispatch/index.ts'); assert.match(I, /if \(purpose === "pay_reminder" && !sentBefore\.has\("comms:" \+ id\)\) msg = withPayLink/); assert.match(I, /ident, extra, msg\.html\)/);
+  const I = read('supabase/functions/comms-dispatch/index.ts'); assert.match(I, /if \(purpose === "pay_reminder" && !sentBefore\.has\("comms:" \+ id\)\) msg = withPayLink/); assert.match(I, /ident, extra, msg\.html, undefined, await ownOf\("outbox", id\)\)/);
 });

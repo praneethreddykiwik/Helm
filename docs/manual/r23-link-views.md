@@ -47,10 +47,10 @@ Notes:
 | Roles with Quotes **edit** | ✓ | ✓ | – | – |
 | Roles with Settings **edit** | – | – | – | ✓ |
 
-## Settings (Settings → 🔔 Notifications → "Client link views")
+## Settings (Settings → Client messages & WhatsApp → "Client link views")
 
 - **Track when clients open their links**: on by default.
 - **Bell notification the first time**: on by default.
 - **Also notify on later visits**: off by default; at most once every 12 hours (1 to 168).
 - **"Viewed but not approved" reminder**: off until you switch it on in Settings > Automations; after 2 days (1 to 30).
-- **Automatic nudge to the client**: this is the existing **Client follow-ups** switch in "Automatic client messages" just below. It is **off** by default.
+- **Automatic nudge to the client**: this is the existing **Client follow-ups** switch in "Automatic client messages & WhatsApp" just above. It is **off** by default.

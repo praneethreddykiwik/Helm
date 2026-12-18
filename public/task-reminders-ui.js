@@ -306,7 +306,7 @@
         w.appendChild(lb); w.appendChild(inp); w.appendChild(el("span", "muted", "min after the start")); grid.appendChild(w); ins.push(inp);
       });
       box.appendChild(grid);
-      var foot = el("div", "trm-foot"), save = el("button", "btn", "Save escalation"); save.type = "button";
+      var foot = el("div", "trm-foot"), save = el("button", "btn primary", "Save escalation"); save.type = "button";
       var msg = el("p", "trm-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
       foot.appendChild(save); foot.appendChild(msg); box.appendChild(foot);
       [on.input, save].concat(ins).forEach(function (x) { x.disabled = !can; });

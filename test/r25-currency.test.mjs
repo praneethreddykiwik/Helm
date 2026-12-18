@@ -74,9 +74,9 @@ t('studio settings: billing currency read-only, never sent', () => {
 });
 
 t('public pricing: USD list + the India note (pricing page + home)', () => {
-  assert.match(PR, /<p class="pr-cur" role="note">Prices in USD\. Studios in India are billed in &#8377; incl\. GST\.<\/p>/);
+  assert.match(PR, /<p class="pr-cur" role="note">Prices in USD\. Studios in India are billed in &#8377;, plus GST\.<\/p>/);
   assert.match(PR, /\$24<\/b>/); assert.match(PR, /\$59<\/b>/);
-  assert.match(IDX, /All prices in USD, proposed and not final\. Studios in India are billed in &#8377; incl\. GST\./);
+  assert.match(IDX, /All prices in USD, proposed and not final\. Studios in India are billed in &#8377;, plus GST\./);
 });
 
 t('SQL 0273: additive, idempotent, fixed prices, fixed currency, ASCII', () => {

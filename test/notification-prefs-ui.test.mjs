@@ -70,6 +70,7 @@ function makeDom() {
   const els = {}; const L = {};
   const el = (id) => els[id] || (els[id] = { id, innerHTML: '', textContent: '', hidden: false, value: '', disabled: false, options: [], attrs: {},
     setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+    dataset: {}, querySelectorAll() { return []; },
     addEventListener(ev, fn) { (L[id + ':' + ev] = L[id + ':' + ev] || []).push(fn); } });
   // the group <select>: options.length follows the innerHTML we write
   const g = el('nf_grp'); Object.defineProperty(g, 'options', { get() { return (this.innerHTML.match(/<option/g) || []); } });
@@ -101,8 +102,9 @@ await t('matrix renders one column per staff role, groups, required = locked lab
   assert.equal((head.match(/<th scope="col"/g) || []).length, SHOWN.length + 2, 'label + 10 roles + channels');
   assert.doesNotMatch(head, /Client/);
   const rows = dom.els.nf_rows.innerHTML;
-  assert.deepEqual([...rows.matchAll(/<th colspan="12" scope="colgroup"><span>([^<]+)</g)].map((m) => m[1]), ['Sales', 'Operations', 'Finance']);
+  assert.deepEqual([...rows.matchAll(/<th colspan="12" scope="colgroup"><button type="button" class="ngb" aria-expanded="false"><span class="ngn">([^<]+)</g)].map((m) => m[1]), ['Sales', 'Operations', 'Finance']);
   assert.equal((rows.match(/class="ncell/g) || []).length, CAT.length * SHOWN.length);
+  assert.equal((rows.match(/data-cs-reveal hidden>/g) || []).length, CAT.length, 'R308: rows are folded but stay in the page');
   assert.match(rows, /<span class="nch req"[^>]*>SMS · required<\/span>/);
   assert.match(rows, /<span class="nch req"[^>]*>E-mail · required<\/span>/);
   assert.match(rows, /<button type="button" class="nch on" data-type="task_reminder" data-ch="sms" aria-pressed="true"/);

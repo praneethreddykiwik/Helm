@@ -84,7 +84,7 @@ t('comms-dispatch: e-mail via the shared SMTP mailer first, Resend only without 
   // R154g: the transport rule IS the shared mailer's (SMTP first, Resend needs key + RESEND_FROM); both lanes go through
   // sendEmailSmtp -> sendMail (the old own Resend request is gone)
   assert.match(cd, /return mailConfig\(e, "smtp"\)\.provider;/);
-  assert.match(cd, /return await sendEmailSmtp\(to, subject, text, studio, ident, extra, \{ html, idempotencyKey: "comms-" \+ id \}\);/);
+  assert.match(cd, /return await sendEmailSmtp\(to, subject, text, studio, ident, extra, \{ html, quotes, own, idempotencyKey: "comms-" \+ id \}\);/);
   assert.match(cd, /footer: extra\.footer,\n    \.\.\.\(extra\.headers && Object\.keys\(extra\.headers\)\.length \? \{ headers: extra\.headers \} : \{\}\) \}/);
   assert.match(cd, /\{ env: e, prefer: "smtp"/);
   assert.match(ml, /if \(prefer === "smtp" && smtpOn\) return smtpCfg\(\);\n  if \(resendOn\) return \{ provider: "resend", from: rfrom \};/, 'default order unchanged for other callers');

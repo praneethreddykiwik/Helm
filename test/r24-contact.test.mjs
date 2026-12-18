@@ -15,7 +15,7 @@ const apply = rd('supabase/APPLY-0271.sql');
 
 t('contact-sales page: form fields, honeypot, consent, no inline script / style, generated header', () => {
   const h = rd('public/contact-sales.html');
-  for (const id of ['cs-name', 'cs-email', 'cs-phone', 'cs-company', 'cs-city', 'cs-team', 'cs-events', 'cs-plan', 'cs-message', 'cs-website', 'cs-consent'])
+  for (const id of ['cs-name', 'cs-email', 'cs-phone', 'cs-company', 'cs-city', 'cs-team', 'cs-events', 'cs-plan', 'cs-message', 'cs-hp', 'cs-consent'])
     assert.ok(h.includes(`id="${id}"`), id);
   assert.ok(!/<script>(?!\s*<\/script>)/.test(h) && !/<script(?![^>]*\bsrc=)[^>]*>/.test(h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')), 'no inline script');
   assert.ok(!/\sstyle="/.test(h), 'no inline style');
@@ -39,7 +39,7 @@ t('contact-sales.js: ?plan= prefill (only known plans), anon RPC, nothing else c
 t('home contact form: no more mailto, posts to submit_sales_enquiry with source home + consent + honeypot', () => {
   const j = rd('public/home.js');
   assert.ok(!/mailto:sales@helm\.events\?subject/.test(j), 'mailto handler removed');
-  assert.ok(j.includes("/rest/v1/rpc/submit_sales_enquiry") && j.includes("source: 'home'") && j.includes("name: 'website'"));
+  assert.ok(j.includes("/rest/v1/rpc/submit_sales_enquiry") && j.includes("source: 'home'") && j.includes("name: 'cf-hp'") && j.includes('body.website = '));
   assert.ok(/s\.src = '\/config\.js(\?v=\d+)?'/.test(j), 'config.js loaded on first use');
   assert.ok(j.includes("a.href = '/suggest'"), 'footer suggestion link');
 });
@@ -52,7 +52,7 @@ t('suggestions: profile menu item for every role, lazy dialog, store method, pub
   assert.ok(s.includes('window.HelmSuggest = { open: openDialog') && s.includes('/rest/v1/rpc/submit_suggestion'));
   assert.ok(!/innerHTML/.test(s));
   const h = rd('public/suggest.html');
-  for (const id of ['sg-form', 'sg-kind', 'sg-message', 'sg-email', 'sg-website', 'sg-done']) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ['sg-form', 'sg-kind', 'sg-message', 'sg-email', 'sg-hp', 'sg-done']) assert.ok(h.includes(`id="${id}"`), id);
 });
 
 t('HQ: Requests shows Sales enquiries + Suggestions + alert settings; #requests opens the tab', () => {

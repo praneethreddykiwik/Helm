@@ -8,7 +8,7 @@
 .mon-body [hidden]{display:none!important}
 .mon-page{max-width:1320px;margin:0 auto;padding:0 16px 56px}
 .mon-header{display:flex;align-items:center;gap:11px;padding:16px 0}
-.mon-header .mark{width:30px;height:30px;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;flex:0 0 auto}
+.mon-header .mark{width:30px;height:30px;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;flex:0 0 auto}
 .mon-header h1{font-size:16px;margin:0;font-weight:700}.mon-header small{display:block;font-size:11px;color:var(--m-ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .mon-header .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600}.mon-header .nav a{color:var(--m-ink-2);text-decoration:none}.mon-header .spacer{margin-left:auto}
 .mon{padding-top:8px}

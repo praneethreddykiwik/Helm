@@ -153,8 +153,8 @@ t("Settings: Automations section + three cards + script, same hash in search", (
   for (const id of ["autoCard", "rsrCard", "enqCard"]) assert.match(c, new RegExp('<div class="card" id="' + id + '" hidden></div>'));
   assert.match(c, /<script src="automations\.js\?v=\d+"><\/script>/);
   assert.match(c, /HelmAutomations\.init\(\)/);
-  assert.match(s, /\{key:"automations",group:"Communication",label:"Automations",\s*icon:"bolt",\s*hash:"#automations"/);
-  assert.match(s, /if\(id==="autoCard"\|\|id==="rsrCard"\|\|id==="enqCard"\) return "automations";/);
+  assert.match(s, /\{key:"automations",group:"Messages & reminders",label:"Automations",\s*icon:"bolt",\s*hash:"#automations"/);
+  assert.match(s, /if\(id==="autoCard"\) return "automations";/); assert.match(s, /id==="rsrCard"[^;]*return "reminders";/); assert.match(s, /id==="enqCard"\) return "messages";/);
   assert.match(cat, /key: "automations", label: "Automations",\s+hash: "#automations"/);
 });
 
@@ -202,7 +202,7 @@ t("public enquiry page: routes, noindex, only the two public RPCs, no HTML sinks
   assert.deepEqual([...new Set([...js.matchAll(/rpc\("([a-z_]+)"/g)].map((m) => m[1]))].sort(), ["public_enquiry_info", "public_enquiry_submit"]);
   assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(js));
   assert.match(html, /<meta name="robots" content="noindex,nofollow,noarchive">/);
-  assert.match(html, /id="eq-website" tabindex="-1"/, "honeypot");
+  assert.match(html, /id="eq-hp" tabindex="-1"/, "honeypot");
   assert.match(html, /id="eq-consent"/, "consent box");
   assert.ok(!/<script\s*>/i.test(html), "no inline script");
 });

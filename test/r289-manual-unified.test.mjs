@@ -30,9 +30,9 @@ const DEF = { sales: ['crm', 'leads'],
   planner: 'calendar,closure,codes,command,crm,design,discovery,finance,inventory,issues,layouts,leads,logistics,media,nurture,plan,proposal,quotes,ready,resources,runsheet,settlement,staff,templates,vendors'.split(',') };
 
 // ---------------------------------------------------------------- 1 the generator
-t('1a 50 v6 chapters in page order, every one with a part; the 0467 keys never reused (4 renamed)', () => {
-  assert.equal(CH.length, 50);
-  assert.equal(CH[0].key, 'intro'); assert.equal(CH[0].part, 'Start here'); assert.equal(CH[49].key, 'help-faq'); assert.equal(CH[49].part, 'Help');
+t('1a 55 paid chapters (50 of 0469 + 5 of 0487) in page order, every one with a part; the 0467 keys never reused (4 renamed)', () => {
+  assert.equal(CH.length, 55);
+  assert.equal(CH[0].key, 'intro'); assert.equal(CH[0].part, 'Start here'); assert.equal(CH[54].key, 'help-faq'); assert.equal(CH[54].part, 'Help');
   assert.ok(CH.every((c) => c.part && c.title && /^[a-z][a-z0-9_-]{1,39}$/.test(c.key)));
   for (const k of G.R284_KEYS) assert.ok(!CH.some((c) => c.key === k), k);
   assert.deepEqual(G.KEYMAP, { leads: 'leads-crm', resources: 'covering-event', eventday: 'event-day', faq: 'help-faq' });

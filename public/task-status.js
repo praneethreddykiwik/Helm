@@ -231,7 +231,7 @@
     var day0 = wallMs(ev, 0, tz), next = ymdIn(tz, day0 + 36 * 3600000), day1 = wallMs(next, 0, tz);
     var starts = [], ends = [];
     (o.runsheet || []).forEach(function (r) {
-      var mn = hmMin(r && r.start_time); if (!isFinite(mn)) return; var s = wallMs(ev, mn, tz); starts.push(s);
+      var mn = hmMin(r && r.start_time); if (!isFinite(mn)) return; var nx = mn < 360 && hmMin(o.eventTime) >= 720, s = wallMs(nx ? next : ev, mn, tz); if (!nx) starts.push(s);   // R305: after midnight = the night after
       var d = Number(r.duration_min); ends.push(s + (isFinite(d) && d > 0 ? d * 60000 : 0));
     });
     (o.tasks || []).forEach(function (t) {

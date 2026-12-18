@@ -168,6 +168,7 @@
   /* B18: "today" + the wall clock are the STUDIO's (Asia/Kolkata for an Indian studio), never the device's:
      todayOf(instant) -> the studio's YYYY-MM-DD; wallNow() -> a local Date that reads the studio's date + time
      (so local-midnight arithmetic against dOf() dates and getHours() follow the studio's clock). */
+  function hmOf(t) { try { var B = S(), c = B && B.studioClock ? B.studioClock(t) : null; if (c) return (c.h < 10 ? "0" : "") + c.h + ":" + (c.mi < 10 ? "0" : "") + c.mi; } catch (e) {} return null; }   // R305: studio clock "04:30"
   function todayOf(t) { try { var B = S(); if (B && B.todayLocal) return B.todayLocal(t); } catch (e) {} return iso(t); }
   function wallNow() { try { var B = S(), c = B && B.studioClock ? B.studioClock() : null; if (c) return new Date(c.y, c.mo - 1, c.d, c.h, c.mi, c.s); } catch (e) {} return new Date(); }
   function ym(d) { return d.getFullYear() * 12 + d.getMonth(); }
@@ -192,7 +193,8 @@
   function qCur(q) { try { return S().quoteCurrency(q); } catch (e) { return "INR"; } }
   /* LA-29: listName - an untitled quote reads "Untitled event" instead of repeating its code beside the code chip */
   function qName(q) { try { var H = window.HelmEventName; if (H && H.listName) return H.listName(q); if (H && H.displayName) { var x = H.displayName(q); if (x) return x; } } catch (e) {} var c = q.client || {}; return q.title || c.name || q.code || "Untitled"; }
-  function evHref(id) { return "event.html?id=" + encodeURIComponent(id); }
+  var crewLinks = false;   // R305: a crew login can't open the event page - its run-sheet instead
+  function evHref(id) { return (crewLinks ? "runsheet.html?id=" : "event.html?id=") + encodeURIComponent(id); }
   /* la-1018: shared lead rules (the sidebar badge in shell-b.js uses the same HelmLeadRules.uncontacted).
      uncontacted = still in "New" and not turned into a quote; converted = linked to a quote, or marked won / converted. */
   function uncontacted(l) { try { var R = window.HelmLeadRules; if (R && typeof R.uncontacted === "function") return R.uncontacted(l); } catch (e) {}
@@ -882,6 +884,7 @@
     for (var w = 0; w < 100 && !(S() && S().quotes); w++) await new Promise(function (r) { setTimeout(r, 100); });
     if (!S()) { clear(sum).appendChild(document.createTextNode("Data isn't available right now.")); [cAtt, cUp, cCal, cPipe].forEach(function (c) { empty(body(c), "Not available right now."); }); kpis.hidden = true; return; }
     await safe(function () { return S().init(); });
+    try { await S().studioTaxReady(); } catch (e) {}   // R305: the first page after sign-in does not know the studio's currency yet
     try { CUR = S().studioCurrency() || "INR"; } catch (e) {}
 
     var A = S().auth || {};
@@ -892,7 +895,7 @@
     var role = signedOut ? null : await safe(function () { return A.role(); }, null);
     var MONEY = ["admin", "manager", "planner", "sales"], TASK = ["crew", "worker", "supervisor", "operations", "quality"];
     var isMoney = !authOn() || MONEY.indexOf(role) >= 0, isTask = TASK.indexOf(role) >= 0;
-    var isCrew = role === "crew" || role === "worker";
+    var isCrew = role === "crew" || role === "worker"; crewLinks = isCrew;
     var perms = await Promise.all([canView("quotes"), canView("leads"), canEdit("leads"), canEdit("quotes"),
       (role === "admin" || role === "manager" || !authOn()) ? canView("audit") : Promise.resolve(false), canView("calendar")]);
     var vQuotes = perms[0] && !signedOut, vLeads = perms[1] && !signedOut, eLeads = perms[2] && !signedOut, eQuotes = perms[3], vAudit = perms[4] && !signedOut && authOn();
@@ -990,7 +993,7 @@
     var P = {
       page: vQuotes ? safe(function () { return S().quotes.page({ sort: "updated", limit: 500 }); }, null) : Promise.resolve(null),
       counts: vQuotes ? safe(function () { return S().quotes.counts(); }, null) : Promise.resolve(null),
-      leads: vLeads ? safe(function () { return S().leads.list(); }, null) : Promise.resolve(null),
+      leads: vLeads ? safe(function () { return S().leads.listLite ? S().leads.listLite() : S().leads.list(); }, null) : Promise.resolve(null),
       pend: signedOut ? Promise.resolve(null) : safe(function () { return S().pending(); }, null),
       tasks: signedOut ? Promise.resolve(null) : safe(function () { return S().myTasks(); }, null),
       audit: vAudit ? safe(function () { return S().audit.list({ limit: 12 }); }, null) : Promise.resolve(null),
@@ -1024,7 +1027,17 @@
         open: Number(e.open_tasks || 0), done: Number(e.done_tasks || 0), hasTasks: e.open_tasks != null, time: (q && q.eventTime) || e.event_time || null });
     });
     rows.forEach(function (q) { if (q.eventDate && !seen[q.id] && q.status !== "cancelled") events.push({ id: q.id, date: String(q.eventDate).slice(0, 10), name: qName(q), code: q.code, type: q.eventType, client: q.client && q.client.name, q: q, time: q.eventTime || null }); });
-    events.sort(function (a, b) { return a.date.localeCompare(b.date); });
+    // R305: a crew login can't read events, so the days they work come from their own tasks (one entry per event and studio day)
+    if (isCrew && !events.length && tasks) {
+      var byDay = {};
+      ["overdue", "today", "upcoming", "blocked"].forEach(function (k) { (tasks[k] || []).forEach(function (t) {
+        var at = t && t.planned_start ? new Date(t.planned_start) : null; if (!t || !t.quote_id || !at || isNaN(at)) return;
+        var day = todayOf(at), key = t.quote_id + "|" + day, e = byDay[key];
+        if (!e) { e = byDay[key] = { id: t.quote_id, date: day, name: t.event_title || t.event_code || "Event", code: t.event_code, q: {}, open: 0, done: 0, hasTasks: false, time: null, at: at }; events.push(e); }
+        if (at <= e.at) { e.at = at; e.time = hmOf(at); }
+      }); });
+    }
+    events.sort(function (a, b) { return a.date.localeCompare(b.date) || (a.at && b.at ? a.at - b.at : 0); });
     // r20-coord: one event name everywhere - task rows carry the raw stored title (my_tasks.event_title); show the
     // same HelmEventName name the event page / quotes list / calendar use when the event is in the loaded list
     var nameById = {}; events.forEach(function (e) { if (e && e.id && e.name) nameById[e.id] = e.name; });
@@ -1215,7 +1228,7 @@
         dpTile(tiles[0], "up", true, function (k) {
           var w = dpFwd(events, function (e) { return e.date; }, todayD.getTime(), dpDays(k)), nx0 = nextEv;   /* la-1018: same next event as the hero */
           tile(tiles[0], { label: "Upcoming", tip: "Events dated in the chosen period from today (booked and quoted), compared with the same length of time just before today. \"Next\" is the same event as the countdown: the next booked one. Dots show the next 7 days.", ic: IC.cal, value: w.cur,
-            delta: delta(w.cur, w.prev, true, dpVs(k)), sub: nx0 ? (nextBooked ? "Next booked: " : "Next (not confirmed): ") + nx0.name + ", " + (nx0.date === today ? "today" : fmtDay(nx0.date)) : "Nothing in the next " + dpName(k), dots: dots7, href: vCal ? "calendar.html" : null });
+            delta: delta(w.cur, w.prev, true, dpVs(k)), sub: nx0 ? "In the next " + dpName(k) + " · " + (nextBooked ? "Next booked: " : "Next (not confirmed): ") + nx0.name + ", " + (nx0.date === today ? "today" : fmtDay(nx0.date)) : "Nothing in the next " + dpName(k), dots: dots7, href: vCal ? "calendar.html" : null });
         });
         var pc0 = mStage("confirmed"), confN = pc0 ? pc0.n : counts && typeof counts.confirmed === "number" ? counts.confirmed : curRows.filter(function (q) { return q.status === "confirmed" && q.lifecycleStage !== "closed"; }).length;
         var confRows = rows.filter(function (q) { return q.status === "confirmed"; });
@@ -1281,15 +1294,16 @@
       var tlist = [].concat((tasks && tasks.today) || [], (tasks && tasks.upcoming) || []);
       var nextEv = future[0], nextT = tlist[0];
       if (!nextEv && !nextT) { empty(b, "No shifts scheduled", null, "events", "New assignments will show here."); return; }
-      var ds = nextEv ? nextEv.date : String(nextT.planned_start || nextT.planned_end || "").slice(0, 10);
+      var tAt = nextT ? new Date(nextT.planned_start || nextT.planned_end || "") : null; if (tAt && isNaN(tAt)) tAt = null;
+      var ds = nextEv ? nextEv.date : tAt ? todayOf(tAt) : "";   // R305: the studio's day, not the UTC one
       var tk = el("div", "hd-ticket hd-shift");
       tk.appendChild(stub(ds, true));
       var m = el("div", "hd-shift-m");
       m.appendChild(el("b", "hd-shift-n", nextEv ? nextEv.name : (evTitleOf(nextT) || nextT.title || "Task")));
-      var call = hhmm(nextEv && nextEv.time);
+      var call = hhmm(nextEv ? nextEv.time : tAt && nextT.planned_start ? hmOf(tAt) : null);
       if (call) { var cl = el("p", "hd-shift-call"); cl.appendChild(el("small", "hd-eyebrow", "Call time")); cl.appendChild(el("span", "hd-shift-t", call)); m.appendChild(cl); }
       var meta = el("p", "hd-tk-meta");
-      meta.appendChild(metaI(IC.cal, ds === today ? "Today" : fmtDay(ds)));
+      if (ds) meta.appendChild(metaI(IC.cal, ds === today ? "Today" : fmtDay(ds)));
       if (nextEv && nextEv.type) meta.appendChild(el("span", "hd-chip-role", nextEv.type));
       if (nextEv && nextEv.code) meta.appendChild(el("span", "hd-code", nextEv.code));
       m.appendChild(meta);

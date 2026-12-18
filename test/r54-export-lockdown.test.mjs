@@ -25,14 +25,16 @@ function el() {
     setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
     addEventListener(ev, fn) { h[ev] = fn; }, click() {}, remove() {}, href: '', download: '' };
 }
-function card({ admin, confirmAnswer = true, pkg, fail }) {
+function card({ admin, confirmAnswer = true, pkg, fail, full }) {
   const els = { '#btn-export-gdpr': el(), '#exp_status': el(), '#exp_gate': el() };
   els['#exp_gate'].hidden = true;
   const calls = { rpc: 0, confirm: [], downloads: [] };
   const anchors = [];
   const ctx = {
     $: (s) => els[s] || null, console, setTimeout: () => 0, Intl, Date, String,
-    BPStore: { org: { exportPackage: async () => { calls.rpc++; if (fail) throw fail; return pkg; } } },
+    // R307 (0486): the full download first (null = a database without it), then the older one
+    BPStore: { org: { exportFull: async (step) => { calls.full = (calls.full || 0) + 1; if (full) { step(1, 2, 'leads'); return full; } return null; },
+      exportPackage: async () => { calls.rpc++; if (fail) throw fail; return pkg; } } },
     BPUI: { confirm: async (text, opts) => { calls.confirm.push({ text, opts }); return confirmAnswer; } },
     Blob: class { constructor(parts) { this.parts = parts; } },
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
@@ -74,6 +76,13 @@ await t('admin: after confirm the file downloads, named after the studio slug wi
   assert.equal(c.anchors.length, 1);
   assert.match(c.anchors[0].download, /^helm-export-sparkv-events-\d{4}-\d{2}-\d{2}\.json$/);
   assert.equal(c.els['#btn-export-gdpr'].disabled, false, 'button usable again');
+});
+
+await t('R307: with 0486 the full file is used (its parts as they are) and the older call is not made; cancel fetches nothing', async () => {
+  const full = { parts: ['{"a":', '1}'], organizations: { slug: 'sparkv-events' }, org_id: 'o' };
+  const c = card({ admin: true, full }); let got = null; const B0 = c.ctx.Blob; c.ctx.Blob = class extends B0 { constructor(p) { super(p); got = p; } };
+  await c.click(); assert.equal(c.calls.rpc, 0); assert.equal(c.calls.full, 1); assert.equal(got.join(''), '{"a":1}'); assert.match(c.anchors[0].download, /^helm-export-sparkv-events-/);
+  const no = card({ admin: true, confirmAnswer: false, full }); await no.click(); assert.equal(no.calls.full, undefined);
 });
 
 await t('filename: slug, else org_id (the old code always fell back to "studio"); date is India time; unsafe chars cleaned', () => {

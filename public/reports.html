@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:900px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -74,10 +74,10 @@
   .rb-err{color:#b42318;font-size:12px} .rb-label{font-size:12px;color:var(--ink-3);font-weight:600}
   .rrow.rb-hide{display:none}
 </style>
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -105,11 +105,11 @@
     <div class="card">
       <h3>📄 CSV exports</h3>
       <div class="rows">
-        <div class="rrow"><span class="ic">🎯</span><div class="t"><b>Leads</b><div class="d">Every lead — source, contact, type, budget, status.</div></div><button type="button" class="btn" data-csv="leads">Download CSV</button></div>
-        <div class="rrow"><span class="ic">📅</span><div class="t"><b>Events</b><div class="d">All events — code, title, type, date, stage, status, total.</div></div><button type="button" class="btn" data-csv="events">Download CSV</button></div>
-        <div class="rrow"><span class="ic">📦</span><div class="t"><b>Inventory</b><div class="d">Stock — item, category, priority, qty, unit cost.</div></div><button type="button" class="btn" data-csv="inventory">Download CSV</button></div>
-        <div class="rrow"><span class="ic">💰</span><div class="t"><b>P&amp;L (closed events)</b><div class="d">Revenue, profit and margin per closed event.</div></div><button type="button" class="btn" data-csv="pl">Download CSV</button></div>
-        <div class="rrow"><span class="ic">💳</span><div class="t"><b>Settlements</b><div class="d">Per event — revenue, received, balance, vendor outstanding.</div></div><select id="setlBasis" aria-label="Settlements period basis"><option value="payment" selected>By payment date</option><option value="event">By event date</option></select> <button type="button" class="btn" data-csv="settlements">Download CSV</button></div>
+        <div class="rrow"><span class="ic">🎯</span><div class="t"><b>Leads</b><div class="d">Every lead — source, contact, type, budget, status.</div></div><button type="button" class="btn" data-csv="leads" aria-label="Download CSV: Leads">Download CSV</button></div>
+        <div class="rrow"><span class="ic">📅</span><div class="t"><b>Events</b><div class="d">All events (not archived) — code, title, type, date, stage, status, total.</div></div><button type="button" class="btn" data-csv="events" aria-label="Download CSV: Events">Download CSV</button></div>
+        <div class="rrow"><span class="ic">📦</span><div class="t"><b>Inventory</b><div class="d">Stock — item, category, priority, qty, unit cost.</div></div><button type="button" class="btn" data-csv="inventory" aria-label="Download CSV: Inventory">Download CSV</button></div>
+        <div class="rrow"><span class="ic">💰</span><div class="t"><b>P&amp;L (closed events)</b><div class="d">Revenue, profit and margin per closed event.</div></div><button type="button" class="btn" data-csv="pl" aria-label="Download CSV: P&amp;L">Download CSV</button></div>
+        <div class="rrow"><span class="ic">💳</span><div class="t"><b>Settlements</b><div class="d">Per event — revenue, received, balance, vendor outstanding.</div></div><select id="setlBasis" aria-label="Settlements period basis"><option value="payment" selected>By payment date</option><option value="event">By event date</option></select> <button type="button" class="btn" data-csv="settlements" aria-label="Download CSV: Settlements">Download CSV</button></div>
       </div>
     </div>
 
@@ -128,9 +128,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
 <script src="range-bar.js?v=4"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -152,6 +152,12 @@
   const today=()=>(function(){ try{ const t=BPStore.todayLocal(); if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; }catch(e){} const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); })();   // r37: the STUDIO's day (IST for an Indian studio), not UTC and not the viewer's zone
   let canFin=false, range=null;
   const evDay=(e)=>e.eventDate||String(e.createdAt||"").slice(0,10);
+  // R305: the studio's own day of a moment (a payment at 01:45 in India belongs to that day, not to the UTC day before)
+  const studioDay=(t)=>{ const d=new Date(t||""); if(isNaN(d)) return String(t||"").slice(0,10);
+    try{ const f=new Intl.DateTimeFormat("en-CA",{timeZone:BPStore.studioTimezone(),year:"numeric",month:"2-digit",day:"2-digit"}).format(d); if(/^\d{4}-\d{2}-\d{2}$/.test(f)) return f; }catch(_){} return String(t||"").slice(0,10); };
+  // archived (not deleted) events of the period: they are not in these files, so the message says how many
+  async function archivedIn(only){ try{ return (await BPStore.quotes.archivedDays()).filter(e=>inR(e.day)&&(!only||only(e))).length; }catch(_){ return 0; } }
+  const archText=(n)=>n?` ${n} archived event${n===1?" is":"s are"} not included.`:"";
   const inR=(d)=>BPStore.insights.inRange(d, range);
   const tag=()=>range?range.from+"_to_"+range.to:today();
   function setMsg(k,t){ const m=$("#msg"); if(!t){m.innerHTML="";return;} m.innerHTML=`<div class="msg ${k}" role="${k==="err"?"alert":"status"}">${esc(t)}</div>`; }
@@ -174,7 +180,7 @@
   const builders={
     async leads(){ const a=(await BPStore.leads.list()).filter(l=>inR(String(l.created_at||l.createdAt||l.event_date||"").slice(0,10))); return a.map(l=>({ name:l.name, phone:l.phone, email:l.email, source:l.source,
       event_type:l.event_type, event_date:l.event_date, budget:l.budget, guests:l.guest_count, status:l.status })); },
-    async events(){ const a=(await BPStore.quotes.list()).filter(e=>inR(evDay(e))); builders.skipped=0;
+    async events(){ const a=(await BPStore.quotes.list()).filter(e=>inR(evDay(e))); builders.skipped=0; builders.archived=await archivedIn();
       // "total" stays the quote total; approved change orders (price_delta) are added in invoice_total - same rule as Settlement revenue
       const chg=await Promise.all(a.map(e=>BPStore.budget.listChanges(e.id).then(l=>(l||[]).filter(c=>c.status==="approved").reduce((s,c)=>s+Number(c.price_delta||0),0)).catch(()=>{ builders.skipped++; return null; })));
       return perCurrency(a.map((e,i)=>({ code:e.code, title:e.title, type:e.eventType,
@@ -182,21 +188,22 @@
       approved_changes:chg[i]==null?"":chg[i], invoice_total:chg[i]==null?"":Math.round(((Number(e.total)||0)+chg[i])*100)/100 })), a.map(e=>BPStore.quoteCurrency(e)), ["total","approved_changes","invoice_total"], "code"); },
     async inventory(){ const a=await BPStore.inventory.items(true); return a.map(i=>({ name:i.name, category:i.category, priority:i.priority||"",
       total_qty:i.total_qty, unit:i.unit||"", unit_cost:i.unit_cost||"", active:i.active!==false })); },
-    async pl(){ const d=await BPStore.insights.summary(range); const evs=(d&&d.margins&&d.margins.events)||[]; return perCurrency(evs.map(e=>({ code:e.code, event_date:e.date||"",
+    async pl(){ const d=await BPStore.insights.summary(range); builders.skipped=Number(d&&d.margins&&d.margins.skipped)||0; builders.archived=await archivedIn(e=>e.stage==="closed"); const evs=(d&&d.margins&&d.margins.events)||[]; return perCurrency(evs.map(e=>({ code:e.code, event_date:e.date||"",
       revenue:Math.round(e.revenue||0), profit:Math.round(e.profit||0), margin_pct:e.marginPct!=null?e.marginPct:"" })), evs.map(e=>e.currency||"INR"), ["revenue","profit"], "code"); },
     async settlements(){ builders.skipped=0;
       // Basis: "payment" (default) = events with a paid receipt dated inside the period, plus a
       // received_in_period column; "event" = the old filter by event date. No period = all events.
       const byPay=!!range&&BPStore.mode()==="supabase"&&(($("#setlBasis")||{}).value||"payment")==="payment";
-      const all=(await BPStore.quotes.list()).filter(e=>e.status!=="cancelled");
+      const list=await BPStore.quotes.list(), all=byPay?list:list.filter(e=>e.status!=="cancelled");   // R305: a cancelled event that was paid in the period is in the file (status column)
+      builders.archived=await archivedIn();
       let evs=all, inPer={};
       if(byPay){ const pays=await Promise.all(all.map(e=>BPStore.approval.payments(e.id).catch(()=>{ builders.skipped++; return null; })));
-        evs=[]; all.forEach((e,i)=>{ if(!pays[i]) return; const hit=pays[i].filter(p=>p.status==="paid"&&inR(String(p.paid_at||p.created_at||"").slice(0,10)));
+        evs=[]; all.forEach((e,i)=>{ if(!pays[i]) return; const hit=pays[i].filter(p=>p.status==="paid"&&inR(studioDay(p.paid_at||p.created_at)));
           if(hit.length){ evs.push(e); inPer[e.id]=Math.round(hit.reduce((a,p)=>a+(Number(p.amount)||0),0)); } }); }
       else evs=all.filter(e=>inR(evDay(e)));
       const rows=await Promise.all(evs.map(async e=>{ try{ const s=await BPStore.settlement.summary(e.id);
         if(BPStore.settlement.applyBills) await BPStore.settlement.applyBills(s,e.id);   // same vendor rule as Settlement: bills replace booked cost, payouts count as paid
-        const r={ _cur:BPStore.quoteCurrency(e), code:e.code, event_date:e.eventDate||"" }; if(byPay) r.received_in_period=inPer[e.id]||0;
+        const r={ _cur:BPStore.quoteCurrency(e), code:e.code, event_date:e.eventDate||"", status:e.status||"" }; if(byPay) r.received_in_period=inPer[e.id]||0;
         return Object.assign(r,{ revenue:Math.round(s.revenue||0), revenue_ex_tax:Math.round(s.revenueExTax!=null?s.revenueExTax:(s.revenue||0)), gst:Math.round(s.tax||0), received:Math.round(s.received||0), refunded:Math.round(s.refundedOut||0),
           balance:Math.round(s.balance||0), vendor_outstanding:Math.round(s.vendorOutstanding||0), expenses_paid:Math.round(s.expPaid||0) });
       }catch{ builders.skipped++; return null; } })); const ok=rows.filter(Boolean), curs=ok.map(r=>r._cur); ok.forEach(r=>{ delete r._cur; });
@@ -204,20 +211,20 @@
   };
 
   async function doCSV(kind){ setMsg(); const btns=[...document.querySelectorAll("[data-csv]")]; btns.forEach(b=>b.disabled=true);
-    try{ builders.skipped=0; const rows=await builders[kind](); const sk=builders.skipped||0;
+    try{ builders.skipped=0; builders.archived=0; const rows=await builders[kind](); const sk=builders.skipped||0;
       if(!rows||!rows.length){ const t=sk?`Couldn't load any ${kind} to export — try again.`:"Nothing to export for this period"; setMsg("err",sk?t:t+(range?" ("+range.label+")":"")+"."); BPUI.toast(t,{type:sk?"err":"info"}); return; }
-      download("helm-"+kind+"-"+tag()+".csv", toCSV(rows)); setMsg("ok", `Exported ${rows.length} ${kind} row(s).`+(sk?` ${sk} event(s) couldn't be loaded and were left out — try again to include them.`:""));
+      download("helm-"+kind+"-"+tag()+".csv", toCSV(rows)); setMsg("ok", `Exported ${rows.length} ${kind} row(s).`+(sk?` ${sk} event(s) couldn't be loaded and were left out — try again to include them.`:"")+archText(builders.archived));
     }catch(e){ setMsg("err",BPUI.friendlyError(e,{action:"export "+kind})); } finally{ btns.forEach(b=>b.disabled=false); } }
 
   async function printPL(){ setMsg();
-    try{ const d=await BPStore.insights.summary(range); const evs=d.margins.events;
+    try{ const d=await BPStore.insights.summary(range); const evs=d.margins.events, sk=Number(d.margins.skipped)||0, ar=await archivedIn(e=>e.stage==="closed");
       // 0094: totals per currency (one row each); one currency = the old single Total row
       const groups=BPStore.sumByCurrency(evs,e=>e.revenue||0,e=>e.currency||"INR").map(g=>({currency:g.currency,
         rev:g.total, pr:evs.filter(e=>(e.currency||"INR")===g.currency).reduce((a,e)=>a+(e.profit||0),0)}));
       const multi=groups.length>1, mf=(n,e)=>multi?curM(n,e.currency):inr(n);
       const foot=multi?groups:[{currency:null,rev:evs.reduce((a,e)=>a+(e.revenue||0),0),pr:evs.reduce((a,e)=>a+(e.profit||0),0)}];
       $("#printArea").innerHTML=`<h1>Profit &amp; Loss — closed events</h1>
-        <div class="meta">Helm Events · ${esc(range?range.label:"all time")} · generated ${esc(dmy(today()))} · ${evs.length} event(s)</div>
+        <div class="meta">Helm Events · ${esc(range?range.label:"all time")} · generated ${esc(dmy(today()))} · ${evs.length} event(s)${sk?` · <b>${esc(sk)} event(s) couldn't be loaded and are not in these totals</b>`:""}${esc(archText(ar)&&" ·"+archText(ar))}</div>
         <table><thead><tr><th>Event</th><th>Date</th><th class="n">Revenue</th><th class="n">Profit</th><th class="n">Margin</th></tr></thead>
         <tbody>${evs.map(e=>`<tr><td>${esc(e.code)}</td><td>${esc(dmy(e.date))}</td><td class="n">${esc(mf(e.revenue,e))}</td><td class="n">${esc(mf(e.profit,e))}</td><td class="n">${e.marginPct!=null?esc(e.marginPct)+"%":"—"}</td></tr>`).join("")||'<tr><td colspan="5">No closed events.</td></tr>'}</tbody>
         <tfoot>${foot.map(t=>`<tr><td colspan="2">${esc(multi?"Total "+t.currency:"Total")}</td><td class="n">${esc(multi?curM(t.rev,t.currency):inr(t.rev))}</td><td class="n">${esc(multi?curM(t.pr,t.currency):inr(t.pr))}</td><td class="n">${t.rev?Math.round(t.pr/t.rev*100)+"%":"—"}</td></tr>`).join("")}</tfoot></table>`;

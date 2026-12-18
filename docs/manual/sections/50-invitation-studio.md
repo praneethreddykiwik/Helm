@@ -23,7 +23,7 @@ On the event page press **✨ Invitation site** (in the footer, or in **••�
    - **After a section** - after Details, Schedule or RSVP.
 4. **Music** (optional) - pick a song from the **Helm music library (free to use)**, or **Custom link…** for your own MP3 (https link). Press **▶ Preview song** to listen. Guests hear the music only after they tap **Open Invitation**, and can mute it.
 5. **Schedule** (optional) - **+ Add schedule item** for each part of the day (time and what happens).
-6. **RSVP & privacy** - **How guests reply**: Phone & WhatsApp (default), an RSVP form, or both; **Address on the invitation**: the full address and map (default), or hidden until the guest replies Yes or Maybe; the **Guest replies** list with **Download CSV**; and a "Designed by" line with your studio name.
+6. **RSVP & privacy** - **How guests reply**: Phone & WhatsApp (default), an RSVP form, or both; **Address on the invitation**: the full address and map (default), or hidden until the guest replies Yes or Maybe; the **Guest replies** list with **Download CSV** (a family answered from two phones? Press **Don't count** on one reply; **Put back** brings it back, and nothing is deleted); and a "Designed by" line with your studio name.
 
 | Library song | Mood |
 | --- | --- |
@@ -37,7 +37,9 @@ On the event page press **✨ Invitation site** (in the footer, or in **••�
 1. Watch the **Live preview** on the right (on a phone, tap **Preview & publish**).
 2. Press **Save draft** while you work, then **Publish**.
 3. Under **Public link** use **Copy link** or **Open site**, or send it from **Send to client** by e-mail or WhatsApp (WhatsApp needs a paid plan, your studio's WhatsApp number and the client's consent).
-4. **Turn off link** takes the site down at once; **Turn link back on** brings it back. **Make new link** gives a new address - the old one then says the invitation has moved.
+4. **Turn off link** takes the site down at once; **Turn link back on** brings it back. The link stays the same when you correct the names or turn it off and on. Only **Make new link** gives a new address - the old one then says the invitation has moved.
+
+If two people edit the same invitation, Save keeps what the other person changed in other boxes.
 
 Guests can open the link until the end of the day 7 days after the event. Add the event date so this happens.
 

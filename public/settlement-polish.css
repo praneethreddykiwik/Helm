@@ -25,3 +25,10 @@
 #v_note{margin:8px 0 0;font-size:13px}
 #vendBody .vi-line,#vendBody .vi-line-n{font-size:12px}
 #vendBody td.num{white-space:nowrap}
+/* R305: an amount never breaks in the middle, and the totals make room for long amounts instead of widening the page */
+#invBody td.num{overflow-wrap:normal;white-space:nowrap}
+@media(min-width:721px){.wrap .tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}
+@media(max-width:1023px){.vs-acts .btn{white-space:nowrap}}
+/* R305: how the client paid + reference, beside the amount */
+#payLine #pay_how{padding-left:10px}
+#payLine #pay_ref{text-align:left;font-family:inherit}

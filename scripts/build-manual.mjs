@@ -92,6 +92,9 @@ export function md(src) {
       const lv = Math.min(4, m[1].length + 1);
       out.push(`<h${lv}>${inline(m[2].trim())}</h${lv}>`); i++; continue;
     }
+    if ((m = /^@shot\s+([a-z0-9][a-z0-9-]{0,59})\s*\|\s*(.+)$/.exec(l))) {   // R307: a picture line, the same mark as the trial manual
+      out.push(`<img class="screen" src="screenshots/${m[1]}.webp" width="1440" height="900" loading="lazy" decoding="async" alt="${esc(m[2].trim())}">`, `<p class="cap">${esc(m[2].trim())}</p>`); i++; continue;
+    }
     if (/^#\s/.test(l)) { i++; continue; }              // the title line is the chapter heading
     if (/^\s*\|/.test(l)) {                            // table
       const rows = [];

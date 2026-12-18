@@ -105,11 +105,12 @@ t('step chips count from 1 (Business details no longer shows "0")', () => {
 t('new studios default to the green accent; a saved colour is kept', () => {
   assert.equal(W.DEFAULT_ACCENT, '#047857');
   const s = read('public/onboarding.js');
-  assert.match(s, /if \(v\.accent === undefined && !d\.accent\) d\.accent = W\.DEFAULT_ACCENT;/);
+  // R310: the accent box is gone; a stored colour is never written (kept), a new studio stays on Helm green
+  assert.doesNotMatch(s.slice(s.indexOf('if (kind === "brand")'), s.indexOf('if (kind === "payment")')), /sfld\(kind, "accent"|ob_s_accent_pick/);
   assert.doesNotMatch(s.slice(s.indexOf('if (kind === "brand")'), s.indexOf('if (kind === "payment")')), /6d28d9/);
   assert.match(W.validateBrand({ accent: 'red' }).errors.accent, /#047857/);
-  assert.equal(W.brandPatch({ brand: { accent: '#123456' } }, { logo: '', accent: '#123456' }).brand.accent, '#123456');
-  assert.match(read('public/control.html'), /<input id="o_accent"[^>]* placeholder="#047857">/);
+  assert.equal(W.brandPatch({ brand: { accent: '#123456' } }, { logo: '', accent: '#ffffff' }).brand.accent, '#123456');
+  assert.doesNotMatch(read('public/control.html'), /id="o_accent"/);
 });
 
 console.log(`setup-pin-picker: ${n} passed`);

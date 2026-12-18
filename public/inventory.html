@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1180px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)} .nav a.on{color:var(--accent)}
@@ -96,14 +96,14 @@
   .attrbox{margin-top:12px}.attrbox summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}.attrline{font-size:12px;color:var(--ink-3);margin-top:2px}
 </style>
 <link rel="stylesheet" href="inventory-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="stock-flow.css?v=3">
 <link rel="stylesheet" href="inventory-layout.css?v=6">
 <link rel="stylesheet" href="/stock-vendor.css?v=2">
 <link rel="stylesheet" href="/resource-steps.css?v=2">
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -344,16 +344,16 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
-<script src="xlsx-lite.js?v=2"></script>
-<script src="smart-import-core.js?v=7"></script>
-<script src="smart-import.js?v=6"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="xlsx-lite.js?v=3"></script>
+<script src="smart-import-core.js?v=8"></script>
+<script src="smart-import.js?v=7"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script src="checkout-shortage.js?v=7"></script>
-<script src="stock-flow.js?v=3"></script>
+<script src="stock-flow.js?v=4"></script>
 <script src="stock-checkin.js?v=2"></script>
 <script src="capacity-shortage.js?v=9"></script>
 <script src="/stock-vendor.js?v=5"></script>
@@ -529,7 +529,7 @@
     // item dropdown with available qty
     $("#rv_item").innerHTML=items.map(i=>{ const a=avail[i.id]||{available:i.total_qty};
       return `<option value="${esc(i.id)}">${esc(optName(i.name))} — ${esc((()=>{ const f=Number(a.availableOnEvent!=null?a.availableOnEvent:a.available)||0; const u=i.unit||""; return f<0?"0 "+u+" free (short by "+num(-f)+")":num(f)+" "+u+" free"; })())}</option>`; }).join("");
-    const byId=Object.fromEntries(items.map(i=>[i.id,i]));
+    const byId=Object.fromEntries(allItems.concat(items).map(i=>[i.id,i]));
     const rows=SF.eventItems({ reservations, checkouts }).sort((a,b)=>String((byId[a.item_id]||{}).name||"").localeCompare(String((byId[b.item_id]||{}).name||"")));
     const over=eventDayCome();
     $("#resRows").innerHTML = rows.length ? rows.map(r=>{
@@ -540,7 +540,7 @@
       const toGive=giveLeft(r);
       if(canEdit){
         if(toGive>0){ give=giveHtml(r.item_id,it,toGive);
-          if(r.state==="reserved") acts+=`<button type="button" class="rm" data-rel="${esc(r.liveIds.join(","))}" data-name="${esc(it.name)}" aria-label="Release the reservation for ${esc(it.name)}">Release</button>`; }
+          if(r.state==="reserved"||(r.state!=="out"&&!r.alloc)) acts+=`<button type="button" class="rm" data-part="${r.history.length?1:0}" data-rel="${esc(r.liveIds.join(","))}" data-name="${esc(it.name)}" aria-label="Release the reservation for ${esc(it.name)}">Release</button>`; }
         if(r.state==="out"){ r.outs.forEach(c=>{ acts+=backHtml(c,it,r.outs.length>1?c.issued_to:""); });
           r.legacyIds.forEach(rid=>{ acts+=`<button type="button" class="btn sm" data-lin="${esc(rid)}" aria-label="Mark ${esc(it.name)} back">Mark back</button>`; }); }
       }
@@ -559,7 +559,7 @@
     host.querySelectorAll("[data-lin]").forEach(b=>b.addEventListener("click",()=>legacyBackFlow(b.dataset.lin)));
     // Release = the reservation is cancelled (kept for the record, never deleted); stock is free again
     host.querySelectorAll("[data-rel]").forEach(b=>b.addEventListener("click",async()=>{
-      if(!(await BPUI.confirm(`Release the reservation for ${b.dataset.name||"this item"}? It was never taken out, so there is nothing to return - the stock becomes free for other events.`,{title:"Release reservation?",okLabel:"Release"}))) return;
+      if(!(await BPUI.confirm(`Release the reservation for ${b.dataset.name||"this item"}? ${b.dataset.part==="1"?"Nothing of it is out now, so there is nothing to return":"It was never taken out, so there is nothing to return"} - the stock becomes free for other events.`,{title:"Release reservation?",okLabel:"Release"}))) return;
       await BPUI.guard(b,async()=>{
         try{ for(const rid of String(b.dataset.rel||"").split(",").filter(Boolean)) await BPStore.inventory.setResStatus(rid,"cancelled"); BPUI.toast("Released.",{type:"ok"}); }
         catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"release the reservation"}),{type:"err"}); return; }
@@ -574,7 +574,7 @@
   // person (this event's people first), how many (all), optional due back + note (kept with it) -> the same checkout_equipment_smart call as before
   let peopleHtml='<option value="">Choose a person…</option>'; const giveDraft={}, giveSel=new Set(); let giveBusy=false;
   function giveLeft(r){ if(r.state==="reserved"||r.unused>0) return Math.max(r.unused||r.reserved,0);
-    if(r.state!=="out"||!r.history.length) return 0;   // part given out: the rest of what is held
+    if(!r.history.length) return 0;   // part given out (still out, or back already): the rest of what is held
     return Math.max(Number(r.live||0)-r.history.reduce((a,c)=>a+Number(c.qty_out||0),0),0); }
   function giveHtml(itemId,it,max){ const d=giveDraft[itemId]||{}, nm=esc(optName(it.name)), k=esc(itemId);
     return `<div class="sg-give" data-gv="${k}" data-max="${esc(max)}"><select class="sel" data-g="to" aria-label="Give ${nm} to">${peopleHtml}</select>
@@ -615,9 +615,26 @@
     giveLines(lines,to,$("#sgGo")); });
   async function giveOne(itemId,qty,to,note){ try{ const r=await BPStore.inventory.checkouts.outSmart(itemId, quoteId, qty, to.name, to.crewId, note||null, false); return r&&r.ok?{ok:true}:{short:r}; }
     catch(e){ if(e&&e.code==="23514"){ try{ return {short:await localShortage(itemId)}; }catch(_){} } return {err:BPUI.friendlyError(e,{action:"give it out"})}; } }
+  // R305: pieces that are promised to ANOTHER event running today: asked first, never blocked. Only when what stays on the shelf is not enough for it.
+  async function okToGive(lines){
+    try{ const today=BPStore.todayLocal(), ids=lines.map(l=>l.itemId);
+      const [res,cos]=await Promise.all([BPStore.inventory.reservations(null,ids),BPStore.inventory.checkouts.list(null,ids)]);
+      const live=res.filter(r=>r.status==="reserved"||r.status==="allocated"), meta=await BPStore.inventory._quoteMeta(live.map(r=>r.quote_id).concat(quoteId||[]));
+      const on=(q)=>{ const m=meta[q]; return !!(m&&m.active&&m.date&&String(m.from||m.date).slice(0,10)<=today&&today<=String(m.to||m.date).slice(0,10)); };
+      if(quoteId&&on(quoteId)) return true;   // this event is today: the server already counts the other events of these days
+      const say=[]; const names={};
+      for(const l of lines){ const it=allItems.find(x=>x.id===l.itemId)||{}, by={};
+        live.filter(r=>r.item_id===l.itemId&&r.quote_id!==quoteId&&on(r.quote_id)).forEach(r=>{ by[r.quote_id]=(by[r.quote_id]||0)+Number(r.qty||0); });
+        Object.keys(by).forEach(q=>{ by[q]-=cos.filter(c=>c.quote_id===q&&c.item_id===l.itemId).reduce((a,c)=>a+SF.notBack(c),0); if(by[q]<=0) delete by[q]; });
+        const held=Object.values(by).reduce((a,b)=>a+b,0), shelf=Number(it.total_qty||0)-cos.filter(c=>c.item_id===l.itemId).reduce((a,c)=>a+SF.notBack(c),0);
+        if(!held||l.qty>shelf||shelf-l.qty>=held) continue;   // more than is on the shelf: the shortage panel answers
+        for(const q of Object.keys(by)){ if(!(q in names)){ const e=quotesById[q]||await BPStore.quotes.get(q).catch(()=>null); names[q]=(e&&(e.title||e.code))||"another event"; } say.push(`${num(by[q])} ${optName(it.name||"pieces")} for ${names[q]}`); } }
+      return !say.length||BPUI.confirm("Reserved for an event running today:\n\n"+say.join("\n")+"\n\nIf you give these out, not enough stays for it. Give out anyway?",{title:"Needed today",okLabel:"Give out anyway"});
+    }catch(e){ return true; } }
   async function giveLines(lines,to,btn){ if(giveBusy||!lines.length) return; giveBusy=true; const say=$("#sgMsg"), bad=[]; let ok=0, one=null; say.hidden=true;
+    if(!(await okToGive(lines))){ giveBusy=false; return; }
     try{ await BPUI.guard(btn,async()=>{
-      for(const l of lines){ const nm=optName((items.find(x=>x.id===l.itemId)||{}).name||"Item"), r=await giveOne(l.itemId,l.qty,to,l.note);
+      for(const l of lines){ const nm=optName((allItems.find(x=>x.id===l.itemId)||{}).name||"Item"), r=await giveOne(l.itemId,l.qty,to,l.note);
         if(r.ok){ ok++; delete giveDraft[l.itemId]; giveSel.delete(l.itemId); } else if(r.short){ one={l,info:r.short}; bad.push(nm+": "+CS.headline(r.short,l.qty,fmtD)); } else bad.push(nm+": "+r.err); }
       if(ok) BPUI.toast(lines.length===1?num(lines[0].qty)+" "+optName((items.find(x=>x.id===lines[0].itemId)||{}).name||"item")+" given out to "+to.name+".":ok+" of "+lines.length+" items given out to "+to.name+".",{type:bad.length?"info":"ok"});
       if(lines.length===1&&one){ openShort(one.l,to,one.info); if(!ok) return; }
@@ -710,6 +727,8 @@
     if(canCost) rec.unit_cost=cr.value; else if(!editingId) rec.unit_cost=0;
     if(invCtx){ rec.item_kind=$("#i_kind").value==="consumable"?"consumable":"reusable";
       const ro=String($("#i_reorder").value||"").trim(); if(rec.item_kind==="consumable"&&ro!==""){ const rv=V.count(ro,{allowZero:true,field:"Reorder level"}); if(!rv.ok){ $("#im_err").textContent=rv.error; $("#im_err").hidden=false; return; } rec.reorder_level=rv.value; } else rec.reorder_level=null; }
+    // R305: a quantity nobody touched is never sent (losses recorded while the form was open stay); a changed one is checked against the stored number
+    if(editingId&&editingItem&&Number(editingItem.total_qty||0)===rec.total_qty) delete rec.total_qty;
     let attrCh=null;
     if(attrEd){ if(editingItem&&editingItem.id){ const ch=attrEd.changes(); if(ch.any) attrCh=ch; } else { const at=attrEd.read(); if(Object.keys(at).length) rec.attributes=at; } }
     $("#im_err").hidden=true;
@@ -719,9 +738,12 @@
       // asked about (your own item may replace the stand-in); a match with your own item is still refused.
       const norm=(t)=>String(t||"").replace(/^\s*Demo \u00b7\s*/,"").normalize("NFKC").toLowerCase().replace(/&/g," and ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
       const isDemo=(x)=>!!(x&&(x.is_demo===true||/^\s*Demo \u00b7 /.test(String(x.name||""))));
-      const key=norm(name), same=(await BPStore.inventory.items(true)).filter(x=>x.id!==editingId && norm(x.name)===key);
+      const key=norm(name), now=await BPStore.inventory.items(true), same=now.filter(x=>x.id!==editingId && norm(x.name)===key);
       const dup=same.find(x=>!isDemo(x)), sample=same.find(isDemo);
       if(dup){ $("#im_err").textContent="You already have \u201c"+dup.name+"\u201d"+(dup.active===false?" (inactive \u2014 tick \u201cShow inactive\u201d and reactivate it)":" \u2014 edit that item's quantity instead of adding it again.")+""; $("#im_err").hidden=false; return; }
+      const cur=editingId&&rec.total_qty!=null?now.find(x=>x.id===editingId):null;
+      if(cur&&editingItem&&Number(cur.total_qty||0)!==Number(editingItem.total_qty||0)){ editingItem.total_qty=cur.total_qty;
+        $("#im_err").textContent="The quantity changed to "+num(cur.total_qty)+" while this was open. Check your number and save again."; $("#im_err").hidden=false; return; }
       // ...asked only when the name is new or changed: editing your own "PA Speaker" (quantity, cost) never re-asks
       const sameName=!!(editingItem&&editingItem.id===editingId&&norm(editingItem.name)===key);
       if(sample && !sameName && !(await BPUI.confirm("\u201c"+sample.name+"\u201d is a sample item from the free-trial data. Save yours as a separate item anyway? (Clear sample data removes the sample later.)",{title:"Possible duplicate",okLabel:"Save anyway"}))) return;
@@ -751,9 +773,14 @@
   $("#im_cancel").addEventListener("click",requestCloseItem);
   $("#im_save").addEventListener("click",()=>BPUI.guard($("#im_save"),saveItem,{busyLabel:"Saving…"}));
   if(BPUI.clearErrOnEdit) BPUI.clearErrOnEdit($("#itemModal"),$("#im_err"));   // L13: a fixed field clears the old form error
+  // R305: "Reserved for 2 coming events (150). 20 still given out." - said before an item is switched off
+  async function inUseText(itemId){ try{ const [res,cos]=await Promise.all([BPStore.inventory.reservations(null,[itemId]),BPStore.inventory.checkouts.list(null,[itemId])]);
+      const live=res.filter(r=>r.status==="reserved"||r.status==="allocated"), meta=await BPStore.inventory._quoteMeta(live.map(r=>r.quote_id)), on=live.filter(r=>(meta[r.quote_id]||{}).active);
+      const ev=new Set(on.map(r=>r.quote_id)).size, q=on.reduce((a,r)=>a+Number(r.qty||0),0), out=cos.reduce((a,c)=>a+SF.coParts(c).out,0);
+      return (ev?`\n\nIt is still reserved for ${ev===1?"1 event":ev+" events"} (${num(q)}). Those reservations stay.`:"")+(out?`\n\n${num(out)} ${out===1?"is":"are"} still given out.`:""); }catch(e){ return ""; } }
   $("#im_deact").addEventListener("click",async()=>{ const id=editingId; if(!id) return;
     const it=items.find(x=>x.id===id)||{};
-    if(!(await BPUI.confirm(`Deactivate ${it.name||"this item"}? It will no longer appear in stock or be available to reserve.`,{title:"Deactivate item?",okLabel:"Deactivate",danger:true}))) return;
+    if(!(await BPUI.confirm(`Deactivate ${it.name||"this item"}? It will no longer appear in stock or be available to reserve.${await inUseText(id)}`,{title:"Deactivate item?",okLabel:"Deactivate",danger:true}))) return;
     await BPUI.guard($("#im_deact"),async()=>{
       try{ await BPStore.inventory.updateItem(id,{active:false}); closeItem(); BPUI.toast("Item deactivated.",{type:"ok"}); await load(); }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"deactivate the item"}),{type:"err"}); } }); });
@@ -803,14 +830,14 @@
 
   /* ---- check-out / check-in ---- */
   function renderCheckouts(){
-    const byId=Object.fromEntries(items.map(i=>[i.id,i]));
+    const byId=Object.fromEntries(allItems.concat(items).map(i=>[i.id,i]));
     const eventCell=(c)=>{ const ev=c.quote_id?quotesById[c.quote_id]:null;
       if(!ev) return '<span style="color:var(--ink-3)">—</span>';
       const name=ev.title||ev.code||"(event)"; const d=fmtDate(ev.eventDate);
       return `<div style="font-weight:600">${esc(name)}</div>${d?`<div class="sub2">${esc(d)}</div>`:""}`; };
     $("#co_item").innerHTML=items.map(i=>`<option value="${esc(i.id)}">${esc(optName(i.name))}${i.priority?` (${esc(i.priority)})`:""}</option>`).join("");
     // r24: one rule everywhere (stock-flow.js) - Out = a check-out still 'out'; once marked back it is Back / Missing / Damaged
-    const isOpen=(c)=>c.status==="out";
+    const isOpen=SF.isOpen;
     const open=checkouts.filter(isOpen);
     const cancelled=checkouts.filter(c=>c.status==="cancelled");
     const closed=checkouts.filter(c=>!isOpen(c)&&c.status!=="cancelled");   // a cancelled check-out is never a loss
@@ -880,7 +907,7 @@
   let checkInId=null, legacyResId=null;   // legacyResId: an 'allocated' reservation given out before names were recorded
   function ciOut(){ if(legacyResId){ const r=reservations.find(x=>x.id===legacyResId)||{}; return Number(r.qty||0); }
     const c=checkouts.find(x=>x.id===checkInId)||{}; return Math.max(Number(c.qty_out||0)-Number(c.qty_in||0),0); }
-  function ciItem(){ const iid=legacyResId?(reservations.find(x=>x.id===legacyResId)||{}).item_id:(checkouts.find(x=>x.id===checkInId)||{}).item_id; return items.find(x=>x.id===iid)||{}; }
+  function ciItem(){ const iid=legacyResId?(reservations.find(x=>x.id===legacyResId)||{}).item_id:(checkouts.find(x=>x.id===checkInId)||{}).item_id; return allItems.find(x=>x.id===iid)||{}; }
   function ciNums(){ let ok=Number($("#ci_in").value), dmg=Number($("#ci_dmg").value||0); if(isNaN(ok)) ok=0; if(isNaN(dmg)) dmg=0; return { ok, dmg, miss:ciOut()-ok-dmg }; }
   function refreshCiWarn(){
     const out=ciOut(), it=ciItem(), n=ciNums();
@@ -898,14 +925,14 @@
   }
   function checkInFlow(id,problem){
     const c=checkouts.find(x=>x.id===id); if(!c) return;
-    const it=items.find(x=>x.id===c.item_id)||{};
+    const it=allItems.find(x=>x.id===c.item_id)||{};
     // R191 (0374): the shared dialog (consumables, "some are still out", photo proof, who pays); older database: the r24 dialog
     if(SC&&invCtx){ SC.open({ checkout:c, item:it, quoteId:c.quote_id, ctx:invCtx, problem:!!problem, onDone:load }); return; }
     checkInId=id; legacyResId=null; openCi(it.name, Math.max(Number(c.qty_out||0)-Number(c.qty_in||0),0), it.unit);
   }
   function legacyBackFlow(resId){
     const r=reservations.find(x=>x.id===resId); if(!r) return;
-    const it=items.find(x=>x.id===r.item_id)||{};
+    const it=allItems.find(x=>x.id===r.item_id)||{};
     checkInId=null; legacyResId=resId; openCi(it.name, Number(r.qty||0), it.unit);
   }
   const ciDirty=BPUI.trackDirty($("#ciModal"));
@@ -1001,6 +1028,7 @@
     if(!itemId){ BPUI.toast("Add a stock item first.",{type:"info"}); return; }
     const coV=BPStore.validate.count($("#co_qty").value,{allowZero:false,field:"How many"}); if(!coV.ok){ BPUI.toast(coV.error,{type:"err"}); $("#co_qty").focus(); return; } const qty=coV.value;
     if(!to){ BPUI.toast("Choose who gets it.",{type:"err"}); $("#co_to").focus(); return; }
+    if(giveBusy) return; giveBusy=true; let go=false; try{ go=await okToGive([{itemId,qty}]); }finally{ giveBusy=false; } if(!go) return;
     coPending={ itemId, qty, to, crewId, note:$("#co_note").value.trim()||null, info:null };
     await BPUI.guard($("#co_add"),async()=>{
       try{ const r=await BPStore.inventory.checkouts.outSmart(itemId, quoteId||null, qty, to, crewId, coPending.note, false);
@@ -1048,6 +1076,9 @@
   // (every check-out, every event name, the loss story) are read only on the event page or once that tab is opened.
   // R252: on the first load the items show as soon as THEIR answer is here (Reserved / Available fill in when the counts arrive); a later
   // reload replaces the list in one go, as before. It waits for the settings answer too: unit costs are never drawn for a role that may not see them.
+  // R305: every item is read once - the table and the pickers show the active ones, the names on the event and Out & back lists come from all of them
+  let allItems=[];
+  function readItems(){ const inactive=showInactive; return BPStore.inventory.items(true).then(a=>{ allItems=Array.isArray(a)?a:[]; return inactive?a:allItems.filter(i=>i&&i.active!==false); }); }
   let loadSeq=0, bootItems=null, availPending=false;
   function paintItemsFirst(itemsP){
     if(stockLoaded) return;
@@ -1055,7 +1086,7 @@
   }
   async function load(){
     gateCap();
-    const itemsP=bootItems||BPStore.inventory.items(showInactive); bootItems=null;
+    const itemsP=bootItems||readItems(); bootItems=null;
     const wantLoans=loansWanted, my=++loadSeq;
     paintItemsFirst(itemsP);
     // R252: the stock list never waits for the check-outs / reservations / event names: those lists paint when their own answer is here
@@ -1154,7 +1185,7 @@
       (async()=>{
         // r24: reservations that are done (never taken out after the event day, or everything back) are released first
         // R252: the items are asked for now (releasing changes reservations, never the items) - the list does not wait for it
-        if(quoteId && canEdit && BPStore.inventory.releaseUnused){ bootItems=BPStore.inventory.items(showInactive); bootItems.catch(()=>{}); paintItemsFirst(bootItems); try{ await BPStore.inventory.releaseUnused(quoteId,false); }catch(_){} }
+        if(quoteId && canEdit && BPStore.inventory.releaseUnused){ bootItems=readItems(); bootItems.catch(()=>{}); paintItemsFirst(bootItems); try{ await BPStore.inventory.releaseUnused(quoteId,false); }catch(_){} }
         await load();
       })(),
       // R248 (0430): the floor-plan products (From layouts tab, the per-event table, the top strip); hidden on a database without 0430

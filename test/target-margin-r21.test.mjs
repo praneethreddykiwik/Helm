@@ -109,7 +109,7 @@ t('store-api: get / set wiring, client-side 0..90 check, friendly 0242 message',
 t('Settings: card in Pricing, label + help text, validation, editors only', () => {
   assert.match(CC, /<div class="card" id="tmCard" hidden>\s*<h3>Target margin<\/h3>/);
   assert.match(CC, /<label for="tm_pct">Target margin %<\/label><input id="tm_pct" type="number" min="0" max="90"/);
-  assert.match(CC, /Used by Insights benchmarks and the event money header \(Budget, Payments, Closure\) to colour events green\/amber\/red\. A number from 0 to 90 \(default 25\)\./);
+  assert.match(CC, /Colours events green, amber or red on Insights and on the event money header\. 0 to 90 \(default 25\)\./);
   assert.match(CC, /<script src="target-margin-settings\.js\?v=\d+"><\/script>/);
   assert.match(SPLIT, /"#target-margin":"pricing"/);
   assert.match(CAT, /\["pricing", "Target margin %"/);

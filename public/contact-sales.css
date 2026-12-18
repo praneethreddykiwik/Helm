@@ -47,3 +47,6 @@ a{color:var(--acc)}
 .cs-narrow{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
 @media(max-width:900px){.cs-wrap{grid-template-columns:1fr;gap:28px;padding:32px 16px 48px}.cs-lead{margin-bottom:20px}}
 @media(max-width:560px){.cs-grid{grid-template-columns:1fr}.cs-card{padding:22px 16px;border-radius:18px}.cs-btn{align-self:stretch}}
+/* R309: keyboard users can skip the header, like on every other public page */
+.skip-link{position:absolute;left:8px;top:-60px;z-index:1000;padding:10px 16px;border-radius:8px;background:#047857;color:#fff;font-weight:600;text-decoration:none}
+.skip-link:focus{top:8px}

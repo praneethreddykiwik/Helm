@@ -120,9 +120,9 @@ t('wiring: RBAC area, Settings card, builder Adjust popup, versions', () => {
   const s = read('public/store-api.js'), cc = read('public/control.html'), bj = read('public/builder.js'), bh = read('public/builder.html');
   assert.match(s, /key: "item_pricing"/);
   assert.match(s, /rpc\("set_item_rate_card"/); assert.match(s, /rpc\("get_item_rate_cards"\)/);
-  assert.match(cc, /id="itemPricingCard"/); assert.match(cc, /<script src="item-pricing\.js\?v=2"><\/script>/); assert.match(read('public/item-pricing.js'), /setItemRate\(/); assert.ok(!/innerHTML/.test(read('public/item-pricing.js')));
+  assert.match(cc, /id="itemPricingCard"/); assert.match(cc, /<script src="item-pricing\.js\?v=3"><\/script>/); assert.match(read('public/item-pricing.js'), /setItemRate\(/); assert.ok(!/innerHTML/.test(read('public/item-pricing.js')));
   assert.match(bj, /ITEM-SPEC ADJUST: BEGIN/); assert.match(bj, /ITEM-SPEC ADJUST: END/);
-  assert.match(bh, /builder\.js\?v=102/); assert.match(bh, /store-api\.js\?v=431/);
+  assert.match(bh, /builder\.js\?v=105/); assert.match(bh, /store-api\.js\?v=443/);
   assert.match(read('supabase/migrations/MANIFEST'), /forward  supabase\/migrations\/0086_item_specs\.sql/);
   const ap = read('supabase/APPLY-0086.sql'); assert.ok(!/[^\x00-\x7f]/.test(ap), 'APPLY-0086 must be pure ASCII');
   assert.match(read('docs/ITEM-PRICING-DEFAULTS.md'), /Generator/);

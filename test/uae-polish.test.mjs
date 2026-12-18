@@ -31,15 +31,14 @@ t('UAE billing: P.O. box optional, digits only; India PIN still required', () =>
 t('quotes: client emirate + optional 15-digit client TRN, printed on the invoice', () => {
   const q = read('public/quotes.html');
   assert.match(q, /id="c_trn"/); assert.match(q, /HelmCountry\.validateTaxId\("AE",\$\("#c_trn"\)\.value\)/);
-  assert.match(q, /Client TRN<\/td>/); assert.match(q, /<td class=muted>Emirate<\/td>/);
+  const d = read('public/quote-doc.js'); assert.match(d, /Client TRN<\/td>/); assert.match(d, /<td class=muted>Emirate<\/td>/);
   assert.match(q, /"Client emirate"/);
 });
-t('invoice title: AE bilingual only with supplier TRN; India unchanged', () => {
-  const q = read('public/quotes.html'); const s = q.indexOf('function invTitle'); const e = q.indexOf('\n  }\n', s);
-  const invTitle = new Function('return ' + q.slice(s, e + 4))();
+t('invoice title: AE bilingual only with supplier TRN; India only with a GSTIN (R305)', () => {
+  const { invTitle } = require('../public/quote-doc.js');
   assert.match(invTitle({ country: 'AE' }, { taxId: '100123456700003' }), /^Tax Invoice \/ <span lang="ar" dir="rtl">فاتورة ضريبية<\/span>$/);
   assert.match(invTitle({ country: 'AE' }, {}), /not a VAT tax invoice/);
-  assert.equal(invTitle({ country: 'IN' }, {}), 'Tax Invoice'); assert.equal(invTitle({ country: 'US' }, {}), 'Invoice');
+  assert.equal(invTitle({ country: 'IN' }, {}), 'Invoice'); assert.equal(invTitle({ country: 'IN' }, { taxId: '36ABCDE1234F1Z5' }), 'Tax Invoice'); assert.equal(invTitle({ country: 'US' }, {}), 'Invoice');
 });
 t('layout wizard: Gulf event types, AE hides political rally, metres default, mandap off', () => {
   const W = require('../public/layout-wizard.js');

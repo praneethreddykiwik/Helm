@@ -24,7 +24,7 @@ The event journey in Helm: Enquiry → Proposal → Quote → Confirm → Plan �
 
 ## Pricing
 
-- [Pricing](https://www.helm.events/pricing): Starter (from ₹1,999/month), Studio (from ₹4,999/month) and Enterprise (custom). 8-day free trial, no card needed to start. Prices shown before tax.
+- [Pricing](https://www.helm.events/pricing): Starter (from ₹1,999/month), Studio (from ₹4,999/month) and Enterprise (custom). 8-day free trial, no card needed to start. Prices are before tax; for studios in India GST is added on top.
 
 ## Pages
 
