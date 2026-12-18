@@ -74,7 +74,7 @@ t('r2-1 new group: one create per press, opens at once with a toast, survives a 
   assert.match(html, /async function tryCreate\(\)\{ if\(creating\) return;/);
   assert.match(html, /creating=true; btn\.disabled=true; btn\.setAttribute\("aria-busy","true"\)/);
   assert.match(html, /closeModal\(\); BPUI\.toast\("Group created",\{type:"ok"\}\);\s*await openNewConv\(id,\{kind:"group"/);
-  assert.match(html, /const gen=\+\+refreshGen;[\s\S]{0,400}if\(gen!==refreshGen\) return;[\s\S]{0,120}convs=keepJustMade\(list\.slice\(\)\);/);
+  assert.match(html, /const gen=\+\+refreshGen;[\s\S]{0,400}if\(gen!==refreshGen\) return;[\s\S]{0,700}convs=keepJustMade\(list\.slice\(\)\);/);
   assert.match(html, /function keepJustMade\(list\)\{[\s\S]{0,200}list\.unshift\(c\)/);
   assert.match(html, /startDm\(r\.dataset\.id\); await openNewConv\(id,/);
 });

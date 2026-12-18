@@ -8,12 +8,14 @@
   "use strict";
   const doc = global.document;
   const fmt = { locale: "en-IN", currency: "INR" };
+  const LOCALE_BY_CURRENCY = { INR: "en-IN", AED: "en-AE", USD: "en-US" };   // R305: as booklet.js
 
   /* ---- pure helpers (exported for tests) ---- */
   function num(v) { const n = Number(v); return isFinite(n) ? n : null; }
   function setFormat(locale, currency) {
-    try { if (locale && typeof locale === "string") { new Intl.NumberFormat(locale); fmt.locale = locale; } } catch (e) {}
-    if (currency && /^[A-Z]{3}$/.test(String(currency))) { fmt.currency = String(currency); fmt.fixed = true; }
+    let own = false;
+    try { if (locale && typeof locale === "string") { new Intl.NumberFormat(locale); fmt.locale = locale; own = true; } } catch (e) {}
+    if (currency && /^[A-Z]{3}$/.test(String(currency))) { fmt.currency = String(currency); fmt.fixed = true; if (!own) fmt.locale = LOCALE_BY_CURRENCY[fmt.currency] || "en-GB"; }
     return { locale: fmt.locale, currency: fmt.currency };
   }
   // QA1026 #1: once the booklet set the quote's currency, it wins over a per-package
@@ -101,7 +103,7 @@
     card.appendChild(el("h3", "", title));
     if (pkg || sel.guests) card.appendChild(el("p", "pk-sel", [pkg ? pkg.name : "", num(sel.guests) ? sel.guests + " guests" : ""].filter(Boolean).join(" · ")));
     if (p === "pending") card.appendChild(el("p", "", "We'll update your quotation and let you know as soon as it's reviewed."));
-    if (p === "locked") card.appendChild(el("p", "", "Changes can no longer be made online this close to the event. Please contact the studio for any change."));
+    if (p === "locked") card.appendChild(el("p", "", "Package choices are closed for this event. Please contact the studio for any change."));
     if (p === "declined") {
       if (sel.decline_reason) { const q = el("blockquote", "pk-reason"); q.textContent = String(sel.decline_reason).slice(0, 500); card.appendChild(q); }
       const again = btn("btn pk-ctl", "Choose again"); again.id = "pkAgain";
@@ -224,7 +226,8 @@
     const m = modal(), body = clear(m.querySelector("#pkModalBody"));
     m.querySelector("#pkModalTitle").textContent = "Enter your code";
     const via = r.channel === "email" ? "e-mail" : "WhatsApp";
-    body.appendChild(el("p", "", r.sent === false ? "We couldn't send a code just now. Please try again in a minute." : "We've sent a 6-digit code to you on " + via + "."));
+    const cfg = global.SUPABASE_CONFIG, off = !!(cfg && cfg.liveChannels && cfg.liveChannels.pkgNotify === false) && !r.dev_code;   // R305: codes are not sent yet
+    body.appendChild(el("p", "", off ? "This studio asks for a code, but codes can't be sent right now. Please ask your planner to confirm your package for you." : r.sent === false ? "We couldn't send a code just now. Please try again in a minute." : "We've sent a 6-digit code to you on " + via + "."));
     if (r.dev_code && /^\d{6}$/.test(String(r.dev_code))) body.appendChild(el("p", "pk-fine", "Test mode — your code is " + r.dev_code));
     const lab = el("label", "pk-lab", "Code"); lab.setAttribute("for", "pkOtp");
     const inp = el("input", "pk-otp"); inp.id = "pkOtp"; inp.inputMode = "numeric"; inp.autocomplete = "one-time-code"; inp.maxLength = 6; inp.pattern = "[0-9]{6}";
@@ -263,6 +266,7 @@
     S.box.querySelector("#pkLede").textContent = p === "choose" || (p === "declined" && S.choosing)
       ? "Pick the package that suits you best and tell us how many guests to plan for. The studio confirms every choice before anything changes."
       : "Your package choice and where it stands.";
+    if (p === "locked" && global.HelmBooklet && global.HelmBooklet.packagesClosed) global.HelmBooklet.packagesClosed(S.booklet);   // R305: the Menu section stops inviting a choice
     renderStatus(d); renderCards(d);
   }
   async function refresh() {
@@ -273,7 +277,7 @@
   }
   // called by booklet.js once the booklet has rendered
   async function mount(token, booklet) {
-    S.box = doc.getElementById("packages"); S.live = doc.getElementById("pkLive"); S.token = token;
+    S.box = doc.getElementById("packages"); S.live = doc.getElementById("pkLive"); S.token = token; S.booklet = booklet;
     if (!S.box || !S.live || !global.BPStore || !global.BPStore.pkgflow) return;
     const q = (booklet && booklet.quote) || {};
     setFormat((booklet && booklet.locale) || q.locale, q.currency || (booklet && booklet.currency));

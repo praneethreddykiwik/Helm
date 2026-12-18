@@ -53,7 +53,7 @@ t('index.html: plan button full width (fits 375px); hot card Contact sales reada
 });
 
 t('index.html: contact form kept as is, plus a Talk to sales link to the same sales URL', () => {
-  assert.match(IDX, /<form class="ct-form rv" id="ctForm" novalidate>/);
+  assert.match(IDX, /<form class="ct-form rv" id="ctForm" method="post" novalidate>/);
   assert.match(IDX, /Write to sales <span class="bi">/);
   const i = IDX.indexOf('<section class="sec contact"'), j = IDX.indexOf('</section>', i);
   const ct = IDX.slice(i, j);

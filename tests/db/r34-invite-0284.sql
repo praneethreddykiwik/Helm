@@ -304,12 +304,12 @@ do $$ declare s public.event_sites; r jsonb; e text; n bigint; d jsonb; begin
   update public.event_sites set title = 'Ayla and Samir' where id = pg_temp.get('SA')::uuid;
   s := public.publish_event_site(pg_temp.get('SA')::uuid, true);
   perform pg_temp.su();
-  perform pg_temp.res('44 a name change + publish: the replaced link is kept too (reason renamed)',
-    s.slug like 'ayla-and-samir-%' and exists (select 1 from public.event_site_slug_history h where h.slug = pg_temp.get('SLUG_A2') and h.reason = 'renamed'),
+  perform pg_temp.res('44 a name change + publish: the shared link stays the same (0484)',
+    s.slug = pg_temp.get('SLUG_A2') and not exists (select 1 from public.event_site_slug_history h where h.slug = pg_temp.get('SLUG_A2')),
     s.slug);
   perform pg_temp.login('a_admin@a.test');
   r := public.event_site_old_links(pg_temp.get('SA')::uuid);
-  perform pg_temp.res('45 studio sees both old links', jsonb_array_length(r) = 2, r::text);
+  perform pg_temp.res('45 studio sees the one old link', jsonb_array_length(r) = 1, r::text);
   perform public.publish_event_site(pg_temp.get('SA')::uuid, false);
   perform pg_temp.guest('203.0.113.62');
   perform pg_temp.res('46 turned off: guests see "off", the earlier links still "moved"',
@@ -317,8 +317,8 @@ do $$ declare s public.event_sites; r jsonb; e text; n bigint; d jsonb; begin
     and public.public_invite_info('draft-0000000000000000') ->> 'state' = 'none');
   perform pg_temp.su();
   select count(*) into n from public.event_site_slug_history where site_id = pg_temp.get('SA')::uuid;
-  perform pg_temp.res('47 history only grows (2 rows), the site row is still there',
-    n = 2 and exists (select 1 from public.event_sites where id = pg_temp.get('SA')::uuid));
+  perform pg_temp.res('47 history only grows (1 row), the site row is still there',
+    n = 1 and exists (select 1 from public.event_sites where id = pg_temp.get('SA')::uuid));
   -- a draft that was never published has no link to replace
   perform pg_temp.login('b_admin@b.test');
   perform public.publish_event_site(pg_temp.get('SB')::uuid, false);

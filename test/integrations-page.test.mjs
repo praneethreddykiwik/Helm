@@ -21,7 +21,7 @@ t('page: three cards + WhatsApp guide names both templates and Settings number f
   const wac = r('public/wa-connect-ui.js');
   assert.match(wac, /helm_task_assigned/); assert.match(wac, /helm_event_reminder/); assert.match(html, /Set up message templates/);
   // r59 (audit F-6): the Helm-owner secret names left the studio page; they live in docs/ops/WHATSAPP-SETUP.md
-  assert.match(html, /control\.html#notify/); assert.doesNotMatch(html, /WHATSAPP_TPL_TASK_ASSIGNED/);
+  assert.match(html, /control\.html#client-messages/); assert.doesNotMatch(html, /WHATSAPP_TPL_TASK_ASSIGNED/);
   assert.match(readFileSync(new URL('../docs/ops/WHATSAPP-SETUP.md', import.meta.url), 'utf8'), /WHATSAPP_TPL_TASK_ASSIGNED=helm_task_assigned/);
 });
 t('pure status helpers', () => {

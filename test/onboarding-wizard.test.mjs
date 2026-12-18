@@ -24,12 +24,13 @@ t('studio validation + patch keeps other brand keys', () => {
   assert.equal(p.brand.billing.city, 'Hyd'); assert.equal(p.brand.logo, 'https://x.io/l.png'); assert.equal(p.brand.onboarding.step, 'studio');
   assert.equal(p.brand.website, 'https://aurora.in'); assert.equal(p.business_email_confirmed, true);
 });
-t('brand: https logo + hex accent only, merge-safe', () => {
+t('brand: https logo only, merge-safe; the stored accent is kept (R310: no accent box)', () => {
   assert.equal(W.validateBrand({ logo: 'javascript:alert(1)' }).ok, false);
   assert.equal(W.validateBrand({ logo: 'http://x.io/a.png' }).ok, false);
   assert.equal(W.validateBrand({ accent: 'red' }).ok, false);
   const r = W.validateBrand({ logo: 'https://cdn.x.io/a.png', accent: '#6D28D9' }); assert.equal(r.ok, true);
-  assert.deepEqual(W.brandPatch({ brand: { phone: '1' } }, r.data).brand, { phone: '1', logo: 'https://cdn.x.io/a.png', accent: '#6D28D9' });
+  assert.deepEqual(W.brandPatch({ brand: { phone: '1' } }, r.data).brand, { phone: '1', logo: 'https://cdn.x.io/a.png' });
+  assert.deepEqual(W.brandPatch({ brand: { phone: '1', accent: '#6D28D9' } }, { logo: '' }).brand, { phone: '1', logo: null, accent: '#6D28D9' });
 });
 t('payment terms: bounds + merged into pricing config without dropping keys', () => {
   assert.equal(W.validatePayment({ advancePct: '101', balanceDueDays: '3' }).ok, false);
@@ -82,7 +83,7 @@ t('UI wiring: steps, Save & continue / Back / Skip for now, smart import feature
   assert.doesNotMatch(js + w, /\.delete\(|hardDelete/);
   assert.doesNotMatch(w, /style=|innerHTML/);
   assert.match(d, /<section id="obNudge" class="ob-nudge" hidden aria-label="Studio setup"><\/section>/);
-  assert.match(d, /<script src="onboarding-wizard\.js\?v=12"><\/script>/);
+  assert.match(d, /<script src="onboarding-wizard\.js\?v=16"><\/script>/);
   assert.match(w, /global\.HelmCountry/);
 });
 let n = 0;

@@ -46,7 +46,7 @@ for (const [name, h, start, end] of [['index.html', IDX, '<section class="sec pr
 
 t('index.html: the "All prices ... Compare all plans" line stays, under the trial block; prices untouched', () => {
   const s = section(IDX, '<section class="sec pricing" id="pricing"', '</section>');
-  const tr = s.indexOf('pr-trial'), note = s.indexOf('<p class="wrap c note-s rv">All prices in USD, proposed and not final. Studios in India are billed in &#8377; incl. GST. <a class="link-d" href="/pricing">Compare all plans');   // r25: + the India line
+  const tr = s.indexOf('pr-trial'), note = s.indexOf('<p class="wrap c note-s rv">All prices in USD, proposed and not final. Studios in India are billed in &#8377;, plus GST. <a class="link-d" href="/pricing">Compare all plans');   // r25: + the India line
   assert.ok(tr > 0 && note > tr);
   for (const p of ['<span>$24</span>', '<span>$59</span>', '<p class="price">Custom</p>', 'Plans from <em>$24 a month.</em>']) assert.ok(s.includes(p), p);
   assert.match(s, /<a class="btn btn-dark" href="\/signup\?mode=trial">Start free trial <span class="bi">/, 'primary button');

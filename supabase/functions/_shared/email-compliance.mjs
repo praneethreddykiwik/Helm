@@ -79,11 +79,13 @@ export function mktFooter(unsubUrl, o = {}) {
   const reason = oneLine(o.reason, 200) || ("you are in touch with " + who);
   const privacy = app + "/privacy";
   const u = String(unsubUrl || "");
+  // R311: o.linkText = "Stop these e-mails" for a studio's reminders (same link, same page)
+  const lt = oneLine(o.linkText, 40) || "Unsubscribe";
   return {
-    text: "\n\n--\nYou received this because " + reason + ". Don't want these e-mails? Unsubscribe: " + u +
+    text: "\n\n--\nYou received this because " + reason + ". Don't want these e-mails? " + lt + ": " + u +
       "\nPrivacy: " + privacy + "\nHelm Events, " + addr,
     html: '<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#6b7280">You received this because ' + esc(reason) +
-      '. &middot; <a href="' + esc(u) + '" style="color:#6b7280">Unsubscribe</a> &middot; <a href="' + esc(privacy) +
+      '. &middot; <a href="' + esc(u) + '" style="color:#6b7280">' + esc(lt) + '</a> &middot; <a href="' + esc(privacy) +
       '" style="color:#6b7280">Privacy</a> &middot; Helm Events, ' + esc(addr) + "</p>",
   };
 }
@@ -137,6 +139,7 @@ export const EMAIL_TOPICS = {
   activity: { scope: "helm", label: "inbox e-mail digests" },
   follow_up: { scope: "studio", label: "follow-up e-mails about your enquiry" },
   greetings: { scope: "studio", label: "greetings (birthdays, anniversaries and similar)" },
+  reminders: { scope: "studio", label: "payment and quote reminder e-mails" },   // R311 (0491): link says "Stop these e-mails"
 };
 // must = must-send (the person needs it for a service they use, or the law requires the notice): never an unsubscribe link,
 //        never List-Unsubscribe; prefs = also "Manage e-mail preferences" (a Helm account holder).
@@ -149,7 +152,7 @@ export const EMAIL_CATALOG = [
   { id: "otp", name: "One-time code to approve an event", sender: "send-otp", cls: "must" },
   { id: "package", name: "Package chosen (client + staff notices)", sender: "pkg-client-notify", cls: "must" },
   { id: "payment", name: "Payment received / needs attention", sender: "razorpay-webhook", cls: "must" },
-  { id: "pay_reminder", name: "Client payment reminder, quote-expiry reminder", sender: "comms-dispatch", cls: "must" },
+  { id: "pay_reminder", name: "Client payment reminder, quote-expiry reminder", sender: "comms-dispatch", cls: "optional", topic: "reminders" },
   { id: "billing", name: "Subscription renews soon / payment past due", sender: "billing-reminder", cls: "must", prefs: true },
   { id: "security", name: "Security alerts, studio security notices, team safety", sender: "security-alert-mailer, comms-dispatch", cls: "must" },
   { id: "plan_active", name: "Plan activated", sender: "comms-dispatch (helm notices)", cls: "must", prefs: true },
@@ -157,6 +160,7 @@ export const EMAIL_CATALOG = [
   { id: "work", name: "Staff task / shift / run-sheet / delivery / vendor / vendor-bill / can't-work / enquiry-reply e-mails", sender: "comms-dispatch", cls: "must" },
   { id: "account_notices", name: "Upgrade ask, close request / decision, studio name change, HQ staff changes, sales requests + thank-you, suggestions", sender: "comms-dispatch (helm notices)", cls: "must" },
   { id: "integrations_test", name: "Integrations \"send test\"", sender: "integrations-test", cls: "must" },
+  { id: "ops_alert", name: "System alert to the Helm HQ address (System health stays red)", sender: "ops-alert", cls: "must" },
   { id: "welcome", name: "Welcome to Helm / you joined a studio", sender: "comms-dispatch (welcome lane), welcome-mailer", cls: "optional", topic: "welcome" },
   { id: "trial_nudge", name: "Free-trial reminders (ends in 7 / 3 / 1 days, ended; day 5 / 7 / 8)", sender: "comms-dispatch, billing-reminder", cls: "optional", topic: "trial" },
   { id: "trial_followup", name: "Trial follow-ups after the trial ended (day 0 / 2 / 7 / 14)", sender: "comms-dispatch (trial retention)", cls: "optional", topic: "trial" },

@@ -60,7 +60,7 @@ await t('1c. chat, leads board and builder version lists all ride rtLive (catch-
   assert.match(S, /const openOld = \(fan\) => rtLive\(\(st\) => supa\.channel\("qv-rt-"/);
   assert.match(S, /const openSig = \(fan\) => rtLive\(\(st\) => supa\.channel\("qls-rt-"/);
   assert.match(S, /\(why\) => \{ if \(onStatus && !why\) onStatus\("CONNECTING"\);/);
-  assert.match(read('public/chat.html'), /function onRealtime\(\)\{ clearTimeout\(rtT\); rtT=setTimeout\(async\(\)=>\{ await refresh\(\); if\(activeId\)\{ await loadThread\(\);/);
+  assert.match(read('public/chat.html'), /function onRealtime\(p\)\{[\s\S]{0,300}clearTimeout\(rtT\); rtT=setTimeout\(async\(\)=>\{[^\n]{0,120}await refresh\(only\); if\(activeId\)\{ await loadThread\(\);/);
 });
 
 // ---- 2. addVersion
@@ -209,7 +209,7 @@ await t('5b. a NEWER_VERSION answer: nothing lost, the dialog offers Reload / Sa
 });
 await t('5c. Reload keeps a copy FIRST (stops if it cannot), then opens the newer version; the copy can be put back or discarded (asked)', () => {
   const r = block(B, 'async function reloadLatestKeepingMine(no)');
-  const keep = r.indexOf('localStorage.setItem(conflictKey(qid)'), load = r.indexOf('loadVersionIntoEditor(no, target.data)');
+  const keep = r.indexOf('localStorage.setItem(k, sj)'), load = r.indexOf('loadVersionIntoEditor(no, target.data)');
   assert.ok(keep > 0 && load > keep, 'copy kept before the canvas is replaced');
   assert.match(r, /catch\(e\)\{ await BPUI\.alert\('This browser could not keep a copy of your changes, so nothing was reloaded\./);
   assert.match(BH, /id="conflictPutBackBtn"[^>]*>Put my changes back</); assert.match(BH, /id="conflictDiscardBtn">Discard copy</);

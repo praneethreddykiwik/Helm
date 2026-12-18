@@ -38,3 +38,5 @@ html[data-shell] .btn:focus-visible,html[data-shell] .search:focus-visible{outli
 /* R290 (app audit #45): the app shell paints every input white (shell-b-style.css), which drew a second box inside the
    grey "Search people & chats" bar - the bar is the field, the input stays transparent */
 html[data-shell="b"] .searchbar input, html[data-shell="b"] .searchbar input:focus { background-color: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 0; }
+/* R305: on phones the message cards sit above the message box - a "couldn't send" card covered the Send button */
+@media (max-width: 640px) { html body .bpui-toasts { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); } }

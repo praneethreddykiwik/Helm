@@ -2,8 +2,9 @@
 /* ============================================================================
  * build-unified-manual.mjs - R289 (0469): the FULL v6 user manual as database chapters (the 0467 per-role system).
  *
- *   node scripts/build-unified-manual.mjs          rewrite the chapter block of 0469 + supabase/APPLY-0469.sql
+ *   node scripts/build-unified-manual.mjs          rewrite the newest content migration (scripts/manual-release.mjs: 0490) + its APPLY file
  *   node scripts/build-unified-manual.mjs --check  exit 1 if either file is out of date (CI)
+ * 0469 itself is RELEASED and frozen - this script never writes it again (R307).
  *
  * Source: docs/manual/USER-MANUAL.html - the v6 manual exactly as scripts/build-manual.mjs assembles it from the
  * docs/manual/sections/*.md + r2N-*.md chapters and the hand-written core chapters. Edit those sources, run
@@ -20,7 +21,7 @@
  * Output: ASCII only (other characters become HTML entities, titles plain text), no script / handler / style, every text
  * inside $$ quotes. A content change after 0469 is released = raise REV and ship the generated lines in a NEW migration.
  * ========================================================================== */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PARTS } from './build-manual.mjs';
@@ -28,11 +29,10 @@ import { ascii } from './build-role-manual.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'docs/manual/USER-MANUAL.html');
-const MIG = join(ROOT, 'supabase/migrations/0469_r289_manual_unified.sql');
-const APPLY = join(ROOT, 'supabase/APPLY-0469.sql');
 const CHECK = process.argv.includes('--check');
 
-export const REV = 1;
+// 1 = 0469 (frozen). 2 = 0487 (R307, 17 Dec 2026). 3 = 0489 (R309, new Settings page)
+export const REV = 4;
 // the 0467 chapter keys (manual_chapters.key is the primary key) - a v6 chapter with the same id gets a new key
 export const R284_KEYS = ['start', 'daily', 'where', 'leads', 'quotes', 'planning', 'resources', 'eventday', 'money', 'crew', 'settings', 'admin', 'faq'];
 export const KEYMAP = { leads: 'leads-crm', resources: 'covering-event', eventday: 'event-day', faq: 'help-faq' };
@@ -117,64 +117,6 @@ export function chaptersFor(list, role, viewable, trial) {
     .map((c) => c.key);
 }
 
-const HEAD = `-- APPLY-0469 (R289: the FULL v6 user manual inside the per-role manual - every protection, pictures from the private bucket, shared-login flag). STAGING first, then production.
--- Safe to run twice. It stops before changing anything if something it needs is missing. Paste AFTER APPLY-0467 (and again after it if 0467 is ever pasted again).
--- Same content as supabase/migrations/0469_r289_manual_unified.sql. The last result lists one row per check - every ok must be true.
--- Nothing is shown to any studio by this paste: the manual switch stays as HQ left it (OFF until HQ - Settings - User manual turns it on).
--- After it: upload docs/manual/screenshots/*.webp to the private storage bucket helm-manual, folder screenshots (the pictures are signed from there).
-begin;
-set local lock_timeout = '5s';
-set local statement_timeout = '5min';
-`;
-const CHECKS = `
--- ---- CHECK (read only): every row must say true -------------------------------------------------------------------------------
-select c.item, c.ok from (values
-  ('01 the v6 chapters are loaded', (select count(*) from public.manual_chapters where edition = 'v6') >= __N__),
-  ('02 the short trial manual is the agreed v6 chapters', (select count(*) from public.manual_chapters where edition = 'v6' and in_trial) = __T__),
-  ('03 the 0467 chapters are kept, hidden by edition', (select count(*) from public.manual_chapters where edition = 'r284') >= 13
-      and (select s.edition from public.helm_manual_settings s where s.id) = 'v6'),
-  ('04 no chapter holds a script, handler, style or img - pictures only as the figure token', not exists (select 1 from public.manual_chapters
-      where body_html ~* '<script|<iframe|<img|<style|javascript:|\\son[a-z]+=|\\sstyle=')),
-  ('05 wrapped once, kept bodies server only', to_regprocedure('public.manual_chapter__pre0469(text)') is not null
-      and to_regprocedure('public.manual_status__pre0469()') is not null and to_regprocedure('public._r467_visible__pre0469(text,uuid,text,boolean)') is not null
-      and position('r289-0469' in pg_get_functiondef('public.manual_chapter(text)'::regprocedure)) > 0
-      and position('r289-0469' in pg_get_functiondef('public.manual_status()'::regprocedure)) > 0
-      and position('r289-0469' in pg_get_functiondef('public._r467_visible(text,uuid,text,boolean)'::regprocedure)) > 0
-      and not has_function_privilege('authenticated', 'public.manual_chapter__pre0469(text)', 'execute')
-      and not has_function_privilege('authenticated', 'public.manual_status__pre0469()', 'execute')),
-  ('06 studio calls for signed-in people only', has_function_privilege('authenticated', 'public.manual_chapter(text)', 'execute')
-      and has_function_privilege('authenticated', 'public.manual_status()', 'execute')
-      and not has_function_privilege('anon', 'public.manual_chapter(text)', 'execute') and not has_function_privilege('anon', 'public.manual_status()', 'execute')),
-  ('07 device / network marks: hashes only, closed to the app, purged with a trial', to_regclass('public.manual_read_prints') is not null
-      and (select c2.relrowsecurity from pg_class c2 where c2.oid = 'public.manual_read_prints'::regclass)
-      and not has_table_privilege('authenticated', 'public.manual_read_prints', 'select') and not has_table_privilege('anon', 'public.manual_read_prints', 'select')
-      and (to_regprocedure('public._tr184_purge_tables()') is null or 'manual_read_prints' = any (public._tr184_purge_tables()))),
-  ('08 HQ flags accept shared_login', exists (select 1 from pg_constraint k where k.conrelid = 'public.hq_manual_flags'::regclass and k.contype = 'c'
-      and position('shared_login' in pg_get_constraintdef(k.oid)) > 0))
-) c(item, ok);
-commit;
-`;
-
-export function render(migText, list) {
-  const re = /(-- @gen:r289-chapters\n)[\s\S]*?(-- \/@gen:r289-chapters)/;
-  if (!re.test(migText)) throw new Error('marker missing in 0469: -- @gen:r289-chapters');
-  const mig = migText.replace(re, (_, a, b) => a + seedSql(list) + '\n' + b);
-  const apply = HEAD + mig.replace(/\n+$/, '\n') + CHECKS.replace('__N__', String(list.length)).replace('__T__', String(list.filter((c) => c.trial).length));
-  return { mig, apply };
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const list = chapters();
-  const cur = readFileSync(MIG, 'utf8');
-  const { mig, apply } = render(cur, list);
-  let curApply = ''; try { curApply = readFileSync(APPLY, 'utf8'); } catch (e) { curApply = ''; }
-  for (const [f, s] of [['0469', mig], ['APPLY-0469', apply]]) if (!/^[\x00-\x7f]*$/.test(s)) { console.error('build-unified-manual: ' + f + ' is not ASCII'); process.exit(1); }
-  if (CHECK) {
-    if (mig !== cur || apply !== curApply) { console.error('build-unified-manual: 0469 / APPLY-0469 out of date - run node scripts/build-unified-manual.mjs'); process.exit(1); }
-    console.log(`build-unified-manual: ${list.length} chapters, 0469 + APPLY-0469 up to date`);
-  } else {
-    if (mig !== cur) writeFileSync(MIG, mig);
-    if (apply !== curApply) writeFileSync(APPLY, apply);
-    console.log(`build-unified-manual: ${list.length} chapters (${list.filter((c) => c.trial).length} trial)${mig !== cur || apply !== curApply ? ' (written)' : ' (no change)'}`);
-  }
+  import('./manual-release.mjs').then(({ writeRelease }) => writeRelease(CHECK, 'build-unified-manual'));   // it imports this file back - no top-level await
 }

@@ -120,7 +120,7 @@ t('11 one lead -> quote rule on the dashboard and Business', () => {
 
 t('12/13 flow payment copy + studio dates', () => {
   assert.match(FLOW, /<span id="pay_how">Send an online link or record cash\.<\/span>/);
-  assert.match(FLOW, /ph\.textContent="Record a cash \/ offline payment \(online payment links aren't switched on yet\)\.";/);
+  assert.match(FLOW, /ph\.textContent="Record a payment you received"\+[^;]*" \(online payment links aren't switched on yet\)\.";/);
   assert.match(FLOW, /"Balance due by "\+BPStore\.fmtDateIN\(t\.balanceDue\)/);
   assert.match(LOG, /\$\{esc\(i\.due_date\?BPStore\.fmtDateIN\(i\.due_date\):""\)\}/);
   assert.ok(!/esc\(i\.due_date\|\|""\)/.test(LOG));

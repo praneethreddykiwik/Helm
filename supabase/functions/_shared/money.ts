@@ -20,8 +20,9 @@ export function codeMoney(n: unknown, cur: unknown): string {
 /** "₹1,00,000" (India, unchanged) / "AED 12,500.50" / "$12,500.50" */
 export function symMoney(n: unknown, cur: unknown): string {
   const v = Number(n || 0), c = curCode(cur);
-  if (c === "INR") return "₹" + v.toLocaleString("en-IN");
-  const s = v.toLocaleString(localeFor(c), { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+  const paise = { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 };
+  if (c === "INR") return "₹" + v.toLocaleString("en-IN", paise);   // R309: ₹1,000.50, never ₹1,000.5 (whole rupees unchanged)
+  const s = v.toLocaleString(localeFor(c), paise);
   return c === "USD" ? "$" + s : c + " " + s;
 }
 

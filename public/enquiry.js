@@ -27,15 +27,27 @@
   // r290: the "not available" state is a branded, centred Helm card with a way out (never says WHY it is closed)
   function closed(title, msg) { $("eq-title").textContent = title; $("eq-msg").textContent = msg; $("eq-form").hidden = true;
     $("eq-brand").hidden = false; $("eq-out").hidden = false; $("eq-foot-t").hidden = true; document.body.classList.add("eq-is-closed"); }
+  // R301: true when the BROWSER filled this box (autofill), not a bot - a real person's message must not be thrown away
+  function autofilled(el) { return [":autofill", ":-webkit-autofill"].some(function (s) { try { return el.matches(s); } catch (e) { return false; } }); }
+  // R301: the message sits right under the box it is about (on a phone it was far below, off the screen); no box = above the button
+  function placeErr(e, el) {
+    var home = $("eq-send"); if (e._for) { e._for.removeAttribute("aria-describedby"); e._for = null; }
+    if (el && el.type !== "checkbox") { el.insertAdjacentElement("afterend", e); el.setAttribute("aria-describedby", e.id); e._for = el; }
+    else home.parentNode.insertBefore(e, home);
+  }
   function err(msg, field) {
-    var e = $("eq-err"); e.textContent = msg || ""; e.hidden = !msg;
+    var e = $("eq-err"); e.hidden = !msg;
     ["eq-name", "eq-phone", "eq-email", "eq-date", "eq-guests", "eq-consent"].forEach(function (id) { $(id).removeAttribute("aria-invalid"); });
     var map = { name: "eq-name", phone: "eq-phone", email: "eq-email", event_date: "eq-date", guests: "eq-guests", consent: "eq-consent" };
+    placeErr(e, field && map[field] ? $(map[field]) : null); e.textContent = msg || "";
     if (field && map[field]) { $(map[field]).setAttribute("aria-invalid", "true"); try { $(map[field]).focus(); } catch (x) {} }
   }
   // r37: the studio's day (India time - the public page only knows the studio's name), not the guest's browser day
-  function today() { try { var H = window.HelmCountry; if (H && H.todayIn) return H.todayIn(H.FALLBACK_TZ || "Asia/Kolkata"); } catch (e) {}
-    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  // R309: or the guest's own day when that is earlier - a guest in the US could not pick their own today. The server checks with the studio's real day.
+  function today() {
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }, mine = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()), india = "";
+    try { var H = window.HelmCountry; if (H && H.todayIn) india = H.todayIn(H.FALLBACK_TZ || "Asia/Kolkata"); } catch (e) {}
+    return india && india < mine ? india : mine; }
 
   function start() {
     if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return closed("This link isn't available", "Please ask the person who sent it to you for a new one.");
@@ -69,7 +81,7 @@
     err("");
     var body = { name: name, phone: phone || null, email: email || null, event_type: $("eq-type").value.trim() || null,
       event_date: $("eq-date").value || null, guests: g || null, message: $("eq-message").value.trim() || null, consent: true };
-    var trap = $("eq-website").value; if (trap) body.website = trap;
+    var trap = $("eq-hp"); if (trap.value && !autofilled(trap)) body.website = trap.value;
     var btn = $("eq-send"); btn.disabled = true; btn.textContent = "Sending…";
     (cap ? cap.pass() : Promise.resolve({ ok: true, pass: null })).then(function (c) {
       if (!c.ok) return { ok: false, captcha: c.message };

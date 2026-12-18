@@ -69,14 +69,14 @@
       { area: "discovery",    help: "Note what the client wants (date, guests, style)." },
       { area: "proposal",     help: "Prepare the look-and-feel proposal for the client." },
       { area: "quote_create", help: "Start brand-new quotes." },
-      { area: "quotes",       help: "Open events and their quotes; change them if allowed." },
+      { area: "quotes",       help: "Open events and their quotes, including the client's price; change them if allowed." },
       { area: "pkg_review",   help: "Get told when a client picks a package; accept or decline it." },
       { area: "codes",        help: "Create coupons and discount codes." }
     ] },
     { key: "planning", title: "Event planning", blurb: "Getting each event ready.", rows: [
       { area: "calendar",     help: "See the studio calendar and book dates." },
       { area: "plan",         help: "Venue, menu and guest details for an event." },
-      { area: "layouts",      help: "Floor plans in the layout builder." },
+      { area: "layouts",      help: "Floor plans in the layout builder. People who can change quotes can also change floor plans." },
       { area: "design",       help: "The design studio." },
       { area: "photo_render", help: "Make photo-style pictures of a layout." },
       { area: "resources",    help: "Who and what each event needs." },
@@ -111,7 +111,7 @@
     ] },
     { key: "admin", title: "Studio admin", blurb: "Running the studio account itself.", rows: [
       { area: "controls",     help: "Open Settings (studio details, pricing, notifications)." },
-      { area: "users",        help: "Add or remove team members and change roles." }
+      { area: "users",        label: "Studio account details", help: "See and change the studio's legal name, tax numbers and billing contacts. Only an Admin can add people or change roles." }
     ] }
   ];
 

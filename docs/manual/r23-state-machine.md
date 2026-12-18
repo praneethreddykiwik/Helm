@@ -51,7 +51,7 @@ A move outside that list is marked **Out of the usual order**.
 - **Enforce:** a team member's out-of-order move is refused with a clear message. Client links, payments and
   automatic jobs are never blocked.
 
-## Settings → Pricing & coupons → Event stages (studio admin only)
+## Settings → Money rules & event stages → Event stages (studio admin only)
 
 - **Stage rules:** Warn (recommended) or Enforce.
 - **Show the stage history** on the event page and quote flow: on (default) or off.

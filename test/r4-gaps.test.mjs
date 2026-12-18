@@ -44,7 +44,7 @@ t('insights: zero-revenue closed events kept out of the margin chart + average',
   const s = read('public/store-api.js'), h = read('public/insights.html');
   assert.match(s, /const withRevenue = mlist\.filter\(\(x\) => Number\(x\.revenue\) > 0\)/);
   assert.match(s, /avgMargin = withRevenue\.length \?/);
-  assert.match(s, /margins: \{ events: mlist, withRevenue, noRevenue,/);
+  assert.match(s, /margins: \{ events: mlist, skipped: [^,]+, withRevenue, noRevenue,/);
   assert.match(h, /bars\("margins", mw\.map/);
   assert.match(h, /No revenue recorded \(not in the margin\)/);
 });

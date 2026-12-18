@@ -123,8 +123,10 @@
 
     // ---- 2 run-sheet ----
     var s2 = section("pkRun", "2 · Run-sheet", "The minute-by-minute plan for the day.");
+    var RS = global.BPStore && BPStore.runsheet;   // R305: lines after midnight come last, marked (next day)
+    if (RS && RS.ordered && Array.isArray(D.rs)) D.rs = RS.ordered(D.rs, ev.time);
     if (Array.isArray(D.rs) && D.rs.length) s2.appendChild(table(["Time", "Until", "What", "Who", "Where"], D.rs.map(function (r) {
-      return [r.start_time ? hm(r.start_time) : "-", addMin(r.start_time, r.duration_min), h("b", { text: r.title || "Item" }), r.owner || "", r.location || ""]; }), "pk-run"));
+      return [r.start_time ? hm(r.start_time) + (RS && RS.nextDay && RS.nextDay(ev.time, r.start_time) ? " (next day)" : "") : "-", addMin(r.start_time, r.duration_min), h("b", { text: r.title || "Item" }), r.owner || "", r.location || ""]; }), "pk-run"));
     else s2.appendChild(empty(D.rs === null ? "Your role can't open the run-sheet." : "No run-sheet lines yet."));
     root.appendChild(s2);
 

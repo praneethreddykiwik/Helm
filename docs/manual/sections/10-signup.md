@@ -16,7 +16,7 @@ This is how a new studio joins Helm. It is done once, by the person who will be 
 ## The four steps
 1. **Your account** - your name, e-mail and a password (type it twice), or **Continue with Google**. Tick **I am 18 or older** and **I agree to the Terms of Service and the Privacy Policy**. A referral or partner code is optional.
 2. **Verify your e-mail** - open the e-mail from Helm and click the link. If nothing comes, check spam, then press **Resend email** (it waits a little before you can press it again). Google accounts skip this step.
-3. **Your studio** - the studio name (2 to 80 letters). Below it you see **Your studio link: helm.events/your-name**. The name and link can't be changed later, so check them. **Country**, **State** and **City** are required (GST needs your state); team size and the kinds of events you do are optional. Press **Continue →**.
+3. **Your studio** - the studio name (2 to 80 letters). Below it you see **Your studio link: helm.events/your-name**. The name and link can't be changed later, so check them. **Country**, **State** and **City** are required (GST needs your state); team size and the kinds of events you do are optional. The country sets your tax and currency (see [Country, tax and currency](#country-tax)). Press **Continue →**.
 4. **How to start** - press **Start your free 8-day trial** (one free trial per account, not tied to a plan), or press **Contact sales** on a plan so our team can call you and set up your paid studio. **Pay now** is not switched on yet.
 
 | Plan | For | Monthly | Yearly | Team size |
@@ -39,7 +39,8 @@ After you send the reference, the page says **Payment pending**. Nothing is char
 ## Activation by Helm (HQ)
 Helm's own team (HQ) confirms the payment, records it with a GST invoice and switches your plan on in one step. When that happens:
 - your trial limits and any read-only mode are lifted straight away;
-- if you were on a trial, you choose what happens to the sample data: keep it, remove it, or start clean;
+- the paid period starts then; trial days you did not use are not added to it;
+- if you were on a trial, you choose what happens to the sample data: keep it, remove it, or start clean. Sample events, staff, vendors and items that you really used for your own work are kept, and Helm says how many;
 - the next time you sign in, the studio setup wizard opens once so you can add your logo, prices and team.
 
 ## Who can do what

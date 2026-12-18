@@ -81,7 +81,8 @@
       var extra = channel === "email" ? (r.from ? " From: " + r.from + "." : "") + (r.reply_to ? " Reply-to: " + r.reply_to + "." : " No reply-to set.") : "";
       return { state: "wait", text: "Simulated – a test " + what + " would go" + to + ", but nothing was sent (" + (r.reason || "channel not switched on yet") + ")." + extra };
     }
-    if (r.sent) return { state: "on", text: "Live – test " + what + " sent" + to + ". Check it arrived." };
+    if (r.sent && r.own_mailbox === false) return { state: "wait", text: "Sent" + to + ", but from Helm's address: your Gmail did not accept it. Reload this page to see why." };   // R304
+    if (r.sent) return { state: "on", text: "Live – test " + what + " sent" + to + (r.own_mailbox ? " from your own Gmail" : "") + ". Check it arrived." };
     return { state: "off", text: "Not sent – " + (r.error || "the provider refused it") + "." };
   }
   // when integrations-test is not deployed yet: a local, clearly-labelled simulation
@@ -144,12 +145,15 @@
       var fl = doc.getElementById("itgEmailFromLine");
       if (fl) {
         var nm = (state.es && (state.es.from_name || state.es.studio_name)) || "your studio";
-        var addr = state.srv && state.srv.email && state.srv.email.sender ? state.srv.email.sender : "Helm's sending address";
+        var own = state.mail && state.mail.status === "connected" && !state.mail.paused ? state.mail.email : "";   // R304: the studio's own Gmail
+        var addr = own ? own : state.srv && state.srv.email && state.srv.email.sender ? state.srv.email.sender : "Helm's sending address";
         fl.textContent = "Clients see: " + nm + " <" + addr + ">" + (state.es && state.es.reply_to ? ", replies go to " + state.es.reply_to : ", replies go to your studio's business e-mail (or the owner's)") + ".";
       }
     };
     repaint();
     wireEmail(doc, S, state, repaint);
+    var gm = doc.getElementById("itgGmail");
+    if (gm && global.HelmGmail) global.HelmGmail.mount(gm, { store: S, onChange: function (m) { state.mail = m; repaint(); } }).catch(function () {});   // R304 (0477)
     wireWhatsapp(doc, S, state, repaint);
     // R129: the studio's own WhatsApp number (admin only; members see the status line above)
     var wac = doc.getElementById("itgWaConnect");

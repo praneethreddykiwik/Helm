@@ -166,16 +166,17 @@
       sections: {
         general: [
           { sel: "#o_name", title: "Your studio", desc: "Studio name, contact details and logo. They appear on quotes, booklets and every e-mail to clients." },
+          { sel: "#o_phone", title: "How clients reach you", desc: "Your business phone and e-mail. Client replies go to this e-mail." },
           { sel: "#o_country", title: "Country, tax and currency", desc: "Sets the tax rules, currency and phone format Helm uses everywhere for your studio." },
           { sel: "#o_line1", title: "Billing address", desc: "The address printed on your quotes and invoices." },
           { sel: "#slugBox", title: "Your client link name", desc: "The short name in every link you send clients (helm.events/your-studio)." },
           { sel: "#o_save", title: "Save", desc: "Nothing changes until you press Save studio settings." },
-          // R247 (0429): the storage meter
-          { sel: "#stoCard", title: "File storage", desc: "How full your studio's storage is: photos, files and voice notes. At 80% everyone gets a bell notice; when it is full, new uploads are refused." },
         ],
         billing: [
           { sel: "#subCard", title: "Your Helm plan", desc: "Which plan you are on, when it renews and how many seats it includes." },
           { sel: "#subBody", title: "Invoices and upgrades", desc: "Download Helm invoices, or ask to change your plan. Only an admin sees billing." },
+          { sel: "#stoCard", title: "File storage", desc: "How full your studio's storage is: photos, files and voice notes. At 80% everyone gets a bell notice; when it is full, new uploads are refused." },
+          { sel: "#accCard", title: "Details Helm uses", desc: "How Helm bills and reaches you. The company name and address come from General; tick the box only if Helm's invoices need a different one. Nothing is saved until you press Save account details." },
           { sel: "#tdControl", title: "Sample data", desc: "In a free trial, the sample events and clients you can clear or bring back." },
         ],
         privacy: [
@@ -201,9 +202,16 @@
           { sel: "#p_svc", title: "Service charge and fees", desc: "Service charge, layout and setup fee, and the extra buffer added to every quote." },
           { sel: "#savePricing", title: "Save pricing", desc: "Only new quotes use new prices. Quotes you already sent keep theirs." },
           { sel: "#tmCard", title: "Target margin", desc: "The profit you aim for. Insights compares every event against it." },
-          { sel: "#mlkCard", title: "Money rules", desc: "How wages (half days, overtime, allowance), client TDS, big cost gaps, cancelled events and closed events count in the margin. The defaults keep your numbers as they were." },
-          { sel: "#itemPricingCard", title: "Rate cards", desc: "Prices for each object in the floor builder, and the most the builder lets you place." },
+          { sel: "#itemPricingCard", title: "Rate cards", desc: "Rates for items priced by size, power or days, such as a stage or a generator." },
           { sel: "#co_code", title: "Coupons", desc: "Make a discount code (a fixed amount or a %) your team can apply to a quote." },
+        ],
+        money: [
+          { sel: "#mlkCard", title: "Money rules", desc: "How wages (half days, overtime, allowance), client TDS, big cost gaps, cancelled events and closed events count in the margin. The defaults keep your numbers as they were." },
+          { sel: "#smCard", title: "Event stages", desc: "Choose whether Helm only warns about a move outside the usual order or refuses it, and whether the stage history shows." },
+        ],
+        floorprices: [
+          { sel: "#objCard", title: "Prices on the floor plan", desc: "What one of each object costs. Items are folded by kind: open a kind, or search for an item. An empty box uses Helm's default." },
+          { sel: "#capCard", title: "Limits", desc: "The most the layout builder accepts of each thing, for example guests, chairs and tables." },
         ],
         payments: [
           { sel: "#pstCard", title: "Payment schedules", desc: "The payment plan added when a client approves: 30 / 50 / 20, 50 / 50, 100% upfront, or your own." },
@@ -245,11 +253,11 @@
         access: [
           { sel: "#roleTabs", title: "Pick a role", desc: "Choose the role you want to set up: manager, planner, sales and so on. The box below says in plain words what that role can do, and Needs under a row lists what else must be on (Turn on fixes it)." },
           { sel: '#roleTabs .rtab[data-role="admin"]', title: "Admin always has full access", desc: "The admin role can always see and change everything. Nothing to switch here." },
+          { sel: "#matrix .rm-fold > summary", title: "Folded groups", desc: "Each group folds behind its name, with how many areas are switched on and how many you changed. Tap a group to open it." },
           { sel: "#matrix .chip:not(.perm) .cview", title: "Can see", desc: "Switch on Can see to let this role see it. Green means the role can open that page." },
           { sel: "#matrix .chip:not(.perm) .pen", title: "Can change", desc: "Switch on Can change to also let the role change things there. It switches Can see on too." },
           { sel: "#mgrClose", title: "Managers can close events", desc: "On by default. Switch it off if only the admin should close events and settle accounts." },
-          { sel: '#matrix .chip[data-area="discount_approve"]', title: "Finance: approve discounts", desc: "One switch. Lets this role approve a change that lowers the price. Nobody can approve their own discount." },
-          { sel: '#matrix .chip[data-area="close_owed"]', title: "Finance: close with money owed", desc: "One switch. Lets this role close an event that still has a balance due. They must write a reason, and it is logged." },
+          { sel: '#matrix .rm-fold[data-rm-grp="Money & closing events"] > summary', title: "Money switches", desc: "Open Money & closing events for the one-switch money permissions: approve discounts (nobody approves their own) and close an event with money still owed (they must write a reason, and it is logged)." },   // R311: the matrix groups fold
           { sel: "#matrix", title: "Saved straight away", desc: "Each tap saves at once. People see the change the next time they open a page. Giving Crew or a view-only role a money area asks \"are you sure?\" first." },   // R245 (ROLE-03)
         ],
         compliance: [
@@ -261,32 +269,36 @@
         ],
         notify: [
           { sel: "#nf_q", title: "Find a notification", desc: "Search the list or filter it by group." },
-          { sel: "#nf_table", title: "Who hears about what", desc: "For each kind of alert, pick which roles get it in the bell and by text or e-mail." },
+          { sel: "#nf_table", title: "Who hears about what", desc: "Open a group, then tap a box to pick which roles get that alert in the bell. Texts and e-mails are on the right." },
           { sel: "#nf_reset", title: "Back to defaults", desc: "Puts every notification back to how Helm set it up." },
           { sel: "#np_user", title: "Per-person overrides", desc: "Pick one person to mute or add alerts just for them." },
-          { sel: "#eveCard", title: "Event tomorrow - vendors & crew", desc: "The day before each confirmed event: vendors get what they confirmed and when to deliver, crew get their tasks and are asked to accept pending ones. Pick the hour and WhatsApp. On / off: Automations." },
-          { sel: "#trmCard", title: "Task reminders and escalation", desc: "Reminders for each task. For special tasks not started, set when the event lead, the manager and the admin / owner are told (0, 5, 10 min after the start). Sort tasks into steps: off = a task stays in the step you pick." },
           { sel: "#sinCard", title: "Teammate sign-ins", desc: "When a teammate signs in, the owner and admins get a bell notice: name, role, time and browser. Choose Off, First sign-in each day (the default) or Every sign-in, and which roles count." },
         ],
         reminders: [
           { sel: "#evrCard", title: "Event reminders", desc: "Reminders to the team before each event." },
           { sel: ".au-ref", title: "On or off?", desc: "Each card shows On or Off at the top - that is its switch in Automations. Tap Change in Automations to switch it." },   // R287
+          { sel: "#eveCard", title: "Event tomorrow - vendors & crew", desc: "The day before each confirmed event: vendors get what they confirmed and when to deliver, crew get their tasks and are asked to accept pending ones. Pick the hour and WhatsApp. On / off: Automations." },
+          { sel: "#trmCard", title: "Task reminders and escalation", desc: "Reminders for each task. For special tasks not started, set when the event lead, the manager and the admin / owner are told (0, 5, 10 min after the start). Sort tasks into steps: off = a task stays in the step you pick." },
+          { sel: "#rsrCard", title: "Run-sheet reminders", desc: "Remind the owner of each run-sheet item before it starts on the event day." },
+          { sel: "#dlvCard", title: "Deliveries and arrivals", desc: "When vendors and staff are reminded before a delivery or arrival is due, and who is told about their reply." },
+        ],
+        messages: [
           { sel: "#cm_pay_before", title: "Payment reminders", desc: "When and how often clients are reminded about a payment that is due." },
           { sel: "#cm_fu_delay", title: "Client follow-ups", desc: "A friendly follow-up when a client has not replied to a quote." },
           { sel: "#cm_wa_num", title: "WhatsApp", desc: "The number client replies are forwarded to." },
           { sel: "#cm_save", title: "Save", desc: "Saves your automatic client messages." },
+          { sel: "#lvCard", title: "Who opened your links", desc: "Get a bell notice when a client opens the link you sent." },
+          { sel: "#enqCard", title: "Enquiry form", desc: "Your public form for your website. Every enquiry becomes a new lead. It shows On or Off; while it is off the link says it isn't available - tap Turn on form." },   // R287
         ],
         automations: [
           { sel: "#autoCard", title: "Everything Helm does by itself", desc: "One list of every automatic message and task. Each one has its own on / off switch." },
-          { sel: "#autoCard .au-grp", title: "Grouped by job", desc: "Client messages, team reminders and money alerts sit in their own groups." },
+          { sel: "#autoCard .au-grp", title: "Grouped by job", desc: "Client messages, team reminders and money alerts sit in their own groups. The box above the list finds one by a word, or shows only the ones that are on or off." },
           { sel: "#autoCard .au-sw", title: "Switch one on or off", desc: "Tap the switch. It changes for the whole studio straight away." },
-          { sel: "#rsrCard", title: "Run-sheet reminders", desc: "Remind the owner of each run-sheet item before it starts on the event day." },
-          { sel: "#enqCard", title: "Enquiry form", desc: "Your public form for your website. Every enquiry becomes a new lead. It shows On or Off; while it is off the link says it isn't available - tap Turn on form." },   // R287
         ],
         renders: [
           { sel: "#prCard", title: "Photo renders", desc: "Photo-like pictures of a floor plan, made from the builder." },
           { sel: "#pr_on", title: "On or off", desc: "Switch photo renders on for your studio." },
-          { sel: "#pr_quota", title: "Monthly limit", desc: "How many renders the studio can make each month, and per hour." },
+          { sel: "#pr_quota", title: "Monthly limit", desc: "Your plan sets how many renders you get each month. You can set a lower limit here, and a limit per hour." },
           { sel: "#pr_save", title: "Save", desc: "Saves the render settings." },
         ],
         crew: [
@@ -350,7 +362,7 @@
       { sel: ["#moneyLedger", "#plCard"], title: "Profit and loss", desc: "What the event earned and cost, and the profit left. Costs well over the plan are flagged, and costs added on the event day with no estimate are tagged Unplanned." },
       { sel: "#crewAttendance", need: "finance", title: "Confirm attendance", desc: "Who worked and for how long, suggested from the crew check-ins. One tap confirms it, so the wages in the margin are final." },
       { sel: "#c_feedback", title: "Capture feedback", desc: "Record the client's feedback and a quotable testimonial for your marketing." },
-      { sel: "#rateAdd", title: "Rate vendors & staff", desc: "Score who worked well so you know who to rebook next time." },
+      { sel: "#rateAdd", title: "Rate vendors & staff", desc: "A quick score for this event, kept here with the closure." },
       { sel: "#closeChecklist", title: "Before you close", desc: "What still has to be done: stock back, money settled. Each line links to where to fix it." },
       { sel: "#closeBtn", title: "Close & archive", desc: "Once all equipment is returned, close the event. It moves to the Archive tab with a clean P&L." },
     ],
@@ -427,6 +439,7 @@
     ],
     "integrations.html": [
       { sel: "#itgEmail", title: "E-mail invites", desc: "The sender name and reply-to address on e-mails Helm sends for you. Changing the reply-to address needs two-step sign-in; the sender name does not." },
+      { sel: "#itgGmail", title: "Send from your own Gmail", desc: "Press Connect Gmail and allow sending. Client and vendor e-mails then come from your own address. Helm can only send, it can't read your inbox." },
       { sel: "#itgEmailTest", title: "Test it", desc: "Send yourself a test e-mail to see how it looks." },
       { sel: "#itgWa", title: "WhatsApp", desc: "Your studio's own WhatsApp Business number. Proposals, approval codes, reminders and crew tasks go out from it." },
       { sel: "#itgWaConnect", title: "Connect your number", desc: "Paste your WhatsApp IDs and token, then check the connection. Save details keeps the two IDs without the token; the token is never shown again (Replace token puts in a new one)." },
@@ -600,10 +613,12 @@
   };
 
   // Settings hash -> section (same names control-split.js uses)
-  const HASH = { "#general": "general", "#account": "general", "#storage": "general", "#studio": "general", "#billing": "billing", "#privacy-pin": "privacy", "#privacy": "privacy",
+  const HASH = { "#general": "general", "#account": "billing", "#storage": "billing", "#studio": "general", "#billing": "billing", "#privacy-pin": "privacy", "#privacy": "privacy",
     "#client-links": "links", "#links-going-out": "outlinks", "#links-out": "outlinks", "#pricing": "pricing", "#payment-schedules": "payments", "#payment-schedule": "payments", "#menu": "catalog", "#catalog": "catalog",
     "#layout-rules": "rules", "#data": "data", "#users": "users", "#team": "users", "#access": "access", "#compliance": "compliance", "#chat-files": "compliance",
-    "#notifications": "notify", "#notify": "notify", "#reminders": "reminders", "#automations": "automations", "#renders": "renders", "#crew": "crew",
+    "#notifications": "notify", "#notify": "notify", "#reminders": "reminders", "#team-reminders": "reminders", "#event-reminders": "reminders", "#event-tomorrow": "reminders", "#task-reminders": "reminders", "#runsheet-reminders": "reminders", "#delivery-reminders": "reminders",
+    "#client-messages": "messages", "#client-reminders": "messages", "#payment-reminders": "messages", "#whatsapp": "messages", "#enquiry-form": "messages", "#link-views": "messages",
+    "#money-rules": "money", "#event-stages": "money", "#floor-prices": "floorprices", "#item-prices": "floorprices", "#capacity": "floorprices", "#target-margin": "pricing", "#coupons": "pricing", "#automations": "automations", "#renders": "renders", "#crew": "crew",
     "#venues": "venues", "#layout-templates": "ltemplates", "#ltemplates": "ltemplates" };
 
   function norm(page) { const p = String(page || "").toLowerCase().replace(/^\//, ""); return /\.html$/.test(p) ? p : p + ".html"; }

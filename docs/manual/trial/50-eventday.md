@@ -3,7 +3,7 @@ key: t-eventday
 order: 500
 part: Event day
 areas: command, issues, deliveries, media, runsheet
-rev: 1
+rev: 2
 ---
 # The event day
 
@@ -18,6 +18,8 @@ Helm picks the step from the studio clock:
 | On the event | The run-sheet now and next, late tasks, issues and activity |
 | Wrap-up | Clearing up and open tasks |
 
-@shot m-event-stages | The event steps: Day before, Pre-event, On the event, Wrap-up.
+On the **Run-sheet**, a line after midnight is marked **next day** and stays at the end of the list.
+
+@shot m-monitor | The Event-day monitor: the steps at the top and the day-before checklist below.
 
 > **In your free trial:** try the monitor on the sample events. **Remind** and messages to crew open a preview - nothing is sent. Run-sheet printing opens with a paid plan.

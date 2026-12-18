@@ -14,7 +14,7 @@ The rest of the page is a set of cards, grouped under Plan, Resources, Get ready
 
 ## Step 9 · Share with client & approval
 In the quote flow, step 9 sends your client **one private link** with the event booklet, the quotation and an **Approve** button.
-1. Make sure the client's e-mail or phone is filled in at step 1 (Helm asks for it if not).
+1. Make sure the client's e-mail or phone is filled in at step 1 (Helm asks for it if not). The client's **mobile number** is needed too: without it the Approve button can't work, so Helm asks for it before sending.
 2. Keep **Ask the client to approve** ticked. (Untick it to share the booklet only.)
 3. Press **Send for approval →**. The page shows **Approval link ready.**
 4. Send the link the way you like:
@@ -29,12 +29,14 @@ In the quote flow, step 9 sends your client **one private link** with the event 
 You can also press **Share with client →** in the right-hand rail of the flow - it opens the same controls in a pop-up.
 
 ## What the client does
-1. Opens the link and sees their event, the quotation with the price breakdown, and the terms.
-2. Ticks **I have read and agree to the Terms & Conditions above**, types their name and mobile number.
-3. Gets a one-time code by e-mail, WhatsApp or SMS and types it in.
+1. Opens the link and sees their event, the quotation with the price breakdown, and the terms. If you saved your own terms in the booklet, they come first as **Terms of your event studio**, above Helm's standard terms. Both apply, and the exact text is kept with the approval.
+2. Types their name and mobile number and presses **Send code to my e-mail** or **Send code on WhatsApp**. (Codes by SMS are not switched on.)
+3. Types the 6-digit code and ticks **I have read and agree to the Terms & Conditions above**.
 4. Presses **✓ Confirm & approve**. They see **Approved & consented**.
 
-If the price changes after approval, the client is asked to approve again. In the free trial no link is sent: the approval page opens as a preview with a **Test mode** banner, you approve with the test code `000000`, and it then reads **Approved (test mode)**.
+Before approving, the client sees the exact payments the approval will create. If the price changes after approval, the client is asked to approve again (see [When the price changes](#price-changes)). In the free trial no link is sent: the approval page opens as a preview with a **Test mode** banner, you approve with the test code `000000`, and it then reads **Approved (test mode)**.
+
+@shot m-approve-phone | What the client sees on a phone: the price, the terms, the payments and the code.
 
 ## After approval
 - Step 9 shows **Approved ✓** with the date, and becomes **Share booklet** (view-only from now on).
@@ -44,7 +46,7 @@ If the price changes after approval, the client is asked to approve again. In th
 With finance access you see the **Payment plan** card: how the client will pay, saved with **Save payment plan**. The client sees only the saved plan (see [Payment plans](#payment-schedules)).
 
 ## Step 10 · Advance payment & booking
-Approval is not yet a booking. In step 10 enter **Advance %** (your studio's default) or **Advance amount (₹)**, add the method and receipt number, and press **Record advance payment**. Only then is the event confirmed. Online payment links are not switched on yet, so the method is **Cash / offline**.
+Approval is not yet a booking. In step 10 enter **Advance %** (your studio's default) or **Advance amount (₹)**, choose the **Method** (Cash, UPI, Bank transfer, Card or Cheque), add the **Receipt no.** and a **Reference** such as the UPI or cheque number, and press **Record advance payment**. Only then is the event confirmed. Online payment links are not switched on yet. If you press it again for the same amount, Helm says **The advance is already paid** and asks first.
 
 Then share the client page, booklet and invitation (steps 11 and 12) and press **Done**.
 

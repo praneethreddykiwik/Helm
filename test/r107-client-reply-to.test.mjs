@@ -97,7 +97,7 @@ await t('mailer: studio mode "<Studio> via Helm Events" (address unchanged); hel
   assert.match(m, /HELM_BRAND = "Helm Events"/);
   assert.match(m, /return s \? s \+ " via " \+ HELM_BRAND : HELM_BRAND;/);
   assert.match(m, /if \(mode !== "studio"\) return HELM_BRAND;/);
-  assert.match(m, /rt\.toLowerCase\(\) !== senderAddr\(cfg\.from!\)\.toLowerCase\(\)/);
+  assert.match(m, /rt\.toLowerCase\(\) !== sender\.toLowerCase\(\)[\s\S]*replyFor\(senderAddr\(cfg\.from!\)\)/);
 });
 
 await t('OTP e-mail: studio mode signs off with the studio; helm mode / unknown studio "Helm Events"; footer stays', () => {
@@ -136,7 +136,7 @@ await t('client-mailer + send-otp: Reply-To from the shared helper; owner e-mail
 
 await t('comms-dispatch: every studio e-mail lane gets the Reply-To fallback; Helm\'s own lanes untouched', () => {
   const cd = read('supabase/functions/comms-dispatch/index.ts');
-  assert.match(cd, /import \{ rowReplyTo \} from "\.\.\/_shared\/reply-to\.mjs";/);
+  assert.match(cd, /import \{ LANE_TABLES, rowReplyTo \} from "\.\.\/_shared\/reply-to\.mjs";/);
   assert.match(cd, /ident = await withReply\("outbox", id, ident\);/);
   for (const lane of ['delivery', 'vendor', 'runsheet', 'enquiry', 'staff', 'staffUpdate', 'vendorBill']) assert.match(cd, new RegExp('const ident: Identity = await withReply\\("' + lane + '", id,'));
   assert.equal((cd.match(/withReply\("/g) || []).length, 11);   // R280: + the day-before reminders; R259: + vendor change / confirmed / invoice e-mails; R170: + the staff e-mail lane; R172: + staff change notices; R187: + day-off e-mails; R190: + vendor bill reminders

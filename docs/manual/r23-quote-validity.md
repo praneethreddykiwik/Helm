@@ -30,6 +30,8 @@ ends, and stops an old price from being approved by mistake.
 - **Bell**: "Quote A-1234 expires in 3 days" (and 1 day), "Quote A-1234 expired - extend it or send an updated
   quote", and "The client asked for an updated quote". Only people who can see quotes get these.
 
+> This is about the **price**. A client link that has stopped working is something else: press Share again and Helm makes a new link.
+
 ## When the date is set
 - A new quote gets today + the default (14 days).
 - When you send the approval link for the first time, an automatic date is counted again from that day, so the

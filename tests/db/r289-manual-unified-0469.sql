@@ -1,5 +1,5 @@
 -- r289-manual-unified-0469.sql -- R289: ONE manual - the full v6 manual inside the per-role manual (0467) with every protection.
--- Proves: 50 v6 chapters loaded (part, areas, admin only), the 13 0467 chapters kept byte-identical but hidden by edition; the free
+-- Proves: 55 v6 chapters loaded (50 of 0469 + 5 of 0487) (part, areas, admin only), the 13 0467 chapters kept byte-identical but hidden by edition; the free
 -- trial short manual = exactly the 7 agreed chapters; role scoping from the studio matrix (sales / planner / admin-only chapters);
 -- a chapter opens with the server watermark and pictures only as the figure token (no img anywhere); the limit still applies through
 -- the wrapper; device / network marks are hashes only (no raw address or device id stored), shared_login flag after a 3rd device or a
@@ -90,8 +90,8 @@ exception when others then perform pg_temp.su(); insert into _rs values ('00 set
 -- ---- 1) chapters loaded, 0467 chapters kept, pictures only as tokens -------------------------------------------------------------
 do $$ begin
   perform pg_temp.su();
-  perform pg_temp.res('01 50 v6 chapters, every one with a part; 5 admin-only; keys never a 0467 key',
-    (select count(*) from public.manual_chapters where edition = 'v6') = 50
+  perform pg_temp.res('01 55 v6 chapters, every one with a part; 5 admin-only; keys never a 0467 key',
+    (select count(*) from public.manual_chapters where edition = 'v6') = 55
     and not exists (select 1 from public.manual_chapters where edition = 'v6' and (part is null or part = ''))
     and (select count(*) from public.manual_chapters where edition = 'v6' and admin_only) = 5
     and not exists (select 1 from public.manual_chapters where edition = 'v6'
@@ -117,9 +117,9 @@ exception when others then perform pg_temp.su(); insert into _rs values ('1x', '
 -- ---- 2) who reads what ----------------------------------------------------------------------------------------------------------
 do $$ declare r jsonb; k text; n int; begin
   perform pg_temp.login('a_admin@a.test'); r := public.manual_status(); perform pg_temp.su();
-  perform pg_temp.res('06 admin: all 50 v6 chapters in order, each with its part, full_count 50, no 0467 chapter',
-    jsonb_array_length(r -> 'chapters') = 50 and r -> 'chapters' -> 0 ->> 'key' = 'intro' and r -> 'chapters' -> 0 ->> 'part' = 'Start here'
-    and r -> 'chapters' -> 49 ->> 'key' = 'help-faq' and (r ->> 'full_count')::int = 50 and r ->> 'marker' = 'r289-0469'
+  perform pg_temp.res('06 admin: all 55 v6 chapters in order, each with its part, full_count 55, no 0467 chapter',
+    jsonb_array_length(r -> 'chapters') = 55 and r -> 'chapters' -> 0 ->> 'key' = 'intro' and r -> 'chapters' -> 0 ->> 'part' = 'Start here'
+    and r -> 'chapters' -> 54 ->> 'key' = 'help-faq' and (r ->> 'full_count')::int = 55 and r ->> 'marker' = 'r289-0469'
     and not exists (select 1 from jsonb_array_elements(r -> 'chapters') x where x ->> 'part' is null), left(r::text, 300));
   k := pg_temp.keys('a_staff@a.test');
   select count(*) into n from public.manual_chapters where edition = 'v6' and not admin_only and (areas = '{}' or areas && array['leads', 'crm']);
@@ -138,8 +138,8 @@ do $$ declare r jsonb; k text; n int; begin
   -- free trial: studio B
   update public.studio_subscriptions set status = 'trial', trial_ends_at = current_date + 5 where org_id = pg_temp.get('B')::uuid;
   perform pg_temp.login('b_admin@b.test'); r := public.manual_status(); perform pg_temp.su();
-  perform pg_temp.res('11 trial studio: exactly the 7 short-manual chapters, full_count 50',
-    pg_temp.keys('b_admin@b.test') = 'intro,trial,around,dashboard,leads-crm,quote,help-faq' and (r ->> 'trial')::boolean and (r ->> 'full_count')::int = 50, r::text);
+  perform pg_temp.res('11 trial studio: exactly the 7 short-manual chapters, full_count 55',
+    pg_temp.keys('b_admin@b.test') = 'intro,trial,around,dashboard,leads-crm,quote,help-faq' and (r ->> 'trial')::boolean and (r ->> 'full_count')::int = 55, r::text);
   r := pg_temp.open('b_admin@b.test', 'budget');
   perform pg_temp.res('12 trial: a full-manual chapter -> not_for_you with the choose-a-plan words', r ->> 'message' like '%chooses a plan%', r::text);
   update public.studio_subscriptions set status = 'active' where org_id = pg_temp.get('B')::uuid;
@@ -223,23 +223,23 @@ do $$ begin
   perform pg_temp.res('27 settings edition r284: the 0467 manual comes back as it was (13 chapters)',
     pg_temp.keys('a_admin@a.test') = 'start,daily,where,leads,quotes,planning,resources,eventday,money,crew,settings,admin,faq', pg_temp.keys('a_admin@a.test'));
   update public.helm_manual_settings set edition = 'v6' where id;
-  perform pg_temp.res('28 applied twice: renamed once, one wrapper each, one shared_login check, 50 v6, marker 469',
+  perform pg_temp.res('28 applied twice: renamed once, one wrapper each, one shared_login check, 55 v6, marker 469',
     (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
        and p.proname in ('manual_chapter', 'manual_status', '_r467_visible') and position('r289-0469' in p.prosrc) > 0) = 3
     and (select count(*) from pg_proc where proname like '%\_\_pre0469') = 3
     and (select count(*) from pg_constraint where conrelid = 'public.hq_manual_flags'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%') = 1
-    and (select count(*) from public.manual_chapters where edition = 'v6') = 50 and exists (select 1 from public.helm_schema_markers where num = 469));
+    and (select count(*) from public.manual_chapters where edition = 'v6') = 55 and exists (select 1 from public.helm_schema_markers where num = 469));
 exception when others then perform pg_temp.su(); insert into _rs values ('6x', 'FAIL: '||sqlstate||' '||sqlerrm); end $$;
 
--- a re-paste of 0467 (plain bodies back), then 0469 again: wrapped again, still 50 v6 shown
+-- a re-paste of 0467 (plain bodies back), then 0469 again: wrapped again, still 55 v6 shown
 set client_min_messages = error;
 \ir ../../supabase/migrations/0467_r284_role_manual.sql
 \ir ../../supabase/migrations/0469_r289_manual_unified.sql
 set client_min_messages = warning;
 do $$ begin
-  perform pg_temp.res('29 0467 pasted again then 0469: wrapped again, the admin sees the 50 v6 chapters, kept 0467 text unchanged',
+  perform pg_temp.res('29 0467 pasted again then 0469: wrapped again, the admin sees the 55 v6 chapters, kept 0467 text unchanged',
     position('r289-0469' in pg_get_functiondef('public.manual_chapter(text)'::regprocedure)) > 0
-    and (select count(*) from regexp_split_to_table(pg_temp.keys('a_admin@a.test'), ',')) = 50
+    and (select count(*) from regexp_split_to_table(pg_temp.keys('a_admin@a.test'), ',')) = 55
     and (select md5(string_agg(key || '|' || title || '|' || rev || '|' || body_html, '#' order by key)) from public.manual_chapters where edition = 'r284') = pg_temp.get('r284_md5'));
 exception when others then perform pg_temp.su(); insert into _rs values ('7x', 'FAIL: '||sqlstate||' '||sqlerrm); end $$;
 

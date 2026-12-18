@@ -95,3 +95,6 @@
 @media(max-width:760px){.bp-table tbody tr>td:first-child{order:-2}.bp-table tbody tr>td:nth-child(3){order:-1}
   .bp-table tfoot tr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 14px;background:var(--panel-2)}.bp-table tfoot th,.bp-table tfoot td{display:block;width:auto;padding:2px 0;border:0;background:none}.bp-table tfoot th{flex:1 1 100%}.bp-table tfoot td:empty{display:none}
   .bp-table tfoot td:nth-child(2)::before{content:"Cost ";font-weight:500;color:var(--ink-3)}.bp-table tfoot td:nth-child(4)::before{content:"Quoted ";font-weight:500;color:var(--ink-3)}.bp-table tfoot td:nth-child(5)::before{content:"Actual ";font-weight:500;color:var(--ink-3)}.bp-table tfoot td:nth-child(6)::before{content:"Margin ";font-weight:500;color:var(--ink-3)}}
+/* R305: an amount never breaks in the middle, and the totals make room for long amounts instead of widening the page */
+#chgRows td.num{overflow-wrap:normal;white-space:nowrap}
+@media(min-width:721px){.wrap .tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}

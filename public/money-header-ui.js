@@ -17,6 +17,8 @@
    data-money so privacy mode masks it. */
 (function (global) {
   "use strict";
+  // R305: the studio's own tax word (GST in India, VAT in the UAE ...) and whether Indian rules (TDS, 40A(3)) apply
+  function TW(s) { try { return global.BPStore.taxWord(s); } catch (e) { return s; } }
   var S = function () { return global.BPStore; };
   var SVGNS = "http://www.w3.org/2000/svg";
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
@@ -115,7 +117,7 @@
       case "margin":
         if (a.loss) add("This event is making a loss");
         else add("Profit " + pnum(a.margin) + "% is below your " + pnum(a.target) + "% target");
-        sub = a.loss ? "Costs are more than the revenue without GST." : points(a.gap) + " below. Plan vs actual shows where it went.";
+        sub = a.loss ? TW("Costs are more than the revenue without GST.") : points(a.gap) + " below. Plan vs actual shows where it went.";
         break;
       case "over_plan":
         add(num(a.count) + " " + plural(a.count, "category", "categories") + " well over the plan");
@@ -191,11 +193,12 @@
     sec.appendChild(top);
 
     var grid = el("div", "mh-grid"), taxed = num(h.tax) > 0;
-    var qsub = taxed ? fmt(h.revenue) + " + " + fmt(h.tax) + " GST" : "No GST on this event";
+    var qsub = taxed ? fmt(h.revenue) + " + " + fmt(h.tax) + TW(" GST") : TW("No GST on this event");
     var qs = money(el("span", null, qsub));
-    grid.appendChild(kpi(taxed ? "Quoted (with GST)" : "Quoted", fmt(h.quoted), qs));
-    var rsub = num(h.balance) > 0 ? fmt(h.balance) + " still to come" : (num(h.quoted) > 0 ? "Fully paid" : "Nothing to collect yet");
-    if (num(h.client_tds) > 0) rsub += " · TDS " + fmt(h.client_tds);
+    grid.appendChild(kpi(taxed ? TW("Quoted (with GST)") : "Quoted", fmt(h.quoted), qs));
+    var gone = h.status === "cancelled";   // R305: a cancelled event owes nothing more; its figures are the money kept
+    var rsub = gone && !(num(h.balance) > 0) ? "Cancelled" + (has(h.kept) ? " - kept " + fmt(h.kept) : "") : num(h.balance) > 0 ? fmt(h.balance) + " still to come" : (num(h.quoted) > 0 ? "Fully paid" : "Nothing to collect yet");
+    if (num(h.client_tds) > 0) rsub += (TW("GST") === "GST" ? " · TDS " : " · tax kept by the client ") + fmt(h.client_tds);   // R312: TDS is an Indian word
     grid.appendChild(kpi("Received", fmt(h.received), money(el("span", null, rsub)), { bar: num(h.received_pct), barLabel: "Share of the bill received" }));
     var actual = h.cost_word === "actual";
     var same = Math.abs(num(h.costs_diff)) <= 0.5;   // R262 (owner: "don't repeat stuff here"): the plan is only said when it is another number
@@ -220,7 +223,7 @@
       sec.appendChild(lw);
     }
     if (h.rules === "legacy") sec.appendChild(el("p", "mh-note", "Closed before the new margin rules: the profit is the number recorded then."));
-    sec.appendChild(el("p", "mh-rule", "Profit = revenue without GST minus every cost of this event (vendors, crew, stock loss, expenses). Before rent and salaries. GST you collect is not profit."));
+    sec.appendChild(el("p", "mh-rule", TW("Profit = revenue without GST minus every cost of this event (vendors, crew, stock loss, expenses). Before rent and salaries. GST you collect is not profit.")));
     box.appendChild(sec);
   }
 
@@ -260,7 +263,7 @@
     var head = el("div", "mh-ph"); head.setAttribute("aria-hidden", "true");
     ["Category", "Plan", word, "Difference", "Spent vs plan"].forEach(function (t, i) { head.appendChild(el("span", i > 0 && i < 4 ? "num" : null, t)); });
     sec.appendChild(head);
-    if (!cats.length) sec.appendChild(el("p", "mh-empty", "No costs yet - add budget lines, vendor bookings or crew to see plan vs " + word.toLowerCase() + "."));
+    if (!cats.length) sec.appendChild(el("p", "mh-empty", h.status === "cancelled" && num(h.costs) > 0.5 ? "Cancelled event: the costs are what was really paid out." : "No costs yet - add budget lines, vendor bookings or crew to see plan vs " + word.toLowerCase() + "."));
     cats.forEach(function (c, idx) {
       var ch = chip(c, fmt), d = num(c.diff), open = !!state.open[c.key], did = "mh-d-" + (state.uid) + "-" + idx;
       var row = el("button", "mh-r"); row.type = "button"; row.setAttribute("aria-expanded", open ? "true" : "false"); row.setAttribute("aria-controls", did);
@@ -319,11 +322,12 @@
     var g = el("div", "mh-steps");
     function step(l, v, s, o) { o = o || {}; var d = el("div", "mh-step"); d.appendChild(el("div", "mh-l", l)); var n = el("div", "mh-n", v); if (!o.plain) money(n); d.appendChild(n); if (s) d.appendChild(el("div", "mh-muted", s)); g.appendChild(d); }
     var tax = num(h.tax), rev = num(h.revenue);
-    step(tax > 0 ? "Client pays (with GST)" : "Client pays", fmt(rev + tax));
-    if (tax > 0) step("− GST collected", fmt(tax), "Paid to the government. Not yours.");
-    step("= Revenue", fmt(rev), "without GST");
-    if (num(h.refunds) > 0) step("− Refunds", fmt(h.refunds), "given back to the client, without GST");
+    step(tax > 0 ? TW("Client pays (with GST)") : "Client pays", fmt(rev + tax));
+    if (tax > 0) step(TW("− GST collected"), fmt(tax), "Paid to the government. Not yours.");
+    step("= Revenue", fmt(rev), TW("without GST"));
+    if (num(h.refunds) > 0) step("− Refunds", fmt(h.refunds), TW("given back to the client, without GST"));
     step("− Costs", fmt(h.costs), (h.categories || []).length + " " + plural((h.categories || []).length, "category", "categories") + " above");
+    if (num(h.recovered) > 0) step("+ Damage recovered from client", fmt(h.recovered), "paid by the client for damage or loss");   // R307 (0486)
     step("= Profit", (num(h.profit) < 0 ? "−" : "") + fmt(Math.abs(num(h.profit))), has(h.margin_pct) ? pnum(h.margin_pct) + "% of revenue" : "");
     step("Your target", pnum(h.target_pct) + "%", h.target_set ? "Set in Settings" : "Default - set yours in Settings", { plain: true });
     how.appendChild(g); sec.appendChild(how);

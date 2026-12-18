@@ -271,7 +271,7 @@
     if (opts && opts.country) ctx.country = opts.country;
     if (gen) return gen;
     gen = { email: b("o_email", "cc_email"), phone: b("o_phone", "cc_phone"), logo: b("o_logo", "cc_logo"),
-      accent: b("o_accent", "cc_accent"), tax: b("o_gst", "cc_tax"),
+      tax: b("o_gst", "cc_tax"),   // R310: no accent box any more (the stored colour is kept)
       name: b("o_name", "cc_name", { required: function () { return true; } }), currency: b("o_currency", "cc_currency"), tz: b("o_tz", "cc_tz"), slug: b("o_slug", "cc_slug", { required: function () { return true; } }) };
     return gen;
   }

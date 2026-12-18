@@ -19,8 +19,13 @@ Code: `supabase/functions/_shared/email-compliance.mjs`, `supabase/functions/_sh
 | Valid From / Reply-To, no header tricks, honest subjects | Gmail, CAN-SPAM | `cleanName` strips CR/LF/quotes from display names; subjects are plain descriptions ("Your Helm free trial ends tomorrow", "Following up - <event>"). No "Re:"/"Fwd:" fakery. |
 | Postal address in commercial mail; opt-out honoured within 10 business days; opt-out link works for 30 days | CAN-SPAM | Footer shows "Helm Events, <postal address>" (env `HELM_POSTAL_ADDRESS`). Opt-outs are honoured immediately; an unsubscribe link never expires for opting out (HMAC token); only "Undo" through a link closes after 30 days. |
 | Marketing needs consent (or soft opt-in for existing customers), state purpose, easy withdrawal, privacy link | GDPR / UK GDPR + PECR, DPDP s.6 (consent, withdrawal as easy as giving) | Footer states *why* the recipient got the mail and links Privacy. Withdrawal = one click, no login. Re-subscribe is offered on the same page. |
-| Transactional mail is exempt from unsubscribe | CAN-SPAM "transactional or relationship", Gmail | Sign-in codes, invites, approval/booklet links, receipts, payment reminders, billing, security notices, plan activation and trial-deletion warnings carry the footer **without** an unsubscribe link (some with "Manage e-mail preferences"). |
+| Transactional mail is exempt from unsubscribe | CAN-SPAM "transactional or relationship", Gmail | Sign-in codes, invites, approval/booklet links, receipts, billing, security notices, plan activation and trial-deletion warnings carry the footer **without** an unsubscribe link (some with "Manage e-mail preferences"). |
 | Proof of consent / withdrawal; personal data minimised | GDPR Art. 7(1), DPDP s.6(10) | Every opt-out / opt-in is kept in `email_consent_events` (who, which sender + topic, when, how). Unsubscribe links carry no address (v2); the page shows only a masked hint. |
+
+**Design (R301).** A message that has no HTML document of its own gets the Helm card in the shared mailer
+(`_shared/email-from-text.mjs`), laid out from its own plain text - the wording is never changed. Text typed by other people
+(a form message, a reason) is shown in a quoted box and its links stay plain text. Security alerts keep the rule "no web
+address at all" (no links, no logo picture). Switch back: edge secret `HELM_PLAIN_EMAILS=true`.
 
 ## 2. Classification of every e-mail Helm sends (R284: must-send vs optional)
 
@@ -40,7 +45,7 @@ in `email_optout_skips`). The code copy of this table is `EMAIL_CATALOG` in `sup
 | One-time code to approve an event | `send-otp` | Must-send | - | - |
 | Package chosen (client + staff notices) | `pkg-client-notify` | Must-send | - | - |
 | Payment received / needs attention | `razorpay-webhook` | Must-send | - | - |
-| Client payment reminder, quote-expiry reminder | `comms-dispatch` | Must-send | - | - |
+| Client payment reminder, quote-expiry reminder | `comms-dispatch` | **Optional** | `reminders` (that studio) | "Stop these e-mails" + one-click (R311 / 0491; a database without 0491 sends as before, without the link) |
 | Subscription renews soon / payment past due | `billing-reminder` | Must-send | - | Manage e-mail preferences |
 | Security alerts, studio security notices, team safety | `security-alert-mailer`, `comms-dispatch` | Must-send | - | none (alerts carry no links) |
 | Plan activated | `comms-dispatch` (Helm notices) | Must-send | - | Manage e-mail preferences |
@@ -48,6 +53,7 @@ in `email_optout_skips`). The code copy of this table is `EMAIL_CATALOG` in `sup
 | Staff task / shift / run-sheet / delivery / vendor / vendor-bill / can't-work / enquiry-reply e-mails | `comms-dispatch` | Must-send | - | - |
 | Upgrade ask, close request / decision, studio name change, HQ staff changes, sales requests + thank-you, suggestions | `comms-dispatch` (Helm notices) | Must-send | - | - |
 | Integrations "send test" | `integrations-test` | Must-send | - | - |
+| System alert to the Helm HQ address (System health stays red) | `ops-alert` | Must-send | - | - |
 | Welcome to Helm / you joined a studio | `comms-dispatch` welcome lane, `welcome-mailer` | **Optional** | `welcome` (Helm) | Unsubscribe + one-click |
 | Free-trial reminders (ends in 7 / 3 / 1 days, ended; day 5 / 7 / 8) | `comms-dispatch`, `billing-reminder` | **Optional** | `trial` (Helm) | Unsubscribe + one-click |
 | Trial follow-ups after the trial ended (day 0 / 2 / 7 / 14) | `comms-dispatch` (trial retention) | **Optional** | `trial` (Helm) | Unsubscribe + one-click |

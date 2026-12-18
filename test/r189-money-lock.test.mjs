@@ -162,7 +162,7 @@ await t('store-api: moneyLock RPC wrappers + Settlement balance counts client TD
                    'crew_attendance_confirm', 'client_tds_list', 'client_tds_record', 'client_tds_reverse', 'client_tds_form16a', 'business_tax_by_month'])
     assert.ok(API.includes('"' + f + '"'), f);
   assert.match(API, /\n    moneyLock,   \/\/ R189 \(0372\)\n/);
-  assert.match(API, /if \(tds\) \{ out\.clientTds = tds; out\.balance = Math\.round\(\(balance - tds\) \* 100\) \/ 100; \}/);
+  assert.match(API, /if \(tds\) \{ const o = owe\(tds\); out\.clientTds = tds; out\.balance = o\.balance;/);   // R305: one sum for all (test/r305-money.test.mjs runs it)
   const src = API.slice(API.indexOf('  function mlkAttendanceRow('), API.indexOf('  const moneyLock = {'));
   const ctx = {}; vm.runInNewContext(src + '\nthis.row = mlkAttendanceRow; this.amt = mlkAmount;', ctx);
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.row('c1', '1.5', { ot_hours: '2', allowance: '' }))), { crew_id: 'c1', days: 1.5, ot_hours: 2 });

@@ -5,7 +5,7 @@ body.ibx-body { margin: 0; background: var(--bg, #f6f4f1); color: var(--ink, #1b
 html[data-shell="b"] body.ibx-body { background: var(--hb-bg2); color: var(--hb-ink); }
 .ibx-page { max-width: 1040px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 0 24px 60px; }
 .ibx-header { display: flex; align-items: center; gap: 11px; padding: 18px 0; flex-wrap: wrap; }
-.ibx-header .mark { width: 30px; height: 30px; flex: 0 0 auto; background: url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat; }
+.ibx-header .mark { width: 30px; height: 30px; flex: 0 0 auto; background: url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat; }
 .ibx-header h1 { font-size: 16px; margin: 0; font-weight: 700; }
 .ibx-header small { display: block; font-size: 11px; color: var(--ink-3, #6b6577); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .ibx-header .nav { display: flex; gap: 14px; margin-left: 18px; font-size: 13px; font-weight: 600; }

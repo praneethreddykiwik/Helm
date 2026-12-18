@@ -180,9 +180,9 @@ t('bell poll: never while hidden, 90 s on Chat with realtime, catch-up on return
 /* ------------------------------------------------------------ 5. explicit studio filters */
 t('calendar: event_tasks / event_plan / event_resources reads name the studio and are paged with the cap', () => {
   const cal = grab(/const calendar = \{[\s\S]*?config\.getPricing\(\)/, 'calendar.load');
-  assert.match(cal, /sbAll\(\(\) => supa\.from\("event_tasks"\)\.select\("id,quote_id,crew_id,title,status"\)\.eq\("org_id", org\)\.not\("crew_id", "is", null\)\.order\("id"\)\)/);
-  assert.match(cal, /sbAll\(\(\) => supa\.from\("event_plan"\)\.select\("quote_id,venue_name,venue_address"\)\.eq\("org_id", org\)\.order\("quote_id"\)\)/);
-  assert.equal((cal.match(/const org = await orgIdStrict\(\); if \(!org\) return \[\];/g) || []).length, 2);
+  assert.match(cal, /ofEvents\(\(\) => supa\.from\("event_tasks"\)\.select\("id,quote_id,crew_id,title,status"\)\.eq\("org_id", org\)\.not\("crew_id", "is", null\)\.order\("id"\)\)/);
+  assert.match(cal, /ofEvents\(\(\) => supa\.from\("event_plan"\)\.select\("quote_id,venue_name,venue_address"\)\.eq\("org_id", org\)\.order\("quote_id"\)\)/);
+  assert.equal((cal.match(/const org = await orgIdStrict\(\); if \(!org\) return \[\];/g) || []).length, 3);
   assert.match(SRC, /return sbAll\(\(\) => supa\.from\("event_resources"\)\.select\("\*"\)\.eq\("org_id", org\)\.order\("id"\)\); \}/);
   assert.doesNotMatch(SRC, /supa\.from\("event_resources"\)\.select\("\*"\); if \(error\)/);
 });

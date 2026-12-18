@@ -114,7 +114,7 @@ t('comms-dispatch: the day-before lane - both channels, studio number only, STOP
   assert.match(CD, /await mark\("eve_reminder", id, res === "sent", "eve_reminder_mark", \{ p_id: id, p_status: markStatus\(res\), p_wamid: wamid, p_reason: reason \}, wamid\)/);
   assert.match(CD, /const sender = await waSenderOf\(org\);/);
   assert.match(CD, /noticeContent\("event_reminder", text\)/);
-  assert.match(CD, /const stop = await waStopped\(admin, to\);/);
+  assert.match(CD, /const stop = await waStopped\(admin, to, org\);/);
   assert.match(CD, /await withReply\("eve", id,/);
   assert.equal(LANE_TABLES.eve, 'eve_reminder_outbox');
   assert.ok(EVE_VENDOR_TX_REASON.length < 200 && EVE_CREW_TX_REASON.length < 200);

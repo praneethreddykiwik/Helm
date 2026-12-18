@@ -668,3 +668,9 @@ html body .fld label.chk, html body .fld label:has(> input[type="checkbox"]), ht
   display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink, #1b1930); cursor: pointer;
 }
 html body .fld label.chk > input, html body .fld label:has(> input[type="checkbox"]) > input { margin: 0; flex: none; width: 18px; height: 18px; min-height: 0; }
+
+/* R305: form rows shrink to fit their card on phones / tablets (the last field or button hung over the edge) */
+.addgrid > *, .reqrow > * { min-width: 0; }
+#chgModal .fld { min-width: 0; }
+#chgModal .fld input { width: 100%; min-width: 0; }
+.hs-empty { white-space: normal; }   /* inside a no-wrap table the welcome line ran off both sides */

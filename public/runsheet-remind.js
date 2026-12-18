@@ -86,12 +86,18 @@
   }
   function fillOwner(prefix, item) {
     var sel = $(prefix + "_owner"), other = $(prefix + "_owner_other"); if (!sel) return;
-    var v = pickedValue(item);
+    var v = pickedValue(item), lists = { user: S.ready ? S.team : [], staff: staffList("staff"), vendor: staffList("vendor") }, k = v.split(":")[0];
+    S.kept = null;
     while (sel.firstChild) sel.removeChild(sel.firstChild);
     sel.appendChild(el("option", { value: "" }, "Select person…"));
     [groupEl("Team", S.ready ? S.team : [], "user", v), groupEl("Staff", staffList("staff"), "staff", v), groupEl("Vendors", staffList("vendor"), "vendor", v)]
       .forEach(function (g) { if (g) sel.appendChild(g); });
     var o = el("option", { value: "other" }, "Someone else (type a name)"); if (v === "other") o.selected = true; sel.appendChild(o);
+    // R305: the saved owner is no longer offered (deactivated): the line keeps them until someone else is picked
+    if (v && lists[k] && !lists[k].some(function (p) { return val(k, p.id) === v; })) {
+      S.kept = { v: v, name: (item && item.owner) || "" };
+      var gone = el("option", { value: v }, (S.kept.name || "Saved person") + (lists[k].length ? " (no longer active)" : "")); gone.selected = true; sel.appendChild(gone);
+    }
     if (!v) sel.value = "";
     if (other) { other.value = v === "other" ? String((item && item.owner) || "") : ""; other.hidden = v !== "other"; }
     fillRemind(prefix, item);
@@ -105,6 +111,7 @@
       var k = v.split(":")[0], id = v.slice(k.length + 1);
       var list = k === "user" ? S.team : staffList(k);
       var p = list.filter(function (x) { return String(x.id) === id; })[0];
+      if (!p && S.kept && S.kept.v === v) p = { id: id, name: S.kept.name || null };
       out.owner = p ? p.name : null;
       if (S.ready && p) { out.owner_kind = k; out.owner_user_id = k === "user" ? id : null; out.owner_crew_id = k === "staff" ? id : null; out.owner_vendor_id = k === "vendor" ? id : null; }
     }
@@ -152,10 +159,11 @@
     if (!t.item_on) return null;
     var span = el("span", { class: "tag rsr-tag" + (t.on ? "" : " rsr-off") });
     if (t.needs_time) { span.textContent = "🔔 Add a start time to send the reminder"; return span; }
+    if (t.owner_off) { span.textContent = "🔔 " + (t.name || "The owner") + " is deactivated - the event manager is told instead. Pick someone else."; return span; }   // R305 (0481)
     var ways = (t.ways || []).map(function (w) { return WAYS[w] || w; });
     if (!ways.length) { span.textContent = "🔔 No one to remind — pick a person from the list"; span.classList.add("rsr-off"); return span; }
     span.textContent = "🔔 " + offsetsText(t.offsets) + " → " + (t.name || "event group") + " (" + ways.join(", ") + ")";
-    span.title = "Helm reminds the owner automatically. Change the default times in Settings → Automations.";
+    span.title = "Helm reminds the owner automatically. Change the default times in Settings → Team reminders.";
     return span;
   }
 

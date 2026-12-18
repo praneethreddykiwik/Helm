@@ -103,7 +103,7 @@
     return out;
   }
   function resultText(choice, r) {
-    const kept = r && Number(r.kept_in_use) > 0 ? " " + Number(r.kept_in_use) + (Number(r.kept_in_use) === 1 ? " sample event was" : " sample events were") + " kept as yours because it has your own payments, approval or files." : "";
+    const kept = r && Number(r.kept_in_use) > 0 ? " " + Number(r.kept_in_use) + (Number(r.kept_in_use) === 1 ? " sample event was" : " sample events were") + " kept as yours because it has your own payments, bills, approval or files." : "";
     if (r && r.result === "already") return "This choice was already made for your studio.";
     if (choice === "keep") return "Sample data kept. It stays tagged “Sample”; delete it any time in Settings.";
     if (choice === "remove_sample") return "Sample data removed. Your own records are untouched." + kept;

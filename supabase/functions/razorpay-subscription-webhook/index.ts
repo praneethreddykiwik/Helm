@@ -93,7 +93,6 @@ Deno.serve(async (req) => {
     const payId = /^pay_[A-Za-z0-9]{6,40}$/.test(String(pay.id || "")) ? String(pay.id) : null;
     const paise = Number(pay.amount);
     if (!subId || !payId || !Number.isInteger(paise) || paise <= 0) return text("malformed", 400);
-    if (String(pay.currency || "INR").toUpperCase() !== "INR") return text("ignored: currency", 200);
     if (pay.status && String(pay.status) !== "captured") return text("ignored: not captured", 200);
     const noteOrg = sub.notes?.org_id ?? pay.notes?.org_id ?? null;
     if (noteOrg !== null && !UUID_RE.test(String(noteOrg))) return text("malformed", 400);
@@ -103,6 +102,19 @@ Deno.serve(async (req) => {
       .select("org_id").eq("provider_subscription_id", subId).maybeSingle();
     if (sErr) { report.error(sErr); log.error("lookup failed", errTag(sErr)); return text("error", 500); }
     const org = row?.org_id ? String(row.org_id) : null;
+    // R307 (0486): money in another currency is never dropped and never booked by itself (no exchange rate, "contact sales"
+    // only): it is kept for Helm HQ (Overview -> Today) and the studio's plan is not touched. Same payment twice = one row.
+    const cur = String(pay.currency || "INR").trim().toUpperCase();
+    if (cur !== "INR") {
+      const { error: vErr } = await admin.rpc("hq_payment_review_add", {
+        p_provider_payment_id: payId, p_studio: org, p_amount_minor: paise, p_currency: /^[A-Z]{3}$/.test(cur) ? cur : "XXX",
+        p_paid_on: isoDate(pay.created_at) || isoDate(created), p_provider_subscription_id: subId, p_reason: "currency",
+      });
+      if (vErr) { report.error(vErr); log.error("payment review not saved", errTag(vErr)); return text("error", 500); }   // Razorpay sends it again
+      log.error("subscription payment not in INR - kept for HQ", undefined, { currency: /^[A-Z]{3}$/.test(cur) ? cur : "other" });
+      report.fail("subscription_payment_currency");
+      return text("recorded for review", 200);
+    }
     if (!org || !UUID_RE.test(org)) { log.error("subscription matched no studio"); return text("unmatched", 200); }
     if (noteOrg !== null && String(noteOrg).toLowerCase() !== org.toLowerCase()) {
       log.error("notes.org_id disagrees with subscription owner");

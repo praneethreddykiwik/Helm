@@ -10,9 +10,9 @@ areas: leads, controls
 Put one link on your website, Instagram bio or WhatsApp. Every enquiry sent through it becomes a lead in Helm, with source "Enquiry form".
 
 ## Turn it on
-The form is **Off** until you switch it on. Two ways, both in **Settings → Automations**:
-- the **Enquiry form → Leads** switch in the Automations list, or
-- the **Enquiry form** card on the same page: it shows an **On** / **Off** badge, and while it is off, a **Turn on form** button. Helm asks first, then the form opens.
+The form is **Off** until you switch it on. Two ways:
+- the **Enquiry form → Leads** switch in **Settings → Automations**, or
+- the **Enquiry form** card in **Settings → Client messages & WhatsApp**: it shows an **On** / **Off** badge, and while it is off, a **Turn on form** button. Helm asks first, then the form opens.
 
 While the form is off, the link shows "This link isn't available" and the **Open** button is hidden.
 

@@ -4,7 +4,7 @@
 .ap-body [hidden]{display:none!important}
 .ap-page{max-width:860px;margin:0 auto;padding:0 16px 72px}
 .ap-header{display:flex;align-items:center;gap:11px;padding:16px 0}
-.ap-header .mark{width:30px;height:30px;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;flex:0 0 auto}
+.ap-header .mark{width:30px;height:30px;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;flex:0 0 auto}
 .ap-header h1{font-size:16px;margin:0;font-weight:700}.ap-header small{display:block;font-size:11px;color:var(--ink-3,#566b64);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .ap-header .spacer{margin-left:auto}
 .ap-main{padding-top:24px}   /* R290 (app audit #28): breathing room under the top bar (the intro sat flush against it) */

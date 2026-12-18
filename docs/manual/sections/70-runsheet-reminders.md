@@ -25,8 +25,9 @@ The person who owns a run-sheet line is reminded before the line starts.
 | Typed name | Only when the name matches one staff or team member exactly; otherwise only the event group post |
 
 ## Good to know
-- Run-sheet reminders are switched on in **Settings → Automations**; the default times (up to 4) and e-mail / WhatsApp are set on the **Run-sheet reminders** card on the same page.
+- Run-sheet reminders are switched on in **Settings → Automations**; the default times (up to 4) and e-mail / WhatsApp are set on the **Run-sheet reminders** card in **Settings → Team reminders**.
 - A line needs a **start time**, and the event needs a **date**. Otherwise the bell says "Add a start time".
+- A line after midnight is reminded on the night of the event, not the night before (see [Run-sheet](#runsheet)).
 - Each reminder is sent once and never late: if Helm misses the time by more than 20 minutes, it skips it. Cancelled, closed and sample events are never reminded.
 - WhatsApp goes from your studio's own WhatsApp number. In a free trial nothing is sent.
 

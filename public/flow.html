@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1180px;margin:0 auto;padding:0 24px 80px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;flex-wrap:wrap;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -36,8 +36,8 @@
   .card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
   .card .step-n{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
   .card .sub{font-size:12px;color:var(--ink-3);margin:0 0 14px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:620px){.grid{grid-template-columns:1fr}}
-  .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px} .fld.full{grid-column:1/-1}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px} @media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;min-width:0} .fld.full{grid-column:1/-1}
   .fld label{font-size:12px;font-weight:600;color:var(--ink-2)}
   .fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:10px 12px;font-family:inherit;font-size:13px;color:var(--ink)}
   .fld input,.fld select{height:38px;padding:0 12px} .fld textarea{min-height:70px;resize:vertical}
@@ -117,16 +117,16 @@
   .egp-rl{margin-left:auto;color:var(--ink-3);font-size:12px} .egp-empty{padding:14px}
   .egp-btns{display:flex;justify-content:flex-end;gap:8px}
 </style>
-<link rel="stylesheet" href="flow-polish.css?v=13"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
+<link rel="stylesheet" href="flow-polish.css?v=14"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
 <link rel="stylesheet" href="share-checklist.css?v=5">
-<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="venues.css?v=8"><link rel="stylesheet" href="flow-lead-pick.css?v=1">
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="wa-proposal.css?v=3">
 <link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="stage-history.css?v=1"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="payment-schedule.css?v=8">
 <link rel="stylesheet" href="/trial-sim.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -149,6 +149,8 @@
       <span class="spacer"></span><button type="button" class="btn sm" id="dismissReminder">Got it</button>
     </div>
 
+    <!-- R305: shown to a role that may see quotes but not change them; the fields below are locked then -->
+    <div id="viewOnly" class="banner s-2b583d7" role="status" hidden><span><b>View only.</b> Your role can see this quote but not change it. Ask an admin if you need to edit.</span></div>
     <div class="card s-f6c797b">
       <div>
         <div class="qname"><h2 id="qName" title="Click to rename" tabindex="0">—</h2><button type="button" class="pen" id="qNameEdit" aria-label="Rename this quote">✎</button><span class="refchip" id="code">—</span></div>
@@ -183,6 +185,9 @@
             <div class="fld"><label for="c_guests">Guests</label><input id="c_guests" type="number" min="1" max="100000" step="1"></div>
             <div class="fld"><label for="d_bmax">Budget (<span class="cur-sym">₹</span>)</label><input id="d_bmax" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 5,00,000 or 2 crore"><span class="hint" id="d_bmax_words" aria-live="polite"></span><input id="d_bmin" type="hidden"></div>
           </div>
+          <!-- R305: the client's e-mail / phone was corrected, but the booklet link sent to the old one still opens -->
+          <div class="psch-soft" id="c_oldBooklet" role="status" hidden><span>You changed the client's e-mail or phone. The booklet link you already shared still works for whoever has it.
+            <button type="button" class="btn sm" id="c_oldBookletOff">Switch that link off</button> <button type="button" class="btn sm" id="c_oldBookletKeep">Keep it</button></span></div>
           <p class="hint next-step" data-next-step><b>Next step:</b> fill in Discovery (step 2) — what the client wants (the budget is above).</p>
         </section>
 
@@ -246,6 +251,7 @@
           <h2><span class="step-n">6</span> Proposal <span class="saved" id="sv-proposal" aria-live="polite"></span></h2>
           <p class="sub">The creative pitch shown to the client.</p>
           <div class="secerr" id="err-proposal"></div>
+          <p class="hint" id="pr_live" role="status" hidden><b>This proposal is live.</b> Your client sees changes as you type. <a id="pr_liveLink" href="proposal.html">Open the Proposal page</a> to take it offline first.</p>
           <div class="grid">
             <div class="fld"><label for="pr_concept">Concept</label><input id="pr_concept" list="conceptList" placeholder="Pick or type a new one…"><datalist id="conceptList"></datalist></div>
             <div class="fld"><label for="pr_theme">Theme</label><input id="pr_theme" list="themeList" placeholder="Pick or type a new one…"><datalist id="themeList"></datalist></div>
@@ -286,8 +292,9 @@
               <button type="button" class="btn" id="repriceDismiss">Keep current prices</button></div>
           </div>
           <div class="secerr" id="err-rates"></div>
+          <p class="psch-soft" id="q_sampleRates" role="status" hidden><span><span id="q_sampleRatesTxt"></span> <a href="control.html#pricing">Open Settings</a></span></p>
           <div class="grid">
-            <div class="fld"><label for="q_chairs">Chairs <small id="q_chairsHint">(70% of guests — drives chairs pricing)</small> <a href="#" id="q_chairsReset" hidden>reset to 70%</a></label><input id="q_chairs" type="number" min="1" max="100000" step="1"><p class="hint" id="q_chairsLayout" hidden><span id="q_chairsLayoutTxt"></span> <button type="button" class="btn ghost" id="q_chairsUseLayout">Use layout count</button></p><p class="hint qty-diff" id="q_chairsDiff" hidden></p></div>
+            <div class="fld"><label for="q_chairs">Chairs <small id="q_chairsHint">(70% of guests — drives chairs pricing; type 0 if the venue gives them)</small> <a href="#" id="q_chairsReset" hidden>reset to 70%</a></label><input id="q_chairs" type="number" min="0" max="100000" step="1"><p class="hint" id="q_chairsLayout" hidden><span id="q_chairsLayoutTxt"></span> <button type="button" class="btn ghost" id="q_chairsUseLayout">Use layout count</button></p><p class="hint qty-diff" id="q_chairsDiff" hidden></p></div>
             <div class="fld"><label for="q_guestsRo">Guests <a href="#sec-client" class="edit-step1">edit in step 1</a></label><input class="s-10bfcec" id="q_guestsRo" type="number" readonly title="Guests are set once in step 1"></div>
             <div class="fld"><label for="q_guests">Plates <small>(catering quantity — drives plate pricing)</small></label><input id="q_guests" type="number" min="0" max="100000" step="1"><p class="hint qty-diff" id="q_platesDiff" hidden></p></div>
             <div class="fld"><label for="q_chairPrice">Chair rate (<span class="cur-sym">₹</span>) <span class="s-c78b388">· set in Settings</span></label><input class="s-10bfcec" id="q_chairPrice" type="number" min="0" readonly title="Fixed — change it in Settings → Pricing"></div>
@@ -333,7 +340,7 @@
               </ul>
               <label class="cs-ask" id="csAskRow"><input type="checkbox" id="csAsk" checked>
                 <span><b>Ask the client to approve</b><small>Their page gets an Approve button - they confirm with a one-time code. Untick to share the booklet only.</small></span></label>
-              <p class="cs-done" id="csDoneNote" hidden>The client has approved this quotation - share the booklet (view-only). Nothing here asks for approval again.</p>
+              <p class="cs-done" id="csDoneNote" hidden>The client has approved this quotation - share the booklet (view-only).</p>
               <!-- R252 / R255: is a payment plan saved before the quote goes out? One line; the plan itself is the card above this step -->
               <section class="cs-plan" id="csPlan" aria-label="Payment plan" hidden>
                 <div class="cs-plan-row"><span id="csPlanState" role="status"></span><button type="button" class="btn sm" id="csPlanBtn">Go to the payment plan</button></div>
@@ -380,7 +387,8 @@
           <div class="pay-adv" id="payAdv">
             <div class="fld pay-f-pct"><label for="pay_pct">Advance %</label><input id="pay_pct" type="number" min="0" max="100" value="10"></div>
             <div class="fld pay-f-amt"><label for="pay_amount"><span id="pay_amt_lbl">Advance amount</span> (<span class="cur-sym">₹</span>)</label><input id="pay_amount" type="number" min="0"></div>
-            <div class="fld pay-f-method"><label for="pay_method">Method</label><select id="pay_method"><option value="cash">Cash / offline</option><option value="online">Online link</option></select></div>
+            <div class="fld pay-f-method"><label for="pay_method">Method</label><select id="pay_method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="card">Card</option><option value="cheque">Cheque</option><option value="online">Online link</option></select></div>
+            <div class="fld pay-f-ref" id="pay_refWrap" hidden><label for="pay_ref">Reference (optional)</label><input id="pay_ref" maxlength="80" placeholder="e.g. UPI or cheque no."></div>
             <div class="fld pay-f-rcpt" id="pay_receiptWrap"><label for="pay_receipt">Receipt no.</label><input id="pay_receipt" placeholder="Leave blank to auto-number" title="Offline payments: your receipt / cash memo no. (e.g. RCP-001). Leave blank to number it automatically."></div>
             <div class="pay-f-go"><button type="button" class="btn primary" id="pay_record">Record advance payment</button></div>
           </div>
@@ -496,29 +504,30 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="/trial-sim.js?v=3"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
-<script src="payment-followup.js?v=2"></script><script src="payment-schedule.js?v=9"></script><script src="/advance-percent.js?v=1"></script>
-<script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=4"></script>
-<script src="booklet.js?v=41"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="/trial-sim.js?v=3"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
+<script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=10"></script><script src="/advance-percent.js?v=1"></script>
+<script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=5"></script>
+<script src="booklet.js?v=42"></script>
 <script src="share-checklist.js?v=17"></script>
 <script src="flow-layout-sync.js?v=6"></script>
-<script src="reprice-guard.js?v=1"></script>
+<script src="reprice-guard.js?v=2"></script>
 <script src="event-sizing.js?v=5"></script>
-<script src="flow-autosave.js?v=5"></script><script src="flow-lead-pick.js?v=1"></script>
+<script src="flow-autosave.js?v=5"></script>
+<script src="flow-leave-guard.js?v=1"></script><script src="flow-lead-pick.js?v=2"></script><script src="quote-doc.js?v=1"></script>
 <script src="flow-done.js?v=2"></script>
-<script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=15"></script><script src="flow-after.js?v=1"></script>
-<script src="flow-validate.js?v=5"></script>
+<script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=15"></script><script src="flow-after.js?v=2"></script>
+<script src="flow-validate.js?v=8"></script>
 <script src="flow-resume.js?v=12"></script>
 <script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script>
 <script src="flow-dish-editor.js?v=3"></script>
 <script src="venues-core.js?v=11"></script>
 <script src="venue-picker.js?v=8"></script>
-<script src="venue-area.js?v=2"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=10"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=7"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=6"></script>
+<script src="venue-area.js?v=2"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=10"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=8"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=8"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   // owner 2026-10 (flow validation): every field rule lives in flow-validate.js. Event dates follow the
@@ -564,12 +573,17 @@
   let quoteKeep=false;
   let taxSwitched=false;   // C3: the user clicked "Switch to <studio currency>" (sticky until saved)
   const exemptOn=()=>{ const x=document.getElementById&&document.getElementById("q_taxExempt"); return !!(x&&x.checked); };
-  const fTax=()=>BPStore.tax.resolve(Object.assign({}, quoteKeep&&ev ? BPStore.quoteTaxCfg(ev) : (rates||{}), { taxExempt: exemptOn() }));
+  // R305: a priced quote also keeps its OWN "prices include tax" (saving keeps it, so the page must price with it too) until the user re-prices
+  const quotePriced=()=>{ const p=ev&&ev.pricing; return !!p && typeof p==="object" && (("gstPct" in p)||("total" in p)); };
+  const fTax=()=>BPStore.tax.resolve(Object.assign({}, quoteKeep&&ev ? BPStore.quoteTaxCfg(ev) : (rates||{}), !taxSwitched&&quotePriced() ? { taxInclusive: ev.pricing.taxInclusive } : {}, { taxExempt: exemptOn() }));
   const inr=(n)=>{ const r=fTax(); return r.country!=="IN" ? BPStore.tax.money(Math.round(n||0), r) : "₹"+Math.round(n||0).toLocaleString("en-IN"); };
+  // R305: one chair / plate rate can have paise (449.50) - never rounded like the totals are
+  const inrU=(n)=>{ const x=Math.round((Number(n)||0)*100)/100, r=fTax(); if(Number.isInteger(x)) return inr(x); return r.country!=="IN" ? BPStore.tax.money(x, r) : "₹"+x.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); };
   // r221 "Hide amounts": every amount this page draws sits in a [data-money] element, so it is masked by CSS + shell-b-privacy.js
   // even before the privacy scan reaches it. putMoney(el, "text", M$(n), "text"...) writes a sentence whose amounts are such spans.
   const M$=(n)=>({__m:n});
-  const putMoney=(el,...parts)=>{ el.replaceChildren(...parts.flat(4).map(x=>{ if(x&&typeof x==="object"&&"__m" in x){ const sp=document.createElement("span"); sp.setAttribute("data-money",""); sp.textContent=inr(x.__m); return sp; } return document.createTextNode(x==null?"":String(x)); })); };
+  const M$u=(n)=>({__m:n,unit:true});   // R305: a unit rate
+  const putMoney=(el,...parts)=>{ el.replaceChildren(...parts.flat(4).map(x=>{ if(x&&typeof x==="object"&&"__m" in x){ const sp=document.createElement("span"); sp.setAttribute("data-money",""); sp.textContent=inr(x.__m); if(x.unit) sp.textContent=inrU(x.__m); return sp; } return document.createTextNode(x==null?"":String(x)); })); };
   const id=new URLSearchParams(location.search).get("quote")||new URLSearchParams(location.search).get("id");
   // R193: the page's own quote check, shared with the widgets that read by the URL id (booklet card, link views, quote
   // validity): they wait for it and stay hidden for a quote that is not found (deleted / another studio) instead of
@@ -587,7 +601,10 @@
   // edits (see the delegated input/change listener in wire()). `leaving` is set
   // right before an intentional navigation so beforeunload doesn't double-prompt.
   let dirty=false, loading=true, leaving=false, pendingLeave=null;
+  // R299: the browser's Back with unsaved work asks first (flow-leave-guard.js). backStay = put the spare history entry back when the person stays
+  let backGuard=null, backStay=null;
   let LEADP=null;   // R303: "Fill from a lead" (flow-lead-pick.js), null = not offered on this quote
+  function leaveStay(){ pendingLeave=null; $("#leaveModal").hidden=true; const s=backStay; backStay=null; if(s) s(); }
   // r110 (QA B10b): an unsaved edit OUTSIDE the quotation card (Layout / Requirements...) - "Save quotation" doesn't save it
   let dirtyOther=false;
   // r9 P0: client / discovery / venue / menu / proposal autosave (debounced, serialized, honest badge);
@@ -629,7 +646,7 @@
     else if(sec==="menu") r=FV.menu(vals(IDS.menu));
     else if(sec==="proposal") r=FV.proposal(vals(IDS.proposal));
     else if(sec==="layout") r=FV.layout(vals(IDS.layout));
-    else if(sec==="quote") r=FV.quote(vals(IDS.quote),{ pkgNoPrice: (+$("#q_guests").value>0 || $("#q_guests").value==="") ? pkgNoPrice() : "" });
+    else if(sec==="quote") r=FV.quote(vals(IDS.quote),{ pkgNoPrice: !clientCaters() && (+$("#q_guests").value>0 || $("#q_guests").value==="") ? pkgNoPrice() : "" });
     else return { ok:true, errors:{}, warnings:{} };
     if(all) IDS[sec].forEach(k=>shown.add(k));
     FV.paint(document, r, IDS[sec], shown);
@@ -654,13 +671,16 @@
     if(loading) return;
     try{ const o={};
       edited.forEach(s=>{ (IDS[s]||[]).forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); if(s==="client") ["g_len","g_wid","q_chairs"].forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); });
-      if(Object.keys(o).length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ at:Date.now(), v:o })); else sessionStorage.removeItem(DRAFT_KEY);
+      if(Object.keys(o).length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ at:Date.now(), u:userId, b:discBase(), v:o })); else sessionStorage.removeItem(DRAFT_KEY);
     }catch(_){ }
   }
   function draftClear(){ try{ sessionStorage.removeItem(DRAFT_KEY); }catch(_){ } }
   function draftRestore(){
     let d=null; try{ d=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||"null"); }catch(_){ d=null; }
     if(!d || !d.v || typeof d.v!=="object") return;
+    if(d.u && d.u!==userId){ draftClear(); return; }   // R305: typed by another person who used this tab (their session ended)
+    // R305: never an older note over one a teammate saved on the Discovery page since
+    if(d.b){ const now=discBase(); DISC_IDS.forEach(k=>{ if(k in d.v && d.b[k]!==undefined && d.b[k]!==now[k]) delete d.v[k]; }); }
     // never put an older draft over a newer server copy (someone else saved since)
     const srv=Date.parse(ev&&ev.updatedAt||""); if(isFinite(srv) && +d.at && srv>+d.at+1000){ draftClear(); return; }
     let n=0; const secs=new Set();
@@ -681,7 +701,7 @@
   const planDirty=()=>{ try{ return !!(PSCH && PSCH.dirty && PSCH.dirty()); }catch(_){ return false; } };   // R255: a payment plan that was changed but not saved
   const invDirty=()=>{ try{ return !!(AFTER && AFTER.dirty()); }catch(_){ return false; } };   // R262: the invitation (step 12) was changed but not saved
   function unsaved(){ return dirty || planDirty() || invDirty() || !!(AS && (AS.pending() || AS.hasFailed())); }
-  function markDirty(e){ if(loading) return; if(e&&e.target&&e.target.closest&&e.target.closest("#sec-payplan,#sec-after,#sec-invite")) return; const s=sectionOf(e&&e.target); if(s){ edited.add(s); AS.schedule(s); draftSoon(); return; } dirty=true;
+  function markDirty(e){ if(loading || !canEdit) return; if(e&&e.target&&e.target.closest&&e.target.closest("#sec-payplan,#sec-after,#sec-invite")) return; const s=sectionOf(e&&e.target); if(s){ edited.add(s); AS.schedule(s); draftSoon(); return; } dirty=true;
     const t=e&&e.target, card=t&&t.closest?t.closest("section.card"):null; if(!(card && card.querySelector("#sv-quote"))) dirtyOther=true; }
   const draftSoon=debounce(draftSave,400);
   // ---- per-section load failures ----
@@ -697,7 +717,7 @@
   };
   const quoteBlocked=()=>!!(failed.rates||failed.layout||failed.packages);
   function applyBlocks(){
-    Object.entries(SECTION_FIELDS).forEach(([k,ids])=>ids.forEach(f=>{ const el=$("#"+f); if(el) el.disabled=!!failed[k]; }));
+    Object.entries(SECTION_FIELDS).forEach(([k,ids])=>ids.forEach(f=>{ const el=$("#"+f); if(el) el.disabled=!!failed[k]||!canEdit; }));
     const qb=quoteBlocked();
     [["#q_save","Pricing data didn't load — retry above before saving."],["#pay_record","Pricing data didn't load — retry the quotation section first."]]
       .forEach(([sel,msg])=>{ const b=$(sel); if(!b) return; if(qb){ b.disabled=true; b.title=msg; b.dataset.blocked="1"; } else if(b.dataset.blocked){ b.disabled=false; b.title=""; delete b.dataset.blocked; } });
@@ -723,9 +743,9 @@
   // qa-quote-flow B6: the coupon list is loaded BEFORE the saved quote is seeded (it used to load after,
   // so a reopened quote found no coupon, dropped it from the live total and a re-save would lose it).
   // couponCode is stored in the coupon's own (upper-case) spelling.
-  let COUPONS=[], couponsLoaded=false, appliedCoupon=null, appliedCouponCode="";
+  let COUPONS=[], couponsLoaded=false, couponsFailed=false, appliedCoupon=null, appliedCouponCode="";
   async function loadCoupons(){
-    try{ COUPONS=await BPStore.coupons.list(); }catch(e){ COUPONS=[]; }
+    try{ COUPONS=await BPStore.coupons.list(); couponsFailed=false; }catch(e){ COUPONS=[]; couponsFailed=true; }
     couponsLoaded=true;
     const dl=document.getElementById("couponList");
     if(dl) dl.innerHTML=(COUPONS||[]).map(c=>`<option value="${esc(c.code)}"></option>`).join("");
@@ -787,7 +807,12 @@
     if(!v) v=guessClientState(cl);   // prefill from city / venue / address; saved with the client step
     sel.value=v||"";
     if(v && v!==cl.state) ev.client=Object.assign({}, ev.client||{}, {state:v});
+    stateCC=fTax().country;
   }
+  let stateCC="";   // R305: the country whose states are listed now
+  // R305: the catering choice made on the Quotes page (client-provided, vendor, extra charge) stays on the quote - the flow used to reset it
+  function keptCatering(gstPct){ const c=ev&&ev.pricing&&ev.pricing.catering; return Object.assign({mode:"inhouse"}, c&&typeof c==="object"&&!Array.isArray(c)?c:{}, {gstPct}); }
+  const clientCaters=()=>{ const c=ev&&ev.pricing&&ev.pricing.catering; return !!c && c.mode==="client"; };
   function currentInputs(){
     const oi = BPStore.pricing.fromItems(layoutItems, rates.assetPrices);
     const chairs = nn($("#q_chairs").value!==""?(+$("#q_chairs").value||0):(autoChairs()||0));   // R8b: the quote's chairs, never the layout's
@@ -803,7 +828,7 @@
       // PP1028 #3/#5: ₹ and % are mutually exclusive - whichever the user typed is stored, the other is 0,
       // so a % discount stays a % when the quote is re-priced (and the two never add up)
       ...HelmDiscount.pick($("#q_discount").value, $("#q_discountPct")?$("#q_discountPct").value:(ev&&ev.pricing&&ev.pricing.discountPct)),
-      catering:{mode:"inhouse",gstPct},
+      catering:keptCatering(gstPct),
       couponCode:appliedCoupon?appliedCouponCode:normCoupon($("#q_coupon")?$("#q_coupon").value:""), coupon:appliedCoupon,
       placeOfSupply:flowPos(), currency:"INR", taxCountry:undefined, taxName:undefined, taxInclusive:undefined, taxRegion:undefined, ...BPStore.tax.snapshot(fTax()),   // R4: undefined clears a stale snapshot key on re-save
       taxExempt: exemptOn() ? true : undefined,
@@ -816,22 +841,45 @@
   function syncQtyHints(){ const g=$("#c_guests").value===""?null:+$("#c_guests").value;
     const one=(inp,box,what)=>{ const b=$(box), i=$(inp); if(!b||!i) return; const v=i.value===""?null:+i.value;
       const diff=g!=null && v!=null && v!==g; b.hidden=!diff; b.textContent=diff?(what+" ("+v+") differ from guests ("+g+") — that's fine, only "+what.toLowerCase()+" are priced."):""; };
-    one("#q_chairs","#q_chairsDiff","Chairs"); one("#q_guests","#q_platesDiff","Plates"); }
+    one("#q_chairs","#q_chairsDiff","Chairs"); one("#q_guests","#q_platesDiff","Plates"); try{ warnPlates(g); }catch(_){} }
+  // R305: the client already has a price for N plates and the guest count moved since - say it plainly; nothing is re-priced by itself
+  function warnPlates(g){ const b=$("#q_platesDiff"), i=$("#q_guests"), pr=ev&&ev.pricing; b.classList.remove("qty-warn");
+    if(b.hidden || !pr || clientCaters() || !(+pr.guests>0) || +i.value!==+pr.guests || !quoteIsFutureOpen() || !committedQuote()) return;
+    b.classList.add("qty-warn"); b.textContent="Guests are now "+FV.fmt(g)+", but the "+(clientApproved()?"approved price":"price the client has")+" is for "+FV.fmt(pr.guests)+" plates. "; if(!canEdit || quoteBlocked()) return;
+    const go=document.createElement("button"); go.type="button"; go.className="btn sm"; go.textContent="Price for "+FV.fmt(g);
+    go.addEventListener("click",()=>{ i.value=String(g); qGuestsOverridden=false; markDirty({target:i}); renderPrice(); updateAdvance(); i.focus();
+      BPUI.toast("Price worked out for "+FV.fmt(g)+" plates. Press Save quotation to keep it - the client then approves the new price.",{type:"info",timeout:8000}); });
+    b.appendChild(go); }
   // LA-9/11: money labels show THIS quote's currency (₹ for an India quote, AED / $ for others) - never a hard-coded ₹
-  function syncCurLabels(){ let sym="₹"; try{ const r=fTax(); sym=r.country==="IN"?"₹":(String(r.symbol||r.currency||"").trim()||"₹"); }catch(_){}
+  function syncCurLabels(){ let sym="₹"; try{ const r=fTax(); sym=r.country==="IN"?"₹":(String(r.symbol||r.currency||"").trim()||"₹"); syncBudgetCur(r); }catch(_){}
     document.querySelectorAll(".cur-sym").forEach(n=>{ if(n.textContent!==sym) n.textContent=sym; }); }
-  function renderPrice(){ syncQtyHints(); syncCurLabels(); try{ if(_qVers&&_qVers.length) paintQuoteVersions(); }catch(_){} try{ syncOtherLayoutNote(); }catch(_){}
+  // R305: the budget box speaks the quote's currency - lakh / crore and ₹ only for rupees
+  let budgetCur="";
+  function syncBudgetCur(r){
+    if(budgetCur===r.currency) return; const b=$("#d_bmax"), was=b&&b.value!==""?FV.budget(b.value):null; budgetCur=r.currency;
+    FV.setCurrency(r.currency, r.country==="IN"?"₹":r.symbol, r.locale); if(!b) return; b.placeholder=FV.budgetExample();
+    if(was && was.ok && was.value!=null && document.activeElement!==b){ const f=FV.fmt(was.value); if(b.value!==f) b.value=f; } paintBudgetWords(); }
+  // R305 (a new UAE / US studio): Helm's starting prices are rupee amounts - say so while the studio has not set its own
+  let ITEM_CUSTOM=null;
+  function paintSampleRates(){ const n=$("#q_sampleRates"); if(!n) return; const sT=BPStore.tax.resolve(rates||{}), ap=rates&&rates.assetPrices;
+    const base=+rates.chairPrice===200 && +rates.platePrice===500, items=ITEM_CUSTOM===false && !(ap&&Object.keys(ap).length) && BPStore.pricing.fromItems(layoutItems||[], ap).objectsCost>0;
+    n.hidden=sT.country==="IN" || quoteKeep || !!failed.rates || !(base||items); if(n.hidden) return;
+    $("#q_sampleRatesTxt").textContent=(base?"The chair and plate prices here are":"The item prices behind Décor / setup are")+" Helm's sample prices in Indian rupee amounts, not real "+sT.currency+" prices. Set your own before you send this quotation."; }
+  function renderPrice(){ syncQtyHints(); syncCurLabels(); try{ paintSampleRates(); }catch(_){} try{ if(_qVers&&_qVers.length) paintQuoteVersions(); }catch(_){} try{ syncOtherLayoutNote(); }catch(_){}
     const p=currentInputs(), t=BPStore.pricing.quoteTotal(p);
     showDiscountError(p);
     let rows="";
     const cnt=(n)=>FV.fmt(n);
     // owner: chairs default to 70% of guests - say which rule priced them (the count stays editable in step 8)
     const chairRule=chairsPriced&&p.chairs===Number(ev&&ev.pricing&&ev.pricing.chairs)?"(as in the saved quotation)":chairsManual?"(set by hand)":($("#c_guests").value!==""?"(70% of guests)":"");
-    if(p.chairs>0) rows+=`<div class="prow"><span>Chairs${chairRule?' <span class="q">'+chairRule+'</span>':''} <span class="q">${cnt(p.chairs)} × <span data-money>${inr(p.chairPrice)}</span></span></span><span class="amt" data-money>${inr(p.chairs*p.chairPrice)}</span></div>`;
+    if(p.chairs>0) rows+=`<div class="prow"><span>Chairs${chairRule?' <span class="q">'+chairRule+'</span>':''} <span class="q">${cnt(p.chairs)} × <span data-money>${inrU(p.chairPrice)}</span></span></span><span class="amt" data-money>${inr(p.chairs*p.chairPrice)}</span></div>`;
     const np=pkgNoPrice();
-    if(np && p.guests>0) rows+=`<div class="prow warnrow" role="status"><span>⚠ ${esc(np)} has no price set — set it in Settings › Menus. Catering is not priced until then.</span></div>`;
-    else if(p.guests>0) rows+=`<div class="prow"><span>Catering${p._packageName?' <span class="q">'+esc(p._packageName)+'</span>':''} <span class="q">${cnt(p.guests)} × <span data-money>${inr(p.platePrice)}</span></span></span><span class="amt" data-money>${inr(p.guests*p.platePrice)}</span></div>`;
+    if(p.catering.mode==="client") rows+=`<div class="prow"><span>Catering</span><span class="amt">Client-provided</span></div>`;   // R305: set on the Quotes page - no plate charge
+    else if(np && p.guests>0) rows+=`<div class="prow warnrow" role="status"><span>⚠ ${esc(np)} has no price set — set it in Settings › Menus. Catering is not priced until then.</span></div>`;
+    else if(p.guests>0) rows+=`<div class="prow"><span>Catering${p._packageName?' <span class="q">'+esc(p._packageName)+'</span>':''} <span class="q">${cnt(p.guests)} × <span data-money>${inrU(p.platePrice)}</span></span></span><span class="amt" data-money>${inr(p.guests*p.platePrice)}</span></div>`;
+    if(t.cateringAmt>0) rows+=`<div class="prow"><span>Extra catering charge</span><span class="amt" data-money>${inr(t.cateringAmt)}</span></div>`;
     if(p.other>0) rows+=`<div class="prow"><span>Décor / setup</span><span class="amt" data-money>${inr(p.other)}</span></div>`;
+    if(t.serviceCharge>0) rows+=`<div class="prow" data-line="service"><span>Service charge${(+p.serviceChargePct)?` (${+p.serviceChargePct}%)`:""}</span><span class="amt" data-money>${inr(t.serviceCharge)}</span></div>`;   // R305: the lines add up to the subtotal
     rows+=`<div class="prow sub"><span>Subtotal</span><span class="amt" data-money>${inr(t.subtotal)}</span></div>`;
     // PL1027 #1: a % discount from the Quotes list is kept on save - show it (and its ₹ value) beside the ₹ field
     { const h=$("#q_discountPctHint"); if(h){ const dp=+p.discountPct||0; h.hidden=!(dp>0);
@@ -860,7 +908,11 @@
   /* ---------- save helpers (reuse the same BPStore calls the pages use) ---------- */
   // Re-read updated_at after a write THIS tab made to the quote row (version save, approval token),
   // so the optimistic lock only fires for edits made elsewhere.
-  async function relock(state){ try{ const f=await BPStore.quotes.get(id); if(f&&f.updatedAt&&ev){ ev.updatedAt=f.updatedAt;
+  // R305: own = how many detail changes this tab just made (0 or 1). More than that = a teammate saved in between: the old lock
+  // stays, so the next save says "changed elsewhere" instead of writing this page's older details over theirs.
+  async function relock(state, own){ try{ const f=await BPStore.quotes.get(id); if(f&&f.updatedAt&&ev){
+    const n=BPStore.quotes.revMoved?BPStore.quotes.revMoved(id, ev.updatedAt, f.updatedAt):null;
+    if(n==null || n<=(own!=null?own:state&&f.status!==ev.status?1:0)) ev.updatedAt=f.updatedAt;   // state: our payment moved the counter only if it confirmed the booking
     if(state) ["status","approvalStatus","approvalToken","confirmedAt","lifecycleStage","consentStale"].forEach(k=>{ if(f[k]!==undefined) ev[k]=f[k]; }); } }catch(_){} }   // R262: state = the booking's own state too (confirmed after a payment)
   // Explicit "Save quotation": the required client fields (name + email + phone) must be filled and valid,
   // and every problem is marked at once instead of one per click.
@@ -869,7 +921,7 @@
   // 1-100,000, budget >= 0 (Indian format ok) - plus the hall size (7) and chairs (8) that ride on the same record.
   function step1Problems(all){
     const r=check("client",all), lr=check("layout",all);
-    const cr=FV.count($("#q_chairs").value,{label:"Chairs",min:1});
+    const cr=FV.count($("#q_chairs").value,{label:"Chairs",min:0});
     if(all || shown.has("q_chairs")) FV.setMsg(document,"q_chairs",cr.ok?"":cr.error);
     // qa-quote-flow B20: each problem names the step it belongs to (hall size = step 7, chairs = step 8)
     const out=[]; const add=(res,sec)=>{ (IDS[sec]||[]).forEach(k=>{ if(res.errors[k]) out.push({id:k,msg:res.errors[k],sec}); }); };
@@ -891,8 +943,21 @@
   // fields of the persisted discovery row (location is edited on the Discovery page - always carried over)
   function discFields(d){ d=d||{}; return { meet_date:d.meet_date||null, mode:d.mode||null, location:d.location||null, attendees:d.attendees||null,
     notes:d.notes||null, budget_min:d.budget_min!=null?d.budget_min:null, budget_max:d.budget_max!=null?d.budget_max:null }; }
+  const DISC_COL={ d_date:"meet_date", d_mode:"mode", d_att:"attendees", d_notes:"notes" }, DISC_IDS=Object.keys(DISC_COL), DISC_NAME={ d_date:"Meeting date", d_mode:"Mode", d_att:"Who attended", d_notes:"Notes" };
+  // the four boxes of step 2 as this page read them (o = another row) / as they are typed now
+  function discBase(o){ const d=o||discRow||{}; return { d_date:String(d.meet_date||"").slice(0,10), d_mode:d.mode||"", d_att:FV.clean(d.attendees||""), d_notes:String(d.notes||"").replace(/\r\n/g,"\n").trim() }; }
+  function discTyped(){ return { d_date:$("#d_date").value||"", d_mode:$("#d_mode").value||"", d_att:FV.clean($("#d_att").value), d_notes:$("#d_notes").value.trim() }; }
+  // R309: step 1 was not saved, so the lead it had just taken is free again (and the one it replaced is back) - a later, different client never lands
+  // on it. Offline: the page remembers the pair (LEADP.tied) and the next save of step 1 lets it go.
+  async function letLeadGo(lp, old, sent){
+    const same=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+    try{ const f=await BPStore.quotes.get(id), c=(f&&f.client)||{};
+      if(c.name && same(c.name,sent.name) && same(c.email,sent.email)) return;   // the save did land, only its answer was lost
+      await BPStore.leads.unlinkQuote(lp.id, id, lp.status); LEADP.tied(null);
+      if(old){ await BPStore.leads.linkQuote(old.id, id); LEADP.tied(old); } }catch(_){}
+  }
   async function saveClient(quiet){
-    let lp0=null;   // R303: the lead this save links
+    let lp0=null, undoLead=null;   // R303: the lead this save links; R309: lets it go again when the save fails
     // quiet (autosave): mark the fields already left + say why in the badge - no toast per keystroke
     const errs=step1Problems(!quiet);
     if(errs.length){
@@ -915,8 +980,9 @@
     try{
       // R303: filled from a lead -> tie that lead to this quote FIRST, so saving the client updates it instead of adding a second one
       const lp=LEADP&&LEADP.chosen(), lpOld=LEADP&&LEADP.linked(); lp0=lp||null;
-      if(lp && !(lpOld&&lpOld.id===lp.id)){ try{ await BPStore.leads.linkQuote(lp.id, id); }
-        catch(e){ if(!e||e.code!=="LEAD_TAKEN") throw e; if(quiet) return { invalid:e.message }; toastOnce(e.message,{type:"err"}); return false; }
+      if(lp && !(lpOld&&lpOld.id===lp.id&&!lpOld.maybe)){ undoLead=()=>letLeadGo(lp, lpOld&&lpOld.id!==lp.id?lpOld:null, client); LEADP.tied(Object.assign({},lp,{maybe:true}));
+        try{ await BPStore.leads.linkQuote(lp.id, id); }
+        catch(e){ if(!e||e.code!=="LEAD_TAKEN") throw e; LEADP.tied(lpOld&&lpOld.id!==lp.id?lpOld:null); if(quiet) return { invalid:e.message }; toastOnce(e.message,{type:"err"}); return false; }
         client.source=lp.source||null; }
       if(lpOld && !(lp&&lp.id===lpOld.id)){ await BPStore.leads.unlinkQuote(lpOld.id, id, lpOld.status); if(!lp) client.source=null; }   // another lead was picked / cleared
       $("#c_type").value=canonType($("#c_type").value);   // save the canonical list spelling ("wedding" -> "Wedding")
@@ -927,14 +993,17 @@
       ev.client=client; if(row&&row.updated_at) ev.updatedAt=row.updated_at;   // refresh optimistic-lock base
       ev.eventType=$("#c_type").value.trim()||null; if(row&&row.title!=null) ev.title=row.title; renderName();
     }catch(e){
+      if(undoLead) await undoLead();
       if(e&&e.code==="CONFLICT"){ draftSave(); await BPUI.alert(e.message+" Your unsaved typing is kept and comes back after the reload.",{title:"This quote was changed elsewhere"}); leaving=true; location.reload(); return false; }
       throw e;
     }
     // the budget is stored on the discovery row: write ONLY the budget there (the persisted meeting fields ride along unchanged)
     if(budgetTouched && !failed.discovery){
-      const bmax=FV.budget($("#d_bmax").value).value, bmin=discRow&&discRow.budget_min!=null?discRow.budget_min:null;
-      const row=Object.assign(discFields(discRow), { budget_min:bmin, budget_max:bmax });
-      await BPStore.discovery.save(id, row); discRow=row; budgetTouched=false;
+      const bmax=FV.budget($("#d_bmax").value).value; let bmin=discRow&&discRow.budget_min!=null?discRow.budget_min:null;
+      // R305: the notes are read again first - the Discovery page (or a colleague) may have saved newer ones since this page opened
+      const fresh=discFields(await BPStore.discovery.get(id)); if(fresh.budget_min!=null) bmin=fresh.budget_min;
+      await BPStore.discovery.save(id, Object.assign(fresh, { budget_min:bmin, budget_max:bmax }));
+      discRow=Object.assign({}, discRow||{}, { budget_min:bmin, budget_max:bmax }); budgetTouched=false;
     }
     if(origDate && client.eventDate && origDate!==client.eventDate && window.HelmDateMove) HelmDateMove.ask({ quoteId:id, from:origDate, to:client.eventDate });   // R252: task times follow the date (asks first)
     origDate=client.eventDate||"";
@@ -944,15 +1013,23 @@
     if($("#q_guests").value==="" && client.guests!=null){ $("#q_guests").value=client.guests; }
     // B20: step 1 saved, so the hall size / chairs it carries are valid - a step 7 / 8 error it painted is cleared
     ["layout","quote"].forEach(k=>{ if(badgeSt[k]==="invalid") paintBadge(k,"idle"); });
-    saved("client"); renderPrice();
+    saved("client"); renderPrice(); askOldBooklet(client).catch(()=>{});
     if(LEADP) LEADP.saved(lp0);
   }
+  // R305: the e-mail / phone was corrected - a booklet link already sent to the old one still opens with the same prices. Never switched off by itself.
+  let linkContact=null;
+  async function askOldBooklet(c){
+    const box=$("#c_oldBooklet"), b=linkContact; if(!box||!b||!BPStore.booklet) return;
+    const dg=(v)=>String(v||"").replace(/\D/g,"").slice(-9), em=(v)=>String(v||"").trim().toLowerCase();
+    if(!((b.email && em(b.email)!==em(c.email)) || (b.phone && dg(b.phone)!==dg(c.phone)))){ box.hidden=true; return; }
+    const cur=await BPStore.booklet.current(id); box.hidden=!(cur&&cur.token&&!cur.expired); }
+  function oldBookletDone(){ const c=ev&&ev.client||{}; linkContact={ email:c.email, phone:c.phone }; $("#c_oldBooklet").hidden=true; }
   // guest-budget: ONE budget range in step 1. min/max save to Discovery (budget_min/budget_max) and the
   // client record's single "budget" mirrors max (or min if only min is set) — both old storage places
   // stay filled. client.budget only changes once the user actually edits the range (no silent rewrite).
   let budgetTouched=false;
   function paintBudgetWords(){ const b=$("#d_bmax"), w=$("#d_bmax_words"); if(!b||!w) return; const r=FV.budget(b.value);
-    w.textContent=(r.ok && r.value>0) ? ("₹"+FV.fmt(r.value)+(FV.words(r.value)?" ("+FV.words(r.value)+")":"")) : ""; }
+    w.textContent=(r.ok && r.value>0) ? (FV.cash(r.value)+(FV.words(r.value)?" ("+FV.words(r.value)+")":"")) : ""; }
   function budgetFromRange(){ const a=$("#d_bmin"), b=$("#d_bmax");
     const amt=(el)=>{ const r=(typeof HelmFlowValidate!=="undefined")?HelmFlowValidate.budget(el.value):{ok:true,value:+el.value}; return r.ok?r.value:null; };
     if(b && b.value!=="") return { el:b, v:amt(b) }; if(a && a.value!=="") return { el:a, v:amt(a) }; return { el:null, v:null }; }
@@ -965,10 +1042,16 @@
     if(failed.discovery) throw blockedError("discovery");
     const r=check("discovery", quiet===false), p=firstErr(r,"discovery"); if(p) return { invalid:p.msg };
     // ONLY this section's fields; the budget (step 1) and location (Discovery page) keep their stored values
-    const row=Object.assign(discFields(discRow), { meet_date:$("#d_date").value||null, mode:$("#d_mode").value||null,
-      attendees:FV.clean($("#d_att").value)||null, notes:$("#d_notes").value.trim()||null });
+    // R305: only what was really changed HERE is written; everything else is taken from the server as it is now
+    const was=discBase(), typed=discTyped(), srv=discFields(await BPStore.discovery.get(id)), now=discBase(srv), row=Object.assign({}, srv);
+    const mine=DISC_IDS.filter(k=>typed[k]!==was[k]), clash=mine.find(k=>now[k]!==was[k] && now[k]!==typed[k]);
+    if(clash) return { invalid:"someone else changed “"+DISC_NAME[clash]+"” since you opened this page. Copy your text, reload the page, then add it" };
+    mine.forEach(k=>{ row[DISC_COL[k]]=typed[k]||null; });
     await BPStore.discovery.save(id, row);
-    discRow=row; persisted.discovery=!!(row.meet_date||row.mode||row.attendees||row.notes);
+    // boxes nobody touched here show what is saved now; a box typed in while saving keeps its typing (and its old base)
+    const base=Object.assign({}, row), cur=discTyped();
+    DISC_IDS.forEach(k=>{ if(mine.indexOf(k)>=0) return; if(cur[k]!==was[k]) base[DISC_COL[k]]=was[k]||null; else if(now[k]!==was[k]) $("#"+k).value=row[DISC_COL[k]]||""; });
+    discRow=base; persisted.discovery=!!(row.meet_date||row.mode||row.attendees||row.notes);
     saved("discovery");
   }
   async function saveVenue(quiet){
@@ -1017,6 +1100,7 @@
   // explicit "Save quotation" snapshots the current client/venue. Real writes
   // only happen via saveAll() (save-on-leave) or the explicit Save buttons.
   function syncClientMem(){
+    const gvWas=(ev.client||{}).guests==null?"":String((ev.client||{}).guests);
     ev.client=Object.assign({}, ev.client||{}, {
       name:$("#c_name").value.trim(), company:$("#c_company").value.trim(), email:$("#c_email").value.trim(),
       phone:$("#c_phone").value.trim(),
@@ -1027,7 +1111,8 @@
     // if the user manually overrode it there.
     var gv=$("#c_guests").value;
     if($("#g_guests")) $("#g_guests").value=gv;
-    if(!qGuestsOverridden && $("#q_guests")) $("#q_guests").value=gv;
+    // R309: only when the guest count itself moved - a new date or name never puts saved plates (180 for 200 guests) back to the guest count
+    if(!qGuestsOverridden && $("#q_guests") && (gv!==gvWas || $("#q_guests").value==="")) $("#q_guests").value=gv;
     if($("#q_guestsRo")) $("#q_guestsRo").value=gv;
     // R8: hall size + chairs ride on the same client record the builder reads
     const cl0=ev.client||{}, keptSizing=(c)=>Object.assign({}, c, { chairs:cl0.chairs, chairsManual:cl0.chairsManual });   // R255: chairs shown from the saved quotation never rewrite the client record
@@ -1078,8 +1163,9 @@
   }
   // an unsaved hand entry survives the trip to the floor builder (same tab) and wins over the layout on return
   function rememberTypedOther(){ try{ const v=$("#q_other").value;
-    if(otherTyped && v!=="" && isFinite(+v) && +v>=0) sessionStorage.setItem(OTHER_KEY, JSON.stringify({ v:+v, at:Date.now() })); else sessionStorage.removeItem(OTHER_KEY); }catch(_){ } }
+    if(otherTyped && v!=="" && isFinite(+v) && +v>=0) sessionStorage.setItem(OTHER_KEY, JSON.stringify({ v:+v, at:Date.now(), u:userId })); else sessionStorage.removeItem(OTHER_KEY); }catch(_){ } }
   function takeTypedOther(){ try{ const d=JSON.parse(sessionStorage.getItem(OTHER_KEY)||"null"); sessionStorage.removeItem(OTHER_KEY);
+    if(d && d.u && d.u!==userId) return null;   // R305: typed by another person in this tab
     return d && d.v!=null && isFinite(+d.v) && +d.v>=0 ? +d.v : null; }catch(_){ return null; } }
   function syncVenueMem(){ const vid=$("#v_venue_id").value||null; ev.client=Object.assign({}, ev.client||{}, { venue:$("#v_name").value.trim()||null, address:$("#v_addr").value.trim()||null,
     venueId:vid, venueName:vid?($("#v_venue_name").value||null):null, setting:$("#v_setting").value||null,
@@ -1118,7 +1204,7 @@
   // ₹0 "quote" (Wave 16 data-integrity fix). Returns "" when OK, else a message.
   // Gross subtotal before discount; a discount above it is an input error, not "nothing to quote".
   function discountError(p){
-    const gross=(p.chairs>0?p.chairs*p.chairPrice:0)+(p.guests>0?p.guests*p.platePrice:0)+(p.other>0?p.other:0);
+    const gross=(p.chairs>0?p.chairs*p.chairPrice:0)+(p.catering&&p.catering.mode==="client"?0:(p.guests>0?p.guests*p.platePrice:0)+nn(p.catering&&p.catering.amount))+(p.other>0?p.other:0);
     const d=Number(p.discount)||0;
     { const raw=HelmDiscount.rawError($("#q_discount")&&$("#q_discount").value, $("#q_discountPct")&&$("#q_discountPct").value); if(raw) return raw; }   // PP1028 #6
     { const rj=HelmDiscount.rejectedError&&HelmDiscount.rejectedError([$("#q_discount"),$("#q_discountPct")]); if(rj) return rj; }   // 1029 #4
@@ -1134,7 +1220,7 @@
   }
   var lastSavedSig=null;
   function quoteEmptyReason(p,t){
-    const hasLine = (p.chairs>0) || (p.guests>0) || (p.other>0);
+    const hasLine = (p.chairs>0) || (p.guests>0) || (p.other>0) || nn(p.catering&&p.catering.amount)>0;
     if(!hasLine || !(t.total>0)) return "Nothing to quote yet — add seating (chairs), catering (guests), or décor/other so the quotation has a value.";
     return "";
   }
@@ -1147,6 +1233,10 @@
       if(pe){ if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+pe.msg; }
         BPUI.toast("Quotation not saved: "+pe.msg,{type:"err"}); const el=$("#"+pe.id); if(el && !el.readOnly) el.focus();
         const er=new Error(pe.msg); er.code="INVALID"; throw er; } }   // callers (layout sync, re-price) keep the numbers as unsaved edits
+    // R305: a code the studio doesn't have is never stored on the quote (only once the coupon list really loaded; a saved code that was switched off still applies)
+    if($("#q_coupon") && $("#q_coupon").value.trim() && couponsLoaded && !couponsFailed && !appliedCoupon){ const m="No such coupon code — fix it or clear it.";
+      FV.setMsg(document,"q_coupon",m); if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+m; }
+      BPUI.toast("Quotation not saved: "+m,{type:"err"}); $("#q_coupon").focus(); const er=new Error(m); er.code="INVALID"; throw er; }
     const p=currentInputs(), t=BPStore.pricing.quoteTotal(p);
     const dErr=showDiscountError(p);
     if(dErr){ if($("#q_msg")){ $("#q_msg").textContent=dErr; $("#q_msg").dataset.disc="1"; } BPUI.toast(dErr,{type:"err"}); $("#q_discount").focus(); return; }
@@ -1169,13 +1259,23 @@
     // function" on every Save quotation (silently: the click handler swallowed it). Bind it.
     pricing=HelmQuoteTotal.withTotal(pricing, BPStore.pricing.quoteTotal.bind(BPStore.pricing));
     try{
+      // R305: our own saves still on their way (client step, quote name) land first - they are not "someone else"
+      if(AS) await AS.flush(); if(nameP) await nameP;
+      if(leaving){ const er=new Error("changed elsewhere"); er.code="CONFLICT"; er.__shown=true; throw er; }   // that save met a teammate's change: said, the page is reloading
+      if(BPStore.quotes.changedSince && await BPStore.quotes.changedSince(id, ev.updatedAt)){   // R305: a teammate saved first (price, client, approval) - never overwrite it
+        draftSave(); if($("#q_msg")) $("#q_msg").textContent="Not saved — someone else changed this quote.";
+        await BPUI.alert("Someone saved a newer version of this event since you opened it. Nothing was overwritten. Note the numbers you typed in step 8, then press OK: the page reloads with the latest version and you can enter them again.",{title:"This quote was changed elsewhere"});
+        leaving=true; location.reload(); const er=new Error("changed elsewhere"); er.code="CONFLICT"; er.__shown=true; throw er; }
       const r=await BPStore.quotationVersions.save(id, pricing);   // keeps every Q-version; also updates current pricing
-      await relock();   // our own write bumped quotes.updated_at - refresh the lock base so the next client save isn't a false conflict
+      const apWas=ev.approvalStatus;
+      await relock(true,1);   // our own write bumped quotes.updated_at - refresh the lock base so the next client save isn't a false conflict. R309: and the approval state - a new price makes the client approve again
+      try{ if(ev.approvalStatus!==apWas) $("#apprState").textContent=apprStateText(PAID_SUM>0); paintApprBtn(PAID_SUM>0?1:0); }catch(_){}
       ev.pricing=pricing; taxSwitched=false; lastSavedSig=sig; saved("quote"); updateProgress(); await renderQuoteVersions(); renderActivity(); renderReprice();
       if(!dirtyOther) dirty=false;   // r110 (QA B10b): the quotation is saved - leaving right after no longer asks "Leave page?"
       try{ renderPrice(); renderSchedule(); }catch(_){}   // R255: the unsaved line goes, the plan is worked out from the new total
       $("#q_msg") && ($("#q_msg").textContent="Saved "+(r&&r.label||""));
     }catch(e){
+      if(e&&e.code==="CONFLICT"&&e.__shown) throw e;   // R305: said above, the page is reloading
       // REL-01: ONLY fall back when the versioning RPC is genuinely ABSENT
       // (a DB that has not run phase77 yet). Every other failure — permission /
       // RLS, network, invalid input — must SURFACE. Never show a false "Saved".
@@ -1236,10 +1336,11 @@
   }
   function repriceDiff(){
     const pr=ev&&ev.pricing;
-    if(!pr || !(+pr.total>0) || quoteBlocked() || !quoteIsFutureOpen()) return null;
+    if(!pr || !(+pr.total>0) || quoteBlocked() || !quoteIsFutureOpen() || quoteKeep) return null;   // R305: quoteKeep = the quote is in another currency - the "Switch to ..." choice is the only way, its rates are never mixed
     const lines=[], next={}, snap=pr._ratesAt||null;
+    const oi2=String(pr.taxInclusive).toLowerCase()==="true", now2=BPStore.tax.resolve(rates||{}).inclusive;   // R305: the STUDIO's setting, not the quote's own
     // 1029 #7: priced at exactly today's studio rates (e.g. the first save just now) -> nothing is stale
-    if(snap && !snap.pkg===!appliedPkg){ const live=ratesSnapshot(); if(Object.keys(live).every(k=>String(snap[k])===String(live[k]))) return null; }
+    if(snap && !snap.pkg===!appliedPkg && oi2===now2){ const live=ratesSnapshot(); if(Object.keys(live).every(k=>String(snap[k])===String(live[k]))) return null; }
     const chairs=nOrNull(pr.chairs)||0, guests=nOrNull(pr.guests)||0;
     // E2: with a _ratesAt snapshot, only a change of the STUDIO rate since pricing counts - a hand-typed
     // quote price, a package price or new catalog defaults never make a freshly saved quote look stale
@@ -1248,7 +1349,7 @@
     if(chairs>0 && oc!=null && nc!=null && oc!==nc && moved("chairPrice",nc)){ lines.push({ label:"Chair rate · "+chairs+" chairs", from:oc, to:nc, a:chairs*oc, b:chairs*nc }); next.chairPrice=nc; }
     const op=nOrNull(pr.platePrice), np=appliedPkg ? nOrNull(appliedPkg.price_per_plate) : nOrNull(rates.platePrice);
     const pkgMoved=!snap ? true : appliedPkg ? (snap.pkg!==appliedPkg.name || nOrNull(snap.pkgPrice)!==np) : (snap.pkg ? true : nOrNull(snap.platePrice)!==np);
-    if(guests>0 && op!=null && np!=null && op!==np && pkgMoved && !(appliedPkg && !(+appliedPkg.price_per_plate>0))){ lines.push({ label:"Plate price"+(appliedPkg?" ("+appliedPkg.name+")":"")+" · "+guests+" plates", from:op, to:np, a:guests*op, b:guests*np }); next.platePrice=np; }
+    if(!(pr.catering&&pr.catering.mode==="client") && guests>0 && op!=null && np!=null && op!==np && pkgMoved && !(appliedPkg && !(+appliedPkg.price_per_plate>0))){ lines.push({ label:"Plate price"+(appliedPkg?" ("+appliedPkg.name+")":"")+" · "+guests+" plates", from:op, to:np, a:guests*op, b:guests*np }); next.platePrice=np; }
     // décor / setup: only when the quote still follows the layout (not hand-edited) and the object
     // prices / layout base themselves changed since it was priced (a layout change is synced elsewhere)
     const oo=nOrNull(pr.other);
@@ -1261,8 +1362,7 @@
     const tx=fTax();
     if(og!=null && og!==ng && moved("gstPct",ng)){ lines.push({ label:tx.name, pct:true, from:og, to:ng }); next.gstPct=ng; }
     // R4: "prices include tax" switched since the quote was priced -> the total changes too
-    const oi2=String(pr.taxInclusive).toLowerCase()==="true";
-    if(oi2!==tx.inclusive){ lines.push({ label:"Prices include "+tx.name, flag:true, from:oi2, to:tx.inclusive }); next.taxInclusive=tx.inclusive; }
+    if(oi2!==now2){ lines.push({ label:"Prices include "+tx.name, flag:true, from:oi2, to:now2 }); next.taxInclusive=now2; }
     const os=nOrNull(pr.serviceChargePct)||0, ns=+rates.serviceChargePct||0;
     if(os!==ns && moved("serviceChargePct",ns)){ lines.push({ label:"Service charge", pct:true, from:os, to:ns }); next.serviceChargePct=ns; }
     if(!lines.length) return null;
@@ -1277,9 +1377,9 @@
     if(!d || dismissed===d.sig){ b.hidden=true; return; }
     putMoney($("#repriceMeta"), "Settings prices changed after this quote was saved. Total ", M$(d.oldTotal), " → ", M$(d.newTotal), " at today's prices. Nothing changes until you re-price.");
     const ul=$("#repriceLines"); ul.textContent="";
-    d.lines.forEach(l=>{ const li=document.createElement("li");
+    d.lines.forEach(l=>{ const li=document.createElement("li"), mr=l.label.indexOf("·")>0?M$u:M$;
       if(l.flag || l.pct) li.textContent=l.label+": "+(l.flag ? ((l.from?"yes":"no")+" → "+(l.to?"yes":"no")) : (l.from+"% → "+l.to+"%"));
-      else putMoney(li, l.label+": ", M$(l.from), " → ", M$(l.to), l.a!=null && l.label.indexOf("·")>0 ? [" (", M$(l.a), " → ", M$(l.b), ")"] : []);
+      else putMoney(li, l.label+": ", mr(l.from), " → ", mr(l.to), l.a!=null && l.label.indexOf("·")>0 ? [" (", M$(l.a), " → ", M$(l.b), ")"] : []);
       ul.appendChild(li); });
     b.hidden=false;
   }
@@ -1287,16 +1387,17 @@
     const d=repriceDiff(); if(!d){ renderReprice(); return; }
     const approved = ev.status==="confirmed" || (ev.approvalStatus && ev.approvalStatus!=="none");
     const msg = approved
-      ? "This quote is already confirmed/approved. Re-pricing changes the total from "+inr(d.oldTotal)+" to "+inr(d.newTotal)+", so the client’s approval will go stale and they will need to approve again (payments pause until then). Re-price anyway?"
+      ? "This quote is already confirmed/approved. Re-pricing changes the total from "+inr(d.oldTotal)+" to "+inr(d.newTotal)+", so the client’s approval will go stale and they will need to approve again (payments already made stay as they are). Re-price anyway?"
       : "Re-price this quote at today’s Settings prices? The total changes from "+inr(d.oldTotal)+" to "+inr(d.newTotal)+". A new quotation version is saved; earlier versions stay on record.";
     if(!(await moneyAsk("confirm",msg,{ title: approved ? "Client approval will go stale" : "Re-price this quote?", okLabel:"Save and re-price" }))) return;
     const wasLoading=loading; loading=true;
     if(d.next.chairPrice!=null) $("#q_chairPrice").value=d.next.chairPrice;
     if(d.next.platePrice!=null) $("#q_platePrice").value=d.next.platePrice;
     if(d.next.other!=null){ $("#q_other").value=d.next.other; ev.pricing=Object.assign({}, ev.pricing, { otherAuto:d.next.otherAuto }); }
+    if(d.next.taxInclusive!=null) taxSwitched=true;   // R305: the save stores the studio's "prices include tax" too
     loading=wasLoading;
     renderPrice(); updateAdvance();
-    try{ await saveQuotation(); BPUI.toast("Quote re-priced at today’s prices.",{type:"ok"}); }
+    try{ await saveQuotation(); if(!priceDiff(BPStore.pricing.quoteTotal(currentInputs()).total)) BPUI.toast("Quote re-priced at today’s prices.",{type:"ok"}); }   // not saved = saveQuotation said why
     catch(_){ dirty=true; }   // saveQuotation already surfaced the error; nothing was saved
     renderReprice();
   }
@@ -1321,41 +1422,29 @@
   async function downloadQuotePDF(){
     // 0197: guests over the linked venue (seated + floating) need a decision first (capacity-shortage.js)
     if(window.HelmCapacity && !(await HelmCapacity.gate({ quoteId:id, quote:ev, why:"pdf" }))) return;
-    const p=currentInputs(), t=BPStore.pricing.quoteTotal(p), cl=ev.client||{};
-    const reason=quoteEmptyReason(p,t);
-    if(reason){ BPUI.toast("This quote is empty ("+inr(0)+"). Add seating, catering, or décor before downloading a PDF.",{type:"info"}); return; }   // LA-11: the quote's own currency
-    const line=(l,a)=>`<tr><td>${l}</td><td style="text-align:right" data-money>${inr(a)}</td></tr>`;
-    const rows=[];
-    if(p.chairs>0) rows.push(line(`Seating — ${p.chairs} chairs × ${inr(p.chairPrice)}`, p.chairs*p.chairPrice));
-    if(p.guests>0) rows.push(line(`Catering${p._packageName?' ('+esc(p._packageName)+')':''} — ${p.guests} × ${inr(p.platePrice)}`, p.guests*p.platePrice));
-    if(p.other>0) rows.push(line('Décor / equipment & setup', p.other));
-    if(t.cateringAmt>0) rows.push(line('Catering (additional)', t.cateringAmt));
-    if(t.serviceCharge>0) rows.push(line('Service charge'+((+p.serviceChargePct)?` (${+p.serviceChargePct}%)`:''), t.serviceCharge));
-    // E4: the client sees a friendly title; the auto code stays as the reference
-    const fTitle=window.HelmEventName?HelmEventName.friendlyTitle(Object.assign({}, ev, {client:cl, eventType:$("#c_type").value||ev.eventType})):(ev.title||"");
-    const html=`<html><head><title>Quotation · ${esc(fTitle)}</title>
-      <style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1b1930;max-width:720px;margin:24px auto;padding:0 20px}
-      h1{font-size:20px;margin:0} .muted{color:#8b8698;font-size:13px} table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
-      td{padding:8px 0;border-bottom:1px solid #eee} .tot td{font-weight:800;font-size:16px;border-top:2px solid #333;border-bottom:none}
-      .hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}</style></head>
-      <body>
-      <div class="hd"><div><h1>Quotation</h1><div style="font-weight:600;margin-top:4px">${esc(fTitle)}</div>${whenNow()?`<div style="margin-top:2px">${esc(whenNow())}</div>`:''}<div class="muted">Ref ${esc(ev.code||'')} · ${esc(BPStore.quoteDate(Date.now(), fTax()))}</div></div>
-        <div style="text-align:right"><div style="font-weight:700">${esc(cl.name||'')}</div><div class="muted">${esc(cl.phone||'')} ${esc(cl.email||'')}</div><div class="muted">${esc(cl.venue||'')}</div></div></div>
-      <table>${rows.join('')}
-        <tr><td>Subtotal</td><td style="text-align:right" data-money>${inr(t.subtotal)}</td></tr>
-        ${t.discount>0?`<tr><td>Discount</td><td style="text-align:right" data-money>− ${inr(t.discount)}</td></tr>`:''}
-        <tr><td>${esc(fTax().name)}${t.taxInclusive?" (included)":""}</td><td style="text-align:right" data-money>${inr(t.totalGst)}</td></tr>
-        <tr class="tot"><td>Total</td><td style="text-align:right" data-money>${inr(t.total)}</td></tr>
-      </table>
-      <p class="muted" style="margin-top:20px">Generated by Helm Events. This is a quotation, not a tax invoice.</p>
-      </body></html>`;
-    // print from here (no inline script in the popup — CSP-safe)
-    const w=window.open('','_blank'); if(w){ w.opener=null; HelmPrintDoc(w, html);
-      // Open the print dialog reliably (then "Save as PDF"). Fire once — whichever is ready first.
-      let printed=false; const doPrint=()=>{ if(printed) return; printed=true; try{ w.focus(); w.print(); }catch(_){} };
-      try{ w.onload=doPrint; }catch(_){}
-      setTimeout(doPrint, 600);
-    } else BPUI.toast('Allow pop-ups so the quote can open to save as PDF.',{type:"info"});
+    // R305: the paper is always the SAVED quotation (quote-doc.js, the same one as Download on the Quotes list), never the numbers being typed
+    const unsaved=()=>{ if(quoteBlocked()) return false; const p=currentInputs(), t=BPStore.pricing.quoteTotal(p), s=ev.pricing||{}, df=(a,b)=>Math.abs((+a||0)-(+b||0))>0.5;
+      return !!priceDiff(t.total) || df(p.chairs*p.chairPrice,s.chairs*s.chairPrice) || df(p.guests*p.platePrice,s.guests*s.platePrice) || df(p.other,s.other); };
+    if(!(savedTotal()>0)){
+      const p=currentInputs(), t=BPStore.pricing.quoteTotal(p), reason=quoteEmptyReason(p,t);
+      if(reason){ BPUI.toast("This quote is empty ("+inr(0)+"). Add seating, catering, or décor before downloading a PDF.",{type:"info"}); return; }   // LA-11: the quote's own currency
+      if(!canEdit || quoteBlocked()){ BPUI.toast("This quotation is not saved yet, so there is nothing to download.",{type:"info"}); return; }
+      if(!(await BPUI.confirm("This quotation is not saved yet. Save it first, then download it?",{title:"Save the quotation?",okLabel:"Save and download"}))) return;
+      if(!(await saveForPdf())) return;
+    } else if(unsaved()){
+      if(canEdit && !committedQuote()){
+        if(await BPUI.confirm("The price on this page has changes that are not saved. Save them first, or download the quotation as it was last saved?",{title:"Unsaved changes",okLabel:"Save and download",cancelLabel:"Download the saved one"})){ if(!(await saveForPdf())) return; }
+      } else BPUI.toast("The PDF shows the "+(clientApproved()&&!ev.consentStale?"approved":"saved")+" quotation. Changes on this page that are not saved are not in it.",{type:"info",timeout:8000});
+    }
+    await HelmQuoteDoc.download(id);
+  }
+  // saves through the normal Save (every check and message of it); true only when the quotation really is saved
+  async function saveForPdf(){
+    if(!clientReady()) return false;
+    // these very numbers are already saved: Save would say "No changes" and nothing would be downloaded
+    { const p=currentInputs(); if(lastSavedSig && JSON.stringify([p,BPStore.pricing.quoteTotal(p).total])===lastSavedSig) return savedTotal()>0; }
+    const before=ev.pricing; try{ await saveQuotation(); }catch(_){ return false; }   // saveQuotation said why
+    return ev.pricing!==before && savedTotal()>0;
   }
 
   // r20: staff-only preview of the quotation the client would get - the numbers on screen now, built with
@@ -1374,8 +1463,9 @@
     [cl.name, [cl.phone,cl.email].filter(Boolean).join(" "), cl.venue].forEach((x,i)=>{ if(x) right.appendChild(mk("div",i?"qprev-muted":"qprev-strong",x)); });
     hd.append(left,right); body.appendChild(hd);
     const tb=mk("table","qprev-tbl"), row=(l,a,cls)=>{ const tr=mk("tr",cls); tr.append(mk("td",null,l), mk("td","qprev-amt",a)); tb.appendChild(tr); };
-    if(p.chairs>0) row("Seating — "+p.chairs+" chairs × "+inr(p.chairPrice), inr(p.chairs*p.chairPrice));
-    if(p.guests>0) row("Catering"+(p._packageName?" ("+p._packageName+")":"")+" — "+p.guests+" × "+inr(p.platePrice), inr(p.guests*p.platePrice));
+    if(p.chairs>0) row("Seating — "+p.chairs+" chairs × "+inrU(p.chairPrice), inr(p.chairs*p.chairPrice));
+    if(p.catering.mode==="client") row("Catering", "Client-provided");
+    else if(p.guests>0) row("Catering"+(p._packageName?" ("+p._packageName+")":"")+" — "+p.guests+" × "+inrU(p.platePrice), inr(p.guests*p.platePrice));
     if(p.other>0) row("Décor / equipment & setup", inr(p.other));
     if(t.cateringAmt>0) row("Catering (additional)", inr(t.cateringAmt));
     if(t.serviceCharge>0) row("Service charge"+((+p.serviceChargePct)?" ("+(+p.serviceChargePct)+"%)":""), inr(t.serviceCharge));
@@ -1443,7 +1533,7 @@
     const box=$("#menuLock"), b=$("#menuLockBtn"); if(!box||!b) return;
     const lk=menuIsLocked(), chosen=!!appliedPkg||!!(plan&&(plan.package||plan.menu))||!!persisted.menu||menuDishes()>0, off=failed.plan||failed.packages||(ev&&ev.status==="cancelled");
     box.hidden=!(canPlan||lk)||off; if(box.hidden) return;
-    const stale=!!(ev&&(ev.consentStale||ev.consent_stale));
+    const stale=!!(ev&&(ev.consentStale||ev.consent_stale)) && ev.approvalStatus!=='paid';
     $("#menuLockState").textContent=lk?"🔒 Menu locked.":"Menu not locked.";
     $("#menuLockNote").textContent="Planning needs the menu locked."+(lk?"":!chosen?" Pick a package or add dishes first.":stale?" The client must approve the changed price first.":"");
     b.textContent=lk?"Unlock":"Lock the menu"; b.hidden=!canPlan||(!lk&&(!chosen||stale));
@@ -1471,9 +1561,18 @@
     dishEd.init(); }
   // r19: "No package / decide later" (or the chosen card clicked again): the plan forgets the package and its plate
   // price (clear_menu_template, 0211), so the quote is priced at the default plate price; the dishes are kept.
+  // R305: the client's booklet shows the event's menu as it is NOW - a quote the client has is never changed by one stray click
+  async function menuGate(next, custom){
+    const old=appliedPkg&&appliedPkg.name, n=menuDishes(), sent=committedQuote() && (!!old || n>0);
+    if(!sent && !custom) return true;
+    const q=[]; if(sent) q.push("The client has already "+(clientApproved()?"approved":"received")+" this quote"+(old?" with “"+old+"”":"")+". Changing the menu shows on their booklet straight away. If the price changes too, save the quotation again so they can approve it.");
+    if(custom) q.push(`Apply “${next.name}”? This replaces the ${n} dishes on this event (including your edits) with the package's ${(next.dishes||[]).length} dishes.`);
+    return BPUI.confirm(q.join(" "),{title:sent?"Change the menu the client has?":"Replace your dishes?",okLabel:!next?"Remove the package":custom?"Replace dishes":"Change the menu",danger:true});
+  }
   async function clearPackage(btn){
     if(!appliedPkg && !$("#p_menu").dataset.pkg) return;   // nothing chosen yet
     if(plan && plan.menu_locked){ BPUI.toast("The menu is locked. Unlock it to change the package.",{type:"err"}); return; }
+    if(!(await menuGate(null,false))) return;
     try{ await BPUI.guard(btn||null, async()=>{ await BPStore.menuTemplates.clear(id);
       appliedPkg=null; delete $("#p_menu").dataset.pkg;
       const cleared={ package:null, menu_template:null, menu_plate_price:null };
@@ -1489,7 +1588,7 @@
     const t=packages.find(x=>String(x.id)===String(tid)); if(!t) return;
     if(appliedPkg && String(appliedPkg.id)===String(t.id) && dishEd && !dishEd.isCustom(t)) return;
     // a hand-edited (custom) dish list is only replaced after the user confirms
-    if(dishEd && dishEd.isCustom(appliedPkg) && !(await BPUI.confirm(`Apply “${t.name}”? This replaces the ${dishEd.items().length} dishes on this event (including your edits) with the package's ${(t.dishes||[]).length} dishes.`,{title:"Replace your dishes?",okLabel:"Replace dishes",danger:true}))) return;
+    if(!(await menuGate(t, !!(dishEd && dishEd.isCustom(appliedPkg))))) return;
     try{ await BPUI.guard(btn||null, async()=>{ await BPStore.menuTemplates.apply(id, t.id);
       appliedPkg=t; if(dishEd) await dishEd.reload();
       $("#q_platePrice").value=t.price_per_plate; $("#p_menu").dataset.pkg=t.name;
@@ -1640,6 +1739,13 @@
   }
   // a question about money: "Show amount" (the studio PIN) while amounts are hidden (advance-percent.js)
   const moneyAsk=(kind,q,o)=>window.HelmAdvance ? HelmAdvance.ask(kind,q,o) : BPUI[kind](q,o);
+  // R305: how the money came in - kept with the receipt (the database takes any of these); the reference goes into the receipt's note
+  const PAY_HOW={ cash:"cash", upi:"UPI", bank:"bank transfer", card:"card", cheque:"cheque", online:"online" };
+  const payHow=(m)=>PAY_HOW[m]||String(m||"").replace(/_/g," ");
+  function payNoteText(amount,method){
+    const a=(window.HelmPayFollow&&HelmPayFollow.refNote(id,amount))||"", r=/^(upi|bank|card|cheque)$/.test(method)?FV.clean($("#pay_ref").value).slice(0,80):"";
+    return [a, r&&a.indexOf(r)<0?"Reference "+r:""].filter(Boolean).join(". ").slice(0,300)||null; }
+  function syncPayMethod(){ const m=$("#pay_method").value; $("#pay_receiptWrap").style.display=m==='online'?'none':''; $("#pay_refWrap").hidden=m==='cash'||m==='online'; $("#pay_online").style.display='none'; }
   async function recordPayment(){
     if(quoteBlocked()){ BPUI.toast("Pricing data didn't load — retry the quotation section before recording a payment.",{type:"err"}); return; }
     // Recording the advance CONFIRMS the booking — require the client's identity first
@@ -1650,7 +1756,8 @@
       if(!nm){ BPUI.toast("Add the client's name (section 1 · Client) before confirming the booking.",{type:"err"}); if($("#c_name")){ $("#c_name").scrollIntoView({block:"center"}); $("#c_name").focus(); } return; }
       if(!ph){ BPUI.toast("Add the client's phone (section 1 · Client) before confirming the booking.",{type:"err"}); if($("#c_phone")){ $("#c_phone").scrollIntoView({block:"center"}); $("#c_phone").focus(); } return; }
       const pv=BPStore.validate.phone(ph); if(!pv.ok){ BPUI.toast(pv.error,{type:"err"}); if($("#c_phone")){ $("#c_phone").focus(); } return; } }
-    if(window.HelmCapacity && !(await HelmCapacity.gate({ quoteId:id, quote:ev, why:"confirm" }))) return;   // 0197 over-capacity decision
+    let canc=ev.status==="cancelled"; try{ const f=await BPStore.quotes.get(id); if(f&&f.status) canc=f.status==="cancelled"; }catch(_){}   // R305: maybe cancelled elsewhere since this page opened
+    if(!canc && window.HelmCapacity && !(await HelmCapacity.gate({ quoteId:id, quote:ev, why:"confirm" }))) return;   // 0197 over-capacity decision
     const method=$("#pay_method").value;
     const vr=BPStore.validate.money($("#pay_amount").value,{field:"Advance amount"});
     if(!vr.ok || !(vr.value>0)){ BPUI.toast(vr.ok?"Enter the advance amount.":vr.error,{type:"err"}); $("#pay_amount").focus(); return; }
@@ -1663,14 +1770,15 @@
       if(isFinite(tot)) bal=Math.round((tot-paidSum)*100)/100;
       if(nx.plan && PAID_SUM>0 && Math.abs(paidSum-PAID_SUM)<=0.5) bal=Math.max(bal, nx.left); }catch(_){ bal=null; }   // R257: with approved change orders the server's outstanding is the balance
     const over=bal!=null?Math.round((amount-Math.max(0,bal))*100)/100:0;
-    const mlabel=method==='cash'?'cash / offline':'online';
+    const mlabel=payHow(method);
     // R257: later payments are named (the plan's next one), and the same advance a second time is asked for in plain words
     const near=(a,b)=>a>0&&Math.abs(a-b)<=0.5, again=PAID_SUM>0 && nx.received && near(nx.first,amount) && !near(nx.amount,amount);
     const q=again ? `The advance is already paid. Record another ${inr(amount)} (${mlabel})?` : PAID_SUM>0 && !(over>0.5) ? `Record ${inr(amount)} (${mlabel}) as ${near(nx.amount,amount)&&nx.label!=="Balance"?nx.label:"a payment"}?` : over>0.5 ? (bal>0 ? `This is ${inr(over)} more than the balance due (${inr(bal)}) - record ${inr(amount)} (${mlabel}) as the advance anyway? This confirms the booking.` : `Nothing is due on this event - record ${inr(amount)} (${mlabel}) as an extra payment anyway?`)
       : `Record ${inr(amount)} (${mlabel}) as the advance? This confirms the booking.`;
     // The server refuses any payment above the balance, so only explain it (OK) instead of offering to record it anyway.
     if(over>0.5){ await moneyAsk("alert",(bal>0?`${inr(amount)} is ${inr(over)} more than the balance due (${inr(bal)}). `:`Nothing is due on this event. `)+"Payments can't exceed the balance. Approve a change order to increase the total first.",{title:"More than the balance due"}); return; }
-    if(!(await moneyAsk("confirm",q,{title:again?"The advance is already paid":PAID_SUM>0?"Record a payment?":"Record advance payment?",okLabel:again?"Record another payment":"Record payment"}))) return;
+    const q2=canc ? `This event is cancelled. Record ${inr(amount)} (${mlabel}) anyway? The event stays cancelled - to bring it back, use Restore event on the event page.` : q;
+    if(!(await moneyAsk("confirm",q2,{title:canc?"This event is cancelled":again?"The advance is already paid":PAID_SUM>0?"Record a payment?":"Record advance payment?",okLabel:again?"Record another payment":"Record payment"}))) return;
     if($("#pay_record").disabled) return;
     $("#pay_record").disabled=true; $("#pay_record").setAttribute("aria-busy","true");
     // W15B/CF (record_payment idempotency): one STABLE key per submission so a
@@ -1685,16 +1793,16 @@
       if(MK) recordPayment._idem.key=MK.get(payScope,paySig); }
     const idem=recordPayment._idem.key;
     try{
-      const r=await BPStore.milestones.record(id, amount, method, $("#pay_receipt").value.trim()||null, null, (window.HelmPayFollow?HelmPayFollow.refNote(id,amount):null), idem);
+      const r=await BPStore.milestones.record(id, amount, method, $("#pay_receipt").value.trim()||null, null, payNoteText(amount,method), idem);
       recordPayment._idem=null; if(MK) MK.done(payScope); if(window.HelmPayFollow) HelmPayFollow.recorded(id);   // r218 / r239: saved - the next payment is a new one
       await relock(true);   // money-1024: recording the advance confirms the booking server-side (bumps quotes.updated_at)
       paintBookingBadge(1); paintStatusBadge({advance:true});
-      $("#pay_receipt").value=""; $("#pay_amount").value=""; $("#pay_amount").dataset.typed=""; ADV_TYPED=false;
+      $("#pay_receipt").value=""; $("#pay_ref").value=""; $("#pay_amount").value=""; $("#pay_amount").dataset.typed=""; ADV_TYPED=false;
       if(method==='online' && BPStore.approval.onlinePayAvailable()){ const link=location.origin+"/sim-pay.html?ref="+encodeURIComponent(ev.code||"")+"&amount="+amount;
         $("#pay_online").hidden=false; $("#pay_online").style.display=""; $("#pay_online").innerHTML=`Online link (simulated): <a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(link)}</a> — real Razorpay link goes here in production.`; }
       $("#pay_record").removeAttribute("aria-busy");
       const was=PAID_SUM; await renderReceipts(); if(SCHED_P) await SCHED_P; await renderActivity(); renderEgPrompt().catch(()=>{});
-      BPUI.toast("Payment recorded — receipt "+(r&&r.receipt_no||"")+"."+(was>0?"":" Booking confirmed."),{type:"ok",timeout:8000});
+      BPUI.toast("Payment recorded — receipt "+(r&&r.receipt_no||"")+"."+(ev.status==="cancelled"?" The event stays cancelled.":was>0&&!canc?"":" Booking confirmed."),{type:"ok",timeout:8000});
       // The button stays disabled until the page has read the new receipt back: from then on the boxes are the NEXT payment and the
       // same advance again is asked for in plain words (R257). Without that answer it stays disabled (re-enabled on failure below).
       if(PAID_SUM>was+0.5){ $("#pay_record").disabled=false; updateAdvance(); updateProgress(); nextShare(); }
@@ -1734,20 +1842,24 @@
   const advOnly=()=>{ const k=approvalKind(); return k==="advance" ? "Confirmed by advance - client approval pending" : "Booking confirmed by the advance"; };
   function syncShare(paid){
     if(paid!=null) sharePaid=!!paid;
+    // R309: the price moved after the client approved - their page asks them again (the server: any change; once the advance is in, only a higher price)
+    const stale=!!(ev&&(ev.consentStale||ev.consent_stale)), taken=PAID_SUM>0||sharePaid||(ev&&(ev.approvalStatus||ev.approval_status))==="paid";
     const done=clientApproved(), real=approvalKind()==="client", adv=approvalKind()==="advance", box=$("#csAsk"), ask=!done && !!(box&&box.checked), inPage=!!($("#shareBody")&&$("#shareBody").parentNode===$("#csHome"));
     const set=(sel,fn)=>{ const n=$(sel); if(n) fn(n); };
     set("#lvPanel",n=>{ const v=done?"1":"0"; if(n.dataset.lvDone!==v){ n.dataset.lvDone=v; if(done && n.dispatchEvent) n.dispatchEvent(new Event("lv:done")); } });   // R257: booked - no "Not opened yet"
     set("#csAskRow",n=>{ n.hidden=done; }); set("#csDoneNote",n=>{ n.hidden=!done; }); set("#csApprove",n=>{ n.hidden=!ask && !done; });
-    set("#csDoneNote",n=>{ n.textContent=real?"The client has approved this quotation - share the booklet (view-only). Nothing here asks for approval again."
+    set("#csDoneNote",n=>{ n.textContent=real&&stale?"The price changed after the client approved. Their page now asks them to approve the new price - send them the link again."
+      :real?"The client has approved this quotation - share the booklet (view-only). If the price "+(taken?"goes up":"changes")+" later, the client has to approve again."
       :"The booking is confirmed by the advance"+(adv?" - the client has not approved the quotation on their page yet":"")+". Share the booklet (view-only) here."; });
     try{ paintTimeHint(); }catch(_){}
-    set("#csApproved",n=>{ n.hidden=!done; n.textContent=real?approvedOnText():advOnly(); });
-    set("#csApproveSub",n=>{ n.textContent=done?(real?"The client approved the quotation on their page - nothing more to send for approval.":"The advance is recorded, so the booking is confirmed.")
+    set("#csApproved",n=>{ n.hidden=!done; n.textContent=real?approvedOnText()+(stale?" (the earlier price)":""):advOnly(); });
+    set("#csApproveSub",n=>{ n.textContent=done?(real&&stale?"The client approved the earlier price. Copy the link or e-mail it, so they can approve the new one.":real?"The client approved the quotation on their page - nothing more to send while the price stays the same.":"The advance is recorded, so the booking is confirmed.")
       :"The client's page: the booklet, the quotation and the Approve button. Copy the link or e-mail it."; }); set("#csApprState",n=>{ n.hidden=done; });
     set("#csTitle",n=>{ n.textContent=ask?"Share with client":"Share booklet"; });
     set("#csSub",n=>{ n.textContent=ask?"One private link: the event booklet, the quotation and an Approve button.":"A private, view-only event booklet for your client - no approval is asked."; });
     set("#apTitle",n=>{ n.textContent=done?"Share booklet":"Share with client & approval"; });
-    set("#apSub",n=>{ n.textContent=done?(real?"The client has approved":advOnly())+" - share the view-only event booklet whenever you like. The advance is recorded in step 10."
+    set("#apSub",n=>{ n.textContent=done&&real&&stale?"The price changed - the client has to approve the new one on their page. Send them the link again."
+      :done?(real?"The client has approved":advOnly())+" - share the view-only event booklet whenever you like. The advance is recorded in step 10."
       :"One private link for your client: the event booklet, the quotation and an Approve button. Once they approve, record the advance in step 10."; });
     set("#ap_next",n=>{ const t=!done?" once the client approves, record the advance under step 10 to confirm the booking.":PAID_SUM>0||sharePaid?" "+(real?"the client approved and the advance is in — the booking is confirmed.":"the advance is in, so the booking is confirmed"+(adv?" — the client's own approval is still pending.":"."))+" See step 10.":" the client approved — record the advance under step 10 to confirm the booking.";
       if(n.replaceChildren && n.dataset.t!==t){ n.dataset.t=t; const b=document.createElement("b"); b.textContent="Next step:"; n.replaceChildren(b, t); } });
@@ -1778,6 +1890,7 @@
   function paintBookingBadge(paidCount){ const b=$("#bookingBadge"); try{ paintApprBtn(paidCount); }catch(_){} if(!b) return;
     { const st=$("#apprState"); if(st){ if(paidCount>0) st.textContent=approvalKind()==="advance"?advOnly()+".":"Booking confirmed.";   // PL1027 #2
         else if(st.textContent==="Booking confirmed."||st.textContent===advOnly()+".") st.textContent=apprStateText(false); } }
+    if(ev&&ev.status==="cancelled"){ b.textContent="Event cancelled"; b.hidden=false; const st=$("#apprState"); if(st&&paidCount>0) st.textContent="This event is cancelled."; return; }   // R305: money on a cancelled event never reads as a confirmed booking
     if(paidCount>0){ b.textContent="Confirmed"; b.hidden=false; payNextConfirmed(); return; }
     if(ev&&ev.status==='confirmed'){ b.textContent="Advance pending"; b.hidden=false; return; }
     b.hidden=true; }
@@ -1872,7 +1985,7 @@
     PAID_LAST=paid.slice().sort((a,b)=>String(b.paid_at||"").localeCompare(String(a.paid_at||"")))[0]||null;
     PAID_SUM=paid.reduce((a,p)=>a+(Number(p.amount)||0),0); try{ if(PAID_SUM>0 && window.HelmFlowResume) HelmFlowResume.dropBanner(); }catch(_){ } try{ renderPrice(); }catch(_){ } try{ updateAdvance(); }catch(_){ } try{ paintStatusBadge(); }catch(_){ }
     $("#pay_receipts").innerHTML = paid.length ? '<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);margin-bottom:4px">Receipts</div>'+
-      paid.map(p=>`<div class="rowline"><span class="g">${esc(p.receipt_no||p.provider_ref||'')} · ${esc(p.method||p.provider)}</span><span data-money>${inr(p.amount)}</span><span class="meta">${esc(p.paid_at?BPStore.fmtStudioDate(p.paid_at):'')}</span></div>`).join('')
+      paid.map(p=>`<div class="rowline"><span class="g">${esc(p.receipt_no||p.provider_ref||'')} · ${esc(payHow(p.method||p.provider))}</span><span data-money>${inr(p.amount)}</span><span class="meta">${esc(p.paid_at?BPStore.fmtStudioDate(p.paid_at):'')}</span></div>`).join('')
       : '<div style="font-size:12px;color:var(--ink-3)">No payments recorded yet.</div>';
   }
   async function renderActivity(){
@@ -1897,12 +2010,16 @@
       if(er && !er.ok){ flag("#c_email", "Fix the client email in step 1 before sending: "+er.error); return; }
       if(pr && !pr.ok){ flag("#c_phone", "Fix the client phone in step 1 before sending: "+pr.error); return; }
       if(!er && !pr){ flag("#c_phone", "Add the client's email or phone in step 1 before sending for approval."); return; }
+      // R305: the client's one-time code is tied to the mobile number on file - without it their Approve button can't work (a free trial uses a test code)
+      if(!pr && !(window.HelmTrialTestNote && HelmTrialTestNote.approvalTestMode===true)){ flag("#c_phone", "Add the client's mobile number in step 1 first. The approval code needs it."); return; }
     }
     if(window.HelmCapacity && !(await HelmCapacity.gate({ quoteId:id, quote:ev, why:"send" }))) return;   // 0197 over-capacity decision
     { let df=null; try{ df=priceDiff(BPStore.pricing.quoteTotal(currentInputs()).total); }catch(_){}   // R255: the client gets the SAVED price
       if(df){ if(!(await moneyAsk("confirm",`The price on this page (${inr(df.live)}) is not saved. The client would see ${inr(df.saved)}. Save the quotation and send?`,{title:"Price not saved",okLabel:"Save and send",cancelLabel:"Not now"}))) return;
         try{ await saveQuotation(); }catch(_){ return; }
-        if(priceDiff(BPStore.pricing.quoteTotal(currentInputs()).total)) return; await PSCH?.reload?.(); } }
+        if(priceDiff(BPStore.pricing.quoteTotal(currentInputs()).total)){ const m="Not sent: the price on this page still differs from the saved quotation. Check step 8, press Save quotation, then send again.";   // R305: never a silent stop
+          $("#apprState").textContent=m; BPUI.toast(m,{type:"err",timeout:8000}); return; }
+        await PSCH?.reload?.(); } }
     if(!(await planGate())) return;
     if(!ev || !(ev.pricing&&ev.pricing.total)){ if(!(await BPUI.confirm("No quotation total saved yet. Send anyway?",{title:"Send for approval?",okLabel:"Send anyway"}))) return; }
     await BPUI.guard($("#sendApproval"), async()=>{
@@ -1947,6 +2064,7 @@
   async function loadRates(){
     let pc=null;
     try{ pc=await BPStore.config.getPricing(); }catch(e){ if(!noPricingBackend(e)) throw e; }
+    ITEM_CUSTOM=null; try{ const ir=await BPStore.config.loadItemRates(); if(ir && Array.isArray(ir.custom)) ITEM_CUSTOM=ir.custom.length>0; }catch(_){}   // R305: already loaded with the rates
     if(pc) rates=Object.assign(rates,pc); $("#q_chairPrice").value=rates.chairPrice; applyPayTerms();
     if(ev){ paintCurBanner(); if(quoteKeep && ev.pricing && ev.pricing.chairPrice!=null) $("#q_chairPrice").value=ev.pricing.chairPrice; } }
   // onboarding payment terms: default advance % (until the user types one) + balance due + note
@@ -1987,7 +2105,8 @@
     const sel=plan&&(plan.menu_template||plan.package);
     if(sel) appliedPkg=packages.find(p=>p.name===sel)||null;
     renderPackages(); }
-  async function loadProposal(){ const pr=await BPStore.proposal.get(id); persisted.proposal=!!(pr&&(pr.concept||pr.theme||(pr.scope||[]).length)); if(pr){ $("#pr_concept").value=pr.concept||""; $("#pr_theme").value=pr.theme||""; $("#pr_scope").value=(pr.scope||[]).join("\n"); } }
+  async function loadProposal(){ const pr=await BPStore.proposal.get(id); $("#pr_live").hidden=!(pr&&pr.published===true); $("#pr_liveLink").href="proposal.html?quote="+encodeURIComponent(id);   // R305
+    persisted.proposal=!!(pr&&(pr.concept||pr.theme||(pr.scope||[]).length)); if(pr){ $("#pr_concept").value=pr.concept||""; $("#pr_theme").value=pr.theme||""; $("#pr_scope").value=(pr.scope||[]).join("\n"); } }
   async function loadLayout(){ const v=await BPStore.quotes.getVersion(id, ev.currentVersion); layoutItems=(v&&v.data&&v.data.items)||[]; layoutRoom=(v&&v.data&&v.data.venue&&v.data.venue.room)||null; }
   const SECTIONS={
     rates:    ["#err-rates","pricing rates",loadRates],
@@ -2002,11 +2121,11 @@
   // R255 (money, root cause of 4,60,790 vs 4,60,318): the floor builder writes the LAYOUT's chairs on the client record (177) and this page priced with them,
   // while the saved quotation says 175. A quotation the client has shows its own saved chairs; "Layout has 177 chairs - use 177 for pricing?" offers the rest.
   let chairsPriced=false;
-  function seedPricedChairs(force){ const pr=(ev&&ev.pricing)||{}, n=Number(pr.chairs); chairsPriced=false;
-    if(!(n>=1) || !(force||committedQuote()) || !(savedTotal()>0)) return;
+  function seedPricedChairs(force){ const pr=(ev&&ev.pricing)||{}, n=pr.chairs==null||pr.chairs===""?NaN:Number(pr.chairs); chairsPriced=false;
+    if(!(n>=0) || !(force||committedQuote()) || !(savedTotal()>0)) return;
     if(String($("#q_chairs").value)===String(n)) return;
     $("#q_chairs").value=n; chairsManual=true; chairsPriced=true; syncChairsUi(); }
-  function useSavedPrice(){ const was=loading; loading=true; try{ otherTyped=false; seedQuote(); seedPricedChairs(true); }finally{ loading=was; } renderPrice(); updateAdvance(); updateProgress(); }
+  function useSavedPrice(){ const was=loading; loading=true; try{ otherTyped=false; taxSwitched=false; seedQuote(); seedPricedChairs(true); }finally{ loading=was; } renderPrice(); updateAdvance(); updateProgress(); }
   function seedQuote(){
     const cl=ev.client||{};
     const oi=BPStore.pricing.fromItems(layoutItems, rates.assetPrices);
@@ -2051,6 +2170,7 @@
     const wasLoading=loading, wasDirty=dirty; loading=true;
     try{
       const ok=await runSection(k);
+      if(ok && k==="rates" && stateCC!==fTax().country) fillClientStates(ev.client||{});
       if(ok && k==="plan" && !failed.packages) { if(plan&&plan.menu_template) appliedPkg=packages.find(p=>p.name===plan.menu_template)||appliedPkg; renderPackages(); }
       if(ok && (k==="rates"||k==="layout"||k==="packages"||k==="plan") && !quoteBlocked()) seedQuote();
     } finally { loading=wasLoading; dirty=wasDirty; renderPrice(); updateAdvance(); updateProgress(); }
@@ -2072,6 +2192,7 @@
     $("#qNameHintText").textContent=auto?((H&&H.HINT)||""):"Custom name";
     $("#qNameReset").hidden=auto;
   }
+  let nameP=null;   // R305: the last name save
   async function saveName(title){
     const H=HEN_(); const msg=H?H.validateName(title):(String(title||"").trim()?"":"The name can't be empty.");
     if(msg){ $("#qNameErr").textContent=msg; return false; }
@@ -2082,11 +2203,11 @@
       $("#qNameErr").textContent=BPUI.friendlyError?BPUI.friendlyError(e,{action:"rename the quote"}):String(e&&e.message||e); return false; }
   }
   function startNameEdit(){
-    const h=$("#qName"); if(!h||h.querySelector("input")||!ev) return;
+    const h=$("#qName"); if(!h||h.querySelector("input")||!ev||!canEdit) return;
     const cur=h.textContent; const inp=document.createElement("input"); inp.type="text"; inp.maxLength=(HEN_()&&HEN_().NAME_MAX)||80; inp.value=cur;
     inp.setAttribute("aria-label","Quote name"); h.textContent=""; h.appendChild(inp); inp.focus(); inp.select();
     let done=false; const finish=async(save)=>{ if(done) return; done=true;
-      if(save && inp.value.trim()!==cur){ const ok=await saveName(inp.value); if(!ok){ done=false; inp.focus(); return; } }
+      if(save && inp.value.trim()!==cur){ const ok=await (nameP=saveName(inp.value)); if(!ok){ done=false; inp.focus(); return; } }
       $("#qNameErr").textContent=""; h.textContent=""; renderName(); };
     inp.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); finish(true); } else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); finish(false); } });
     inp.addEventListener("blur",()=>finish(true));
@@ -2096,7 +2217,7 @@
     h.addEventListener("click",startNameEdit); h.addEventListener("keydown",(e)=>{ if(e.key==="Enter"&&!h.querySelector("input")){ e.preventDefault(); startNameEdit(); } });
     $("#qNameEdit").addEventListener("click",startNameEdit);
     // reset: store the code again (an automatic placeholder) so the auto name takes over and keeps updating
-    $("#qNameReset").addEventListener("click",async()=>{ const a=autoName(); await saveName(a||ev.code); });
+    $("#qNameReset").addEventListener("click",async()=>{ const a=autoName(); await (nameP=saveName(a||ev.code)); });
   }
   // qa-quote-flow B19: the header badge uses the ONE status label every screen shows (BPStore.quoteStatus):
   // a locked quote the client has not approved yet reads "Sent · awaiting client approval", never "Confirmed".
@@ -2120,14 +2241,15 @@
     $("#c_name").value=cl.name||""; $("#c_company").value=cl.company||""; $("#c_email").value=cl.email||"";
     $("#c_phone").value=cl.phone||""; $("#c_type").value=canonType(ev.eventType||""); fillVocab(); $("#c_date").value=cl.eventDate||ev.eventDate||"";
     $("#c_guests").value=cl.guests!=null?cl.guests:""; $("#c_city").value=typeof cl.city==="string"?cl.city:"";
-    fillClientStates(cl);
     origDate=String(cl.eventDate||ev.eventDate||"").slice(0,10);
     origTime=hhmm(ev.eventTime); $("#c_time").value=origTime; paintTimeHint();
+    linkContact={ email:cl.email||"", phone:cl.phone||"" }; $("#c_oldBooklet").hidden=true;
     persisted.client={ name:cl.name||"", phone:cl.phone||"", eventType:ev.eventType||"", eventDate:origDate };
     setDateWindow();
     $("#g_guests").value=cl.guests!=null?cl.guests:""; $("#q_guestsRo").value=cl.guests!=null?cl.guests:"";
     const couponsP=loadCoupons();   // B6: in flight with the sections below, awaited before seedQuote()
     await runSection("rates");
+    fillClientStates(cl); syncCurLabels();   // R305: after the rates - the list and the budget box follow the quote's own country (it was always India's)
     await runSection("discovery");
     { const b=$("#d_bmax"); if(b && b.value!==""){ const r=FV.budget(b.value); if(r.ok && r.value!=null){ b.value=FV.fmt(r.value); paintBudgetWords(); } } }   // Indian grouping: 2,00,00,000
     await renderReqs();
@@ -2145,7 +2267,7 @@
     await couponsP;
     seedQuote();
     renderPrice(); updateProgress();
-    stampNewQuoteTax();
+    await stampNewQuoteTax();   // R305: our own write lands before a quotation save can ask "did someone change it?"
     // advance payment + activity
     updateAdvance();
     // QA1026 #13: the step-9 badge follows the ADVANCE (receipts), not the quote status - see paintBookingBadge()
@@ -2331,8 +2453,8 @@
     ["g_len","g_wid"].forEach(f=>$("#"+f).addEventListener("input",syncClientMem));
     $("#q_chairs").addEventListener("input",()=>{ chairsManual=true; chairsPriced=false; syncClientMem(); });
     $("#q_useSaved").addEventListener("click",useSavedPrice);   // R255
-    // R9: chairs min 1 — 0 is rejected (clear the field for 70% of guests)
-    $("#q_chairs").addEventListener("change",()=>{ if($("#q_chairs").value!=="" && !(+$("#q_chairs").value>=1)){ BPUI.toast("Chairs must be at least 1 — clear the field to use 70% of guests.",{type:"err"}); chairsPriced=false; chairsManual=false; syncClientMem(); renderPrice(); } });
+    // R307: 0 is a real answer (the venue gives the chairs, none are charged). Empty = 70% of guests
+    $("#q_chairs").addEventListener("change",()=>{ if($("#q_chairs").value!=="" && !(+$("#q_chairs").value>=0)){ BPUI.toast("Chairs can't be less than 0 — clear the field to use 70% of guests.",{type:"err"}); chairsPriced=false; chairsManual=false; syncClientMem(); renderPrice(); } });
     $("#q_chairsUseLayout").addEventListener("click",()=>{ const n=+($("#q_chairsLayout").dataset.n||0); if(!n) return;
       $("#q_chairs").value=n; chairsManual=true; chairsPriced=false; syncClientMem(); markDirty({target:$("#q_chairs")}); renderPrice(); updateAdvance(); });
     $("#q_chairsReset").addEventListener("click",(e)=>{ e.preventDefault(); chairsPriced=false; chairsManual=false; syncClientMem(); markDirty({target:$("#q_chairs")}); renderPrice(); updateAdvance(); });   // H-02: user took manual control of the quotation guest count
@@ -2350,6 +2472,10 @@
     $("#app").addEventListener("change",markDirty);
     // blur: save the section now instead of waiting for the debounce
     $("#app").addEventListener("focusout",(e)=>{ const s=sectionOf(e.target); if(s && AS.pending()) AS.now(s); });
+    $("#c_oldBookletKeep").addEventListener("click",oldBookletDone);
+    $("#c_oldBookletOff").addEventListener("click",()=>{ BPUI.guard($("#c_oldBookletOff"),async()=>{
+      try{ await BPStore.booklet.revoke(id); oldBookletDone(); window.dispatchEvent(new CustomEvent("helm:booklet-link")); BPUI.toast("The old booklet link is switched off. Make a new one in step 9.",{type:"ok",timeout:8000}); }
+      catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"switch the booklet link off"}),{type:"err"}); } }).catch(()=>{}); });
     $("#menuLockBtn").addEventListener("click",()=>{ pressMenuLock().catch(()=>{}); });   // R255
     // "Not saved — retry" badge
     ["client","discovery","venue","menu","proposal"].forEach(s=>{ const b=$("#sv-"+s); if(!b) return;
@@ -2361,12 +2487,12 @@
       if(e && (e.code==="INVALID" || e.__shown)) return;
       if($("#q_msg")) $("#q_msg").textContent="Couldn't save — not saved: "+BPUI.friendlyError(e,{action:"save the quotation"});
       BPUI.toast("Save failed — nothing was saved.",{type:"err"}); }); });
-    $("#q_pdf").addEventListener("click",downloadQuotePDF);
+    $("#q_pdf").addEventListener("click",()=>BPUI.guard($("#q_pdf"),downloadQuotePDF));   // R305: it may save first - a second tap must not save twice
     $("#q_preview").addEventListener("click",()=>{ try{ previewQuote(); }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"preview the quotation"}),{type:"err"}); } });
     $("#qPreviewClose").addEventListener("click",()=>{ $("#qPreviewModal").hidden=true; try{ $("#q_preview").focus(); }catch(_){} });
     $("#qPreviewModal").addEventListener("click",(e)=>{ if(e.target===$("#qPreviewModal")) $("#qPreviewModal").hidden=true; });
     $("#q_taxExempt").addEventListener("change",()=>{ dirty=true; renderPrice(); });
-    $("#q_curSwitch").addEventListener("click",()=>{ quoteKeep=false; taxSwitched=true; $("#q_curBanner").hidden=true; $("#q_chairPrice").value=rates.chairPrice; dirty=true; renderPrice();
+    $("#q_curSwitch").addEventListener("click",()=>{ quoteKeep=false; taxSwitched=true; fillClientStates(ev.client||{}); $("#q_curBanner").hidden=true; $("#q_chairPrice").value=rates.chairPrice; dirty=true; renderPrice();
       // C3: an explicit switch is persisted right away (a new Q-version in the studio's currency) so a later
       // builder / layout sync can't silently put the quote back to its old currency
       const cur=BPStore.tax.resolve(rates||{}).currency;
@@ -2427,8 +2553,9 @@
     // Production without live Razorpay: manual recording only (no simulated link option)
     if(!BPStore.approval.onlinePayAvailable()){ const o=$("#pay_method").querySelector('option[value="online"]'); if(o) o.remove();
       // r20 planner: only "Cash / offline" is left - don't offer an online link the Method box doesn't have
-      const ph=$("#pay_how"); if(ph) ph.textContent="Record a cash / offline payment (online payment links aren't switched on yet)."; }
-    $("#pay_method").addEventListener("change",()=>{ $("#pay_receiptWrap").style.display=$("#pay_method").value==='cash'?'':'none'; $("#pay_online").style.display='none'; });
+      const ph=$("#pay_how"); if(ph) ph.textContent="Record a payment you received"+(fTax().country==="IN"?" - cash, UPI, bank transfer, card or cheque":" - cash, bank transfer, card or cheque")+" (online payment links aren't switched on yet)."; }
+    if(fTax().country!=="IN"){ const u=$("#pay_method").querySelector('option[value="upi"]'); if(u) u.remove(); }   // R305: UPI is India only
+    $("#pay_method").addEventListener("change",syncPayMethod); syncPayMethod();
     $("#pay_record").addEventListener("click",()=>{ recordPayment().catch(()=>{}); });
     $("#openBuilder").addEventListener("click", async (e)=>{
       e.preventDefault();
@@ -2499,21 +2626,36 @@
     });
 
     // leave-prompt modal buttons
-    $("#lv_stay").addEventListener("click",()=>{ pendingLeave=null; $("#leaveModal").hidden=true; });
+    $("#lv_stay").addEventListener("click",leaveStay);
     $("#lv_save").addEventListener("click",async()=>{
       let ok=false; try{ ok=await BPUI.guard($("#lv_save"), saveAll, {busyLabel:"Saving…"}); }catch(_){}
       if(ok===undefined) return;   // already saving
-      if(ok && planDirty()){ ok=await PSCH.save().catch(()=>false); if(!ok){ $("#leaveModal").hidden=true; pendingLeave=null; $("#sec-payplan").scrollIntoView({block:"start"}); BPUI.toast("The payment plan couldn't be saved. Check it, then save it.",{type:"err"}); return; } }
-      if(ok && invDirty()){ ok=await AFTER.save().catch(()=>false); if(!ok){ $("#leaveModal").hidden=true; pendingLeave=null; $("#sec-invite").scrollIntoView({block:"start"}); BPUI.toast("The invitation couldn't be saved. Check it, then save it.",{type:"err"}); return; } }
+      if(ok && planDirty()){ ok=await PSCH.save().catch(()=>false); if(!ok){ leaveStay(); $("#sec-payplan").scrollIntoView({block:"start"}); BPUI.toast("The payment plan couldn't be saved. Check it, then save it.",{type:"err"}); return; } }
+      if(ok && invDirty()){ ok=await AFTER.save().catch(()=>false); if(!ok){ leaveStay(); $("#sec-invite").scrollIntoView({block:"start"}); BPUI.toast("The invitation couldn't be saved. Check it, then save it.",{type:"err"}); return; } }
       if(!ok){ BPUI.toast("Some changes couldn't be saved — fix them and try again, or choose “Leave without saving”.",{type:"err"}); return; }
-      $("#leaveModal").hidden=true;
+      $("#leaveModal").hidden=true; backStay=null;
       leaving=true; const go=pendingLeave; pendingLeave=null; if(go) go();
     });
     $("#lv_discard").addEventListener("click",()=>{
-      dirtyOther=false; dirty=false; draftClear(); $("#leaveModal").hidden=true; if(planDirty()) PSCH.discard(); if(invDirty()) AFTER.discard();
+      dirtyOther=false; dirty=false; draftClear(); $("#leaveModal").hidden=true; backStay=null; if(planDirty()) PSCH.discard(); if(invDirty()) AFTER.discard();
       leaving=true; const go=pendingLeave; pendingLeave=null; if(go) go();
     });
 
+    // R299: Back / a swipe back with unsaved work -> the same "Save this quote?" dialog (the browser's own prompt is
+    // the browser's to show or skip, and it cannot save). Armed by the person's first real edit; nothing unsaved = an ordinary Back.
+    if(window.HelmFlowLeaveGuard && window.history && history.pushState){
+      try{
+        backGuard=HelmFlowLeaveGuard.create({ history:window.history, isUnsaved:()=>unsaved() && !leaving,
+          ask:(leave,stay)=>{ if(pendingLeave){ stay(); return; } backStay=stay; requestLeave(leave); },
+          fallback:()=>{ leaving=true; location.href="quotes.html"; } }).init();
+        window.addEventListener("popstate",()=>{ backGuard.sync(); });
+        window.addEventListener("hashchange",()=>{ backGuard.sync(); });
+        window.addEventListener("pagehide",()=>{ backGuard.left(); });
+        window.addEventListener("pageshow",(e)=>{ if(e.persisted) backGuard.shown(); });
+        const armBack=(e)=>{ if(loading || !canEdit || leaving || (e && e.isTrusted===false)) return; backGuard.arm(); };
+        $("#app").addEventListener("input",armBack); $("#app").addEventListener("change",armBack);
+      }catch(_){ backGuard=null; }
+    }
     // hard browser close / refresh / back: native "unsaved changes" prompt, only when dirty
     window.addEventListener("beforeunload",(e)=>{ if(unsaved() && !leaving){ e.preventDefault(); e.returnValue=""; } });
   }
@@ -2534,9 +2676,17 @@
     const host=$("#leadPick"); if(!host || LEADP || !window.HelmLeadPick || !canEdit || persisted.client.name) return;
     let ok=false; try{ ok=await BPStore.auth.canEditArea("leads"); }catch(_){ ok=false; } if(!ok) return;
     LEADP=HelmLeadPick.create({ host, quoteId:id, today:studioToday(), canonType, fmtDate:(d)=>BPStore.fmtDateIN(d), fmtMoney:(n)=>FV.fmt(n),
-      search:(term)=>BPStore.leads.page({ unquoted:true, search:term, limit:20 }) });
+      search:(term)=>BPStore.leads.page({ unquoted:true, search:term, limit:20 }),
+      onPick:()=>{ if(backGuard) backGuard.arm(); } });   // Back asks first, as after typing
     LEADP.restore(); host.hidden=false;
   }
+  // R305: a role that may only SEE quotes got open boxes whose typing was never saved and nobody told them. Steps 1-8 are locked; links,
+  // Preview, PDF and the payment / share steps (own rights) stay as they are. Re-applied when a step draws its controls again.
+  const VIEW_SECS=["client","discovery","reqs","venue","menu","proposal","layout","quote"];
+  function lockView(){ VIEW_SECS.forEach(s=>{ const sec=$("#sec-"+s); if(sec) sec.querySelectorAll("input,select,textarea,.pkgcard,#rq_add,#genLayout,#reqList .rm,.hp button,.uip-date-wrap button,.uip-sel button,#q_chairsUseLayout,#q_otherUseLayout,#q_curSwitch,#q_useSaved").forEach(el=>{ if(!el.disabled) el.disabled=true; }); });
+    $("#q_chairsReset").hidden=true; $("#qNameEdit").hidden=true; $("#qNameReset").hidden=true; $("#qName").removeAttribute("tabindex"); $("#qName").removeAttribute("title"); }
+  function viewOnly(){ if(canEdit) return; $("#viewOnly").hidden=false; lockView();
+    try{ const mo=new MutationObserver(lockView); VIEW_SECS.forEach(s=>{ const sec=$("#sec-"+s); if(sec) mo.observe(sec,{childList:true,subtree:true}); }); }catch(_){} }
   async function openQuote(){
     $("#gate").hidden=true;
     try{ ev=await BPStore.quotes.get(id); }
@@ -2553,7 +2703,7 @@
     await loadAll();
     await mountLeadPick();
     $("#app").hidden=false; { const mb=$("#mPriceBar"); if(mb) mb.hidden=false; }
-    if(!wired){ wired=true; wire(); }
+    if(!wired){ wired=true; wire(); viewOnly(); }
     startApprovalWatch();
   }
   // confirm-1018 #3: the client approving on their link shows here without a reload (~15 s poll while visible).

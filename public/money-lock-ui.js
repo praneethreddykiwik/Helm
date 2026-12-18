@@ -12,6 +12,9 @@
    DOM via createElement / textContent only. Every amount carries data-money so privacy mode masks it. */
 (function (global) {
   "use strict";
+  // R305: the studio's own tax word (GST in India, VAT in the UAE ...) and whether Indian rules (TDS, 40A(3)) apply
+  function TW(s) { try { return global.BPStore.taxWord(s); } catch (e) { return s; } }
+  function india() { try { return global.BPStore.studioTax().country === "IN"; } catch (e) { return true; } }
   var S = function () { return global.BPStore; };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
   function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
@@ -268,7 +271,7 @@
     var fmt = await fmtFor(id);
     async function draw() {
       var d; try { d = await B.moneyLock.tds(id); } catch (e) { d = null; }
-      if (!d || (!d.enabled && !(d.rows || []).length)) { box.hidden = true; return; }
+      if (!d || ((!d.enabled || !india()) && !(d.rows || []).length)) { box.hidden = true; return; }
       card(box, "🧾 TDS deducted by the client", "A company client often pays 98% and keeps 2% as TDS (e.g. section 194C). Record it here: it counts as received for the balance and for closing, and is \"TDS receivable\" until the Form 16A comes in. It does not change profit.");
       var tiles = el("div", "mlk-tiles");
       [["TDS recorded", d.total], ["Form 16A received", d.certified], ["Still to receive (Form 16A)", Math.max(num(d.total) - num(d.certified), 0)], ["Balance owed after TDS", d.balance_owed]].forEach(function (x) {
@@ -308,7 +311,7 @@
         var f = el("div", "mlk-form"), sug = Math.min(num(d.suggested), num(d.balance_owed));
         var am = input("number", sug > 0 ? sug : "", { min: "0", step: "1", inputmode: "decimal" }), sec = input("text", d.default_section || "194C", { maxlength: "7", autocapitalize: "characters" }),
             nt = input("text", "", { maxlength: "300", placeholder: "optional, e.g. client name / invoice" });
-        f.appendChild(field("TDS amount", am, "Suggested " + num(d.default_rate) + "% of the invoice without GST.")); f.appendChild(field("Section", sec)); f.appendChild(field("Note", nt));
+        f.appendChild(field("TDS amount", am, "Suggested " + num(d.default_rate) + TW("% of the invoice without GST."))); f.appendChild(field("Section", sec)); f.appendChild(field("Note", nt));
         var sb = btn("Record TDS", "primary"), aw = el("div", "mlk-fld mlk-act"); aw.appendChild(sb); f.appendChild(aw); box.appendChild(f);
         sb.addEventListener("click", async function () {
           var n = Number(am.value); if (!isFinite(n) || n <= 0) { toast("Enter the TDS amount the client deducted.", "err"); am.focus(); return; }
@@ -333,19 +336,19 @@
     if (!t) { box.hidden = true; return; }
     var cfg = null; try { cfg = await B.moneyLock.settings(); } catch (e) { cfg = null; }
     clear(box); box.hidden = false; box.classList.add("bz-card", "mlk-biz");
-    var hd = el("div", "bz-head"); hd.appendChild(el("h3", null, "GST & TDS by month")); box.appendChild(hd);
-    box.appendChild(el("p", "mlk-hint", "GST collected minus GST on refunds minus input credit on vendor bills = GST to pay (by event month). Client TDS by the day it was recorded. An estimate for your accountant, not a GST return."));
+    var hd = el("div", "bz-head"); hd.appendChild(el("h3", null, india() ? TW("GST & TDS by month") : TW("GST by month"))); box.appendChild(hd);
+    box.appendChild(el("p", "mlk-hint", TW("GST collected minus GST on refunds minus input credit on vendor bills = GST to pay (by event month). ") + (india() ? "Client TDS by the day it was recorded. " : "") + TW("An estimate for your accountant, not a GST return.")));
     var months = (t.months || []).filter(function (m) { return num(m.gst_collected) || num(m.tds_deducted) || num(m.vendor_tds) || num(m.input_credit); });
-    if (!months.length) { box.appendChild(el("p", "mlk-muted", "No GST or TDS in the last 12 months or the next 12 yet.")); }
+    if (!months.length) { box.appendChild(el("p", "mlk-muted", (india() ? TW("No GST or TDS") : TW("No GST")) + " in the last 12 months or the next 12 yet.")); }
     else {
-      var tb = table([["Month", ""], ["GST collected", "num"], ["Input credit", "num"], ["GST to pay", "num"], ["Client TDS", "num"], ["Form 16A pending", "num"], ["Vendor TDS (info)", "num"]], "GST and TDS by month");
+      var tb = table([["Month", ""], [TW("GST collected"), "num"], ["Input credit", "num"], [TW("GST to pay"), "num"]].concat(india() ? [["Client TDS", "num"], ["Form 16A pending", "num"], ["Vendor TDS (info)", "num"]] : []), india() ? TW("GST and TDS by month") : TW("GST by month"));
       months.forEach(function (m) {
         var tr = el("tr"), dt = new Date(m.month + "-01T00:00:00");
         tr.appendChild(td(dt.toLocaleDateString(undefined, { month: "short", year: "numeric" }), "mlk-name", "Month"));
-        tr.appendChild(moneyTd(num(m.gst_collected) - num(m.gst_refunds), studioFmt, "GST collected"));
-        tr.appendChild(moneyTd(m.input_credit, studioFmt, "Input credit")); tr.appendChild(moneyTd(m.gst_to_pay, studioFmt, "GST to pay", "mlk-strong"));
-        tr.appendChild(moneyTd(m.tds_deducted, studioFmt, "Client TDS")); tr.appendChild(moneyTd(m.tds_pending, studioFmt, "Form 16A pending"));
-        tr.appendChild(moneyTd(m.vendor_tds, studioFmt, "Vendor TDS (info)"));
+        tr.appendChild(moneyTd(num(m.gst_collected) - num(m.gst_refunds), studioFmt, TW("GST collected")));
+        tr.appendChild(moneyTd(m.input_credit, studioFmt, "Input credit")); tr.appendChild(moneyTd(m.gst_to_pay, studioFmt, TW("GST to pay"), "mlk-strong"));
+        if (india()) { tr.appendChild(moneyTd(m.tds_deducted, studioFmt, "Client TDS")); tr.appendChild(moneyTd(m.tds_pending, studioFmt, "Form 16A pending"));
+        tr.appendChild(moneyTd(m.vendor_tds, studioFmt, "Vendor TDS (info)")); }
         tb.body.appendChild(tr);
       });
       box.appendChild(tb.wrap);
@@ -387,7 +390,7 @@
     chk(g2, "tds_enabled", "Show \"TDS deducted by the client\" on Settlement");
     nf(g2, "tds_rate", "Suggested TDS %", { min: "0", max: "30", step: "0.5", inputmode: "decimal" });
     var ts = input("text", c.tds_section || "194C", { maxlength: "7" }); ts.disabled = !c.can_edit; ctl.tds_section = { get: function () { return ts.value.trim().toUpperCase(); } };
-    g2.appendChild(field("Suggested section", ts));
+    g2.appendChild(field("Suggested section", ts)); if (!india()) g2.hidden = true;
     var g3 = group("Margin checks");
     nf(g3, "gap_pct", "Flag a cost category more than this % over the plan", { min: "0", max: "1000", step: "1", inputmode: "decimal" });
     nf(g3, "gap_abs", "… or more than this amount over the plan", { min: "0", step: "500", inputmode: "decimal" });
@@ -396,7 +399,7 @@
     if (has(c.margin_band)) {
       var tgt = has(c.target_margin_pct) ? c.target_margin_pct : (has(c.target_default) ? c.target_default : 25);
       nf(g3, "margin_band", "Traffic light: amber while the profit is up to this many points below the target", { min: "0", max: "50", step: "0.5", inputmode: "decimal" },
-        "Green = at or above the target margin (now " + tgt + "%" + (has(c.target_margin_pct) ? "" : ", the default") + "), amber = up to this many points below, red = more below or a loss. Change the target in the Target margin card.");
+        "Green = at or above the target margin (now " + tgt + "%" + (has(c.target_margin_pct) ? "" : ", the default") + "), amber = up to this many points below, red = more below or a loss. Change the target in Pricing & coupons.");
     }
     var g4 = group("Closed and cancelled events");
     chk(g4, "freeze_closed", "Use the frozen P&L for closed events (Business, Settlement, reports)");

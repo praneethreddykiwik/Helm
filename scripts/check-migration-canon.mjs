@@ -174,11 +174,12 @@ const GUARD = /do\s+\$a(42|156)guard\$[\s\S]{0,1200}?raise\s+exception/i;
 const DDL = /create\s+or\s+replace\s+function|create\s+policy|drop\s+policy|create\s+trigger|alter\s+table|^\s*grant\s|^\s*revoke\s/im;
 // the newest MANIFEST migration that (re)defines verify_and_consent: an APPLY-<n> paste copy of that
 // layer (or newer) is the current canonical body; an OLDER APPLY copy must refuse to run.
-const consentRe = /create\s+or\s+replace\s+function\s+public\.verify_and_consent(__base)?\s*\(/i;
-let newestConsent = 0;
+// R305 (0479): the outer wrapper (0260) and the __base layer (0479) each have their own newest file.
+const consentRes = [/create\s+or\s+replace\s+function\s+public\.verify_and_consent\s*\(/i, /create\s+or\s+replace\s+function\s+public\.verify_and_consent__base\s*\(/i];
+const newestConsent = [0, 0];
 for (const line of readFileSync(join(SUPA, 'migrations', 'MANIFEST'), 'utf8').split('\n')) {
   const m = line.match(/^forward\s+(supabase\/migrations\/(\d{4})_\S+\.sql)/);
-  if (m && consentRe.test(activeSql(readFileSync(join(ROOT, m[1]), 'utf8')))) newestConsent = Math.max(newestConsent, Number(m[2]));
+  if (m) consentRes.forEach((re, i) => { if (re.test(activeSql(readFileSync(join(ROOT, m[1]), 'utf8')))) newestConsent[i] = Math.max(newestConsent[i], Number(m[2])); });
 }
 let unguarded = 0, literalPw = 0;
 for (const f of walkAll(SUPA)) {
@@ -188,7 +189,7 @@ for (const f of walkAll(SUPA)) {
   const head = sql.slice(0, 4000);
   const applyN = (f.match(/\/APPLY-(\d{4})(?:-(\d{4}))?\.sql$/) || []);
   const applyTop = applyN[0] ? Number(applyN[2] || applyN[1]) : 0;
-  const redefinesConsent = consentRe.test(act) && !(applyTop && applyTop >= newestConsent);
+  const redefinesConsent = consentRes.some((re, i) => re.test(act) && !(applyTop && applyTop >= newestConsent[i]));
   const fullSchema = /\/full-schema\//.test(f) && DDL.test(act);
   if ((redefinesConsent || fullSchema) && !GUARD.test(head)) {
     fail(`${rel} ${redefinesConsent ? 'redefines verify_and_consent' : 'is a full-schema DDL file'} but has no executable refusal guard (a156guard) at the top`);

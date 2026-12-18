@@ -37,7 +37,7 @@ test('A3: it saves nothing, amounts follow Hide amounts, Esc closes, reduced mot
 test('A4: the event time is in step 1, saved only when changed here, never as a half-typed blank', () => {
   assert.match(FLOW, /<input id="c_time" type="time">/); assert.match(FLOW, /client:\["c_name"[^\]]*"c_date","c_time"/);
   assert.match(FLOW, /if\(tmNew!==origTime\) patch\.eventTime=tmNew\|\|null;/); assert.match(FLOW, /validity\.badInput \? origTime : x\.value/);
-  assert.match(FLOW, /qprev-when/); assert.match(FLOW, /\$\{whenNow\(\)\?`<div style="margin-top:2px">\$\{esc\(whenNow\(\)\)\}<\/div>`:''\}/);
+  assert.match(FLOW, /qprev-when/); assert.match(read('public/quote-doc.js'), /HC\.formatTime\(full\.eventTime\)/);
   assert.match(FLOW, /id="csTime"[\s\S]{0,220}Set the event time/);
   const send = FLOW.slice(FLOW.indexOf('async function sendApproval'), FLOW.indexOf('async function sendApproval') + 2600); assert.doesNotMatch(send, /c_time|timeTyped/, 'a reminder, never a block');
 });
@@ -48,6 +48,6 @@ test('A4: the time is on the booklet cover and facts, the approval page and the 
 });
 test('A4: the invitation offers the event date / time when it differs and changes nothing by itself', () => {
   const st = read('public/invite-studio.html');
-  assert.match(st, /id="whenSync" role="status" hidden/); assert.match(st, /n\.hidden=readOnly \|\| !\(dOff\|\|tOff\)/); assert.match(st, /\$\("#whenSyncBtn"\)\.addEventListener\("click",useEventWhen\)/);
+  assert.match(st, /id="whenSync" role="status" hidden/); assert.match(st, /n\.hidden=readOnly \|\| !\(dOff\|\|tOff\|\|pOff\.venue\|\|pOff\.address\)/); assert.match(st, /\$\("#whenSyncBtn"\)\.addEventListener\("click",useEventWhen\)/);
   const HC = require('../public/country-profile.js'); assert.equal(HC.toHHMM('7:00 PM'), '19:00'); assert.equal(HC.toHHMM('19:00:00'), '19:00');
 });

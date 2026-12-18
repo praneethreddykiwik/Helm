@@ -31,7 +31,10 @@ Helm checks these points for you. Each line shows ✓, ⚠ or ✗, with a tag sa
 | No refunds waiting | An approver can approve |
 | Vendor bills recorded | An approver can approve (a vendor closed without payment, with a reason, needs no bill) |
 | Crew attendance confirmed | An approver can approve. **Confirm attendance** on Closure passes it |
+| Credit held for the client | Warning only - apply it or give it back |
 | Vendors paid | Warning only - you can pay them after closing (a typed advance counts as paid) |
+
+A **cancelled** event can be closed too. It shows the money you kept and what you really paid out.
 
 ## Close the event
 - If everything is OK, press **Mark event closed & archived**.
@@ -40,6 +43,8 @@ Helm checks these points for you. Each line shows ✓, ⚠ or ✗, with a tag sa
 2. Write why the event should close anyway (at least 10 letters) - for example "Client paying the last instalment by bank on Monday". Your name is saved with it.
 3. Press **Request to close anyway**. The button now says **Close requested - waiting for approval**.
 4. Everyone who can approve gets a bell notification, an e-mail and a message in the event's team chat.
+
+The scores you give vendors and staff here show as an average on the **Vendors** and **Staff** lists.
 
 ## Approving or declining (approvers)
 1. Open the event's Closure page. The card **Close requested by … - waiting for approval** shows the reason and what was open.

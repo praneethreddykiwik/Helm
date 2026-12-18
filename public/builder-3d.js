@@ -1438,7 +1438,7 @@
     modelCache[url]={loading:true};
     if(!gltfLoader) gltfLoader=new THREE.GLTFLoader();
     gltfLoader.load(url, g=>{ modelCache[url]={scene:g.scene}; requestBuild(); toast('3D model loaded'); },
-      undefined, ()=>{ modelCache[url]={error:true}; toast('3D model failed to load'); });
+      undefined, ()=>{ modelCache[url]={error:true}; });   // the normal item is already on the floor
   }
   function fitModel(m, it){
     const box=new THREE.Box3().setFromObject(m), size=new THREE.Vector3(), ctr=new THREE.Vector3();
@@ -1448,16 +1448,16 @@
     m.position.set(-ctr.x*s, -box.min.y*s, -ctr.z*s);               // centre on origin, base on floor
     m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
   }
+  // the custom model once it is loaded; null while loading or when it failed, so the normal item is drawn (R305)
   function buildModelGroup(it){
-    const g=new THREE.Group(); const url=it.properties.model; const entry=modelCache[url];
-    if(entry && entry.scene){ const m=entry.scene.clone(true); fitModel(m, it); g.add(m); }
-    else { const ph=boxMesh(it.width,2,it.height,it.color,{transparent:true,opacity:.3}); ph.position.y=1; g.add(ph);
-      if(!entry || entry.error===undefined) loadModel(url); }
-    return g;
+    const url=it.properties.model, entry=modelCache[url];
+    if(entry && entry.scene){ const g=new THREE.Group(), m=entry.scene.clone(true); fitModel(m, it); g.add(m); return g; }
+    if(!entry) loadModel(url);
+    return null;
   }
 
   function buildFurniture(it, chairs){
-    if(it.properties && it.properties.model){ return buildModelGroup(it); }   // custom mesh replaces the primitive
+    if(it.properties && it.properties.model){ const cg=buildModelGroup(it); if(cg) return cg; }   // custom mesh replaces the primitive
     const LINEAR_RUN={fence:1, stagebarrier:1, barricade:1};   // line objects whose rails follow the width
     // r21 political layout: a fence / barrier line drawn top-to-bottom (1 ft wide, 222 ft long) is built along its
     // long side and turned a quarter - it used to come out as a 1 ft stub (the rails only follow the width)
@@ -2010,7 +2010,11 @@
     if(labelCache.size>LABEL_CACHE_MAX){ flushLabelCache(); flushBadgeCache(); }   // no clones are in the scene right now
     const num=window.HelmCaptureFrame.numberItems(store.items);
     const chairs=[];
-    chairs.push=function(){ if(this.length>=MAX_CHAIRS_3D) return this.length; return Array.prototype.push.apply(this,arguments); };   // never build more than we can draw
+    // never build more than we can draw. R305: above the limit the chairs are thinned evenly over the whole plan (the last
+    // blocks used to stay empty; the golden-ratio step never lines the gaps up into aisles) and a note says so; counts and price never come from here
+    const want=store.items.reduce((t,it)=>{ const p=it.properties||{}; return t+(p.rows&&p.cols ? Math.max(1,p.rows|0)*Math.max(1,p.cols|0) : Math.max(0,p.seats|0)); },0);
+    const share=want>MAX_CHAIRS_3D ? MAX_CHAIRS_3D/want : 1; let seen=0;
+    chairs.push=function(){ for(const c of arguments){ seen++; if(this.length<MAX_CHAIRS_3D && (share===1 || seen*0.6180339887%1<share)) this[this.length]=c; } return this.length; };
     for(const it of store.items){
       const g=buildFurniture(it, chairs);
       if(g){ g.position.set(sx(it.x+it.width/2),0,sz(it.y+it.height/2)); g.rotation.y=-(it.rotation||0)*Math.PI/180;
@@ -2022,13 +2026,22 @@
     }
     pruneScreenTextures();   // R135: free the textures of screens that changed or left the floor
     renderLegendCard(liveLabels==='numbers' ? num.legend : null);
-    buildChairs(chairs);
+    buildChairs(chairs); noteChairs(chairs.length, seen);
     if(!transform || !transform.dragging){ syncGizmoSnap(); updateGizmo(); }
     needsBuild=false;
   }
   // R49: one height table for the 3D build, the walkaround solids and the capture host (public/capture-frame.js ITEM_TOP)
   function objTopY(it){ return window.HelmCaptureFrame.itemTop(it); }
 
+  let chairNote=null;
+  function noteChairs(drawn, all){
+    if(drawn>=all){ if(chairNote) chairNote.hidden=true; return; }
+    if(!chairNote){ chairNote=document.createElement('div'); chairNote.className='chairs-note3d'; chairNote.setAttribute('role','status');
+      chairNote.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:52px;z-index:8;pointer-events:none;max-width:calc(100% - 28px);padding:5px 11px;border-radius:8px;font-size:12px;text-align:center;background:var(--panel,#fff);color:var(--ink,#1d2433);border:1px solid var(--line,#d5dbe6)';
+      stage.appendChild(chairNote); }
+    const n=v=>v.toLocaleString('en-IN');
+    chairNote.textContent='Large event: 3D shows '+n(drawn)+' of '+n(all)+' chairs, spread evenly.'; chairNote.hidden=false;
+  }
   function buildChairs(chairs){
     if(chairMesh){ root.remove(chairMesh); chairMesh.geometry.dispose(); chairMesh.material.dispose(); chairMesh=null; }
     const n=Math.min(chairs.length, MAX_CHAIRS_3D);
@@ -2066,7 +2079,8 @@
     }
     return out;
   }
-  function selectId(id){ if(store.selectedId===id && store.selectedIds.length===1) return; setSelection([id]); renderAll(); /* refreshes inspector + 3D */ }
+  function selectId(id){ if(store.selectedId===id && store.selectedIds.length===1) return; const none=!store.selectedIds.length; setSelection([id]); renderAll(); /* refreshes inspector + 3D */
+    if(none && typeof revealInspector==='function') revealInspector(); }
 
   /* ---------------- loop / resize / activation ---------------- */
   function resize(){ if(!R) return; const w=stage.clientWidth,h=stage.clientHeight; R.setSize(w,h,false); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); invalidate(); }

@@ -57,13 +57,15 @@ function extract(src, head) {
   for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}') { d--; if (!d) return src.slice(i, k + 1); } }
   throw new Error('unbalanced ' + head);
 }
-const SYNC = extract(BUILDER, 'async function syncQuotePricingNow(opts)');
+const SYNC = BUILDER.match(/let _quoteSeen=null, _syncBusy=Promise\.resolve\(\);/)[0] + '\n' + BUILDER.match(/const PRICE_CHANGED_MSG=.*/)[0] + '\n'
+  + ['function notePriceSeen(pr)', 'function priceMoved(latest)', 'async function syncQuotePricingNow(opts)'].map((h) => extract(BUILDER, h)).join('\n');   // R307: with the "changed elsewhere" check
 function sandbox({ approval = 'approved', status = 'quote', confirm = true, stored = { guests: 200, total: 182310 }, live = { guests: 150, total: 141010 } } = {}) {
   const calls = { updateMeta: [], save: [], confirm: [], toast: [] };
   const ctx = {
     window: { HelmRepriceGuard: G }, currentQuoteId: 'q1', _syncTimer: null, clearTimeout() {},
     currentPricing: null, currentClient: { guests: 150 }, currentQuoteRow: null, currentQuoteGuard: { approved: approval === 'approved', sent: approval === 'sent' },
-    _lastAutoOther: null, _repricePending: null, _repriceTold: false, inr, updateQuoteBadge() {},
+    RO: false, _sizingBefore: null, keepQuoteSizing: async (pr) => { calls.keep = pr; },   // R305: puts the typed plates / chairs back
+    takeQuotePrice: async () => {}, _lastAutoOther: null, _repricePending: null, _repriceTold: false, inr, updateQuoteBadge() {},
     toast: (m) => calls.toast.push(m),
     quotePricingNow: () => Object.assign({}, ctx.currentPricing, { guests: live.guests }),
     BPUI: { confirm: async (m, o) => { calls.confirm.push({ m, o }); return confirm; } },
@@ -95,7 +97,8 @@ await t('approved quote, Save & back: asks with the numbers; "Keep quote" writes
   assert.match(calls.confirm[0].m, /Layout changes the quote: guests 200 → 150, total Rs 1,82,310 → Rs 1,41,010\./);
   assert.equal(calls.confirm[0].o.okLabel, 'Update quote (new version)');
   assert.equal(calls.confirm[0].o.cancelLabel, 'Keep quote');
-  assert.equal(calls.confirm[0].o.title, 'Client approval will go stale');
+  assert.equal(calls.confirm[0].o.title, 'Client approval will go stale'); assert.equal(calls.confirm[0].o.reveal, true);
+  assert.equal(calls.keep.guests, 200, 'the screen goes back to what the quote is priced with');
   assert.equal(calls.updateMeta.length + calls.save.length, 0);
 });
 await t('approved quote, "Update quote (new version)": a quotation version is saved (save_quotation_version), no bare updateMeta', async () => {

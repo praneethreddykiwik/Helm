@@ -90,6 +90,8 @@
     var B = global.BPStore;
     if (!B || !B.chatRetention || !B.auth || !B.auth.user || !B.auth.user()) { if (++tries < 30) setTimeout(init, 1000); return; }
     started = true;
+    var role = null; try { role = await B.auth.role(); } catch (e) { role = null; }
+    if (role !== "admin") return;              // R311: studio admins only (the server refuses others) - no refused call for everyone else
     var v = null;
     try { v = await B.chatRetention.get(); } catch (e) { v = null; }
     if (!v || v.days == null) return;          // older database / not an admin: keep hidden

@@ -1,6 +1,6 @@
 -- r292-trial-manual-0471.sql -- R292: a SEPARATE free-trial manual (owner, 14 Dec 2026).
 -- Proves: the 14 trial chapters are loaded as their own edition (v6t, audience trial, keys t-), ASCII, pictures only as the figure
--- token, links only to trial chapters; the 50 v6 chapters stay edition v6 (the 2 trial-only ones kept but shown to nobody); a paid
+-- token, links only to trial chapters; the 55 v6 chapters stay edition v6 (the 2 trial-only ones kept but shown to nobody); a paid
 -- studio reads ONLY the paid manual (never a t- chapter, never Sign-up and free trial / After the trial); a trial studio (and a trial
 -- that ended without paying) reads ONLY the trial manual, role-filtered (sales gets the leads chapter, not money / settings / team);
 -- opening a chapter of the other edition = not_for_you, logged hidden; the trial chapter opens with the server watermark; the HQ
@@ -76,8 +76,8 @@ do $$ begin
     (select count(*) from public.manual_chapters where edition = 'v6t') = 14
     and not exists (select 1 from public.manual_chapters where edition = 'v6t' and (audience <> 'trial' or key not like 't-%' or coalesce(part, '') = '' or in_trial))
     and not exists (select 1 from public.manual_chapters where audience = 'trial' and edition <> 'v6t'));
-  perform pg_temp.res('02 the 50 v6 chapters stay edition v6; Sign-up and free trial + After the trial kept (text there) with audience none',
-    (select count(*) from public.manual_chapters where edition = 'v6') = 50
+  perform pg_temp.res('02 the 55 v6 chapters stay edition v6; Sign-up and free trial + After the trial kept (text there) with audience none',
+    (select count(*) from public.manual_chapters where edition = 'v6') = 55
     and (select string_agg(key, ',' order by key) from public.manual_chapters where audience = 'none') = 'after,trial'
     and not exists (select 1 from public.manual_chapters where audience = 'none' and char_length(body_html) < 200));
   perform pg_temp.res('03 trial text: ASCII, no img / script / style / handler, pictures only as the figure token, links only to trial chapters',
@@ -90,8 +90,8 @@ exception when others then perform pg_temp.su(); insert into _rs values ('1x', '
 -- ---- 2) paid studio ---------------------------------------------------------------------------------------------------------------
 do $$ declare k text; r jsonb; begin
   k := pg_temp.keys('a_admin@a.test');
-  perform pg_temp.res('04 paid admin: the 48 paid chapters - no t- chapter, no Sign-up and free trial, no After the trial',
-    (select count(*) from regexp_split_to_table(k, ',')) = 48 and (',' || k) not like '%,t-%' and (',' || k || ',') not like '%,trial,%'
+  perform pg_temp.res('04 paid admin: the 53 paid chapters - no t- chapter, no Sign-up and free trial, no After the trial',
+    (select count(*) from regexp_split_to_table(k, ',')) = 53 and (',' || k) not like '%,t-%' and (',' || k || ',') not like '%,trial,%'
     and (',' || k || ',') not like '%,after,%' and k like 'intro,%', k);
   r := pg_temp.open('a_admin@a.test', 't-welcome');
   perform pg_temp.res('05 paid admin opens a trial chapter: not_for_you, logged hidden', r ->> 'reason' = 'not_for_you'
@@ -129,7 +129,7 @@ do $$ declare k text; r jsonb; h text; begin
     pg_temp.keys('b_admin@b.test') = (select string_agg(key, ',' order by sort, key) from public.manual_chapters where edition = 'v6t'));
   perform pg_temp.trial(false);
   k := pg_temp.keys('b_admin@b.test');
-  perform pg_temp.res('15 the studio pays: the full paid manual at once, no trial chapter', (select count(*) from regexp_split_to_table(k, ',')) = 48
+  perform pg_temp.res('15 the studio pays: the full paid manual at once, no trial chapter', (select count(*) from regexp_split_to_table(k, ',')) = 53
     and (',' || k) not like '%,t-%', k);
 exception when others then perform pg_temp.su(); insert into _rs values ('3x', 'FAIL: '||sqlstate||' '||sqlerrm); end $$;
 
@@ -143,8 +143,8 @@ do $$ declare r jsonb; e text; begin
     pg_temp.keys('b_admin@b.test') = (select string_agg(key, ',' order by sort, key) from public.manual_chapters where edition = 'v6t'));
   update public.helm_manual_settings set enabled = true, preview_orgs = array[]::uuid[] where id;
   perform pg_temp.su(); r := public._r467_hq_state();
-  perform pg_temp.res('18 HQ state: paid 48, free-trial 14', (r ->> 'chapters')::int = 48 and (r ->> 'trial_chapters')::int = 14
-    and (r ->> 'paid_chapters')::int = 48 and r ->> 'marker_trial' = 'r292-0471', r::text);
+  perform pg_temp.res('18 HQ state: paid 53, free-trial 14', (r ->> 'chapters')::int = 53 and (r ->> 'trial_chapters')::int = 14
+    and (r ->> 'paid_chapters')::int = 53 and r ->> 'marker_trial' = 'r292-0471', r::text);
   perform pg_temp.su(); perform set_config('request.jwt.claims', '{"role":"anon"}', false); execute 'set role anon';
   begin perform public.manual_status(); e := 'ran'; exception when others then e := sqlstate; end;
   perform pg_temp.su();

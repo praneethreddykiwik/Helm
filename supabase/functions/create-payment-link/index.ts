@@ -12,7 +12,9 @@
 //     lock and reserves the 'created' row BEFORE Razorpay is called, so two clicks /
 //     two tabs can never mint two live links ('busy' → 409, or the same link back).
 //   * expire_by is set on every link; an open link is reused only while it is a real
-//     Razorpay link (plink_ id + rzp.io URL) for the CURRENT total and not near expiry.
+//     Razorpay link (plink_ id + rzp.io URL) for the amount due NOW and not near expiry.
+//   * R307 (0486): the amount is what is due now - the next unpaid instalment, else the balance - never the
+//     whole quote again after an advance. "paid" / "nothing_due" = nothing is left to pay.
 //   * when the total changed, the superseded links are cancelled at Razorpay too.
 //   * the approval token is NOT sent to Razorpay: callback_url is a token-free
 //     /approve.html?payment=done page (the token is a 30-day bearer secret).
@@ -142,7 +144,7 @@ Deno.serve(async (req) => {
     }
 
     const total = Number(b.amount);
-    const amount = Math.round(total * 100); // paise, from the server's quote total
+    const amount = Math.round(total * 100); // paise, what is due now (worked out by the server)
     const cl = (b.client && typeof b.client === "object") ? b.client : {};
     const email = EMAIL.test(String(cl.email || "")) ? String(cl.email) : "";
     const phone = normPhone(cl.phone, dial);
@@ -154,7 +156,7 @@ Deno.serve(async (req) => {
       method: "POST",
       body: JSON.stringify({
         amount, currency: "INR", accept_partial: false,
-        description: ("Event " + String(b.code || "")).slice(0, 2048),
+        description: ("Event " + String(b.code || "") + (b.label ? " - " + String(b.label).replace(/[\u0000-\u001f<>]/g, " ").slice(0, 80) : "")).slice(0, 2048),
         reference_id: String(b.payment_id),
         expire_by: Number(b.expire_by),
         customer: { name, email, contact },

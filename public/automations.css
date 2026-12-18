@@ -82,7 +82,7 @@
 #app #autoCard .au-ctl input[type=checkbox][role=switch]{margin:10px 0}
 #autoCard .au-go{display:inline-flex;align-items:center;justify-content:center;min-height:36px}
 
-/* R287: "Reminders & client messages" cards - On / Off pill + "Change in Automations" at the top of each card / fieldset */
+/* R287: Team reminders and Client messages cards - On / Off pill + "Change in Automations" at the top of each card / fieldset */
 .au-ref{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 10px;font-size:13px}
 .au-ref .au-state{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-3)}
 .au-ref .au-state.au-on{background:var(--accent-soft,#e6f4ea);border-color:transparent;color:var(--accent)}
@@ -92,3 +92,11 @@
 /* R288: once the On/Off pill is shown, the older "On / off: Automations -> ..." words would repeat it */
 .au-has-ref .au-onoff-l{display:none}
 .au-has-ref .au-onoff-only{display:none}
+/* R311: filter over the list + the row a "Change in Automations" link lands on */
+#autoCard .au-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px}
+#autoCard .au-fq{flex:1 1 220px;min-width:0;max-width:340px;height:36px;font-size:16px}
+#autoCard .au-fs{flex:0 0 auto;height:36px}
+#autoCard .au-fn{font-size:12px;color:var(--ink-3)}
+#autoCard .au-row[hidden],#autoCard .au-list[hidden],#autoCard .au-grp[hidden],#autoCard .au-none[hidden]{display:none}
+#autoCard .au-row.au-hit{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent);border-radius:8px;transition:background .3s}
+@media (min-width:768px){#autoCard .au-fq{font-size:14px}}

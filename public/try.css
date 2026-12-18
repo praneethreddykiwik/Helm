@@ -124,6 +124,9 @@ html[data-try-mode="3d"] #tryRotate{display:none}
 /* R247 (PERF-05): 12 px or larger - the Lighthouse "legible font sizes" check on phones */
 .try-legal{position:fixed;z-index:19;left:16px;bottom:10px;margin:0;font-size:12px;line-height:1.35;color:var(--try-ink-2);max-width:calc(100% - 420px)}
 .try-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* R309: the legal line wraps below 1280 px (3 lines on a tablet) - the hint stands above it, not on it */
+@media (max-width:1279px){.try-hint{bottom:50px}}
+@media (max-width:900px){.try-hint{bottom:66px}}
 .try-defs{position:absolute;width:0;height:0;overflow:hidden}
 .try-modes button:focus-visible,.try-btn:focus-visible,.try-units button:focus-visible,.try-cta:focus-visible,.try-logo:focus-visible{outline:2px solid var(--try-em);outline-offset:2px}
 

@@ -18,9 +18,9 @@
   "use strict";
   var CATALOG = [
     { code: "starter", name: "Starter", description: "Solo planners and decorators", monthly: 1999, yearly: 19990,
-      features: ["Up to 3 team members", "Leads, clients and follow-ups (CRM)", "2D layout builder and 3D view", "Quotes with tax and client approval links", "Tasks and event calendar"] },
+      features: ["Up to 3 team members, with roles and access for each", "Leads, clients and follow-ups (CRM)", "2D layout builder and 3D view", "Quotes with tax and client approval links", "Tasks, event calendar, team chat and crew app", "Inventory, stock check-out and shortages", "Client portal, booklet and invitation site", "Payments, settlement and profit per event"] },
     { code: "studio", name: "Studio", description: "Growing event companies", monthly: 4999, yearly: 49990,
-      features: ["Everything in Starter", "Up to 15 team members", "Roles and access matrix", "Inventory, stock check-out and shortages", "Client portal, booklet and invitation site"] },
+      features: ["Everything in Starter, the same tools", "Up to 15 team members instead of 3"] },
     { code: "enterprise", name: "Enterprise", description: "Multi-city teams and corporate studios", monthly: null, yearly: null,
       features: ["Everything in Studio", "Unlimited team members", "Multiple branches and countries, local tax rules", "Priority onboarding and data import help", "Audit log review and custom roles"] }
   ];

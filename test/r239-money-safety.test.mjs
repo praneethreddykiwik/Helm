@@ -140,10 +140,10 @@ t('3b voided rows are left out of every page total (lists filter them; the histo
 t('3c Undo paid (logistics) + Reverse (settlement receipts) add a reversing entry; credit on account on an overpayment; Freeze now', () => {
   assert.match(LOG, /data-mundo="\$\{esc\(m\.id\)\}"/); assert.match(LOG, /BPStore\.moneySafety\.undoPaid\(b\.dataset\.mundo,why,/);
   assert.match(UI, /await M\.reverse\(p\.id, why, key\)/);
-  assert.match(SET, /BPStore\.moneySafety\.recordWithCredit\(id, amt, "cash", "Settlement payment", cKey\)/);
+  assert.match(SET, /BPStore\.moneySafety\.recordWithCredit\(id, amt, how, note, cKey\)/);
   assert.match(UI, /M\.setFreeze\(id, !fr\.frozen, why\)/); assert.match(UI, /M\.applyCredit\(c\.id\)/); assert.match(UI, /M\.refundCredit\(c\.id, why\)/);
   assert.match(SET, /<div data-msf-mount="settlement" id="moneySafety" hidden><\/div>/);
-  assert.match(SET, /<script src="money-lock-ui\.js\?v=3"><\/script><script src="money-safety-ui\.js\?v=1"><\/script>/);
+  assert.match(SET, /<script src="money-lock-ui\.js\?v=5"><\/script><script src="money-safety-ui\.js\?v=1"><\/script>/);
   assert.match(SET, /money-lock\.css\?v=2"/);
 });
 t('3d money-safety-ui.js: DOM only (no innerHTML), every amount data-money (Hide amounts), hidden on a database without 0404', () => {

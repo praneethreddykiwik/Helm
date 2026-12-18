@@ -69,10 +69,10 @@ t('flow keeps / derives GST place of supply (inter-state -> IGST), never forces 
   assert.equal(B().tax.placeOfSupply('Telangana', 'Karnataka'), 'inter');
 });
 t('invoice: Place of supply row, discount before GST, dd/mm/yyyy dates', () => {
-  const q = read('public/quotes.html');
+  const q = read('public/quote-doc.js');   // R305: one document for the list and the flow
   assert.match(q, /Place of supply<\/td>/);
-  assert.ok(q.indexOf('<td>Discount</td>') < q.indexOf('${tax}`:""}'));
-  assert.match(q, /BPStore\.fmtDateIN\(terms\.balanceDue\)/);
+  assert.ok(q.indexOf('discountLines(p, t)') > 0 && q.indexOf('discountLines(p, t)') < q.indexOf('${tax}` : ""}'));
+  assert.match(q, /date\(terms\.balanceDue\)/); assert.match(q, /S\.fmtDateIN\(d\)/);
 });
 t('amount in words: Indian numbering', () => {
   assert.equal(B().amountInWords(306800), 'Rupees Three Lakh Six Thousand Eight Hundred only');

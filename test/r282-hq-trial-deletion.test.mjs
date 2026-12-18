@@ -147,6 +147,6 @@ t('demo (localhost only): a made-up list with every status, no e-mail / phone; p
   assert.doesNotMatch(blk, /@|\+91/);
   assert.match(PT, /\{ sel: "#gSearch", title: "Search studios and people", desc: "[^"]*an HQ page \(billing, sign-ups, trial deletion\)[^"]*" \}/);   // r282 (0462): one box for pages too
   assert.match(CSS, /#vApp button\.lnk\{/);
-  assert.match(H, /<script src="hq\.js\?v=53"><\/script>/); assert.match(H, /hq-responsive\.css\?v=5/); assert.match(J, /hq-demo\.js\?v=11/);   // r282 (0462) bumped
+  assert.match(H, /<script src="hq\.js\?v=56"><\/script>/); assert.match(H, /hq-responsive\.css\?v=5/); assert.match(J, /hq-demo\.js\?v=11/);   // r282 (0462) bumped
 });
 console.log(`r282-hq-trial-deletion: ${n} checks OK`);

@@ -27,10 +27,12 @@ header.sh.sh.sh-fixed{position:fixed;inset:0 0 auto}
 .sh-link{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:99px;border:0;background:none;font:inherit;font-size:15px;font-weight:500;color:inherit;cursor:pointer;text-decoration:none;transition:background .3s var(--sh-ease)}
 .sh-link:hover,.sh-link[aria-expanded=true]{background:rgba(16,21,17,.06)}
 .sh-link svg{font-size:14px;transition:transform .4s var(--sh-ease)}.sh-link[aria-expanded=true] svg{transform:rotate(180deg)}
-.sh-mega{position:absolute;left:50%;top:calc(100% + 10px);width:min(760px,calc(100vw - 48px));transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .35s var(--sh-out),transform .45s var(--sh-out),visibility 0s linear .45s;z-index:5}
+.sh-mega{position:absolute;left:50%;top:calc(100% + 10px);width:min(760px,calc(100vw - 48px));transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .35s var(--sh-out),transform .45s var(--sh-out),visibility 0s linear .45s;z-index:5;pointer-events:none}
 .sh-mega.sh-sm{width:min(520px,calc(100vw - 48px))}
-.sh-mi.open .sh-mega{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
-.sh-mega-in{display:grid;grid-template-columns:1fr 230px;gap:10px;padding:10px;border-radius:24px;background:rgba(255,255,255,.97);box-shadow:0 40px 80px -30px rgba(20,48,34,.35),0 0 0 1px var(--sh-line)}
+.sh-mi.open .sh-mega{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s;pointer-events:auto}
+/* R301: a closing panel takes no pointer (it popped open again); the 10px gap under the name belongs to the open panel */
+.sh-mega::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.sh-mega-in{display:grid;grid-template-columns:1fr 230px;gap:10px;padding:10px;border-radius:24px;background:#fff;box-shadow:0 40px 80px -30px rgba(20,48,34,.35),0 0 0 1px var(--sh-line)}
 .sh-mega.sh-sm .sh-mega-in{grid-template-columns:1fr}
 .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 .sh-item{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;padding:10px 12px;border-radius:14px;text-decoration:none;transition:background .3s var(--sh-ease)}
@@ -57,7 +59,7 @@ a.sh-btn-pill,a.sh-btn-dark{color:#fff}
 .sh-burger span:first-child{top:18px}.sh-burger span:last-child{top:25px}
 .sh-burger[aria-expanded=true] span:first-child{transform:translateY(3.5px) rotate(45deg)}
 .sh-burger[aria-expanded=true] span:last-child{transform:translateY(-3.5px) rotate(-45deg)}
-body.sh-lock{overflow:hidden}
+body.sh-lock{overflow:visible}html:has(body.sh-lock){overflow:hidden}   /* R305: locked on <html>, so the sticky header stays on screen when the page was scrolled */
 
 /* tablets + phones: burger opens a full-height sheet (home.css @media max-width:1023px) */
 @media (max-width:1023px){
@@ -68,6 +70,7 @@ body.sh-lock{overflow:hidden}
   .sh.sh-open .sh-link{width:100%;justify-content:space-between;font-size:22px;font-weight:700;padding:14px 4px;border-radius:0;background:none}
   .sh-mega,.sh-mi.open .sh-mega{position:static;width:auto;transform:none;opacity:1;visibility:visible;display:none;transition:none}
   .sh-mi.open .sh-mega{display:block;padding-bottom:12px}
+  .sh-mega::before{display:none}
   .sh-mega-in{grid-template-columns:1fr;box-shadow:none;background:#fff}
   .sh-feat{display:none}
   .sh.sh-open .sh-mcta{display:grid;gap:10px;margin-top:20px}

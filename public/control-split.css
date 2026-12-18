@@ -66,6 +66,8 @@
 
 /* ---- page header + cards ---- */
 .cs-main{min-width:0}
+/* R309: the page header is sticky - a section or a card that is scrolled to the top stops below it, never under it */
+.cs-main,.cs-main .card{scroll-margin-top:calc(var(--hb-top,60px) + var(--sp-3,12px))}
 #app.cs-on .cs-head{display:block;margin:0 0 var(--sp-5,24px);padding-bottom:var(--sp-4,16px);border-bottom:1px solid var(--line,#e8e3db)}
 .cs-head h2{margin:0;font-size:var(--fs-xl,20px);font-weight:600;letter-spacing:-.01em;color:var(--ink,#1c1a1f)}
 .cs-head p{margin:4px 0 0;font-size:var(--fs-sm,13px);color:var(--ink-3,#6b6573);max-width:62ch}
@@ -154,3 +156,88 @@ html:not(.helm-trial) #app .p-cro .p-ctrial,html.helm-trial #app .p-cro .p-cgo{d
 #pane-notify .table-scroll{background:linear-gradient(to right,var(--panel,#fff) 30%,transparent) left/24px 100% no-repeat local,linear-gradient(to left,var(--panel,#fff) 30%,transparent) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.14),transparent) left/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.14),transparent) right/10px 100% no-repeat scroll}
 /* R290 (app audit #19): Import buttons wrap inside the card on phones (they ran past the card edge) */
 #app.cs-on .card .actions:has(#imp_staff){display:flex;flex-wrap:wrap;gap:8px}
+
+/* R306: between phone and desktop the form rows had three columns that did not fit beside the settings menu (fields hung over the card) */
+#app.cs-on .grid > .fld{min-width:0}
+#app.cs-on .grid > .fld :is(input,select,textarea){min-width:0;max-width:100%}
+@media (min-width:561px) and (max-width:1180px){#app.cs-on .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== R308: one look for every card =====
+   title, one line of explanation, fields in two even columns (one on phones), Save at the bottom right. */
+#app.cs-on .cs-main .grid:not(.apg-grid),#app.cs-on .cs-main .cmgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+#app.cs-on .cs-main .grid.s-56f4356{margin-top:12px}
+#app.cs-on .cs-main .card .mnote,#app.cs-on .cs-main .card .lock-note{max-width:76ch;line-height:1.45}
+#app.cs-on .cs-main .card > h3{margin-bottom:4px}
+#app.cs-on .cs-main .card > h3 + .mnote{margin:0 0 16px}
+#app.cs-on .cs-main .card .cs-gh{margin:28px 0 4px;padding:0;font-size:14px;font-weight:600;line-height:1.35;text-transform:none;letter-spacing:0;color:var(--ink,#1c1a1f)}
+#app.cs-on .cs-main .card .cs-gh + .grid,#app.cs-on .cs-main .card .cs-gh + .hpf-grid{margin-top:12px}
+#app.cs-on .cs-main .card .cs-gh + .mnote{margin:0 0 12px}
+#app.cs-on .cs-main #slugBox .cs-gh{margin-top:0}
+/* "same as your city": hidden together with its button once a different place is typed (control.html toggles the button) */
+#app.cs-on .cs-locrow:has(#o_locown[hidden]){display:none}
+#app.cs-on .cs-locrow .p-clbl{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--ink-2,#3d3842)}
+#app.cs-on .cs-locrow .loc-link{align-self:flex-start;text-align:left;margin:0}
+/* Save: bottom right, over a thin line, in every card */
+#app.cs-on .cs-main .card :is(.trm-foot,.pst-foot,.cmfoot,.ibs-actions){display:flex;flex-direction:row;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-2,var(--line,#e8e3db))}
+#app.cs-on .cs-main .card :is(.trm-foot) > .trm-msg{order:-1;margin:0;flex:1 1 200px}
+#app.cs-on .cs-main .card .acc-foot{justify-content:space-between;flex-wrap:wrap}
+#app.cs-on .cs-main .card .btn.primary:disabled{opacity:.55}
+/* groups inside a card */
+#app.cs-on .cs-main .card fieldset:is(.cmset,.au-set,.lv-set,.dlv-set,.evr-set,.pst-set,.mlk-group){border:1px solid var(--line-2,var(--line,#e8e3db));border-radius:10px;padding:12px 16px 16px;margin:16px 0 0;min-width:0}
+#app.cs-on .cs-main .card fieldset:is(.cmset,.au-set,.lv-set,.dlv-set,.evr-set,.pst-set,.mlk-group) > legend{padding:0 6px;font-size:13px;font-weight:600;color:var(--ink,#1c1a1f)}
+#eveCard .evr-set br{display:none}
+#eveCard .evr-set label{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:var(--ink,#1c1a1f)}
+#eveCard .evr-row,#evrCard .evr-row{font-size:13px}
+/* Plan & billing: the Helm details use the same field size as the other cards */
+#app.cs-on #accCard .hpf .hpf-i{min-height:38px;height:38px;padding:0 10px;font-size:14px;border-radius:8px}
+#app.cs-on #accCard .hpf .hpf-l{font-size:12px;font-weight:500;color:var(--ink-2,#3d3842);margin-bottom:5px}
+#app.cs-on #accCard .hau-btn{min-height:38px;height:38px;padding:0 16px;font-size:13px;font-weight:600;border-radius:8px}
+#app.cs-on #accCard .acc-group:first-child .cs-gh{margin-top:8px}
+/* folded parts: one line with a small arrow; a dot when something inside is not saved yet */
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold){border-top:1px solid var(--line-2,var(--line,#e8e3db));margin:0}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold) > summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 2px;box-sizing:border-box;list-style:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink,#1c1a1f)}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold) > summary::-webkit-details-marker{display:none}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold) > summary::before{content:"";flex:0 0 7px;width:7px;height:7px;margin:0 3px;border-right:2px solid var(--ink-3,#6b6573);border-bottom:2px solid var(--ink-3,#6b6573);transform:rotate(-45deg)}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold)[open] > summary::before{transform:rotate(45deg)}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold) > summary:hover{color:var(--accent,#047857)}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold) > summary:focus-visible{outline:2px solid var(--accent,#047857);outline-offset:1px;border-radius:6px}
+#app.cs-on .cs-main :is(.cs-fold,.lxwhich,.ip-type,.mpk-fold)[open]{padding-bottom:16px}
+#app.cs-on .cs-main .lxwhich + .lxwhich{border-bottom:1px solid var(--line-2,var(--line,#e8e3db))}
+#app.cs-on #accCard .cs-fold{margin-top:8px} #app.cs-on #accCard .cs-fold + .cs-fold{margin-top:0}
+#app.cs-on .cs-main fieldset .cs-fold{margin-top:12px} #app.cs-on .cs-main fieldset .cs-fold[open]{padding-bottom:0}
+#app.cs-on .cs-main details.cs-has-edit > summary::after{content:"";flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--warn,#d97706)}
+#app.cs-on .cs-main .mpk-fold{margin-top:12px} #app.cs-on .cs-main .mpk-fold[open]{padding-bottom:0}
+#app.cs-on .cs-main .ip-tag{font-weight:400;color:var(--ink-3,#6b6573)}
+@media (max-width:640px){
+  #app.cs-on .cs-main .grid:not(.apg-grid),#app.cs-on .cs-main .cmgrid{grid-template-columns:minmax(0,1fr)}
+  #app.cs-on .cs-main .card .actions{flex-wrap:wrap;gap:8px}
+  #app.cs-on .cs-main .card .actions > .primary:only-child{width:100%;min-height:44px}
+}
+#app.cs-on .cs-head p{max-width:96ch}
+#commsCard .au-has-ref .fld:has(> .au-onoff-only){display:none}
+#sinCard :is(label,legend,.trm-chk,span,b){font-size:13px}
+.trm-explain{max-width:84ch;color:var(--ink-3,#6b6573)}
+#app.cs-on .cs-main #trmCard input[type=text]{height:38px;font-size:14px}
+#mlkCard .mlk-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+#mlkCard .mlk-group .mlk-check{grid-column:1/-1}
+#app.cs-on #mlkCard .mlk-group :is(input:not([type=checkbox]),select){height:38px;min-height:38px;font-size:14px}
+#app.cs-on .cs-main .lxmove{margin-top:16px}
+@media (max-width:640px){#mlkCard .mlk-group{grid-template-columns:minmax(0,1fr)}}
+#app.cs-on .cs-main .mnote a{text-decoration:underline;text-underline-offset:2px}
+@media (max-width:640px){
+  #app.cs-on #nf_table tr.ngrp,#app.cs-on #nf_table tr.ngrp th{display:block;width:100%;box-sizing:border-box;margin:0;padding:0;border:0}
+  #app.cs-on #nf_table tr.ngrp .ngb{width:100%;min-height:44px;border-bottom:1px solid var(--line-2,var(--line,#e8e3db))}
+  #app.cs-on .cs-main .card :is(.cmfoot,.pst-foot,.trm-foot) > .primary{flex:1 1 100%;min-height:44px}
+}
+/* R308: the menu is longer now, so rows sit closer together; a soft fade at the bottom shows there is more to scroll */
+@media (min-width:821px){
+  .cs-aside{gap:12px;padding-bottom:0;scrollbar-width:thin;max-height:calc(100vh - 96px)}
+  .cs-nav{gap:10px}
+  .cs-group{gap:0}
+  .cs-group-h{margin-bottom:2px}
+  #app.cs-on .cs-nav a{padding:5px 10px}
+  .cs-aside::after{content:"";position:sticky;bottom:0;flex:0 0 24px;margin-top:-12px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--bg,#f4f7f6))}
+}
+/* R311: Roles & access groups fold (control.html renderMatrix); the count sits beside the name */
+#app.cs-on .cs-main .rm-fold > summary .ngc{font-weight:500;color:var(--ink-3,#6b6573);font-size:12px}
+#app.cs-on .cs-main .rm-fold .rm-sec{margin-top:0}

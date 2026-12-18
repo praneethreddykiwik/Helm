@@ -225,6 +225,10 @@ aside{background:var(--panel);flex:0 0 auto;display:flex;flex-direction:column;m
 @media (prefers-reduced-motion:reduce){.nstep-btn{transition:none}}
 /* ---- R71: drag-to-resize section dividers (splitter) ---- */
 .right.has-resizers .pricebox{border-bottom:0}
+/* R305: while an item is selected its fields get (nearly) the whole panel and the panel scrolls; the Inspector used to be a
+   thin strip under the price list on a laptop or an iPad */
+aside.right.item-on:not(.collapsed){overflow-y:auto}
+aside.right.item-on>.scroller{flex:1 0 auto;height:calc(100% - 40px);min-height:calc(100% - 40px)}
 .insp-resizer{position:relative;flex:0 0 auto;height:9px;margin:-1px 0;cursor:row-resize;touch-action:none;z-index:4}
 .insp-resizer::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;transform:translateY(-50%);
   background:var(--line);transition:background .12s,height .12s}
@@ -531,6 +535,8 @@ header .kbd{font-size:11px;white-space:nowrap}
   /* header scrolls horizontally on phones — float the menus instead of clipping them */
   .hmenu[open] .hmenu-pop{position:fixed;top:48px;right:10px}
 }
+/* R305: More wraps to the left edge on an upright iPad - builder.js then opens its menu to the right, not off the screen */
+.hmenu.flip>.hmenu-pop{left:0;right:auto}
 /* toolbox one-line hint */
 .hint.hint1{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;line-height:1.3}
 .hint1[hidden]{display:none}
@@ -795,7 +801,7 @@ header.hx .tmenu-pop #customBtn{justify-content:center}
 details.state[hidden]{display:none}
 
 /* brand kit symbol (as-is) replaces the old gradient tile */
-.brand .mark{background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat !important;border-radius:0 !important;box-shadow:none !important}
+.brand .mark{background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat !important;border-radius:0 !important;box-shadow:none !important}
 
 /* ===================== r20: the one-row header is back ===================== */
 /* r20 (owner): the r19 two-row header is reverted to the earlier single header (Render was not visible there). Kept

@@ -30,20 +30,37 @@
       $('.mlink', li).setAttribute('aria-expanded', 'false');
     });
   }
+  // R301: a menu opens on hover only when the pointer RESTS on its name. It used to open the moment the pointer crossed the
+  // header, and the panel then covered the page under it (on /contact-sales: the Name box) with the pointer already inside,
+  // so it never closed. rest(): looks every `every` ms; moved less than 6 px since the last look = resting.
+  function rest(el, every, then) {
+    var x = 0, y = 0, px = null, py = null, t = null;
+    function look() { if (px !== null && Math.abs(x - px) < 6 && Math.abs(y - py) < 6) { stop(); then(); return; } px = x; py = y; t = setTimeout(look, every()); }
+    function move(e) { x = e.clientX; y = e.clientY; }
+    function stop() { clearTimeout(t); t = null; el.removeEventListener('mousemove', move); }
+    return { start: function (e) { stop(); move(e); px = x; py = y; el.addEventListener('mousemove', move); t = setTimeout(look, every()); }, stop: stop };
+  }
+  function anyOpen() { return megas.some(function (li) { return li.classList.contains('open'); }); }
   megas.forEach(function (li) {
-    var btn = $('.mlink', li), t = null;
+    var btn = $('.mlink', li), t = null, hoverAt = 0, hover = null;
     btn.addEventListener('click', function () {
+      if (hover) hover.stop();
+      // a mouse click right after the hover opened the panel: keep it open instead of toggling it shut (as in site-header.js)
+      if (finePointer && !mobile() && li.classList.contains('open') && Date.now() - hoverAt < 600) return;
       var open = !li.classList.contains('open');
       closeMegas(li);
       li.classList.toggle('open', open);
       btn.setAttribute('aria-expanded', String(open));
     });
     if (finePointer) {
-      li.addEventListener('mouseenter', function () { if (mobile()) return; clearTimeout(t); closeMegas(li); li.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); });
-      li.addEventListener('mouseleave', function () { if (mobile()) return; t = setTimeout(function () { li.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }, 160); });
+      hover = rest(li, function () { return anyOpen() ? 50 : 110; }, function () { if (mobile()) return; closeMegas(li); hoverAt = Date.now(); li.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); });
+      li.addEventListener('mouseenter', function (e) { if (mobile()) return; clearTimeout(t); if (!li.classList.contains('open')) hover.start(e); });
+      li.addEventListener('mouseleave', function () { hover.stop(); if (mobile()) return; t = setTimeout(function () { li.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }, 220); });
     }
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.has-mega')) closeMegas(); });
+  // R301: going to (or typing in) a field of the page closes an open menu, so it never lies over the form
+  ['focusin', 'input'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (!mobile() && !nav.contains(e.target)) closeMegas(); }); });
   function setMenu(open) {
     burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
@@ -375,6 +392,8 @@
       var d = document.createElement('div'); d.className = 'fr';
       var l = document.createElement('label'); l.htmlFor = id; l.textContent = label; d.appendChild(l); d.appendChild(input); return d;
     }
+    // R301: true when the BROWSER filled this box (autofill), not a bot - a real person’s message must not be thrown away
+    function autofilled(el) { return [':autofill', ':-webkit-autofill'].some(function (s) { try { return el.matches(s); } catch (e) { return false; } }); }
     function inp(id, type, attrs) {
       var i = document.createElement('input'); i.id = id; i.type = type;
       Object.keys(attrs || {}).forEach(function (k) { i.setAttribute(k, attrs[k]); }); return i;
@@ -385,7 +404,7 @@
     var anchor = studioRow ? studioRow.nextSibling : form.firstChild;
     form.insertBefore(fld('cf-e', 'Work e-mail', email), anchor);
     form.insertBefore(fld('cf-p', 'Phone (optional)', phone), anchor);
-    var trap = inp('cf-w', 'text', { name: 'website', tabindex: '-1', autocomplete: 'off' });
+    var trap = inp('cf-w', 'text', { name: 'cf-hp', tabindex: '-1', autocomplete: 'off', 'data-1p-ignore': '', 'data-lpignore': 'true', 'data-bwignore': '' });
     var trapBox = document.createElement('div'); trapBox.setAttribute('aria-hidden', 'true');
     trapBox.style.position = 'absolute'; trapBox.style.left = '-10000px'; trapBox.style.width = '1px'; trapBox.style.height = '1px'; trapBox.style.overflow = 'hidden';
     trapBox.appendChild(trap); form.appendChild(trapBox);
@@ -407,7 +426,7 @@
       if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) return Promise.resolve(window.SUPABASE_CONFIG);
       if (cfgP) return cfgP;
       cfgP = new Promise(function (res) {
-        var s = document.createElement('script'); s.src = '/config.js?v=116';
+        var s = document.createElement('script'); s.src = '/config.js?v=117';
         s.onload = function () { res(window.SUPABASE_CONFIG || {}); }; s.onerror = function () { cfgP = null; res({}); };
         document.head.appendChild(s);
       });
@@ -455,7 +474,7 @@
       var topic = form.topic ? form.topic.value : '';
       var body = { name: n, email: em, phone: ph || null, company: st, message: (topic ? "I'd like: " + topic + '\n\n' : '') + m,
         plan: /enterprise/i.test(topic) ? 'enterprise' : null, consent: true, source: 'home' };
-      if (trap.value) body.website = trap.value;
+      if (trap.value && !autofilled(trap)) body.website = trap.value;
       if (btn) btn.disabled = true;
       var cfg = {};
       loadCfg().then(function (c) { cfg = c || {}; return loadCap(); }).then(function (cap) {
@@ -1895,7 +1914,9 @@
    scroll was running and the link stopped short. Now, on a tap: (1) the sections between the screen and the
    target render first, so the browser's own anchor scroll (smooth, or instant with reduced motion; the URL
    hash and focus behave as before) aims at the real position; (2) when the scroll settles, if the target
-   has moved meanwhile, a second short scroll corrects it (up to three times). */
+   has moved meanwhile, a second short scroll corrects it (up to three times).
+   R305: the same when the page is OPENED with a section in its address (/#contact, /#faq - how every other page
+   links here): the position is corrected while the page finishes loading, until the visitor scrolls, taps or types. */
 (function () {
   'use strict';
   var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1912,6 +1933,31 @@
       if (still >= 8 || ++n > 900) cb(); else requestAnimationFrame(tick);
     })();
   }
+  function offBy(target) {   // how far the target is from where it should rest
+    return target.getBoundingClientRect().top - px(getComputedStyle(document.documentElement).scrollPaddingTop) - px(getComputedStyle(target).scrollMarginTop);
+  }
+  function landOnLoad() {
+    var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    var target = id && document.getElementById(id), navs = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+    if (!target || id === 'top' || id === 'main' || !target.closest('main')) return;
+    if (navs[0] && navs[0].type !== 'navigate') return;   // reload / back: the browser puts the visitor back where they were
+    var my = ++job, t0 = Date.now(), EV = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function stop() { EV.forEach(function (n) { window.removeEventListener(n, stop, true); }); if (my === job) { job++; release(); } }
+    EV.forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true }); });
+    release();
+    Array.prototype.forEach.call(document.querySelectorAll(CV), function (s) {   // every section above the target gets its real height first
+      if (s === target || (s.compareDocumentPosition(target) & 4)) { s.style.setProperty('content-visibility', 'visible'); forced.push(s); }
+    });
+    (function again() {
+      settle(function () {
+        if (my !== job) return;
+        var off = offBy(target), root = document.documentElement;
+        if (Math.abs(off) > 1 && !(off > 0 && window.scrollY >= root.scrollHeight - window.innerHeight - 1)) window.scrollTo({ top: window.scrollY + off, behavior: 'instant' });
+        if (Date.now() - t0 < 3500) setTimeout(again, 250); else stop();   // late parts (photo strip, pinned rows) can still move it
+      });
+    })();
+  }
+  if (location.hash.length > 1) { if (document.readyState === 'complete') landOnLoad(); else window.addEventListener('load', landOnLoad); }
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('a[href^="#"]');

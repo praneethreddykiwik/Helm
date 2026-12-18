@@ -161,9 +161,9 @@ assert.match(quotes, /HelmSizing\.quoteChairs\(cl,pr,seats\)/);
 assert.match(quotes, /pricing = \{ \.\.\.p, computed:t, total:t\.total, client, chairsManual, otherAuto: prevPr\.otherAuto, supplier: prevPr\.supplier \}/);
 // builder: Custom Event dialog re-reads the quote on every open; writes chairs back; ?gen never beats saved guests
 assert.match(bjs, /if\(!wasOpen\) _ceFresh=true;/);
-assert.match(bjs, /if\(currentQuoteId\) fill\('c_chairs', quoteChairsNow\(\)\)/);
-assert.match(bjs, /\$\('#c_chairs'\)\.addEventListener\('change',\(\)=>\{ const v=\$\('#c_chairs'\)\.value; if\(v!=='' && \+v>=1 && currentQuoteId && !RO\) setQuoteChairs\(v\); \}\);/);
-assert.match(bjs, /ceAutoFill\(\); resetQuoteChairs\(\);/);
+assert.match(bjs, /if\(currentQuoteId && !none\) fill\('c_chairs', quoteChairsNow\(\)\)/);
+assert.match(bjs, /\$\('#c_chairs'\)\.addEventListener\('change',\(\)=>\{ const v=\$\('#c_chairs'\)\.value; if\(v!=='' && \+v>=1 && currentQuoteId && !RO && !quoteHasNoChairs\(\)\) setQuoteChairs\(v\); \}\);/);
+assert.match(bjs, /ceAutoFill\(\); if\(!quoteHasNoChairs\(\)\) resetQuoteChairs\(\);/);
 assert.match(bjs, /if\(guests && PRICING\.guests==null\)\{ PRICING\.guests=guests;/);
 assert.match(bjs, /renderPrice\(\); syncChairsPanel\(\); \}catch\(e\)\{\}   \/\/ R9/);
 for (const f of ['public/builder.html', 'public/flow.html', 'public/capture.html']) {
@@ -192,11 +192,11 @@ console.log(`r9-sizing-matrix: ${n} generated layouts + sizing cases OK`);
   assert.match(bjs, /qp=quotePricingNow\(\); qt=BPStore\.pricing\.quoteTotal\(qp\);/);
   assert.match(bjs, /Décor \/ setup <span class="q">set on quote<\/span>/);
   assert.match(flow, /otherAuto:\(ev\.pricing&&ev\.pricing\.otherAuto!=null\)/);
-  // 0 chairs rejected (min 1) everywhere a chairs value is typed
+  // R307 (owner): the PRICED chairs may be 0 (the venue gives them); seats to DRAW still start at 1
   assert.equal((bjs.match(/if\(!chairsOk\(o\.chairs\)\) return;/g) || []).length, 2);
-  assert.match(bjs, /if\(!\(n>=1\)\)\{ toast\(CHAIRS_MIN_MSG\)/);
-  assert.match(bjs, /id="bChairs" type="number" min="1"/);
+  assert.match(bjs, /if\(!\(n>=0\)\)\{ toast\(/);
+  assert.match(bjs, /id="bChairs" type="number" min="0"/);
   assert.match(rd('public/builder.html'), /id="c_chairs" min="0"/);   // R10: min 0 so the global hardener never turns a typed 0 into 1 — chairsOk rejects it
-  assert.match(flow, /id="q_chairs" type="number" min="1"/);
+  assert.match(flow, /id="q_chairs" type="number" min="0"/);
 }
 console.log('r9-sizing-matrix: décor/setup + chairs-min checks OK');

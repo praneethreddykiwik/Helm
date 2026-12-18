@@ -65,7 +65,7 @@ t('B20 review: a step-1 save clears a step 7 / 8 error it painted; hints + badge
   assert.match(read('public/invite-site-share.js'), /el\("div", "ish-log-h", "Send history"\); logH\.hidden = true;/);
 });
 t('B6: loadAll loads the coupons BEFORE seedQuote; the stored code is upper-case', () => {
-  const la = between(FLOW, '  async function loadAll(){', '    stampNewQuoteTax();');
+  const la = between(FLOW, '  async function loadAll(){', 'stampNewQuoteTax();');
   assert.match(la, /const couponsP=loadCoupons\(\);/);
   assert.ok(la.indexOf('await couponsP;') >= 0 && la.indexOf('await couponsP;') < la.indexOf('seedQuote();'), 'coupons awaited before seeding');
   assert.match(FLOW, /couponCode:appliedCoupon\?appliedCouponCode:normCoupon\(/);

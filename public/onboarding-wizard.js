@@ -53,7 +53,7 @@
     } catch (e) {}
     try {
       const H = global.HelmCountry; const p = H && (typeof H.get === "function" ? H.get(cc) : typeof H.profile === "function" ? H.profile(cc) : H[cc]);
-      if (p && typeof p === "object") {
+      if (p && typeof p === "object" && (!p.code || p.code === cc)) {   // R305: HelmCountry answers "India" for a country it does not list
         if (typeof p.currency === "string" && /^[A-Z]{3}$/.test(p.currency)) out.currency = p.currency;
         const tz = p.timezone || p.tz; if (typeof tz === "string" && validTz(tz)) out.timezone = tz;
         const tn = p.taxName || p.tax; if (typeof tn === "string") out.taxName = tn.slice(0, 24);
@@ -96,7 +96,8 @@
     if (data.accent && !HEX_RE.test(data.accent)) errors.accent = "Accent colour must look like " + DEFAULT_ACCENT + ".";
     return { ok: !Object.keys(errors).length, data, errors };
   }
-  function brandPatch(o, d) { const b = obj(obj(o).brand); return { brand: Object.assign({}, b, { logo: d.logo || null, accent: d.accent || null }) }; }
+  // R310: the accent box is gone - the stored brand.accent is never written here (kept as it is)
+  function brandPatch(o, d) { const b = obj(obj(o).brand); return { brand: Object.assign({}, b, { logo: d.logo || null }) }; }
 
   /* ---- Payment terms (stored in the pricing config blob, admin only) ------ */
   function paymentFromCfg(c) {
@@ -191,15 +192,45 @@
     const H = global.HelmCountry; const autoTz = (tz) => (H && H.isAutoTimezone ? H.isAutoTimezone(tz) : !tz || Object.values(TZ).indexOf(tz) >= 0);
     if (cd.timezone && typed.timezone === undefined && autoTz(out.timezone)) out.timezone = cd.timezone;
     if (cd.currency && typed.currency === undefined && (!out.currency || AUTO_CUR.indexOf(String(out.currency).toUpperCase()) >= 0)) out.currency = cd.currency;
+    // R305: no fixed currency for this country -> ask, never assume rupees
+    if (!cd.currency && cd.country && cd.country !== "IN" && typed.currency === undefined && out.currency === "INR") out.currency = "";
     return out;
+  }
+  // R305: the pricing config of a studio that picked a country in setup. Starting tax rate: India 18, UAE 5, USA 0 (sales tax
+  // differs per state and event), a country with a known national rate = that rate, any other = 0 until the studio sets its own.
+  // profile = BPStore.tax.profile(cc); currency = the studio's own, used only where Helm has no fixed currency.
+  const START_RATE = { IN: 18, AE: 5, US: 0 };
+  function taxPatch(cfg, o) {
+    cfg = obj(cfg); o = obj(o); const p = obj(o.profile), cc = o.cc, cur = s(o.currency).toUpperCase();
+    const next = Object.assign({}, cfg, { taxCountry: cc, currency: p.known ? p.currency : (/^[A-Z]{3}$/.test(cur) ? cur : cfg.currency || "INR") });
+    next.gstPct = START_RATE[cc] != null ? START_RATE[cc] : (p.rate != null ? p.rate : 0);
+    // one rate outside India; back in India the catering rate that only followed the foreign rate starts at India's again
+    if (cc !== "IN" || (cfg.cateringGstPct != null && Number(cfg.cateringGstPct) === Number(cfg.gstPct))) next.cateringGstPct = next.gstPct;
+    const region = clean(o.region, 60); if (region && cc !== "IN") next.taxRegion = region; else delete next.taxRegion;
+    return next;
+  }
+  // the studio's own currency is the price currency only where Helm has no fixed one; null = nothing to change
+  function currencyPatch(cfg, profile, currency) {
+    cfg = obj(cfg); const cur = s(currency).toUpperCase();
+    if (obj(profile).known || !/^[A-Z]{3}$/.test(cur) || s(cfg.currency).toUpperCase() === cur) return null;
+    return Object.assign({}, cfg, { currency: cur });
   }
   // 0096: step 11 "Packages & templates" checklist - the studio's own layout templates open the builder in template-edit mode
   const TEMPLATE_ITEMS = [
-    { key: "pkgs", label: "Review menu packages", href: "control.html#pricing" },
+    { key: "pkgs", label: "Review menu packages", href: "control.html#menu" },
     { key: "lists", label: "Review checklist templates", href: "templates.html" },
     { key: "layouts", label: "Customize your own templates", href: "builder.html?new=1&tplEdit=new", why: "Save your own floor layouts so every new event starts from your studio's style." },
   ];
-  const api = { FLOW, TEMPLATE_ITEMS, DEFAULT_ACCENT, followCountry, DEFAULT_ADVANCE_PCT, SETTINGS, REQUIRED, LABELS, LEGACY_KEYS, IMPORT_ENTITY, countryDefaults, validTz,
+  // R307: a studio outside India that still has Helm's starting prices (rupee amounts) - the same rule and words as step 8 of a
+  // quote (flow.html paintSampleRates). itemCustom = the studio has item rates of its own (null = not known: say nothing about them).
+  function sampleNote(cfg, tax, itemCustom) {
+    if (!cfg || !tax || !tax.country || tax.country === "IN") return "";
+    const base = Number(cfg.chairPrice) === 200 && Number(cfg.platePrice) === 500, ap = cfg.assetPrices;
+    if (!base && !(itemCustom === false && !(ap && Object.keys(ap).length))) return "";
+    return (base ? "The chair and plate prices of a new quote are still" : "The item prices behind D\u00e9cor / setup are still")
+      + " Helm's sample prices in Indian rupee amounts, not real " + (tax.currency || "local") + " prices. Set your own before you send a quotation.";
+  }
+  const api = { FLOW, sampleNote, TEMPLATE_ITEMS, DEFAULT_ACCENT, followCountry, taxPatch, currencyPatch, DEFAULT_ADVANCE_PCT, SETTINGS, REQUIRED, LABELS, LEGACY_KEYS, IMPORT_ENTITY, countryDefaults, validTz,
     studioFromOrg, validateStudio, studioPatch, brandFromOrg, validateBrand, brandPatch,
     paymentFromCfg, validatePayment, paymentPatch, progressFromOrg, progressPatch, percent, requiredMissing, stepFromHash, nudgeFor, mountNudge };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -4,7 +4,7 @@
  *   step 12 #sec-invite - the invitation site: theme, words, date, time, place, message, Save, Publish, Copy, Open, Send to client. It is the SAME row the
  *                         Invitation Studio edits (event_sites); every save reads that row first and changes only the fields shown here, so photos, music,
  *                         schedule and RSVP settings made in the Studio stay.
- *   HelmFlowAfter.prefill(ev, plan, h) / merge(site, form) / changed(a, b) / whenOff(ev, form, h)  (pure)
+ *   HelmFlowAfter.prefill(ev, plan, h) / merge(site, form) / changed(a, b) / whenOff(ev, form, h, plan)  (pure)
  *   HelmFlowAfter.mount({ share, invite, quote, id, canEdit, open, shareBooklet, onChange }) -> { refresh, facts, dirty, save, discard }
  * DOM via createElement + textContent only. */
 (function (root) {
@@ -40,18 +40,27 @@
   // the patch that is saved: everything the row already has, with only the fields of this form changed
   function merge(site, form, country) {
     var d = Object.assign({}, site && site.data || {}, site && site.private_data && typeof site.private_data === "object" ? site.private_data : {});
-    KEYS.forEach(function (k) { d[k] = str(form[k]); });
-    if (form.mapUrl && !d.mapUrl) d.mapUrl = form.mapUrl;
+    var hall = d.venue; KEYS.forEach(function (k) { d[k] = str(form[k]); });
+    if (form.mapReset && !same(hall, d.venue)) d.mapUrl = form.mapUrl || ""; else if (form.mapUrl && !d.mapUrl) d.mapUrl = form.mapUrl;   // R305: a new venue never keeps the old map
     if (country && !d.country) d.country = country;
     return { title: d.names || "Invitation", template: form.template, event_type: form.event_type, data: d };
   }
   function changed(a, b) { return !a || !b ? a !== b : ["template"].concat(KEYS).some(function (k) { return str(a[k]) !== str(b[k]); }); }
-  // the event's own date / time when the invitation says something else ("" = the same)
-  function whenOff(ev, form, h) {
+  // the event's venue (Plan first, like prefill), its address and map link
+  function place(ev, plan) {
+    var c = ev && ev.client && typeof ev.client === "object" ? ev.client : {}; plan = plan || {};
+    return { venue: noDemo(plan.venue_name || c.venueName || c.venue), address: noDemo(plan.venue_address || c.address), mapUrl: typeof c.mapUrl === "string" && MAP_RE.test(c.mapUrl.trim()) ? c.mapUrl.trim() : "" };
+  }
+  function same(a, b) { var k = function (x) { return noDemo(x).toLowerCase().replace(/[\s,.-]+/g, " ").trim(); }; return k(a) === k(b); }
+  // the event's own date / time / venue when the invitation says something else (null = the same). A venue or address left out of the invitation is not asked about.
+  function whenOff(ev, form, h, plan) {
     var c = ev && ev.client || {}, d = str(ev && ev.eventDate || c.eventDate).slice(0, 10), t = ev && ev.eventTime || "", key = function (x) { return (h && h.toHHMM && h.toHHMM(x)) || str(x).toLowerCase(); };
     var out = {}; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d !== str(form.date)) out.date = d;
     if (t && key(t) !== key(form.time)) out.time = (h && h.formatTime && h.formatTime(t)) || String(t);
-    return out.date || out.time ? out : null;
+    var p = place(ev, plan);
+    if (p.venue && str(form.venue) && !same(p.venue, form.venue)) { out.venue = p.venue; out.address = p.address; out.mapUrl = p.mapUrl; }
+    else if (p.address && str(form.address) && !same(p.address, form.address)) out.address = p.address;
+    return out.date || out.time || out.venue || out.address ? out : null;
   }
   // "Reply by" set in the Studio can't be after the event (same check as the Studio)
   function problem(patch) {
@@ -133,7 +142,8 @@
       g.append(t, field("names", "Names", "input", { max: 120, ph: "e.g. Ayla & Sam" }), field("headline", "Headline", "input", { max: 120, ph: "e.g. are getting married" }), field("date", "Date", "input", { type: "date" }),
         field("time", "Time", "input", { max: 40, ph: "e.g. 4:00 PM" }), field("venue", "Venue", "input", { max: 160 }), field("address", "Address", "input", { max: 300, full: 1 }),
         field("host", "Hosted by (optional)", "input", { max: 120 }), field("hostPhone", "Contact for guests (optional)", "input", { max: 80 }), field("message", "Welcome message (optional)", "textarea", { max: 2000, full: 1 }));
-      when.append(whenT, doc.createTextNode(" "), btn("Use the event's", "", function () { var w = whenOff(ev(), form, h); if (!w) return; if (w.date) I.date.value = w.date; if (w.time) I.time.value = w.time; read(); }));
+      when.append(whenT, doc.createTextNode(" "), btn("Use the event's", "", function () { var w = whenOff(ev(), form, h, plan); if (!w) return; if (w.date) I.date.value = w.date; if (w.time) I.time.value = w.time;
+        if (w.venue) { I.venue.value = w.venue; form.mapUrl = w.mapUrl && w.mapUrl !== (site && site.data || {}).mapUrl ? w.mapUrl : ""; form.mapReset = true; } if (w.venue || w.address) I.address.value = w.address || ""; read(); }));
       bSave = btn("Save draft", "", function () { save().catch(function () {}); }); bPub = btn("Publish", "primary", publish); bPrev = btn("Preview", "", togglePreview);
       bPrev.setAttribute("aria-expanded", "false"); aFull = el("a", "btn sm", "More: photos, music, RSVP"); aFull.href = "invite-studio.html?quote=" + encodeURIComponent(o.id) + "&from=flow";
       acts.append(bPrev, bSave, bPub, aFull); body12.replaceChildren(g, when, acts, msg, frameWrap, linkBox, sendBox);
@@ -143,8 +153,8 @@
     function live() { return !!(site && site.status === "published" && site.slug); }
     function url() { return live() ? B.links.url("invite", site.slug, root.location.origin + "/i/" + site.slug) : ""; }
     function paintWhen() {
-      var w = form && whenOff(ev(), form, h); when.hidden = !w || !o.canEdit(); if (!w) return;
-      var day = w.date && HC.formatDate ? HC.formatDate(country(), w.date, { weekday: false }) : w.date; whenT.textContent = "The event is " + [w.date ? "on " + day : "", w.time ? "at " + w.time : ""].filter(Boolean).join(" ") + ".";
+      var w = form && whenOff(ev(), form, h, plan); when.hidden = !w || !o.canEdit(); if (!w) return;
+      var day = w.date && HC.formatDate ? HC.formatDate(country(), w.date, { weekday: false }) : w.date; whenT.textContent = "The event is " + [w.date ? "on " + day : "", w.time ? "at " + w.time : "", w.venue ? "at " + w.venue : w.address ? "at this address: " + w.address : ""].filter(Boolean).join(" ") + ".";
     }
     function paintActs() {
       if (!built) return; var can = o.canEdit(), d = isDirty();
@@ -177,9 +187,10 @@
     async function loadSite() {
       var my = ++seq, s = null; if (!confirmed() || !B.sites || !B.sites.forQuote) return;
       try { s = await B.sites.forQuote(o.id); } catch (e) { if (my !== seq) return; siteFail = true; paintInvite(); return; }
+      if (s || !plan) { try { plan = await B.plan.get(o.id) || {}; } catch (e) { plan = plan || {}; } }   // the venue saved on Plan, read again so a change is seen
       if (my !== seq) return; siteFail = false; siteKnown = true; site = s;
       if (!form || !isDirty()) {
-        if (s) form = fromSite(s); else { if (!plan) { try { plan = await B.plan.get(o.id) || {}; } catch (e) { plan = {}; } } form = prefill(ev(), plan, h); }
+        form = s ? fromSite(s) : prefill(ev(), plan, h);
         saved = Object.assign({}, form);
       }
       paintInvite(); preview(); note();
@@ -190,7 +201,7 @@
       busy = true; paintActs();
       try {
         var row = await B.sites.forQuote(o.id); if (!row) { row = await B.sites.create(o.id, form.event_type, form.template); row = Array.isArray(row) ? row[0] : row; }
-        p = merge(row, form, country()); await B.sites.save(row.id, p); site = Object.assign({}, row, p, { private_data: {} }); saved = Object.assign({}, form);
+        p = merge(row, form, country()); await B.sites.save(row.id, p); site = Object.assign({}, row, p, { private_data: {} }); delete form.mapReset; delete form.mapUrl; saved = Object.assign({}, form);
         msg.textContent = live() ? "Saved. Guests see the change now." : "Draft saved. Guests see nothing until you publish."; return true;
       } catch (e) { msg.textContent = U && U.friendlyError ? U.friendlyError(e, { action: "save the invitation" }) : "Couldn't save the invitation."; throw e; }
       finally { busy = false; paintActs(); paintLink(); note(); }
@@ -212,6 +223,8 @@
     function refresh() { paintShare(); paintInvite(); loadShare(); loadSite(); }
     Promise.resolve().then(function () { return B.org.current(); }).then(function (x) { studio = String((x && x.name) || "").slice(0, 80); }).catch(function () {});
     paintShare(); paintInvite(); root.addEventListener("helm:booklet-link", function () { loadShare(); });
+    // R305: the date on the live invitation was just changed (event-date-move.js): a half-typed form must not save the old date again
+    root.addEventListener("helm:invite-date", function (e) { var d = e.detail || {}; if (form && str(form.date) === d.from) { form.date = d.to; if (saved) saved.date = d.to; } loadSite(); });
     // back from the full editor, or a change made on another tab / device
     var last = Date.now(), again = function () { if (doc.visibilityState === "hidden" || Date.now() - last < 5000) return; last = Date.now(); loadShare(); loadSite(); };
     doc.addEventListener("visibilitychange", again); root.addEventListener("pageshow", function (e) { if (e.persisted) { last = 0; again(); } });

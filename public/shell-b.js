@@ -170,22 +170,21 @@
     var logo = el("span", "hb-logo"); logo.setAttribute("aria-hidden", "true");
     /* Helm logo = brand-kit shape (compass-H + ELM), recoloured per theme: classes hl-ink / hl-acc / hl-ring read
        --hl-ink / --hl-acc / --hl-ring from shell-b.css, so a theme switch recolours it live. Collapsed rail = symbol only.
-       Geometry copied from docs/HELM_Brand_and_Website_Kit 2 (helm-primary.svg); built with createElementNS (CSP-safe). */
-    var HL = {"arcs": ["M 124.37,175.11 A 235,235 0 0 1 290.61,88.57", "M 323.39,88.57 A 235,235 0 0 1 481.64,165.75", "M 494.68,181.57 A 235,235 0 0 1 489.63,470.89", "M 467.27,494.87 A 235,235 0 0 1 327.48,557.11", "M 286.52,557.11 A 235,235 0 0 1 140.83,489.17", "M 119.32,464.43 A 235,235 0 0 1 121.82,178.32"], "ticks": ["M 132.9 154.9 L 105.6 128.5", "M 481.1 154.9 L 508.4 128.5", "M 481.1 491.1 L 508.4 517.5", "M 132.9 491.1 L 105.6 517.5"], "h": "M148 167 Q148 153 162 153 L218 153 Q232 153 232 167 L232 270 Q232 284 246 284 L372 284 Q386 284 386 270 L386 167 Q386 153 400 153 L461 153 Q475 153 475 167 L475 472 Q475 486 461 486 L400 486 Q386 486 386 472 L386 377 Q386 363 372 363 L246 363 Q232 363 232 377 L232 472 Q232 486 218 486 L162 486 Q148 486 148 472 Z", "pts": ["M307 5 L256 272 L286 263 L307 102 L333 265 L356 272 Z", "M6 324 L269 260 L269 280 L114 323 Z", "M6 324 L269 368 L269 387 Z", "M280 365 L307 633 L340 365 Z"], "elm": ["M518 165 Q518 153 530 153 L778 153 Q790 153 790 165 L790 208 Q790 220 778 220 L619 220 Q607 220 607 232 L607 278 Q607 290 619 290 L753 290 Q765 290 765 302 L765 345 Q765 357 753 357 L619 357 Q607 357 607 369 L607 404 Q607 416 619 416 L780 416 Q792 416 792 428 L792 474 Q792 486 780 486 L530 486 Q518 486 518 474 Z", "M822 165 Q822 153 834 153 L898 153 Q910 153 910 165 L910 404 Q910 416 922 416 L1025 416 Q1037 416 1037 428 L1037 474 Q1037 486 1025 486 L834 486 Q822 486 822 474 Z", "M1072 486 Q1060 486 1060 474 L1060 165 Q1060 153 1072 153 L1135 153 Q1147 153 1153.3 163.2 L1265.7 343.8 Q1272 354 1278.3 343.8 L1390.7 163.2 Q1397 153 1409 153 L1493 153 Q1505 153 1505 165 L1505 474 Q1505 486 1493 486 L1431 486 Q1419 486 1419 474 L1419 308 Q1419 296 1411.1 305.1 L1295.9 437.9 Q1288 447 1276 447 L1266 447 Q1254 447 1247 437.2 L1153 304.8 Q1146 295 1146 307 L1146 474 Q1146 486 1134 486 Z"], "rw": 17, "tw": 15, "gap": 20};
+       Geometry = the R295 logo (docs/brand-2026-12/Helm_2.svg, Dec 2026); built with createElementNS (CSP-safe). */
+    var HL = {"ring": ["M331.07,978.02c-17.04-2.98-33.69-7.89-49.68-14.65c-21.41-9.06-41.25-21.25-58.96-36.24l-5-4.24l-16,16.56l5.69,4.83c36.88,31.33,81.29,51.21,128.93,57.79L331.07,978.02zM520.6,926.5l-4.98,4.02c-16.61,13.42-35.07,24.47-54.86,32.85c-16.36,6.92-33.44,11.91-50.89,14.86l-4.63,23.95c45.97-6.2,89.27-24.91,125.45-54.3l5.92-4.81L520.6,926.5zM193.09,897.42c-7.06-8.57-13.47-17.61-19.2-27.08c-5.74-9.47-10.8-19.36-15.13-29.6c-6.48-15.33-11.26-31.28-14.26-47.59l-24.28-6c6.6,46.25,25.8,89.56,55.8,125.69l4.99,6.01l16.05-16.61L193.09,897.42zM184.93,578.96l-5.01,5.75c-32.37,37.17-52.91,82.12-59.74,130.54l24.25-5.86c2.99-16.45,7.79-32.54,14.33-48.01c9.41-22.23,22.19-42.76,38-61l4.19-4.84L184.93,578.96zM211.74,554.01l-5.93,4.8l16,16.59l4.99-4.01c16.56-13.34,34.93-24.32,54.6-32.64c16.54-7,33.84-12.02,51.55-14.96l4.96-23.97C291.66,505.86,248.17,524.52,211.74,554.01zM525.98,550.5c-34.04-26.32-74.17-43.5-116.51-49.94l4.66,24.11c15.96,3.01,31.6,7.73,46.63,14.08c18.05,7.64,35,17.51,50.39,29.35l4.96,3.81l16.05-16.63L525.98,550.5z", "M162.9,528.79l35.21,36.46c-2.2,2.03-4.37,4.11-6.5,6.22l-35.18-36.42L162.9,528.79z", "M578.13,958.7l-6.48,6.25l-27.55-28.52c2.19-2.06,4.34-4.15,6.45-6.28L578.13,958.7z", "M193.41,933.36l-30.51,31.59l-6.47-6.25l30.65-31.74C189.14,929.13,191.25,931.26,193.41,933.36z", "M578.13,535.05l-32.19,33.33c-2.16-2.09-4.37-4.13-6.61-6.13l32.32-33.46L578.13,535.05z"], "h": ["M291.48,576.66v130.58l-84.59,21.3V646.9c0-38.79,31.45-70.24,70.24-70.24H291.48z", "M206.89,773.62l84.59,21.3v36.18c0,46.72-37.87,84.59-84.59,84.59h0V773.62z", "M535.26,578.23v267.94c0,39.26-31.83,71.09-71.09,71.09h-13.49V784.97H343.9c0-38.61,31.3-69.91,69.9-69.91h36.88v-52.57c0-46.54,37.72-84.26,84.26-84.26H535.26z", "M535.26,719v127.17c0,39.26-31.83,71.09-71.09,71.09h-13.49V784.97C450.68,784.97,516.26,781.45,535.26,719z"], "pts": ["M429.67,694.74l-55.84-269.77L318,694.74l12.81,2.6l43.02-213.16l41.1,198.56L429.67,694.74z", "M373.83,694.74 L373.83,424.97 L429.66,694.74Z", "M327.9,751.08 L58.13,751.08 L327.9,813.99Z", "M291.48,794.92l-84.59-21.3l-89.54-22.54l89.54-22.54l84.59-21.3l39.33-9.9l-10.83-12.18l-28.5,7.18l-84.59,21.29L58.14,751.08l269.77,62.91v-9.93l-12-2.99L291.48,794.92z", "M427.61,805.26 L412.87,817.26 L371.77,1015.82 L327.97,804.08 L327.9,804.08 L327.9,804.06 L315.9,801.07 L117.34,751.08 L58.13,751.08 L318.28,816.57 L371.77,1075.03Z", "M371.77,805.26 L371.77,1075.03 L427.61,805.26Z"], "elm": ["M652.54,846.83h193.11c0,19.45-7.88,37.06-20.63,49.8c-12.75,12.75-30.35,20.63-49.8,20.63H641.54c-40.64,0-73.58-32.94-73.58-73.58v-200.9c0-35.65,28.9-64.55,64.54-64.55h213.15c0,19.45-7.88,37.06-20.63,49.8c-12.75,12.75-30.35,20.63-49.8,20.63H652.54v63.87h94.39c24.66,0,44.66,19.99,44.66,44.66v25.77H652.54V846.83z", "M845.65,578.23c0,19.45-7.88,37.06-20.63,49.8c-12.75,12.75-30.35,20.63-49.8,20.63H652.54c-59.39-0.5-84.58,46.08-84.58,46.08v-51.96c0-35.65,28.9-64.55,64.54-64.55H845.65z", "M1097,917.26H940.89c-37.49,0-67.87-30.39-67.87-67.87V578.23c23.35,0,44.5,9.47,59.81,24.77c15.3,15.31,24.77,36.45,24.77,59.81v184.02h68.97C1065.46,846.83,1097,878.36,1097,917.26z", "M1097,917.26H940.89c-37.49,0-67.87-30.39-67.87-67.87v-73.31c31.71,68.51,84.58,70.75,84.58,70.75h68.97C1065.46,846.83,1097,878.36,1097,917.26z", "M1441.87,580.9v338.81c0,0.08-0.07,0.15-0.16,0.15c-43.44,0-78.64-35.22-78.64-78.63v-0.24l0.45-149.39l-26.28,28.42l-61.37,66.34l-89.47-94.76v228.26c-21.83,0-41.58-8.84-55.88-23.15c-14.31-14.3-23.15-34.05-23.15-55.88V638.75c0-31.95,25.9-57.85,57.85-57.85c6.71,0,13.26,1.4,19.28,4.02c6.02,2.63,11.51,6.48,16.07,11.39l75.3,81.01l87.65-96.42H1441.87z", "M1441.87,580.9v338.81c0,0.08-0.07,0.15-0.16,0.15c-43.44,0-78.64-35.22-78.64-78.63v-0.24l0.45-149.39c13.39-13.7,28.1-30.58,42.61-50.92C1421.44,619.24,1433.06,598.79,1441.87,580.9z"]};
     function hlSvg(vb, cls) { var SN = "http://www.w3.org/2000/svg", sv = document.createElementNS(SN, "svg");
       sv.setAttribute("class", cls); sv.setAttribute("viewBox", vb); sv.setAttribute("focusable", "false"); sv.setAttribute("aria-hidden", "true");
       sv.mk = function (n, a, p) { var e = document.createElementNS(SN, n); for (var k in a) e.setAttribute(k, a[k]); (p || sv).appendChild(e); return e; }; return sv; }
-    var sym = hlSvg("-14 -10 591 660", "hl-logo hb-sym"), mk = sym.mk;
-    var msk = mk("mask", { id: "hlm-gap-rail", maskUnits: "userSpaceOnUse", x: -10, y: -10, width: 600, height: 660 });
-    mk("rect", { x: -10, y: -10, width: 600, height: 660, fill: "#fff" }, msk);
-    var mg = mk("g", { fill: "#000", stroke: "#000", "stroke-width": HL.gap, "stroke-linejoin": "round" }, msk); HL.pts.forEach(function (d) { mk("path", { d: d }, mg); });
-    var r1 = mk("g", { "class": "hl-ring", fill: "none", stroke: "currentColor", "stroke-width": HL.rw, "stroke-linecap": "round" }); HL.arcs.forEach(function (d) { mk("path", { d: d }, r1); });
-    var r2 = mk("g", { "class": "hl-ring", fill: "none", stroke: "currentColor", "stroke-width": HL.tw, "stroke-linecap": "round" }); HL.ticks.forEach(function (d) { mk("path", { d: d }, r2); });
-    mk("path", { "class": "hl-ink", d: HL.h, fill: "currentColor", mask: "url(#hlm-gap-rail)" });
-    var pg = mk("g", { "class": "hl-acc", fill: "currentColor", stroke: "currentColor", "stroke-width": 5, "stroke-linejoin": "round" }); HL.pts.forEach(function (d) { mk("path", { d: d }, pg); });
+    var sym = hlSvg("24 413 603 674", "hl-logo hb-sym"), mk = sym.mk;
+    /* R295: the ring is a filled shape in the new logo; it is drawn as a mask over one wide stroke so .hl-ring { stroke } keeps colouring it */
+    var msk = mk("mask", { id: "hlm-gap-rail", maskUnits: "userSpaceOnUse", x: 46, y: 413, width: 560, height: 674 });
+    var mg = mk("g", { fill: "#fff" }, msk); HL.ring.forEach(function (d) { mk("path", { d: d }, mg); });
+    mk("path", { "class": "hl-ring", d: "M46 750H606", fill: "none", stroke: "currentColor", "stroke-width": 674, mask: "url(#hlm-gap-rail)" });
+    var hg = mk("g", { "class": "hl-ink", fill: "currentColor" }); HL.h.forEach(function (d) { mk("path", { d: d }, hg); });
+    var pg = mk("g", { "class": "hl-acc", fill: "currentColor", stroke: "currentColor", "stroke-width": 0 }); HL.pts.forEach(function (d) { mk("path", { d: d }, pg); });
     logo.appendChild(sym);
     var elm = el("span", "hb-lb hb-name"); elm.setAttribute("aria-hidden", "true");
-    var es = hlSvg("505 -10 1011 660", "hl-logo hb-elm"), eg = es.mk("g", { "class": "hl-ink", fill: "currentColor" }); HL.elm.forEach(function (d) { es.mk("path", { d: d }, eg); });
+    var es = hlSvg("556 413 898 674", "hl-logo hb-elm"), eg = es.mk("g", { "class": "hl-ink", fill: "currentColor" }); HL.elm.forEach(function (d) { es.mk("path", { d: d }, eg); });
     elm.appendChild(es);
     brand.appendChild(logo); brand.appendChild(elm);
     var pin = el("button", "hb-pin"); pin.type = "button"; pin.setAttribute("data-tour", "pin"); pin.appendChild(icon("pin"));
@@ -314,7 +313,7 @@
     body.insertBefore(rail, skip ? skip.nextSibling : body.firstChild);
     /* <base href="/"> pages: keep in-page skip links on this page instead of jumping to the site root */
     document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href^='#']"); if (!a || a.getAttribute("href").length < 2) return; var t = document.getElementById(a.getAttribute("href").slice(1)); if (!t) return; e.preventDefault(); if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1"); t.focus(); t.scrollIntoView(); });
-    var scrim = el("div", "hb-scrim"); scrim.addEventListener("click", function () { root.classList.remove("hb-drawer"); }); body.appendChild(scrim);
+    var scrim = el("div", "hb-scrim"); scrim.addEventListener("click", function () { drawer(root, false); }); body.appendChild(scrim);
     /* tour.js ignores Escape while any [aria-modal] exists - and the bell panel always does (just not visible): close the tour here */
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
@@ -322,7 +321,7 @@
         var other = Array.prototype.some.call(document.querySelectorAll("[aria-modal='true']"), function (m) { return m.offsetParent && !m.closest(".htour"); });
         if (!other) sk.click(); });
     });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("hb-drawer")) { root.classList.remove("hb-drawer"); var bg = document.querySelector(".hb-burger"); if (bg && bg.offsetParent) bg.focus(); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("hb-drawer")) drawer(root, false); });
 
     /* ---------- top bar ---------- */
     var header = document.querySelector("body > header") || document.querySelector("header");
@@ -348,7 +347,7 @@
       safe(function () { var tr = document.getElementById("helmTrail"); if (tr) tr.classList.add("hb-trail"); });   // full-width bar, not inside the page column
       safe(trailWatch);   /* r22: hide breadcrumb rows that only repeat the page title */
       var burger = el("button", "hb-burger hb-ibtn"); burger.type = "button"; burger.setAttribute("aria-label", "Open menu"); burger.appendChild(icon("menu"));
-      burger.addEventListener("click", function (e) { e.stopPropagation(); root.classList.toggle("hb-drawer"); });
+      burger.addEventListener("click", function (e) { e.stopPropagation(); drawer(root, !root.classList.contains("hb-drawer"), burger); });
       header.insertBefore(burger, header.firstChild);
       var tools = el("div", "hb-tools");
       var searchSlot = el("div", "hb-tslot hb-search"); searchSlot.setAttribute("data-tour", "search");
@@ -532,7 +531,7 @@
   function suggestOpen(view) {
     function go() { if (window.HelmSuggest) window.HelmSuggest.open({ view: view }); }
     if (window.HelmSuggest) { go(); return; }
-    var sc = document.createElement("script"); sc.src = "/suggest.js?v=6"; sc.onload = go; document.head.appendChild(sc);
+    var sc = document.createElement("script"); sc.src = "/suggest.js?v=10"; sc.onload = go; document.head.appendChild(sc);
   }
 
   function quickCreate(split, nq) {
@@ -623,6 +622,22 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastVis > 30000) { lastVis = Date.now(); poll(); } });
   }
 
+  /* R305: the phone menu takes the cursor with it - open = the first menu item, closed = back on the button that opened it */
+  var drawerFrom = null;
+  function drawer(root, open, from) {
+    root.classList.toggle("hb-drawer", open);
+    safe(function () {
+      if (open) {
+        drawerFrom = from || null;
+        var first = Array.prototype.filter.call(document.querySelectorAll("#hbRail a[href], #hbRail button"), function (n) { return n.offsetParent && !n.disabled; })[0];
+        if (first) first.focus({ preventScroll: true });
+      } else {
+        var b = drawerFrom && drawerFrom.isConnected && drawerFrom.offsetParent ? drawerFrom : document.querySelector(".hb-burger");
+        drawerFrom = null; if (b && b.offsetParent) b.focus({ preventScroll: true });
+      }
+    });
+  }
+
   /* ---- mobile bottom tab bar (replaces mobile-nav.js's bar under shell B) ---- */
   function bottomBar(root, body) {
     if (document.getElementById("hbTabs")) return;
@@ -641,7 +656,7 @@
     waitAuth(function () { Promise.all([approvalsOk(), myRole()]).then(function (v) { ap.hidden = !(v[0] && (v[1] === "supervisor" || v[1] === "quality")); }); });
     var more = el("button", "hb-tab"); more.type = "button"; more.setAttribute("aria-label", "More: open menu"); more.setAttribute("data-tour", "tabs-more");
     more.appendChild(icon("menu")); more.appendChild(el("span", null, "More"));
-    more.addEventListener("click", function (e) { e.stopPropagation(); root.classList.toggle("hb-drawer"); });
+    more.addEventListener("click", function (e) { e.stopPropagation(); drawer(root, !root.classList.contains("hb-drawer"), more); });
     bar.appendChild(more);
     body.appendChild(bar);
     /* the on-screen keyboard: hide the tab bar so it never sits over inputs */

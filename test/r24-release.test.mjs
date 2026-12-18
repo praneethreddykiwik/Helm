@@ -72,11 +72,11 @@ t('Automations (r25 0274): R23 rows switch through automation_switch into the R2
   const reg = win.HelmAutomations.registry();
   const by = Object.fromEntries(reg.map((x) => [x.key, x]));
   const s274 = read('supabase/migrations/0274_automations_optin.sql');
-  for (const [key, store, hash] of [['viewed_alert', 'client_view_settings', '#notifications'], ['quote_expiry_client', 'quote_validity', '#client-links'],
-    ['quote_expiry_team', 'quote_validity', '#client-links'], ['overdue_bell', 'payment_schedule_settings', '#payment-schedules'],
+  for (const [key, store, hash] of [['viewed_alert', 'client_view_settings', '#link-views'], ['quote_expiry_client', 'quote_validity', '#quote-validity'],
+    ['quote_expiry_team', 'quote_validity', '#quote-validity'], ['overdue_bell', 'payment_schedule_settings', '#payment-schedules'],
     ['inbox_email', 'inbox_settings', '#notifications'], ['crew_shifts', "'crew'", '#crew']]) {
     assert.equal(by[key].hash, hash, key + ' settings link');
-    assert.match(read('public/control-split.js'), new RegExp('hash:"' + hash + '"'), hash + ' is a Settings section');
+    assert.match(read('public/control-split.js'), new RegExp('(hash:|\\{|,)"' + hash + '"'), hash + ' is a Settings section');
     assert.ok(s274.includes("'" + key + "'") && s274.includes(store), key + ' is switched where ' + store + ' lives');
   }
   // the R23 cards keep their details but no second on / off (one place)
@@ -85,10 +85,10 @@ t('Automations (r25 0274): R23 rows switch through automation_switch into the R2
   assert.ok(!/email_enabled: on/.test(read('public/inbox-settings.js')), 'inbox card: no on / off');
   assert.ok(!/notifyShifts: nt/.test(read('public/crew-shifts.js')), 'crew card: no on / off');
 });
-t('Settings: 19 sections incl. R23 Payment schedules / Crew and R24 Automations', () => {
+t('Settings: sections incl. R23 Payment schedules / Crew and R24 Automations', () => {
   const cs = read('public/control-split.js');
   for (const k of ['payments', 'crew', 'automations']) assert.match(cs, new RegExp('\\{key:"' + k + '"'), k);
-  assert.match(cs, /if\(id==="pstCard"\) return "payments";\s*if\(id==="autoCard"\|\|id==="rsrCard"\|\|id==="enqCard"\) return "automations";/);
+  assert.match(cs, /if\(id==="pstCard"\) return "payments";/); assert.match(cs, /if\(id==="autoCard"\) return "automations";/);
 });
 let pass = 0;
 for (const [n, f] of tests) { try { await f(); pass++; console.log('  ok  ' + n); } catch (e) { console.log('  FAIL ' + n + '\n       ' + e.message); } }

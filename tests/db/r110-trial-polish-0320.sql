@@ -39,7 +39,7 @@ end $$;
 create or replace function pg_temp.trial(p_email text, p_tz text default 'Asia/Kolkata') returns uuid language plpgsql as $$
 declare r jsonb; begin
   perform pg_temp.newuser(p_email); perform pg_temp.login(p_email);
-  r := public.start_self_serve_trial('T ' || p_email, p_tz, 'INR', 'demo');
+  r := public.start_self_serve_trial('T ' || split_part(p_email, '@', 1), p_tz, 'INR', 'demo');
   perform pg_temp.su(); return (r ->> 'org_id')::uuid;
 end $$;
 -- a quote with a client, made the app's way (create_quote, then the client saved on it -> sync_quote_to_lead)
@@ -147,7 +147,7 @@ do $$ declare o uuid; e text; r jsonb; cur text; begin
   select billing_currency into cur from public.studio_account where org_id = o;
   perform pg_temp.res('20 setup: US browser time zone -> USD (0273 rule)', cur = 'USD', coalesce(cur, 'null'));
   perform pg_temp.login('r320_cur@t.test');
-  e := pg_temp.try($q$select public.trial_welcome_save('T r320_cur@t.test', 'Hyderabad', 'Telangana', null, 'IN')$q$);
+  e := pg_temp.try($q$select public.trial_welcome_save('T r320_cur', 'Hyderabad', 'Telangana', null, 'IN')$q$);
   perform pg_temp.su();
   perform pg_temp.res('21 trial_welcome_save fills the account country IN and the currency becomes INR',
     e = '' and (select country from public.studio_account where org_id = o) = 'IN'

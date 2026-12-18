@@ -159,7 +159,8 @@
       var claims = h("div", { cls: "cs-claims" });
       (s.claims || []).forEach(function (c) {
         var row = h("div", { cls: "cs-claim" }, [h("b", { text: c.name || "Crew" }), pill(c.status, CLAIM_LABEL[c.status] || c.status),
-          c.reason ? h("span", { cls: "cs-note", text: c.reason }) : null]);
+          c.reason ? h("span", { cls: "cs-note", text: c.reason }) : null,
+          c.clash && c.status === "pending" ? h("span", { cls: "cs-note", text: "Already works " + c.clash.start + "–" + c.clash.end + (c.clash.code ? " at " + c.clash.code : "") }) : null]);   // R305
         if (data.can_edit && c.status === "pending") {
           var ok = h("button", { type: "button", cls: "btn sm primary", text: "Approve", "aria-label": "Approve " + (c.name || "claim") });
           var no = h("button", { type: "button", cls: "btn sm", text: "Decline", "aria-label": "Decline " + (c.name || "claim") });
@@ -202,6 +203,7 @@
     var t = null, siteOpen = null;   // r24 ui: remembers whether the owner opened the check-in location box
     try { t = await B.ops.shifts.timesheet(q); } catch (e) { t = null; }
     if (!t) { card.hidden = true; return; }
+    var ccOk = false; try { ccOk = await B.auth.canView("controls") === true; } catch (e) { ccOk = false; }   // R305: no link to a page this role can't open
     render();
     async function reload() { try { t = await B.ops.shifts.timesheet(q); } catch (e) {} render(); }
     function render() {
@@ -281,7 +283,7 @@
     }
     // r24 ui: the check-in location is optional. While the location check is off, or nobody is on the event yet, it is a
     // small "Set check-in location (optional)" link that opens the box - it no longer dominates the card.
-    function ccLink() { return h("a", { href: "control.html#crew", cls: "cs-link", text: "Settings → Crew & shifts" }); }
+    function ccLink() { return !ccOk ? h("span", { text: "Settings (ask an admin)" }) : h("a", { href: "control.html#crew", cls: "cs-link", text: "Settings → Crew & shifts" }); }
     function siteForm(nRows) {
       var st = t.settings || {}, site = t.site;
       var small = !st.geofence || !nRows;
@@ -434,7 +436,7 @@
       if (Number(v.pending) > 0) hd.appendChild(h("span", { cls: "cs-req-badge", "aria-label": v.pending + " waiting", text: String(v.pending) }));
       card.appendChild(hd);
       var buf = Number(v.buffer_days) || 0;
-      card.appendChild(h("p", { cls: "cs-sub", text: "Staff ask for days off from their link. " + (buf ? "They must ask at least " + buf + " day" + (buf === 1 ? "" : "s") + " ahead (Settings → Crew); closer days they call you, and you can still mark them on the Availability grid below. " : "")
+      card.appendChild(h("p", { cls: "cs-sub", text: "Staff ask for days off from their link. " + (buf ? "They must ask at least " + buf + " day" + (buf === 1 ? "" : "s") + " ahead (Settings → Crew & shifts); closer days they call you, and you can still mark them on the Availability grid below. " : "")
         + "Waiting and approved days both show a warning when you assign work - you can still assign." }));
       if (!waiting.length) card.appendChild(h("p", { cls: "cs-note", text: "No requests waiting." }));
       else {
@@ -513,7 +515,7 @@
     var os = chk("cc_os", "Open shifts: post shifts that crew take from their crew link", cfg.openShifts);
     // r25 (0274): the WhatsApp message to crew about a new shift is switched on / off ONLY in Settings -> Automations
     var nt = { el: h("p", { cls: "mnote au-onoff", id: "cc_nt" }, ["WhatsApp to free crew when a shift is posted: ", h("b", { text: cfg.notifyShifts ? "on" : "off" }),
-      " - switch it in ", h("a", { href: "#automations", text: "Automations → Open shift messages" }), "."]) };
+      " - switch it in ", h("a", { href: "#automations", "data-au-go": "crew_shifts", text: "Automations → Open shift messages" }), "."]) };
     var mode = h("select", { id: "cc_mode" }, [h("option", { value: "first_come", text: "First come, first served" }), h("option", { value: "approval", text: "Needs approval" })]);
     mode.value = cfg.claimMode === "approval" ? "approval" : "first_come";
     var ci = chk("cc_ci", "Self check-in / check-out on the crew link on the event day", cfg.selfCheckin);
@@ -526,14 +528,14 @@
     var cwc = null; try { cwc = B.ops.shifts.cantworkSettings ? await B.ops.shifts.cantworkSettings() : null; } catch (e) { cwc = null; }
     var bufIn = cwc ? num("cc_buf", Number(cwc.buffer_days) >= 0 ? Number(cwc.buffer_days) : 7, 0, 60) : null;
     var msg = h("p", { cls: "mnote", role: "status", "aria-live": "polite" });
-    var save = h("button", { type: "button", cls: "btn", id: "cc_save", text: "Save crew settings" });
+    var save = h("button", { type: "button", cls: "btn primary", id: "cc_save", text: "Save crew settings" });
     card.appendChild(av.el); card.appendChild(os.el); card.appendChild(nt.el);
     card.appendChild(h("div", { cls: "cs-form" }, [field("New shifts are given", mode)]));
     card.appendChild(ci.el); card.appendChild(gf.el);
     card.appendChild(h("div", { cls: "cs-form" }, [field("Check-in radius (m)", rad), field("Late after (min past start)", grace), field("No-show? after (min)", ns)]));
     card.appendChild(h("div", { cls: "cs-form" }, [field("Actual wages from check-in", pay, "wide"), field("Hours in a working day", dh)]));
     if (bufIn) card.appendChild(h("div", { cls: "cs-form" }, [field("Days off: staff must ask at least this many days ahead (closer days they call you; 0 = any day)", bufIn, "wide")]));
-    card.appendChild(msg); card.appendChild(save);
+    card.appendChild(msg); card.appendChild(h("div", { cls: "actions" }, [save]));
     if (!cfg.can_edit) {
       Array.prototype.forEach.call(card.querySelectorAll("input,select,button"), function (x) { x.disabled = true; });
       msg.textContent = "Only people with Settings edit rights can change these settings."; return;

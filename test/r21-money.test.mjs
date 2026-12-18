@@ -165,10 +165,10 @@ await t('pages: Budget + Closure mount the card (replacing the older profit card
 });
 
 await t('vendor bills: optional GST + claimable box (food unticked by default), hidden in WhatsApp quick add, shown on the bill', () => {
-  assert.match(VB, /field\("of which GST", gst\)/);
+  assert.match(VB, /field\(TW\("of which GST"\), gst\)/);
   assert.match(VB, /We can claim this GST \(input credit\)/);
   assert.match(VB, /\[fBk, fNo, fBd, fDd, fDs, fGst, fCl\]\.forEach\(function \(n\) \{ n\.hidden = q; \}\)/);
-  assert.match(VB, /claim\.checked = !foodLike\(/);
+  assert.match(VB, /claim\.checked = !noClaim\(\) && !foodLike\(/);
   assert.match(VB, /gst_amount: gp\.value, gst_claimable: gp\.value != null \? claim\.checked : undefined/);
   assert.match(VB, /incl\. GST /);
   assert.match(VB, /p\.rules === "r21" \? "Staff wages & expenses" : "Staff expenses"/);

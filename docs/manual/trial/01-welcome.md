@@ -2,7 +2,7 @@
 key: t-welcome
 order: 10
 part: Start here
-rev: 1
+rev: 2
 ---
 # Welcome to your free trial
 
@@ -10,7 +10,7 @@ Helm is a private workspace for your event business. Leads, quotes, floor plans,
 
 Your free trial lets you try all of this for **8 days**, with no card. This manual is written for the trial: it shows what you can use now and what opens when your studio chooses a plan.
 
-@shot index | Helm's home page in your trial studio.
+@shot index | Helm's home page.
 
 ## Your trial in one table
 

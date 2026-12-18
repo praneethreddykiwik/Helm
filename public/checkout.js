@@ -24,9 +24,9 @@
      list replaces it as soon as HQ / 0159 adds plans). Same plans as the public pricing page. */
   var CATALOG = [
     { code: "starter", name: "Starter", description: "Solo planners and decorators", monthly: 1999, yearly: 19990,
-      features: ["Up to 3 team members", "Leads, clients and follow-ups (CRM)", "2D layout builder and 3D view", "Quotes with tax and client approval links", "Tasks and event calendar"] },
+      features: ["Up to 3 team members, with roles and access for each", "Leads, clients and follow-ups (CRM)", "2D layout builder and 3D view", "Quotes with tax and client approval links", "Tasks, event calendar, team chat and crew app", "Inventory, stock check-out and shortages", "Client portal, booklet and invitation site", "Payments, settlement and profit per event"] },
     { code: "studio", name: "Studio", description: "Growing event companies", monthly: 4999, yearly: 49990,
-      features: ["Everything in Starter", "Up to 15 team members", "Roles and access matrix", "Inventory, stock check-out and shortages", "Client portal, booklet and invitation site"] },
+      features: ["Everything in Starter, the same tools", "Up to 15 team members instead of 3"] },
     // r20: no monthly / yearly price = "Price on request" (selectable; only ever reached through Contact sales)
     { code: "enterprise", name: "Enterprise", description: "Multi-city teams and corporate studios", monthly: null, yearly: null,
       features: ["Everything in Studio", "Unlimited team members", "Multiple branches and countries, local tax rules", "Priority onboarding and data import help", "Audit log review and custom roles"] }
@@ -603,7 +603,7 @@
     if (st.upgrade) {
       $("#coDormant").hidden = true;
       var up = $("#coUpgrade"); up.hidden = false;
-      up.textContent = st.opts.status === "trial" ? "You're on the free trial. Choose a plan now — your trial days are not lost."
+      up.textContent = st.opts.status === "trial" ? "You're on the free trial. Choose a plan now and keep everything you've set up."
         : "Your free trial has ended. Choose a plan to keep using Helm. Your data is kept for 60 days after the trial ends, and we remind you before anything is deleted.";
       // 0185: what happens to the trial data is decided right after the plan is active
       up.textContent += " After upgrading you choose what happens to the sample data: keep it (default), remove it, or start completely clean.";

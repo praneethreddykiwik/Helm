@@ -908,14 +908,31 @@
   // B9: the Review step draws its preview on open; ONE primary action ("Place on floor") below
   function go(i) { step = clamp(i, 0, 3); renderBody(); if (step === 3) generate(); const f = body.querySelector('input,select,button'); if (f) try { f.focus({ preventScroll: true }); } catch (_) {} }
   function prefillSpec() {
-    const saved = recall(); if (saved) return saved;
     const PR = g('PRICING') || {}, cl = g('currentClient') || {}, W = g('WORLD') || { w: 200, h: 140 };
     const room = (g('store') && g('store').venue && g('store').venue.room) || W;
     const guests = posInt(PR.guests) || posInt(cl.guests);
     let chairs = 0; try { const qc = g('quoteChairsNow'); if (g('currentQuoteId') && typeof qc === 'function') chairs = posInt(qc()); } catch (_) {}
+    if (!chairs && guests && g('currentQuoteId')) chairs = Math.ceil(guests * 7 / 10);   // R307: 0 chairs on the quote (the venue's own) - still draw seats
+    const hw = posInt(cl.hallLen) || room.w, hh = posInt(cl.hallWid) || room.h;
+    // R305: the remembered answers keep only the style and the object choices. On a quote the guests, seats and hall always
+    // come from the quote as it is NOW (an old count used to come back and lower the price).
+    const saved = recall();
+    if (saved) {
+      if (!g('currentQuoteId')) return saved;
+      const newHall = saved.hall.w !== hw || saved.hall.h !== hh, newSeats = chairs > 0 && chairs !== posInt(saved.chairs) && chairs !== seatPlan(saved).total;
+      if (guests) saved.guests = guests;
+      if (chairs) { saved.chairs = chairs; saved._chairsManual = !!cl.chairsManual && posInt(cl.chairs) > 0; }
+      saved.hall.w = hw; saved.hall.h = hh;
+      if (newSeats) saved._seatManual = false;   // seating typed for another count does not fit this one
+      if ((newHall || newSeats) && !saved._seatManual) {
+        if (newHall) { const d = defaults(saved.type, { w: hw, h: hh }).seating; saved.seating.blocks = d.blocks; saved.seating.cols = d.cols; }
+        fitSeating(saved);
+      }
+      return saved;
+    }
     const cc = studioCountry();
-    const s = defaults(PR.eventType || cl.eventType || (cc === 'AE' ? 'galadinner' : 'wedding'), { country: cc, guests, chairs, w: posInt(cl.hallLen) || room.w, h: posInt(cl.hallWid) || room.h });
-    s._chairsManual = !!(cl.chairsManual);
+    const s = defaults(PR.eventType || cl.eventType || (cc === 'AE' ? 'galadinner' : 'wedding'), { country: cc, guests, chairs, w: hw, h: hh });
+    s._chairsManual = !!(cl.chairsManual) && posInt(cl.chairs) > 0;
     return s;
   }
   function open(e) {

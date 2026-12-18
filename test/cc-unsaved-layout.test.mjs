@@ -27,7 +27,7 @@ t('1b. the bar shows only for the section on screen; other sections get a nav do
   assert.match(JS, /if\(c\.getAttribute\("data-cs-sec"\)===key\) out\.push\(c\)/);
   assert.match(JS, /a\.classList\.toggle\("cs-unsaved",on\)/);
   assert.match(CSS, /\.cs-nav a\.cs-unsaved::after\{/);
-  assert.match(JS, /drawNav\(\); clearHL\(\); afterShow\(\);/, 'every section change repaints the bar');
+  assert.match(JS, /drawNav\(\); navInView\(\); clearHL\(\); afterShow\(\);/, 'every section change repaints the bar');
   assert.match(JS, /drawNav\(\); afterShow\(\); return;/, 'locked (trial) sections too');
   assert.ok(!/dirty=c; barTxt/.test(JS), 'the old single global "dirty" card is gone');
 });
@@ -89,8 +89,8 @@ t('6. Pricing shows the country read-only; General is the one place to change it
   assert.match(HTML, /\$\("#p_country"\)\.value=newCountry;/);
 });
 t('version pins bumped', () => {
-  assert.match(HTML, /control-split\.js\?v=30/);   // r24 0269: + Automations section (over R23 22)
-  assert.match(HTML, /control-split\.css\?v=19/);
+  assert.match(HTML, /control-split\.js\?v=32/);   // r24 0269: + Automations section (over R23 22)
+  assert.match(HTML, /control-split\.css\?v=23/);
   assert.match(HTML, /venues\.css\?v=8/);
 });
 console.log(`cc-unsaved-layout: ${n} passed`);

@@ -61,15 +61,17 @@
     return null;
   }
   function linkBase() { try { if (global.BPStore && global.BPStore.links && global.BPStore.links.base) return global.BPStore.links.base(); } catch (e) {} try { return global.location.origin; } catch (e) { return ""; } }
+  // R305: the sender of the package messages (pkg-client-notify) is off until config liveChannels.pkgNotify says otherwise
+  function notifyOff() { const c = global.SUPABASE_CONFIG; return !!(c && c.liveChannels && c.liveChannels.pkgNotify === false); }
   // what to tell the reviewer after review()
-  function reviewOutcome(r, action) {
+  function reviewOutcome(r, action, cur) {
     r = r || {};
     if (r.needs_checker || (r.status === "pending" && action === "accept")) return { msg: "Saved — this adjusted price needs a second approver before the client is told.", url: null };
-    if (action === "decline") return { msg: "Package choice declined — the client has been told.", url: null };
-    const bits = ["Package accepted — updated quote created."];
+    if (action === "decline") return { msg: notifyOff() ? "Package choice declined. The client's booklet page shows this now — please let them know too." : "Package choice declined — we are telling the client.", url: null };
+    const bits = ["Package accepted — updated quote created" + (num(r.total) > 0 ? ": " + money(r.total, cur) : "") + "."];
     if (r.reapproval_required) bits.push("The client must approve the new quote again.");
     if (Number(r.cancelled_links) > 0) bits.push(Number(r.cancelled_links) + " old payment link(s) cancelled.");
-    if (r.credit && Number(r.credit.amount) > 0) bits.push("Client has paid more than the new total — " + (r.credit.mode === "manual_refund" ? "refund " : "credit ") + money(r.credit.amount) + ".");
+    if (r.credit && Number(r.credit.amount) > 0) bits.push("Client has paid more than the new total — " + (r.credit.mode === "manual_refund" ? "refund " : "credit ") + money(r.credit.amount, cur) + ".");
     return { msg: bits.join(" "), url: safeUrl(r.approve_url, linkBase()) };
   }
   // R206 (prod API log 18 Nov 2026): event.html publishes its own quote check as window.HelmPageQuote (the opened quote id,
@@ -131,7 +133,7 @@
       try {
         const r = await global.BPStore.pkgflow.review(v.id, a.action, a.price, a.reason);
         if (r && r.ok === false) throw new Error(r.error || r.message || "The server refused this review.");
-        const out = reviewOutcome(r, action); toast(out.msg);
+        const out = reviewOutcome(r, action, v.currency); toast(out.msg);
         await load(panel, quoteId, out.url, out.msg);
       } catch (e) { err.textContent = errText(e); acc.disabled = dec.disabled = false; b.focus(); }
     };
@@ -230,6 +232,10 @@
     const cb = el("input"); cb.type = "checkbox"; cb.id = "pk_otp"; cb.setAttribute("role", "switch"); cb.checked = s.pkg_require_otp;
     sw.appendChild(cb); sw.appendChild(doc.createTextNode(" Require a WhatsApp code before a client's choice is sent"));
     body.appendChild(sw);
+    if (notifyOff()) {   // a studio that has it on can still turn it off; nobody can turn it on
+      body.appendChild(el("p", "pkr-sub", s.pkg_require_otp ? "Helm can't send these codes yet, so clients can't confirm a package now. Please turn this off and save." : "Not available yet: Helm can't send these codes at the moment."));
+      if (!s.pkg_require_otp) cb.disabled = true;
+    }
     body.appendChild(radios("pk_channel", CHANNELS, s.pkg_client_channel, "Client messages go by"));
     body.appendChild(radios("pk_overpay", OVERPAY, s.overpay_mode, "If a client pays more than the updated quote"));
     const f = el("div", "fld"); const ll = el("label", "", "Lock package choices this many days before the event (0–90)"); ll.setAttribute("for", "pk_lock");

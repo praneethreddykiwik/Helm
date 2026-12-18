@@ -50,6 +50,7 @@ html.helm-demo .dm-theme select option { color: #111; background: #fff; }
 .dm-nav[aria-current="page"] { background: var(--hb-acc-soft); color: var(--hb-acc-text) !important; font-weight: 600; }
 .dm-ext { margin-top: 8px; border-top: 1px solid var(--hb-line); border-radius: 0; padding-top: 12px; }
 .dm-main { padding: 24px 28px 64px; max-width: 1180px; width: 100%; outline: none; }
+html.helm-demo .dm-main:focus, html.helm-demo .dm-main:focus-visible { outline: none; }   /* R309: the whole page part is focused after a menu click - its ring was a stray green line on wide screens */
 
 /* page parts */
 .dm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }

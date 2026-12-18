@@ -1,4 +1,4 @@
-/* storage-usage-settings.js - R247 (0429, FILE-04): the "File storage" card in Settings -> General. A meter of how full the
+/* storage-usage-settings.js - R247 (0429, FILE-04): the "File storage" card in Settings -> Plan & billing. A meter of how full the
    studio's file storage is (photos, files, voice notes) against its quota, and the split per kind. Reads ONLY through
    BPStore.storageUsage.get() (storage_usage(): Settings view, numbers only - never a file name). Hidden on a database
    without 0429 or for people without Settings access. DOM API only (textContent, no HTML strings). */

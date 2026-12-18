@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light" class="auth-pending">
 <head>
 <style id="bp-auth-gate">html.auth-pending body,html.auth-pending body *{visibility:hidden!important}</style>
-<link rel="stylesheet" href="/chat-polish.css?v=4">
+<link rel="stylesheet" href="/chat-polish.css?v=5">
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
      button, so we opt out of it and put a theme toggle in the header instead. -->
 <meta name="bp-theme-toggle" content="off">
 <title>Team Chat — Helm Events</title>
-<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/brand/favicon.svg?v=2" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="preload" href="/vendor/supabase-js-2.119.0.min.js" as="script" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <link rel="stylesheet" href="/fonts/g/ibm-plex-sans-a050c888.css">
 <style>
@@ -30,7 +30,7 @@
 
   /* ---------- site header (same chrome as the rest of Helm) ---------- */
   header.apphead{flex:0 0 auto;display:flex;align-items:center;gap:11px;padding:12px 22px;background:var(--panel);border-bottom:1px solid var(--line-2);z-index:30}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   .brand h1{font-size:16px;margin:0;font-weight:700}
   .brand small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -261,7 +261,7 @@
   @media(max-width:420px){.composer{padding:8px 10px}.cbar{gap:6px}.cbar .ic{width:34px;height:34px}#camBtn{display:none}}
 </style>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#msgs">Skip to messages</a>
@@ -375,12 +375,12 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="event-group-picker.js?v=7"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="event-group-picker.js?v=8"></script>
 <script>
 (function(){function hy(r){if(!r||!r.querySelectorAll)return;var l=r.matches&&r.matches("[data-st]")?[r]:[];l=l.concat([].slice.call(r.querySelectorAll("[data-st]")));l.forEach(function(e){e.style.cssText+=";"+e.getAttribute("data-st");e.removeAttribute("data-st");});}new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(hy);});}).observe(document.documentElement,{childList:true,subtree:true});})();
 (function(){
@@ -390,7 +390,7 @@
   const INS_EMOJI=["😀","😁","😂","🤣","😊","😍","😎","😉","🤔","😅","🙌","👏","👍","🙏","🎉","🔥","✅","❤️","💯","😢","😮","🚀","⭐","🌸","☕","🍾","👌","💪"];
   const NAME_COLORS=["#047857","#374151","#0ea5e9","#16a34a","#d97706","#dc2626","#db2777","#0891b2","#4d7c0f","#0d9488"];
   let ME={id:null,name:"",email:""}, roster={}, convs=[], activeId=null, replyTo=null, staged=null, sub=null, thread={messages:[],reactions:[],members:[]}, convSearch="", filter="all", backendReady=true;
-  let rec=null, recChunks=[], recStart=0, recTimer=null;
+  let stagedUi=null, rec=null, recStart=0, recTimer=null;
   let favs=new Set(); try{ favs=new Set(JSON.parse(localStorage.getItem("wa_fav")||"[]")); }catch(e){}
   const saveFavs=()=>{ try{ localStorage.setItem("wa_fav",JSON.stringify([...favs])); }catch(e){} };
   /* A12: pin / mute / favourite are saved per user on the server (BPStore.chat.prefs); the sets above are the cache */
@@ -576,6 +576,7 @@
     const totalUnread=convs.reduce((s,c)=>s+(mutes.has(c.id)?0:(c._unread||0)),0);
     const uc=$("#unreadCt"); if(totalUnread>0){ uc.hidden=false; uc.textContent=totalUnread; } else uc.hidden=true;
     const host=$("#convList");
+    if(!convs.length&&listErr){ BPUI.loadError(host,listErr,()=>booted?refresh():location.reload(),{what:"your chats"}); return; }   // R305: a failed read is not "not set up"
     if(!list.length){ host.innerHTML=`<div class="emptylist">${!backendReady?"Chat isn’t set up on this workspace yet. An admin needs to finish chat setup — once that’s done, your team chats appear here.":q?"No chats found.":filter!=="all"?"Nothing here yet.":"No chats yet. Tap ＋ to start one."}</div>`; return; }
     host.innerHTML=list.map(c=>{ const a=convAvatar(c); const t=c._last?c._last.created_at:c.last_message_at;
       return `<div class="conv ${c.id===activeId?'on':''}" data-id="${esc(c.id)}" role="button" tabindex="0">
@@ -605,17 +606,33 @@
   const justMade=new Map(); let refreshGen=0;
   function keepJustMade(list){ const now=Date.now();
     justMade.forEach((c,id)=>{ if(list.some(x=>x.id===id)||now-c._madeAt>120000) justMade.delete(id); else list.unshift(c); }); return list; }
-  async function refresh(){
-    const gen=++refreshGen;
+  /* R305: only a missing table / function means "chat isn't set up"; a lost connection keeps the list on screen */
+  let listErr=null, refreshT=null, booted=false, needAll=false; const needIds=new Set();   // a full re-read / chats to re-read that were asked for and have not landed yet
+  function chatMissing(e){ const U=window.BPUI; return !!(U&&((U.isMissingTable&&U.isMissingTable(e))||(U.isMissingFunction&&U.isMissingFunction(e)))); }
+  /* R305: refresh([ids]) re-reads the messages of those chats (and of any chat that is new or has a newer message) and keeps
+     the others as they are; refresh() re-reads every chat - page load, reconnect, or when we can't tell what changed */
+  async function refresh(only){
+    const gen=++refreshGen; clearTimeout(refreshT); if(only) only.forEach(i=>needIds.add(i)); else needAll=true;
     const prev={}; convs.forEach(c=>{ prev[c.id]=c; });
-    let list; try{ list=await BPStore.chat.conversations(); backendReady=true; }catch(e){ list=[]; backendReady=false; }
+    let list, err=null; try{ list=await BPStore.chat.conversations(); }catch(e){ list=[]; err=e; }
     if(gen!==refreshGen) return;   // a newer refresh started meanwhile - it owns the list
-    convs=keepJustMade(list.slice());
+    if(err&&!chatMissing(err)){
+      needAll=true;
+      if(convs.length){ const later=()=>{ refreshT=setTimeout(()=>{ if(document.visibilityState==="hidden") later(); else refresh(); },20000); }; later(); }   // keep the list, try again
+      else { listErr=err; renderConvs(); }
+      return; }
+    backendReady=!err; listErr=null;
+    convs=keepJustMade(list.slice()); const mine=convs, all=needAll, ids=new Set(needIds); needAll=false; needIds.clear();
+    mine.forEach(c=>{ const o=prev[c.id]; if(!o){ c._stale=true; return; }
+      const stale=all||o._stale||!o._msgs||ids.has(c.id)||c.last_message_at!==o.last_message_at;
+      c._members=o._members; c._msgs=o._msgs; c._last=o._last; c._lastRead=o._lastRead; c._unread=o._unread; c._stale=stale; });
     const mem=await BPStore.chat.myMemberships().catch(()=>({}));
-    convs.forEach(c=>{ const m=mem[c.id]; c._lastRead=m&&m.last_read_at; });
-    await Promise.all(convs.map(async c=>{ try{ const t=await BPStore.chat.thread(c.id,80,{light:true}); c._members=t.members; c._msgs=t.messages; c._last=t.messages[t.messages.length-1]||null; c._unread=unreadCount(c); }
-      catch(e){ const o=prev[c.id]; // keep the last good preview if a background re-read fails
-        c._members=o?o._members||[]:[]; c._msgs=o?o._msgs:undefined; c._last=o?o._last||null:null; c._unread=o?unreadCount(c):0; } }));
+    if(gen!==refreshGen) return;
+    mine.forEach(c=>{ const m=mem[c.id]; if(m) c._lastRead=m.last_read_at; });
+    await Promise.all(mine.map(async c=>{ if(!c._stale){ c._unread=unreadCount(c); return; }
+      try{ const t=await BPStore.chat.thread(c.id,80,{light:true}); c._members=t.members; c._msgs=t.messages; c._last=t.messages[t.messages.length-1]||null; c._unread=unreadCount(c); c._stale=false; }
+      catch(e){ // keep the last good preview if a background re-read fails (still _stale: the next refresh reads it again)
+        c._members=c._members||[]; c._last=c._last||null; c._unread=unreadCount(c); } }));
     if(gen!==refreshGen) return;
     await resolveEventTypes();
     renderConvs();
@@ -623,10 +640,15 @@
 
   /* ---------- thread ---------- */
   async function openConv(id){
+    const was=activeId, swap=was!==id;
+    if(swap){ if(rec){ stopRec(false); BPUI.toast("Voice note cancelled because you opened another chat.",{type:"info"}); } keepDraft(was); }
     activeId=id; $("#app").classList.add("show-thread");
-    msgQuery=""; $("#tSearch").hidden=true; $("#tSearchInput").value=""; mentionSel.clear(); mpClose();
-    const c=convs.find(x=>x.id===id); if(!c) return;
-    $("#thead").hidden=false; $("#composer").hidden=false; const w=$("#welcome"); if(w) w.hidden=true;
+    msgQuery=""; $("#tSearch").hidden=true; $("#tSearchInput").value=""; mpClose();
+    const c=convs.find(x=>x.id===id);
+    if(c) $("#composer").hidden=false;
+    if(swap) setComposer(takeDraft(id));   // R305: every chat has its own unsent text - it never follows you into the next chat
+    if(!c) return;
+    $("#thead").hidden=false; const w=$("#welcome"); if(w) w.hidden=true;
     const a=convAvatar(c); const av=$("#tAv"); av.style.background=a.bg; av.textContent=a.txt;
     if(c.kind==="dm"&&convOther(c)){ const d=document.createElement("span"); d.setAttribute("data-presence-uid",convOther(c)); d.setAttribute("data-presence-corner",""); d.setAttribute("data-presence-size","10px"); d.hidden=true; av.appendChild(d); }   // R174b
     { const ph=c.kind==="dm"?photoOf(convOther(c)):""; av.removeAttribute("data-av-done"); if(ph) av.setAttribute("data-avatar-path",ph); else av.removeAttribute("data-avatar-path"); paintAv($("#thead")); }
@@ -785,13 +807,14 @@
   async function doEdit(mid){ const m=thread.messages.find(x=>x.id===mid); if(!m||m.kind!=="text") return;
     let nv; try{ nv=await BPUI.prompt("Edit your message",{title:"Edit message",value:m.body||"",multiline:true,required:true,okLabel:"Save"}); }catch(e){ return; }
     if(nv==null) return; nv=String(nv).trim(); if(!nv||nv===m.body) return;
-    try{ await BPStore.chat.editMessage(mid,nv); await loadThread(); await refresh(); }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"edit the message"}),{type:"err"}); } }
+    try{ const conv=activeId; await BPStore.chat.editMessage(mid,nv); await loadThread(); await refresh([conv]); }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"edit the message"}),{type:"err"}); } }
   async function doDelete(mid){ let ok=false; try{ ok=await BPUI.confirm("Delete this message? Everyone in the chat will see it was removed.",{title:"Delete message",okLabel:"Delete",danger:true}); }catch(e){ return; }
     if(!ok) return;
     // B30: shown as removed at once (it used to wait 2-3 s for the re-read); a refused delete puts it back
     const msg=thread.messages.find(x=>x.id===mid), was=msg?{deleted:msg.deleted,body:msg.body,media_path:msg.media_path,meta:msg.meta}:null;
     if(msg){ Object.assign(msg,{deleted:true,body:null,media_path:null,meta:null}); try{ renderMessages({keepFromBottom:(()=>{ const h=$("#msgs"); return h?h.scrollHeight-h.scrollTop:0; })()}); }catch(_){} const c=convs.find(x=>x.id===activeId); if(c&&c._last&&c._last.id===mid){ c._last=Object.assign({},c._last,{deleted:true,body:null}); renderConvs(); } }
-    try{ await BPStore.chat.deleteMessage(mid); loadThread().then(()=>refresh()).catch(()=>{}); }
+    const conv=activeId;
+    try{ await BPStore.chat.deleteMessage(mid); loadThread().then(()=>refresh([conv])).catch(()=>{}); }
     catch(e){ if(msg&&was){ Object.assign(msg,was); try{ renderMessages({keepFromBottom:(()=>{ const h=$("#msgs"); return h?h.scrollHeight-h.scrollTop:0; })()}); }catch(_){} } BPUI.toast(BPUI.friendlyError(e,{action:"delete the message"}),{type:"err"}); } }
   async function forwardMsg(mid){ const m=thread.messages.find(x=>x.id===mid); if(!m||m.deleted) return;
     if(mediaRemoved(m)){ BPUI.toast("This file was removed by the studio's chat file setting.",{type:"err"}); return; }
@@ -800,12 +823,13 @@
       const to=meta.__to; try{
         /* A6: a photo / voice note is copied into the target chat (never re-pointed at this chat's file) */
         let mp=m.media_path||null; if(mp&&(m.kind==="image"||m.kind==="voice")) mp=(await BPStore.chat.forwardMedia(mp,to)).path;
-        await BPStore.chat.send(to,{kind:m.kind,body:m.body,media_path:mp,media_mime:m.media_mime,media_duration:m.media_duration,meta:m.meta||null}); await refresh(); await openConv(to); BPUI.toast("Forwarded.",{type:"ok"}); }
+        await BPStore.chat.send(to,{kind:m.kind,body:m.body,media_path:mp,media_mime:m.media_mime,media_duration:m.media_duration,meta:m.meta||null}); await refresh([to]); await openConv(to); BPUI.toast("Forwarded.",{type:"ok"}); }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"forward the message"}),{type:"err"}); } }); }
   async function toggleReact(mid,emoji,on){ try{ await BPStore.chat.react(mid,emoji,on); await loadThread(); }catch(e){} }
-  function setReply(mid){ const m=thread.messages.find(x=>x.id===mid); if(!m) return; replyTo=m;
-    $("#replyBar").hidden=false; $("#replyWho").textContent=m.sender_id===ME.id?"You":personName(m.sender_id);
-    $("#replyTxt").textContent=m.kind==="image"?"📷 Photo":m.kind==="voice"?"🎤 Voice message":m.kind==="card"?cardLabel(m):(m.body||""); $("#msgInput").focus(); }
+  function setReply(mid){ const m=thread.messages.find(x=>x.id===mid); if(!m) return; replyTo=m; paintReply(); $("#msgInput").focus(); }
+  function paintReply(){ const m=replyTo; $("#replyBar").hidden=!m; if(!m) return;
+    $("#replyWho").textContent=m.sender_id===ME.id?"You":personName(m.sender_id);
+    $("#replyTxt").textContent=m.kind==="image"?"📷 Photo":m.kind==="voice"?"🎤 Voice message":m.kind==="card"?cardLabel(m):(m.body||""); }
   $("#replyX").addEventListener("click",()=>{ replyTo=null; $("#replyBar").hidden=true; });
   function lightbox(src){ const prev=document.activeElement; const o=document.createElement("div"); o.className="lightbox"; o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); o.setAttribute("aria-label","Photo viewer"); o.tabIndex=-1;
     o.innerHTML=`<img src="${esc(src)}" alt="Photo">`;
@@ -836,7 +860,8 @@
   function ieEndStroke(){ if(!ieDrawing) return; ieDrawing=false; const st=ieCur; ieCur=null; if(!st||!ieState) return;
     if(st.pts.length===1) ieStroke(ieCtx(),st);   // a tap leaves a dot
     iePush(); ieState={base:ieState.base, strokes:ieState.strokes.concat([st])}; ieSync(); }
-  function openImageEditor(file){ if(!file||!activeId) return; const cv=$("#ieCanvas"); const url=URL.createObjectURL(file); const img=new Image();
+  let ieConv=null;   // R305: the chat the photo was picked in
+  function openImageEditor(file){ if(!file||!activeId) return; ieConv=activeId; const cv=$("#ieCanvas"); const url=URL.createObjectURL(file); const img=new Image();
     ieState=null; ieHist=[]; ieFut=[]; ieCur=null; ieSync();
     img.onload=function(){ let w=img.naturalWidth,h=img.naturalHeight; const max=1600; if(Math.max(w,h)>max){ const s=max/Math.max(w,h); w=Math.round(w*s); h=Math.round(h*s); }
       const base=document.createElement("canvas"); base.width=w; base.height=h; base.getContext("2d").drawImage(img,0,0,w,h);
@@ -877,41 +902,74 @@
       const strokes=ieState.strokes.map(st=>({color:st.color, width:st.width, pts:st.pts.map(p=>({x:(p.x-x)*fx, y:(p.y-y)*fy}))}));
       iePush(); ieState={base:tmp, strokes}; ieRender(); ieSync(); ieSetMode(null); });
     $("#ieCaption").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#ieSend").click(); } });
-    $("#ieSend").addEventListener("click",()=>{ const cap=$("#ieCaption").value; cv.toBlob(async(blob)=>{ if(!blob){ BPUI.toast("Couldn’t prepare the image.",{type:"err"}); return; } const f=new File([blob],"photo.jpg",{type:"image/jpeg"}); ieClose(); await sendImage(f,cap); }, "image/jpeg", 0.9); });
+    $("#ieSend").addEventListener("click",()=>{ const cap=$("#ieCaption").value; cv.toBlob(async(blob)=>{ if(!blob){ BPUI.toast("Couldn’t prepare the image.",{type:"err"}); return; } const f=new File([blob],"photo.jpg",{type:"image/jpeg"}); const conv=ieConv; let r=null; if(conv===activeId){ r=replyTo; replyTo=null; paintReply(); } ieClose(); await sendImage(f,cap,conv,r); }, "image/jpeg", 0.9); });
   })();
 
+  /* ---------- drafts (R305): the unsent text, reply, attachment and @mentions belong to ONE chat ---------- */
+  const drafts=new Map(), DRAFT_KEY="helm_chatdraft:";
+  function composerDraft(){ const d={text:$("#msgInput").value, reply:replyTo, staged, stagedUi, mentions:[...mentionSel]};
+    return (d.text.trim()||d.reply||d.staged)?d:null; }
+  function setComposer(d){ d=d||{}; $("#msgInput").value=d.text||""; mentionSel.clear(); (d.mentions||[]).forEach(([id,n])=>mentionSel.set(id,n));
+    replyTo=d.reply||null; paintReply(); staged=d.staged||null; stagedUi=d.stagedUi||null; paintStaged(); mpClose(); autoGrow(); syncSend(); }
+  // the words (not the reply / attachment) also survive leaving the page, in this browser tab only; signing out clears them
+  function storeDraft(conv,d){ try{ const k=DRAFT_KEY+(ME.id||"")+":"+conv; if(d&&d.text.trim()) sessionStorage.setItem(k,JSON.stringify({t:d.text.slice(0,4000),m:d.mentions})); else sessionStorage.removeItem(k); }catch(e){} }
+  function keepDraft(conv){ if(!conv) return; const d=composerDraft(); if(d) drafts.set(conv,d); else drafts.delete(conv); storeDraft(conv,d); }
+  function takeDraft(conv){ const d=drafts.get(conv); if(d){ drafts.delete(conv); return d; }
+    try{ const s=JSON.parse(sessionStorage.getItem(DRAFT_KEY+(ME.id||"")+":"+conv)||"null"); if(s&&typeof s.t==="string") return {text:s.t,mentions:Array.isArray(s.m)?s.m.filter(x=>Array.isArray(x)&&x.length===2):[]}; }catch(e){}
+    return null; }
+  window.addEventListener("pagehide",()=>{ if(!activeId||(!BPStore.chat.isLocal()&&!BPStore.auth.user())) return; storeDraft(activeId,composerDraft()); });
+  // a message that did not go out comes back: in front of anything typed since, in its own chat
+  const back=new Map();   // chat -> the text that already came back (two failed messages keep their order)
+  function putBack(conv,d){ const here=conv===activeId, cur=here?composerDraft():takeDraft(conv);
+    const b=back.get(conv), after=b&&cur&&b.text&&b.seq<d.seq&&cur.text.startsWith(b.text)?b.text:"";
+    const head=[after,d.text].filter(Boolean).join("\n"), rest=cur?cur.text.slice(after.length).replace(/^\n/,""):""; back.set(conv,{seq:d.seq,text:head});
+    const all=cur?{text:[head,rest].filter(Boolean).join("\n"),reply:cur.reply||d.reply,staged:cur.staged||d.staged,stagedUi:cur.staged?cur.stagedUi:d.stagedUi,mentions:d.mentions.concat(cur.mentions||[])}:d;
+    if(here){ const ta=$("#msgInput"), tail=ta.value.length-ta.selectionStart; setComposer(all); const at=Math.max(0,ta.value.length-tail); try{ ta.setSelectionRange(at,at); }catch(e){} }
+    else { drafts.set(conv,all); storeDraft(conv,all); } }
+  // a photo / voice note that did not go out: the file is kept until "Try again" (never sent again by itself)
+  const unsent=new Map();   // by message text = by card; closing the card drops its files, so a later Try again never sends them
+  function offerRetry(e,action,again){ const m=BPUI.friendlyError(e,{action}); if(!unsent.has(m)) unsent.set(m,[]); unsent.get(m).push(again);
+    BPUI.toast(m,{type:"err",place:"top",timeout:0,action:{label:"Try again",onClick:()=>{ const l=unsent.get(m)||[]; unsent.delete(m); l.forEach(f=>f()); }},onClose:()=>unsent.delete(m)}); }
+
   /* ---------- sending ---------- */
-  async function sendText(){ const ta=$("#msgInput"); const body=ta.value.trim(); const att=staged; if((!body&&!att)||!activeId) return;
-    ta.value=""; autoGrow(); const r=replyTo; replyTo=null; $("#replyBar").hidden=true;
-    staged=null; $("#attachBar").hidden=true; mpClose(); syncSend();
+  // R305: the chat is fixed when Send is pressed - opening another chat while it uploads never redirects it
+  async function afterSend(conv){ if(conv===activeId) await loadThread(); await refresh([conv]); localReadSync(); }
+  let sendSeq=0;
+  async function sendText(){ const conv=activeId, draft=composerDraft(); if(!conv||!draft) return; const body=draft.text.trim(), att=draft.staged; if(!body&&!att) return;
+    const r=draft.reply; draft.text=body; draft.seq=++sendSeq;
     const kind=att?"card":"text";
     // @mentions still present in the text (the server keeps only members of this chat)
-    const mentions=[...mentionSel].filter(([,n])=>body.indexOf("@"+n)>=0).map(([id])=>id); mentionSel.clear();
+    const mentions=[...mentionSel].filter(([,n])=>body.indexOf("@"+n)>=0).map(([id])=>id);
+    setComposer(null); drafts.delete(conv); storeDraft(conv,null);
     const meta=mentions.length?Object.assign({},att||{},{mentions}):(att||null);
-    const tmp={id:"tmp-"+Date.now(),conversation_id:activeId,sender_id:ME.id,kind,body,meta,reply_to:r?r.id:null,created_at:new Date().toISOString(),_pending:true};
+    const tmp={id:"tmp-"+Date.now(),conversation_id:conv,sender_id:ME.id,kind,body,meta,reply_to:r?r.id:null,created_at:new Date().toISOString(),_pending:true};
     pending.push(tmp); renderMessages();
-    try{ await BPStore.chat.send(activeId,{kind,body,meta,reply_to:r?r.id:null}); pending=pending.filter(p=>p!==tmp); await loadThread(); await refresh(); localReadSync(); }
-    catch(e){ pending=pending.filter(p=>p!==tmp); renderMessages(); BPUI.toast(BPUI.friendlyError(e,{action:"send the message"}),{type:"err"}); } }
-  async function sendImage(file,caption){ if(!file||!activeId) return;
-    try{ const up=await BPStore.chat.uploadMedia(activeId,file,{}); const r=replyTo; replyTo=null; $("#replyBar").hidden=true;
-      await BPStore.chat.send(activeId,{kind:"image",media_path:up.path,media_mime:up.mime,body:(caption&&caption.trim())||null,reply_to:r?r.id:null}); await loadThread(); await refresh(); localReadSync(); }
-    catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"send the photo"}),{type:"err"}); } }
-  async function sendVoice(blob,dur){ if(!blob||!activeId) return;
+    try{ await BPStore.chat.send(conv,{kind,body,meta,reply_to:r?r.id:null}); }
+    catch(e){ pending=pending.filter(p=>p!==tmp); renderMessages(); putBack(conv,draft); BPUI.toast(BPUI.friendlyError(e,{action:"send the message"}),{type:"err",place:"top"}); return; }
+    pending=pending.filter(p=>p!==tmp); await afterSend(conv); }
+  async function sendImage(file,caption,conv,r){ if(!file||!conv) return;
+    try{ const up=await BPStore.chat.uploadMedia(conv,file,{});
+      await BPStore.chat.send(conv,{kind:"image",media_path:up.path,media_mime:up.mime,body:(caption&&caption.trim())||null,reply_to:r?r.id:null}); }
+    catch(e){ offerRetry(e,"send the photo",()=>sendImage(file,caption,conv,r)); return; }
+    await afterSend(conv); }
+  async function sendVoice(blob,dur,conv){ if(!blob||!conv) return;
     try{ const ext=(blob.type||"").indexOf("ogg")>=0?"ogg":(blob.type||"").indexOf("mp4")>=0?"m4a":"webm";
       const file=new File([blob],"voice."+ext,{type:blob.type||"audio/webm"});
-      const up=await BPStore.chat.uploadMedia(activeId,file,{voice:true});
-      await BPStore.chat.send(activeId,{kind:"voice",media_path:up.path,media_mime:up.mime,media_duration:dur}); await loadThread(); await refresh(); localReadSync(); }
-    catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"send the voice note"}),{type:"err"}); } }
+      const up=await BPStore.chat.uploadMedia(conv,file,{voice:true});
+      await BPStore.chat.send(conv,{kind:"voice",media_path:up.path,media_mime:up.mime,media_duration:dur}); }
+    catch(e){ offerRetry(e,"send the voice note",()=>sendVoice(blob,dur,conv)); return; }
+    await afterSend(conv); }
 
-  async function startRec(){ if(!navigator.mediaDevices||!window.MediaRecorder){ BPUI.toast("Voice notes aren’t supported here.",{type:"info"}); return; }
+  async function startRec(){ const conv=activeId; if(!conv||rec) return; if(!navigator.mediaDevices||!window.MediaRecorder){ BPUI.toast("Voice notes aren’t supported here.",{type:"info"}); return; }
     let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ BPUI.toast("Microphone permission is needed.",{type:"err"}); return; }
-    recChunks=[]; try{ rec=new MediaRecorder(stream); }catch(e){ rec=new MediaRecorder(stream,{mimeType:"audio/webm"}); }
-    rec.ondataavailable=e=>{ if(e.data&&e.data.size) recChunks.push(e.data); }; rec._stream=stream; recStart=Date.now();
+    if(activeId!==conv||rec){ stream.getTracks().forEach(t=>t.stop()); return; }   // R305: another chat was opened while the browser asked for the microphone
+    const chunks=[]; try{ rec=new MediaRecorder(stream); }catch(e){ rec=new MediaRecorder(stream,{mimeType:"audio/webm"}); }
+    rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; rec._chunks=chunks; rec._conv=conv; rec._stream=stream; recStart=Date.now();
     $("#cbar").hidden=true; $("#recUI").hidden=false; tickRec(); recTimer=setInterval(tickRec,500); rec.start(); }
   function tickRec(){ const s=Math.floor((Date.now()-recStart)/1000); $("#recTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
-  function stopRec(send){ if(!rec) return; const dur=Math.max(1,Math.round((Date.now()-recStart)/1000)); clearInterval(recTimer);
-    rec.onstop=async()=>{ try{ rec._stream.getTracks().forEach(t=>t.stop()); }catch(e){} if(send){ await sendVoice(new Blob(recChunks,{type:rec.mimeType||"audio/webm"}),dur); } rec=null; recChunks=[]; };
-    try{ rec.stop(); }catch(e){} $("#recUI").hidden=true; $("#cbar").hidden=false; syncSend(); }
+  function stopRec(send){ if(!rec) return; const r=rec; rec=null; const dur=Math.max(1,Math.round((Date.now()-recStart)/1000)); clearInterval(recTimer);
+    r.onstop=async()=>{ try{ r._stream.getTracks().forEach(t=>t.stop()); }catch(e){} if(send){ await sendVoice(new Blob(r._chunks,{type:r.mimeType||"audio/webm"}),dur,r._conv); } };
+    try{ r.stop(); }catch(e){} $("#recUI").hidden=true; $("#cbar").hidden=false; autoGrow(); syncSend(); }
 
   function autoGrow(){ const ta=$("#msgInput"); ta.style.height="auto"; ta.style.height=Math.min(120,ta.scrollHeight)+"px"; }
   function syncCount(){ const c=$("#msgCount"), n=$("#msgInput").value.length; if(!c) return; const near=n>=3500; c.hidden=!near; c.textContent=near?n+" / 4000":""; }
@@ -958,12 +1016,13 @@
     {k:"quote",label:"📄  Attach quote",on:quotePicker},
     {k:"layout",label:"📐  Attach layout",on:layoutPicker},
   ]));
-  $("#attachX").addEventListener("click",()=>{ staged=null; $("#attachBar").hidden=true; syncSend(); });
+  $("#attachX").addEventListener("click",()=>{ staged=null; stagedUi=null; paintStaged(); syncSend(); });
 
   /* ---------- attach quote / layout ---------- */
-  function stageAttachment(meta,icon,title,sub){ staged=meta; $("#attachBar").hidden=false;
-    $("#attachInfo").innerHTML=`<span class="ic">${icon}</span><div data-st="min-width:0"><b>${esc(title)}</b><span>${esc(sub||(meta.kind==="quote"?"Quote":"Layout"))}</span></div>`;
+  function stageAttachment(meta,icon,title,sub){ staged=meta; stagedUi={icon,title,sub}; paintStaged();
     $("#msgInput").focus(); syncSend(); }
+  function paintStaged(){ $("#attachBar").hidden=!staged; if(!staged) return; const u=stagedUi||{};
+    $("#attachInfo").innerHTML=`<span class="ic">${esc(u.icon||"📎")}</span><div data-st="min-width:0"><b>${esc(u.title||"")}</b><span>${esc(u.sub||(staged.kind==="quote"?"Quote":"Layout"))}</span></div>`; }
   async function quotePicker(){ let list=[]; try{ list=await BPStore.quotes.list(); }catch(e){ list=[]; }
     pickerModal("Attach a quote","📄",(list||[]).map(q=>({ icon:"📄",
       // LA-29/28: an untitled quote reads "Untitled event" (not its code twice); the stage reads as its label
@@ -1046,14 +1105,14 @@
   async function leaveGroup(){ const c=convs.find(x=>x.id===activeId); if(!c||c.kind!=="group") return;
     let ok=false; try{ ok=await BPUI.confirm("Leave “"+convTitle(c)+"”? You stop getting its messages. The group and its messages stay for everyone else; a member can add you back.",{title:"Leave group?",okLabel:"Leave group",danger:true}); }catch(e){ return; }
     if(!ok) return;
-    try{ await BPStore.chat.leaveGroup(c.id); activeId=null; thread={messages:[],reactions:[],members:[]}; await refresh();
+    try{ await BPStore.chat.leaveGroup(c.id); if(rec) stopRec(false); setComposer(null); drafts.delete(c.id); storeDraft(c.id,null); activeId=null; thread={messages:[],reactions:[],members:[]}; await refresh();
       try{ history.replaceState(null,"",location.pathname); }catch(_){}
       const b=convs.find(x=>x.kind==="broadcast"); if(b&&window.innerWidth>760) await openConv(b.id); else renderConvs();
       BPUI.toast("You left “"+convTitle(c)+"”.",{type:"ok"}); }
     catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"leave the group"}),{type:"err"}); } }
   async function refreshEventDetails(){ const c=convs.find(x=>x.id===activeId); if(!c||!c.quote_id) return;
     try{ const id=await BPStore.chat.eventGroups.refresh(c.id);
-      if(id){ await loadThread(); await refresh(); BPUI.toast("Event details updated.",{type:"ok"}); }
+      if(id){ await loadThread(); await refresh([c.id]); BPUI.toast("Event details updated.",{type:"ok"}); }
       else BPUI.toast("Event details are already up to date.",{type:"info"}); }
     catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"refresh the event details"}),{type:"err"}); } }
 
@@ -1070,8 +1129,8 @@
     if(o) setTimeout(()=>{ const ae=document.activeElement; if((!ae||ae===document.body)&&o.isConnected&&o.getClientRects().length&&!o.closest("[inert]")){ try{ o.focus(); }catch(e){} } },0); }
   const INVITE_HREF="control.html#users";
   function inviteHint(){ return canInvite
-    ? 'Only people with a Helm login show here. <a href="'+INVITE_HREF+'">Invite a teammate</a> from Settings → Users &amp; access.'
-    : 'Only people with a Helm login show here. Ask your studio admin to invite teammates (Settings → Users &amp; access).'; }
+    ? 'Only people with a Helm login show here. <a href="'+INVITE_HREF+'">Invite a teammate</a> from Settings → Users &amp; invites.'
+    : 'Only people with a Helm login show here. Ask your studio admin to invite teammates (Settings → Users &amp; invites).'; }
   const GROUP_NAME_MAX=80;
   function groupCheck(rawName,ids){ const name=String(rawName||"").replace(/\s+/g," ").trim(), count=(ids||[]).length;
     if(!name) return {ok:false,field:"name",msg:"Give the group a name.",name,count};
@@ -1112,7 +1171,7 @@
       const c=Object.assign({id,created_at:t,last_message_at:t,_msgs:[],_last:null,_unread:0,_madeAt:Date.now()},stub);
       justMade.set(id,c); convs.unshift(c); }
     const opened=convs.some(c=>c.id===id)?openConv(id):null;
-    try{ await refresh(); }catch(_){}
+    try{ await refresh([id]); }catch(_){}
     if(opened) await opened; else if(convs.some(c=>c.id===id)) await openConv(id); }
   // confirm-1018 #2 (0194): an event group adds team, staff, vendors and the client with the shared picker
   async function addEventPeople(c){
@@ -1167,7 +1226,12 @@
     Promise.resolve().then(()=>BPStore.chat.markRead(id)).catch(()=>{}).then(bumpBell); }
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") markActiveRead(); });
   window.addEventListener("focus",markActiveRead);
-  let rtT=null; function onRealtime(){ clearTimeout(rtT); rtT=setTimeout(async()=>{ await refresh(); if(activeId){ await loadThread(); if(document.visibilityState!=="hidden") markActiveRead(); } },250); }
+  /* R305: the live event says which chat changed - only that one is read again (every open Chat page used to re-read ALL chats
+     for every message). No event (back after a drop, local mode) or one without a chat id = read everything. */
+  let rtT=null, rtAll=false, rtIds=new Set();
+  function onRealtime(p){ const row=p&&(p.new&&p.new.id?p.new:p.old)||null, id=row&&(p.table==="chat_conversations"?row.id:row.conversation_id);
+    if(id) rtIds.add(id); else rtAll=true;
+    clearTimeout(rtT); rtT=setTimeout(async()=>{ const only=rtAll?undefined:[...rtIds]; rtAll=false; rtIds=new Set(); await refresh(only); if(activeId){ await loadThread(); if(document.visibilityState!=="hidden") markActiveRead(); } },250); }
   /* local demo only: BroadcastChannel doesn't echo to the sending tab, so after I
      send, pull the simulated teammate read-receipt (grey ✓✓ → blue ✓✓) in myself. */
   function localReadSync(){ if(!BPStore.chat.isLocal()) return; setTimeout(async()=>{ await refresh(); if(activeId) await loadThread(); },1500); }
@@ -1185,7 +1249,7 @@
       const r=await BPStore.chat.roster().catch(()=>[]); roster={}; r.forEach(p=>roster[p.id]=p);
       // r20-2: my own row has no profile name → use my sign-in name (others' sign-in names aren't readable here)
       if(ME.metaName&&roster[ME.id]&&!String(roster[ME.id].full_name||"").trim()) roster[ME.id]=Object.assign({},roster[ME.id],{full_name:ME.metaName});
-      await refresh();
+      booted=true; await refresh();
       try{ sub=BPStore.chat.subscribe(onRealtime,()=>{}); }catch(e){}
       // R174b (0366): online dots repaint themselves; the open DM header's "Online now / Last seen" line follows them
       try{ if(BPStore.presence){ BPStore.presence.onChange(()=>{ const c=convs.find(x=>x.id===activeId); if(c&&c.kind==="dm") setSub(c); }); BPStore.presence.refresh(); } }catch(e){}
@@ -1193,7 +1257,8 @@
       const want=new URLSearchParams(location.search).get("c");
       if(want && convs.find(c=>c.id===want)) openConv(want);
       else { const b=convs.find(c=>c.kind==="broadcast"); if(b && window.innerWidth>760) openConv(b.id); }
-    }catch(e){ backendReady=false; try{ renderConvs(); }catch(_){}
+    }catch(e){ if(!BPStore.chat||chatMissing(e)) backendReady=false; else if(!convs.length) listErr=e;
+      try{ renderConvs(); }catch(_){}
       console.warn("Chat backend not ready:",e); }
   });
 })();

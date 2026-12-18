@@ -21,7 +21,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700}
   header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -128,9 +128,9 @@
 </style>
 <link rel="stylesheet" href="quotes-polish.css?v=11"><link rel="stylesheet" href="pager.css?v=1"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="event-group-picker.css?v=3">
 <link rel="stylesheet" href="link-views.css?v=2">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -280,13 +280,13 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="phone-input.js?v=9"></script>
 <script src="event-name.js?v=9"></script>
-<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="flow-resume.js?v=12" data-mount></script><script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script><script src="quote-rates.js?v=4"></script><script src="venue-suggest.js?v=4"></script>
-<script src="event-sizing.js?v=5"></script><script src="quote-smart-filter.js?v=2"></script><script src="pager.js?v=1"></script><script src="approval-watch.js?v=2"></script><script src="event-group-picker.js?v=7"></script><script src="link-views.js?v=6"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="flow-resume.js?v=12" data-mount></script><script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script><script src="quote-rates.js?v=4"></script><script src="venue-suggest.js?v=4"></script>
+<script src="event-sizing.js?v=5"></script><script src="quote-smart-filter.js?v=2"></script><script src="pager.js?v=1"></script><script src="approval-watch.js?v=2"></script><script src="event-group-picker.js?v=8"></script><script src="link-views.js?v=8"></script><script src="quote-doc.js?v=1"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script>
   const $ = (s)=>document.querySelector(s);
   const esc = (s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -302,6 +302,8 @@
 
   let focusPending=true;
   let quotes=[], filter="all", typeFilter="", dateFilter="", canEdit=false, canDelete=false, canCreate=false, canMarkPaid=false, canEditLayouts=false, canUncancel=false;
+  // R305: "Mark paid" closes an open ONLINE payment request; while online payment is off there is none, so the button opens Settlement to record the amount
+  const payLive=!!(window.SUPABASE_CONFIG&&SUPABASE_CONFIG.liveChannels&&SUPABASE_CONFIG.liveChannels.pay===true);
   // Perf (Oct 2026): the list is server-paged (light columns, no pricing JSON). R258 (owner): 10 rows a page in every tab
   // with a numbered pager (pager.js) - each page asks the server for its 10 rows and the exact total (quotes_page, 0446);
   // an older database keeps the old reads (shelfPage), shown 10 at a time. `quotes` = the rows of the page on screen.
@@ -806,7 +808,7 @@
                ${canEdit&&x.status==="confirmed"?`<button type="button" class="ic" data-act="link" title="Get the client approval link" aria-label="Approval link for ${esc(x.code)}">🔗 Approve link</button>`:""}
                <button type="button" class="ic go" data-act="ops" title="Assign & track work" aria-label="Operations for ${esc(x.code)}" data-ico="ops">Ops</button>
                ${egReady&&(egIndex[x.id]||(canEdit&&x.status==="confirmed"))?`<button type="button" class="ic go" data-act="egroup" title="${egIndex[x.id]?"Open this event's team chat":"Create a team chat for this event"}" aria-label="${egIndex[x.id]?"Open event group":"Create event group"} for ${esc(x.code)}">${egIndex[x.id]?"💬 Open event group":"💬 Create event group"}</button>`:""}
-               ${canMarkPaid&&x.approvalStatus==="approved"?`<button type="button" class="ic confirm" data-act="paid" title="Mark payment received" aria-label="Mark ${esc(x.code)} paid">Mark paid</button>`:""}
+               ${canMarkPaid&&x.approvalStatus==="approved"?`<button type="button" class="ic confirm" data-act="paid" title="${payLive?"Mark payment received":"Record the amount you received"}" aria-label="${payLive?"Mark":"Record a payment for"} ${esc(x.code)}${payLive?" paid":""}">${payLive?"Mark paid":"Record payment"}</button>`:""}
                <button type="button" class="ic" data-act="download" aria-label="Download ${esc(x.code)}">Download</button>
                ${shelf.ready&&canEdit?`<button type="button" class="ic" data-act="archive" title="Move to the Archive (restorable)" aria-label="Archive ${esc(x.code)}">🗄 Archive</button>`:""}
                ${canDelete&&canOfferDelete(x)?`<button type="button" class="ic del" data-act="del" title="${shelf.ready?"Move to Deleted quotes (restorable)":"Delete permanently"}" aria-label="Delete ${esc(x.code)}">✕</button>`:""}`}
@@ -842,7 +844,7 @@
         else if(act==="ops") location.href="ops.html?quote="+encodeURIComponent(id);
         else if(act==="link") BPUI.guard(b,()=>sendApprovalLink(id));
         else if(act==="relink") BPUI.guard(b,()=>sendApprovalLink(id, true));
-        else if(act==="paid") markPaid(id, b);
+        else if(act==="paid"){ if(payLive) markPaid(id, b); else location.href="settlement.html?quote="+encodeURIComponent(id)+"#payments"; }
         else if(act==="del") delQuote(id, b);
         else if(act==="archive") shelfMove(id, "archive", b);
         else if(act==="restore") restoreQuote(id, b);
@@ -905,7 +907,8 @@
     const cfg=cmConfig; const sT=BPStore.tax.resolve(cfg), qT=BPStore.quoteTax(full);
     // B11: an already-priced quote stays in ITS currency/tax; switching to the studio's country is an explicit choice
     const priced=("gstPct" in pr)||("total" in pr); cmKeep = priced && qT.country!==sT.country;
-    cmTaxSwitched=false; curTax = cmKeep ? qT : sT; paintCurBanner(cmKeep, qT, sT, pr, cfg);
+    cmTaxSwitched=false; curTax = cmKeep ? qT : priced ? Object.assign({}, sT, { inclusive:qT.inclusive }) : sT;   // R305: a priced quote keeps its own "prices include tax" (as the save does), so the total shown is the total stored
+    paintCurBanner(cmKeep, qT, sT, pr, cfg);
     $("#rateNote").textContent = "";   // painted with the effective rates by recalc() → paintRateNote()
     // seat counts + object cost from current version (same engine as the builder)
     let seats=0, objectsCost=0; try{ const v=verR;
@@ -1157,6 +1160,9 @@
     const pricing = { ...p, computed:t, total:t.total, client, chairsManual, otherAuto: prevPr.otherAuto, supplier: prevPr.supplier };
     { const keep = BPStore.tax.preserveSnapshot(prevPr, pricing, { switch: cmTaxSwitched });
       Object.keys(pricing).forEach((k) => { if (!(k in keep)) delete pricing[k]; }); Object.assign(pricing, keep); }
+    // R305: the stored total is worked out from the object that is stored; never lock a total other than the one shown
+    { const ft=calcPricing(pricing); if(Math.abs(ft.total-t.total)>0.5){ unlock(); btn.removeAttribute("aria-busy");
+        errEl.textContent="The total changed while saving, so nothing was saved. Close this window, open it again and check the total."; errEl.hidden=false; return; } }
     // B6 — optimistic lock: the updated_at captured when this modal loaded. If another
     // user/tab changed the quote since, updateMeta throws {code:"CONFLICT"} instead of
     // silently overwriting their edit.
@@ -1194,77 +1200,8 @@
     finally{ cmSaving=false; btn.disabled=false; other.disabled=false; btn.removeAttribute("aria-busy"); cmValidate(); }
   }
 
-  /* UAE audit: Art. 59 - only a VAT-registered supplier (TRN on the header) issues a "Tax Invoice"; the
-     bilingual title is the common UAE practice. India keeps "Tax Invoice"; others "Invoice". */
-  function invTitle(qTax, sup){
-    if(qTax.country==="AE") return (sup&&sup.taxId) ? 'Tax Invoice / <span lang="ar" dir="rtl">\u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629</span>' : "Invoice (supplier TRN not set - not a VAT tax invoice)";
-    return qTax.country==="IN" ? "Tax Invoice" : "Invoice";
-  }
-  /* ---------- download (printable quote/invoice) ---------- */
-  async function downloadQuote(id, ver){
-    let full; try{ full=detailCache[id]||(detailCache[id]=await BPStore.quotes.get(id)); }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"load the quote"}),{type:"err"}); return; }
-    if(!full){ BPUI.toast("This quote no longer exists.",{type:"err"}); return; }
-    const p=full.pricing||{}, cl=(p.client)||full.client||{};
-    // r221: name the quote by its saved quotation (Q1, Q2 ... - the quote flow's numbering), not the floor-plan layout version
-    let qLabel=""; try{ const qv=BPStore.quotationVersions?await BPStore.quotationVersions.list(id):[]; qLabel=(Array.isArray(qv)&&qv[0]&&qv[0].label)?String(qv[0].label):""; }catch(_){ qLabel=""; }
-    // R257: a saved payment plan says how the client pays (names, amounts, days) - the studio's general advance % / "balance due by" only without one
-    let plan=null; try{ const ps=BPStore.paySchedule&&BPStore.payPlan?await BPStore.paySchedule.forQuote(id):null; if(ps&&!ps.mismatch) plan=BPStore.payPlan(ps.rows,{today:ps.today, held:ps.held===true}); }catch(_){ plan=null; }
-    // The stored client-side `computed` breakdown is NOT trusted (same rule as approve.html):
-    // the grand total is the server-stamped pricing.total; the line breakdown is re-derived
-    // from the raw inputs and shown ONLY when it adds up to that total.
-    const grand=Number.isFinite(Number(p.total))?Number(p.total):0;
-    const canonical=("gstPct" in p) && ("chairs" in p || "guests" in p || "other" in p || "catering" in p || "platePrice" in p);
-    let t=null;
-    if(canonical && Number.isFinite(Number(p.total))){ try{ const c=calcPricing(p); if(c && Math.round(c.total)===Math.round(grand)) t=c; }catch(_){ t=null; } }
-    // Don't download an empty quote (QA): needs a client or some priced content.
-    const hasContent=(grand>0)||(Number(p.chairs)>0)||(Number(p.guests)>0)||((cl.name||"").trim()!=="");
-    if(!hasContent){ BPUI.toast("This quote is empty — add the client, seating, catering or décor before downloading.",{type:"info"}); return; }
-    const isInv=full.status==="confirmed" && (full.approvalStatus==="approved"||full.approvalStatus==="paid"); const pos=p.placeOfSupply;
-    // pricing is jsonb the server doesn't type-check for every shape — only numbers reach the popup HTML
-    const num=(v)=>{ const x=Number(v); return Number.isFinite(x)?x:0; };
-    const line=(l,a)=>`<tr><td>${l}</td><td style="text-align:right">${inr(a)}</td></tr>`;
-    const qTax=BPStore.quoteTax(full); curTax=qTax;   // B11: this quote's own snapshot (India/INR when absent), never the studio's current country
-    const tax = !t ? "" : BPStore.tax.rows(Object.assign({}, t, { total:grand }), p, qTax).map(r=>r.text?`<tr><td>${esc(r.label)+(r.pct?" ("+Number(r.pct)+"%)":"")}</td><td style="text-align:right">${esc(r.text)}</td></tr>`:line(esc(r.label)+(r.pct?" ("+Number(r.pct)+"%)":""), r.amount||0)).join("");   // R246 Q-07: India parts at 2 decimals + Round-off to the stored grand total
-    let sup={}; try{ sup=BPStore.quoteSupplier(full, studioOrg); }catch(_){ sup={}; }   // B15
-    const terms=BPStore.paymentTerms(studioCfg, cl.eventDate);
-    const pDate=(d)=>qTax.country==="US"?d:BPStore.fmtDateIN(d), note=BPStore.payNote?BPStore.payNote(terms.note, !!plan):terms.note, overdue=!!terms.balanceDue&&terms.balanceDue<BPStore.todayLocal();
-    const planHtml=!plan?"":`<table style="margin-top:6px"><tr><th>Payment</th><th>Due</th><th style="text-align:right">Amount</th></tr>${plan.rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.paid?"Paid":r.when==="approval"?"On approval":r.when==="now"?"Due now":r.due?esc(pDate(r.due)):"To be agreed"}</td><td style="text-align:right">${inr(r.amount)}${!r.paid&&r.left<r.amount-0.5?` <span class=muted>(${inr(r.left)} left)</span>`:""}</td></tr>`).join("")}</table>`;
-    const balTxt=plan||!terms.balanceDue?"":overdue?"Balance due now. ":"Balance due by "+esc(qTax.country==="US"?terms.balanceDue:BPStore.fmtDateIN(terms.balanceDue))+(terms.balanceDueDays?" ("+terms.balanceDueDays+" days before the event)":" (event day)")+". ";
-    const termsHtml=(plan||terms.advancePct!=null||terms.balanceDue||terms.note)?`<h3 style="font-size:13px;margin:18px 0 4px">${plan?"Payment plan":"Payment terms"}</h3>${planHtml}<p class=muted style="margin:${plan?"6px 0 0":"0"}">${!plan&&terms.advancePct!=null?"Advance "+esc(String(terms.advancePct))+"% ("+inr(Math.round(grand*terms.advancePct/100))+") to confirm the booking. ":""}${balTxt}${note?esc(note):""}</p>`:"";
-    const html=`<!doctype html><meta charset=utf8><title>${isInv?"Invoice":"Quotation"} ${esc(full.code)}</title>
-    <style>body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;color:#141b2e;padding:0 20px}
-    h1{font-size:20px;margin:0} .muted{color:#5b6475;font-size:12px} table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
-    td,th{padding:8px;border-bottom:1px solid #e6ebf3;text-align:left} .tot td{border:0} .grand td{font-weight:700;font-size:16px;border-top:2px solid #141b2e}
-    .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #141b2e;padding-bottom:14px}
-    .badge{background:#eef1f0;color:#2f4a42;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}</style>
-    <div class=head><div><h1>${esc(sup.name||"Helm Events")}</h1>${sup.tradeName&&sup.tradeName!==sup.name?`<div class=muted>${esc(sup.tradeName)}</div>`:""}${sup.address?`<div class=muted>${esc(sup.address)}</div>`:""}${sup.taxId?`<div class=muted>${esc(sup.taxIdLabel)}: ${esc(sup.taxId)}</div>`:""}<div class=muted style="font-weight:700;margin-top:4px">${isInv?invTitle(qTax,sup):"Event Quotation"}</div></div>
-      <div style="text-align:right"><div style="font-family:monospace;font-weight:700;font-size:16px">${esc(full.code)}</div>
-      <div class=muted>${[isInv?(BPStore.quoteDate(full.confirmedAt,qTax)?"Confirmed "+esc(BPStore.quoteDate(full.confirmedAt,qTax)):"Confirmed"):(qLabel?"Quotation "+esc(qLabel):"Quote"), ver&&String(ver)!==String(full.currentVersion)?"layout v"+esc(String(ver)):"", esc(BPStore.quoteDate(full.updatedAt,qTax))].filter(Boolean).join(" · ")}</div>
-      <span class=badge>${isInv?"CONFIRMED":"QUOTE"}</span></div></div>
-    <table><tr><td class=muted>Client</td><td>${esc(cl.name||"—")}${cl.company?" · "+esc(cl.company):""}</td></tr>
-      ${cl.email?`<tr><td class=muted>Email</td><td>${esc(cl.email)}</td></tr>`:""}
-      ${cl.phone?`<tr><td class=muted>Phone</td><td>${esc(cl.phone)}</td></tr>`:""}
-      ${cl.eventDate?`<tr><td class=muted>Event date</td><td>${esc(qTax.country==="US"?cl.eventDate:BPStore.fmtDateIN(cl.eventDate))}</td></tr>`:""}
-      ${qTax.country==="IN"&&(cl.state||pos)?`<tr><td class=muted>Place of supply</td><td>${esc(cl.state||"—")}${pos==="inter"?" (inter-state · IGST)":pos==="intra"?" (intra-state · CGST + SGST)":""}</td></tr>`:""}
-      ${qTax.country==="AE"&&cl.state?`<tr><td class=muted>Emirate</td><td>${esc(cl.state)}</td></tr>`:""}
-      ${qTax.country==="AE"&&cl.trn?`<tr><td class=muted>Client TRN</td><td>${esc(cl.trn)}</td></tr>`:""}
-      ${cl.venue?`<tr><td class=muted>Venue</td><td>${esc(cl.venue)}${cl.address?", "+esc(cl.address):""}</td></tr>`:""}</table>
-    <table><tr><th>Item</th><th style="text-align:right">Amount</th></tr>
-      ${t?`${line(`Chairs (${num(p.chairs)} × ${inr(num(p.chairPrice))})`, num(p.chairs)*num(p.chairPrice))}
-      ${p.other?line("Décor, equipment &amp; setup", num(p.other)):""}
-      ${p.catering&&p.catering.mode==="client"?`<tr><td>Catering</td><td style="text-align:right">Client-provided</td></tr>`:line(`Catering (${num(p.guests)} plates × ${inr(num(p.platePrice))}${p.catering&&p.catering.amount?" + "+inr(num(p.catering.amount)):""})`, (t.cateringBucket||0))}
-      ${t.serviceCharge?line(`Service charge (${num(p.serviceChargePct)}%)`, t.serviceCharge):""}
-      <tr class=tot><td>Subtotal</td><td style="text-align:right">${inr(t.subtotal||0)}</td></tr>
-      ${t.discount?HelmPriceLines.discountLines(p, t).map(l=>`<tr class=tot><td>${esc(l.label)}</td><td style="text-align:right">− ${inr(l.amount)}</td></tr>`).join("")+line("Taxable value (after discounts)", Math.max(0,(t.subtotal||0)-(t.discount||0))):""}
-      ${tax}`:""}
-      <tr class=grand><td>Grand total</td><td style="text-align:right">${inr(grand)}</td></tr>
-      <tr><td colspan=2 style="padding-top:6px;font-style:italic;color:#555;font-size:12px;border:0">${qTax.country!=="IN"?"":BPStore.amountInWords(grand)}</td></tr></table>
-    <p class=muted>${qTax.exempt?"Tax-exempt client: no "+esc(qTax.name)+" charged. ":""}${qTax.country==="IN"?"Taxes per Indian GST (event management SAC 998596).":esc(qTax.name)+(qTax.inclusive?" included in the prices above.":" as applicable in "+esc(qTax.countryName)+".")} ${p.catering&&p.catering.vendor?"Caterer: "+esc(p.catering.vendor)+". ":""}This is a computer-generated document.</p>${termsHtml}`;
-    // No inline <script> in the popup (it inherits this page's CSP) — print from the opener instead.
-    const w=window.open("","_blank"); if(w){ w.opener=null; HelmPrintDoc(w, html); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(_){} },250); }
-    else BPUI.toast("Popup blocked — allow popups to download/print.",{type:"err"});
-    curTax=studioTax;
-  }
+  /* ---------- download (printable quote/invoice): quote-doc.js, the same paper as the quote flow's button ---------- */
+  const downloadQuote=(id, ver)=>HelmQuoteDoc.download(id, { ver });
 
   // r20: a confirmed / approved / paid / running event is never offered "Delete" in the list (the server refuses it as soon
   // as a payment, client approval or refund is on record - 0026 trigger + move_quote_to_shelf); use Archive instead.
@@ -1287,7 +1224,20 @@
   }
   // generate/return the per-quote client approval link (OTP + consent + payment)
   let lkQuoteId=null, lkPhone="";
+  // R307: the client's approval code is tied to the mobile number on file - without one they can not approve. Same rule as the quote
+  // flow and the booklet; a free trial sends no code, so there an e-mail address is enough. An approved / paid quote needs no code.
+  async function clientCanApprove(id){
+    const q=(await BPStore.quotes.get(id).catch(()=>null))||quotes.find(x=>x.id===id); if(!q) return true;   // could not read it: the server decides
+    if(!staleSet.has(id) && (q.approvalStatus==="approved"||q.approvalStatus==="paid")) return true;
+    const c=q.client||{}; if(String(c.phone||"").replace(/\D/g,"").length>=8) return true;
+    let trial=false; try{ const t=await BPStore.trialOrg.status(); trial=!!(t&&t.is_trial_org===true); }catch(_){}
+    if(trial && String(c.email||"").trim()) return true;
+    if(await BPUI.confirm("Add the client's mobile number first. The approval code needs it.",{title:"No mobile number for this client",okLabel:"Add the number",cancelLabel:"Not now"}))
+      location.href="flow.html?quote="+encodeURIComponent(id)+"#sec-client";
+    return false;
+  }
   async function sendApprovalLink(id, fresh){
+    if(!(await clientCanApprove(id))) return;
     try{ const tok = (fresh||staleSet.has(id)) ? await BPStore.quotes.reissueApprovalLink(id) : await BPStore.approval.generateToken(id);
       if(fresh||staleSet.has(id)){ staleKey=""; BPUI.toast("New approval link created — the old link no longer works. Send this one to the client.",{type:"ok"}); }
       const url=await BPStore.links.build("quote", tok, location.origin+"/approve.html?token="+encodeURIComponent(tok));

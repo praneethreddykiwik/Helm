@@ -524,7 +524,7 @@
     if (s.changed) { try { global.location.reload(); } catch (e) {} }
   }
   function focusable(root) { return Array.prototype.filter.call(root.querySelectorAll("button,select,textarea,input,a[href],iframe,[tabindex]"), function (n) { return !n.disabled && n.tabIndex >= 0 && n.offsetParent !== null; }); }
-  function css() { if (doc.getElementById("trialPreviewCss")) return; var l = doc.createElement("link"); l.id = "trialPreviewCss"; l.rel = "stylesheet"; l.href = "/trial-preview.css?v=1"; (doc.head || doc.documentElement).appendChild(l); }
+  function css() { if (doc.getElementById("trialPreviewCss")) return; var l = doc.createElement("link"); l.id = "trialPreviewCss"; l.rel = "stylesheet"; l.href = "/trial-preview.css?v=2"; (doc.head || doc.documentElement).appendChild(l); }
 
   var api = {
     disclaimer: disclaimer, messages: messages, outsiderHref: outsiderHref, TITLE: TITLE, VALID: VALID,

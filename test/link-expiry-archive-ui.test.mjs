@@ -27,7 +27,7 @@ await t('card: explicit on/off switch with Enabled/Disabled state, default Disab
 });
 
 await t('card: "when the link expires" choice — Keep (default) | Archive | Deleted quotes', () => {
-  const fs = ctl.slice(ctl.indexOf('<fieldset class="lxmove" id="lx_moveSet" hidden>'), ctl.indexOf('</fieldset>'));
+  const fs = ctl.slice(ctl.indexOf('<fieldset class="lxmove" id="lx_moveSet" hidden>'), ctl.indexOf('</fieldset>', ctl.indexOf('id="lx_moveSet"')));
   assert.ok(fs.length > 100, 'fieldset missing (must start hidden until 0040 answers)');
   assert.match(fs, /never approved, confirmed or paid/);
   assert.match(fs, /id="lx_move_keep" value="keep" checked> Keep it in Quotes <span>\(default\)/);

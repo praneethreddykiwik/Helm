@@ -308,9 +308,12 @@ do $$ declare t uuid := 'a0000000-0000-4000-8000-0000000000aa'; r1 jsonb; r2 jso
     concat_ws(' | ', r1->>'action', r2->>'action', bad::text, ok::text, r3->>'action', r4::text, c::text));
 end $$;
 do $$ declare r jsonb; r2 jsonb; begin
+  -- R307 (0486): "paid" = the money is really in (an advance alone still gives a link for the rest)
   perform pg_temp.su(); update public.quotes set approval_status = 'paid' where id = pg_temp.id('q')::uuid;
+  insert into public.quote_payments(quote_id, org_id, provider, amount, status, simulated, paid_at, receipt_no) select q.id, q.org_id, 'cash', public.helm_invoice_total(q.id), 'paid', false, now(), 'R307-FULL' from public.quotes q where q.id = pg_temp.id('q')::uuid;
   perform pg_temp.svc(); r := public.payment_link_begin('a0000000-0000-4000-8000-0000000000aa', 4320);
-  perform pg_temp.su(); update public.quotes set approval_status = 'approved', approval_token_revoked_at = now() where id = pg_temp.id('q')::uuid;
+  perform pg_temp.su(); update public.quote_payments set status = 'cancelled' where receipt_no = 'R307-FULL';
+  update public.quotes set approval_status = 'approved', approval_token_revoked_at = now() where id = pg_temp.id('q')::uuid;
   perform pg_temp.svc(); r2 := public.payment_link_begin('a0000000-0000-4000-8000-0000000000aa', 4320);
   perform pg_temp.su(); update public.quotes set approval_token_revoked_at = null where id = pg_temp.id('q')::uuid;
   perform pg_temp.res('payment link: never for a paid quote or a revoked link', r->>'action' = 'paid' and r2->>'action' = 'invalid',

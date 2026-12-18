@@ -94,7 +94,7 @@ t('C the footer lands once, in the card, and the mailer treats the message as de
   assert.equal(html.split('Unsubscribe').length, 2);
   assert.ok(html.indexOf('Unsubscribe') < html.indexOf('padding:22px 8px 0'), 'inside the card, above the page footer');
   assert.match(html, /You received this because/);   // the mailer's "designed" test (_shared/mailer.ts)
-  assert.match(rd('supabase/functions/_shared/mailer.ts'), /designed = !!msg\.html && \/You received this because\/\.test\(msg\.html\)/);
+  assert.match(rd('supabase/functions/_shared/mailer.ts'), /designed = !!html && \/You received this because\/\.test\(html\)/);
   assert.ok(withFooter({ text: mail('x0').text }, footer).text.includes('Unsubscribe: '));
 });
 t('D /checkout survives the sign-in step (a signed-out owner used to land on the dashboard); safeNext still refuses it', () => {

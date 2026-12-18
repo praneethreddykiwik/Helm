@@ -146,3 +146,36 @@ Deno.test("pkg-client-notify: STOP check fails -> WhatsApp row retried later, no
     assertEquals(marks()[0]?.args.p_status, "retry");
   } finally { f(); r(); }
 });
+
+// ---- R305 ----
+Deno.test("pkg-client-notify: a STOP to another studio does not block this studio (0485); without 0485 the stricter check decides", async () => {
+  for (const [forThis, code, want] of [[false, "", "sent"], [true, "", "skipped"], [null, "PGRST202", "skipped"]] as const) {
+    resetSupaMock(); db([otp]);
+    const base = g.__supaRpc;
+    g.__supaRpc = (name: string, a: any, k: string) => name === "wa_recipient_opted_out" ? { data: true, error: null }   // "any studio's STOP"
+      : name === "wa_recipient_opted_out_for" ? (assertEquals(a.p_org, ORG), code ? { data: null, error: { code, message: "missing" } } : { data: forThis, error: null }) : base(name, a, k);
+    const r = setEnv(ON); const f = installFetch(() => jsonResponse({ messages: [{ id: "w" }] }));
+    try {
+      await (await loadHandler(FN))(req(SECRET));
+      assertEquals(marks()[0]?.args.p_status, want);
+    } finally { f(); r(); }
+  }
+});
+
+Deno.test("pkg-client-notify: WhatsApp connection expired -> the message waits (retry), never dropped", async () => {
+  const r = setEnv(ON);
+  // a) Meta refuses the token now; b) the account is already marked "needs reconnect"
+  for (const marked of [false, true]) {
+    resetSupaMock(); db([otp], !marked);
+    const res0 = g.__supaResolver;
+    g.__supaResolver = (t: string, ...x: unknown[]) => t === "org_whatsapp_accounts" ? { data: { status: "error" }, error: null } : res0(t, ...x);
+    const f = installFetch(() => jsonResponse({ error: { code: 190, message: "expired" } }, 401));
+    try {
+      const { result } = await captureConsoleError(async () => await (await loadHandler(FN))(req(SECRET)));
+      const b = await result.json();
+      assertEquals([b.held, b.skipped, b.failed], [1, 0, 0]);
+      assertEquals(marks()[0]?.args.p_status, "retry");
+    } finally { f(); }
+  }
+  r();
+});

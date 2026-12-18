@@ -31,4 +31,14 @@
       try { new MutationObserver(function () { if (root.getAttribute('data-theme') !== 'light') root.setAttribute('data-theme', 'light'); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
     }
   }
+  /* R309: pages with <base href="/"> - an in-page link ("Skip to content", "Contents") stays on this page instead of opening the home page.
+     Pages with store-api.js have the same rule there (it runs first and has then already handled the click). */
+  if (document.addEventListener) document.addEventListener('click', function (ev) {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey || !document.querySelector('base[href]')) return;
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="#"]') : null, h = a ? a.getAttribute('href') : '';
+    if (h.length < 2) return;
+    var t = document.getElementById(h.slice(1)); if (!t) return;
+    ev.preventDefault();
+    try { t.scrollIntoView(); if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } catch (e) {}
+  });
 })();

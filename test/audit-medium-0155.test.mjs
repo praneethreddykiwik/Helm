@@ -93,7 +93,7 @@ t('send-whatsapp: STOP / trial answers + clean template values', () => {
 t('dispatchers: last STOP check right before each WhatsApp send; comment fixed', () => {
   for (const [src, tag] of [[disp, 'comms-dispatch'], [pkg, 'pkg-client-notify']]) {
     assert.match(src, /rpc\("wa_recipient_opted_out", \{ p_phone: to \}\)/, tag);
-    assert.match(src, /\(await waStopped\(admin, to\)\) \?\? await sendWhatsApp\(to/, tag);
+    assert.match(src, /\(await waStopped\(admin, to, org\)\) \?\? await sendWhatsApp\(to/, tag);
     for (const m of src.matchAll(/console\.(?:log|error)\(([^;]*)\);/g)) assert.doesNotMatch(m[1], /\bto\b|text|payload|recipient/, tag + ' PII in log');
   }
   assert.match(disp, /WhatsApp STOP replies/);

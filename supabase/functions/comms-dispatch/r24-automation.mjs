@@ -40,10 +40,21 @@ export function runsheetReminderMessage(row, origin) {
   };
 }
 
+// R305: typed in a public form and really a web / mail address? Real names are not: "K.Srinivas", "Dr.Rao" (same rule as _r305_link_like, 0484)
+export function linkLike(v) {
+  const t = String(v == null ? "" : v);
+  return /:\/\/|www\.|@|[^\s.]\.(?:com|net|org|info|biz|xyz|online|site|store|shop|app|dev|live|link|click|top|pro|club|vip|co|io|in|me|uk|us|ae|sg|ru|cn|tk|ml|ga|cf|gq|ly|cc|tv)(?![a-z0-9])/i.test(t)
+    || /[^\s.]{2,}\.[a-z]{2,}/i.test(t.replace(/(^|[^a-z0-9])(?:dr|mr|mrs|ms|miss|smt|sri|shri|prof|md|mohd|er|adv|capt|col|maj|st)\./gi, "$1 "));
+}
+
 // { subject, text } for one claimed enquiry reply; "" text = do not send
 export function enquiryReplyMessage(row) {
   if (!row) return { subject: "", text: "" };
-  const studio = clip(row.studio, 80), body = String(row.text == null ? "" : row.text).replace(/[<>]+/g, " ").replace(/\r/g, "").trim().slice(0, 800);
+  // R305: the address was only typed in a public form: a "name" that is really a link or an address is never repeated
+  const typed = String(row.name == null ? "" : row.name).trim();
+  let raw = String(row.text == null ? "" : row.text);
+  if (typed.length > 3 && linkLike(typed)) raw = raw.split(typed).join("there");
+  const studio = clip(row.studio, 80), body = raw.replace(/[<>]+/g, " ").replace(/\r/g, "").trim().slice(0, 800);
   if (!studio || !body) return { subject: "", text: "" };
   return { subject: "Thank you for your enquiry - " + studio, text: body + "\n\n" + studio };
 }

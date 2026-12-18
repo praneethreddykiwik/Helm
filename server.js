@@ -201,6 +201,8 @@ const SECURITY_HEADERS = {
 // microphone. Camera stays off: photo buttons are plain file pickers / capture inputs.
 const CHAT_PERMISSIONS = 'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()';
 const MIC_PAGES = new Set(['chat', 'work']);
+// R305: location is used only by the crew link (the optional Location check at check-in) and the event-day page ("Use my location")
+const GEO_PAGES = new Set(['work', 'command']);
 
 // Search-engine policy: only the marketing pages are indexable. Every other
 // page (app, token pages, login, sim-pay, 404), /docs/* and /.well-known/* get
@@ -263,6 +265,7 @@ function securityHeadersFor(req, filePath) {
   if (page === 'login' || page === 'reset-password') h['Cross-Origin-Opener-Policy'] = AUTH_COOP;   // r26: Google sign-in pop-up, sign-in pages only (same as vercel.json / _headers)
   if (page === 'invite' || page === 'capture') h['X-Frame-Options'] = 'SAMEORIGIN';   // R8b: capture host (same-origin only)   // Invitation Studio preview (same-origin only)
   if (page && MIC_PAGES.has(page)) h['Permissions-Policy'] = CHAT_PERMISSIONS; // voice notes (same rule as vercel.json / _headers)
+  if (page && GEO_PAGES.has(page)) h['Permissions-Policy'] = h['Permissions-Policy'].replace('geolocation=()', 'geolocation=(self)');
   // Client-link (bearer token) pages: the token is in the URL, so never send it
   // on as a Referer (same rule as vercel.json / _headers).
   if (page && TOKEN_PAGES.has(page)) h['Referrer-Policy'] = 'no-referrer';

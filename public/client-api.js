@@ -16,7 +16,7 @@
    the free-trial flag gets the full store-api.js exactly as before ("full mode"): its calls then go through
    supabase-js with that member's session, so nothing changes for studio members either.
    ========================================================================= */
-var STORE_API_V = "431";   // the store-api.js ?v= of the staff pages (filled in by the generator)
+var STORE_API_V = "443";   // the store-api.js ?v= of the staff pages (filled in by the generator)
 var __HELM_CLIENT_FULL__ = (function () {
   try {
     // a sign-in / auth-link return (?code=, #access_token=...) is store-api.js's job
@@ -347,7 +347,9 @@ if (!__HELM_CLIENT_FULL__) {
   const rpcMissing = (e) => { const c = (e && e.code) || ""; const m = String((e && e.message) || "");
     return c === "PGRST202" || c === "42883" || /could not find the function|function[^]*does not exist/i.test(m); };
   const SETTINGS_NAME = [[/\b[Tt]he Control[ -]Cent(?:er|re)'s\b/g, "the Settings page's"], [/\bControl[ -]Cent(?:er|re)'s\b/g, "the Settings page's"],   // r38-keep
-    [/\b[Tt]he Control[ -]Cent(?:er|re)\b/g, "Settings"], [/\bControl[ -]Cent(?:er|re)\b/g, "Settings"], [/\bCONTROL[ -]CENT(?:ER|RE)\b/g, "SETTINGS"]];
+    [/\b[Tt]he Control[ -]Cent(?:er|re)\b/g, "Settings"], [/\bControl[ -]Cent(?:er|re)\b/g, "Settings"], [/\bCONTROL[ -]CENT(?:ER|RE)\b/g, "SETTINGS"],   // r38-keep
+    // R308: places that moved in Settings, still named the old way in database messages (display only)
+    [/Reminders & client messages/g, "Client messages & WhatsApp"], [/(can't open this event \(Settings ?(?:->|\u2192) ?)Users & access/g, "$1Roles & access"], [/(Settings ?(?:->|\u2192) ?)User control/g, "$1Users & invites"]];
   function settingsName(t) { let s = String(t == null ? "" : t); SETTINGS_NAME.forEach(([a, b]) => { s = s.replace(a, b); }); return s; }
   global.HelmSettingsName = settingsName;
   const lvPreview = () => { let h = ""; try { h = String((typeof location !== "undefined" && location.hash) || ""); } catch (e) {}
@@ -679,7 +681,7 @@ if (!__HELM_CLIENT_FULL__) {
     ".bpui-dialog h2,.bpui-card h2{margin:0 0 8px;font-size:18px;line-height:1.3;color:var(--bpui-ink)}",
     ".bpui-dialog p,.bpui-card p{margin:0 0 14px;color:var(--bpui-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}",
     ".bpui-dialog label{display:block;font-weight:600;font-size:14px;text-transform:none;letter-spacing:normal;margin:4px 0 6px;color:var(--bpui-ink)}",
-    ".bpui-dialog input,.bpui-dialog textarea{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--bpui-line);border-radius:8px;",
+    ".bpui-dialog input,.bpui-dialog select,.bpui-dialog textarea{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--bpui-line);border-radius:8px;",
     "background:var(--bpui-bg);color:var(--bpui-ink);font:inherit}",
     ".bpui-dialog textarea{min-height:96px;resize:vertical}",
     ".bpui-dialog [aria-invalid=true]{border-color:var(--bpui-danger);box-shadow:0 0 0 1px var(--bpui-danger)}",
@@ -991,8 +993,16 @@ if (!__HELM_CLIENT_FULL__) {
   function toastPlace(o) {
     if (!o || o.place !== "top") return "main";
     try { if (global.matchMedia && global.matchMedia("(max-width:640px)").matches) return "main"; } catch (e) {}
+    if (mainAtTop()) return "main";   // R299: both stacks would share the top-right corner - one stack, so cards never overlap
     return "top";
   }
+  // R299: is the MAIN stack at the top of a wide screen right now? The CSS rule "a dialog is open -> toasts go to the top"
+  // (PP1028 #8) is true on every signed-in page: the closed bell panel is a role=dialog with no [hidden] of its own. So an
+  // error card sat 20px from the top, OVER the header (bell, New quote), and the top-right stack - placed under the header -
+  // was drawn across it. Same test as that CSS rule. Phones keep ONE stack; R300: it starts under the header there too.
+  function onPhone() { try { return !!(global.matchMedia && global.matchMedia("(max-width:640px)").matches); } catch (e) { return false; } }
+  function dialogRuleOn() { try { return !!doc.querySelector("[role=dialog][aria-modal=true]:not([hidden]), dialog[open]"); } catch (e) { return false; } }
+  function mainAtTop() { return !onPhone() && dialogRuleOn(); }
   // toast(msg, {type, title, timeout:ms (0 = sticky), action:{label,onClick}, href, linkLabel, icon})
   //   type: 'info' | 'ok'/'success' | 'warn'/'warning' | 'err'/'error' | 'security'
   //   href: a same-site link — "Open" action + clicking the card opens it.
@@ -1023,6 +1033,9 @@ if (!__HELM_CLIENT_FULL__) {
       // R199: the top-right stack sits BELOW the app header (measured each time: the shell's sticky bar, an older page's
       // header) so it never covers the search, bell or New quote buttons
       if (place === "top") { try { topRoot.style.top = Math.max(16, Math.round(headerBottom()) + 12) + "px"; topRoot.style.bottom = "auto"; } catch (e) {} }
+      // R299: the main stack, when it is at the top, starts under the header too ("" = the stylesheet's own place)
+      // R300: phones too - the same CSS rule put the cards 20px from the top there, across the bell and New quote
+      if (place === "main") { try { toastRoot.style.top = dialogRuleOn() ? Math.max(20, Math.round(headerBottom()) + (onPhone() ? 8 : 12)) + "px" : ""; } catch (e) {} }
       var lane = o.quiet ? L.quiet : (type === "err" || type === "sec") ? L.assertive : L.polite;
       var text = String(msg == null ? "" : msg), title = o.title != null ? String(o.title) : "";
       var key = type + "|" + title + "|" + text, same = title + "|" + text, existing = null;
@@ -1127,6 +1140,9 @@ if (!__HELM_CLIENT_FULL__) {
   function mirrorBanner(el) {
     if (!el || el.nodeType !== 1 || !el.isConnected) return;
     var spec = bannerToastSpec(bannerInfo(el)); if (!spec) return;
+    // R299: a message already inside a card on screen is not shown again. (Save refused on the quote flow: the summary card
+    // lists every field problem; the fields' own messages, off screen for a moment, were copied into more cards on top of it.)
+    if (toastShows(spec.text)) return;
     if (bannerSeen) { if (bannerSeen.get(el) === spec.type + "|" + spec.text) return; bannerSeen.set(el, spec.type + "|" + spec.text); }
     // one toast per banner place (#umsg, #msg, ...): a new message there replaces the previous card (a fixed error goes away)
     var host = el.id ? el : (el.parentElement && el.parentElement.closest ? el.parentElement.closest("[id]") : null);
@@ -1134,6 +1150,10 @@ if (!__HELM_CLIENT_FULL__) {
     if (k && bannerOpen[k]) { try { bannerOpen[k].close(); } catch (e) {} }
     var hnd = toast(spec.text, { type: spec.type, timeout: spec.timeout, place: "top", quiet: true });
     if (k) bannerOpen[k] = { close: function () { hnd.close(); }, el: el, err: spec.type === "err" };
+  }
+  function toastShows(text) {
+    text = String(text || ""); if (!text) return false;
+    return Array.prototype.some.call(doc.querySelectorAll(".bpui-toasts .bpui-toast"), function (c) { return String(c.__bpuiSame || "").indexOf(text) >= 0; });
   }
   // R257: the page took its error message away (fixed, or cleared for the next try): the copy goes too - it stayed until it was closed by hand
   function sweepBanners() {
@@ -1336,7 +1356,8 @@ if (!__HELM_CLIENT_FULL__) {
         var input = null, errEl = null;
         if (kind === "prompt") {
           form.appendChild(h("label", { for: id + "-i", class: label === heading || label === text ? "sr-only" : null }, label));
-          input = o.multiline ? h("textarea", { id: id + "-i", rows: "4" }) : h("input", { id: id + "-i", type: o.type || "text", autocomplete: "off" });
+          input = o.options ? h("select", { id: id + "-i" }) : o.multiline ? h("textarea", { id: id + "-i", rows: "4" }) : h("input", { id: id + "-i", type: o.type || "text", autocomplete: "off" });
+          if (o.options) o.options.forEach(function (p) { input.appendChild(h("option", { value: p[0] }, p[1])); });   // R305: a choice [[value, words]]
           if (o.placeholder) input.setAttribute("placeholder", o.placeholder);
           if (o.required) input.setAttribute("aria-required", "true");
           if (o.maxLength) input.setAttribute("maxlength", o.maxLength);
@@ -1401,7 +1422,7 @@ if (!__HELM_CLIENT_FULL__) {
 
         doc.body.appendChild(ov);
         activate(ov, { own: true, onEscape: function () { close(cancelValue); } });
-        if (input) { input.focus(); try { input.select(); } catch (e) {} }
+        if (input) { input.focus(); try { if (input.select) input.select(); } catch (e) {} }
         else if (o.danger && cancelBtn) cancelBtn.focus();   // destructive: default to the safe choice
         else okBtn.focus();
       });
@@ -1421,6 +1442,26 @@ if (!__HELM_CLIENT_FULL__) {
     }
     return el ? [el] : [];
   }
+  // R305 (keyboard / screen reader): a row button that had the focus is usually redrawn by its own action. Afterwards, when the focus
+  // was lost, it goes to the same button in the new list (same data-* ids), else to the first button of that list. Never steals focus.
+  function focusBack(el) {
+    if (!el || !el.getAttributeNames || doc.activeElement !== el) return function () {};
+    var names = el.getAttributeNames().filter(function (n) { return n.indexOf("data-") === 0; });
+    var vals = names.map(function (n) { return el.getAttribute(n); }), box = names.length && el.parentElement ? el.parentElement.closest("[id]") : null;
+    return function () {
+      var a = doc.activeElement; if (a && a !== doc.body && a !== doc.documentElement) return;
+      var can = function (b) { return b && b.isConnected && !b.disabled && b.getClientRects().length > 0; }, to = can(el) ? el : null;
+      if (!to && box && box.isConnected) {
+        var best = -1;
+        Array.prototype.forEach.call(box.querySelectorAll(el.tagName + "[" + names[0] + "]"), function (b) {
+          if (!can(b) || b.getAttribute(names[0]) !== vals[0]) return;
+          var n = 0; names.forEach(function (k, i) { if (b.getAttribute(k) === vals[i]) n++; }); if (n > best) { best = n; to = b; }
+        });
+        if (!to) to = Array.prototype.filter.call(box.querySelectorAll("button, a[href]"), can)[0] || null;
+      }
+      if (to) { try { to.focus({ preventScroll: true }); } catch (e) {} }
+    };
+  }
   // guard(el, asyncFn, {busyLabel}) — prevents double submits.
   // If el is disabled/aria-disabled or already busy → resolves undefined WITHOUT calling fn.
   // Otherwise sets disabled + aria-busy, awaits fn(), re-enables in finally.
@@ -1438,9 +1479,9 @@ if (!__HELM_CLIENT_FULL__) {
       if (el) { if (busy) busy.delete(el); el.removeAttribute("aria-busy"); el.classList.remove("bpui-busy"); if (label != null) el.textContent = label; }
       targets.forEach(function (t) { t.disabled = false; });
     };
-    var p;
+    var back = focusBack(el), p;
     try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); }
-    return p.then(function (v) { restore(); return v; }, function (e) { restore(); throw e; });
+    return p.then(function (v) { restore(); back(); return v; }, function (e) { restore(); back(); throw e; });
   }
 
   /* ----------------------------------------------------------- loadError */
@@ -2161,7 +2202,7 @@ if (!__HELM_CLIENT_FULL__) {
   // Pages that only know "the studio" (settlement, budget, inventory, closure, ...) format
   // money through here. The studio's tax country is remembered for the tab session when
   // the pricing config loads; until then (and for every Indian studio) the output is
-  // byte-identical to the old "₹" + toLocaleString("en-IN").
+  // "₹" + Indian grouping; paise always as 2 digits and the minus before the ₹ (R305).
   var STUDIO_TAX_KEY = "helm.studioTax";
   BPStore.rememberStudioTax = function (cfg) {
     cfg = cfg || {}; var o = { taxCountry: cfg.taxCountry || "IN", taxRegion: cfg.taxRegion || "", currency: cfg.currency || "" };
@@ -2173,12 +2214,23 @@ if (!__HELM_CLIENT_FULL__) {
     try { if (typeof document !== "undefined") BPStore.localizeCurrency(document); } catch (e) {}
     return BPStore._studioTax;
   };
+  // R305: waits for the studio's tax country when this browser does not remember it yet (first page after sign-in); else answers at once
+  BPStore.studioTaxReady = async function () {
+    try { if (sessionStorage.getItem(STUDIO_TAX_KEY) || localStorage.getItem(STUDIO_TAX_KEY)) return; } catch (e) {}
+    if (BPStore.mode() === "supabase" && !BPStore.auth.user()) return;
+    try { await BPStore.config.getPricing(); } catch (e) { /* the default stays */ }
+  };
   BPStore.studioTax = function () {
     if (BPStore._studioTax) return BPStore._studioTax;
     var o = null; try { o = JSON.parse(sessionStorage.getItem(STUDIO_TAX_KEY) || "null"); } catch (e) {}
     if (!o) { try { o = JSON.parse(localStorage.getItem(STUDIO_TAX_KEY) || "null"); } catch (e) {} }
     if (!o || typeof o !== "object") o = null;
     return (BPStore._studioTax = BPStore.tax.resolve(o || {}));
+  };
+  // R305: a sentence written with "GST" in the studio's own tax word (VAT, Sales tax ...); India unchanged
+  BPStore.taxWord = function (text) {
+    var t = BPStore.studioTax(), n = t && t.country !== "IN" ? String(t.name || "Tax") : "";
+    return n ? String(text).replace(/\bGST\b/g, function () { return n; }) : text;
   };
   // ---- per-QUOTE money (live-round1 B11) ------------------------------------------
   // A quote is priced in ITS OWN tax country/currency: pricing.taxCountry (snapshot keys) >
@@ -2195,7 +2247,6 @@ if (!__HELM_CLIENT_FULL__) {
   BPStore.quoteTax = function (q) { return BPStore.tax.resolve(BPStore.quoteTaxCfg(q)); };
   BPStore.quoteMoney = function (n, q, opts) {
     var r = q && q.country && q.symbol ? q : BPStore.quoteTax(q), x = Number(n || 0); if (opts && opts.round) x = Math.round(x);
-    if (r.country === "IN") return "\u20b9" + x.toLocaleString("en-IN");
     return BPStore.tax.money(x, r);
   };
   // ---- qts-1018: ONE status label + ONE invoice total for every screen ----------------------
@@ -2283,7 +2334,6 @@ if (!__HELM_CLIENT_FULL__) {
   };
   BPStore.studioMoney = function (n, opts) {
     var r = BPStore.studioTax(), x = Number(n || 0); if (opts && opts.round) x = Math.round(x);
-    if (r.country === "IN") return "\u20b9" + x.toLocaleString("en-IN");
     return BPStore.tax.money(x, r);
   };
   // ---- 0094: money across MANY quotes is totalled PER CURRENCY (never ₹ + AED together) ----
@@ -2303,7 +2353,7 @@ if (!__HELM_CLIENT_FULL__) {
     cur = String(cur || "").trim().toUpperCase() || "INR";
     var x = Number(n || 0); if (!isFinite(x)) x = 0; if (opts && opts.round) x = Math.round(x);
     if (cur === BPStore.studioCurrency()) return BPStore.studioMoney(x);
-    if (cur === "INR") return "₹" + x.toLocaleString("en-IN");
+    if (cur === "INR") return BPStore.tax.money(x, BPStore.tax.resolve({ taxCountry: "IN" }));
     var cc = { AED: "AE", USD: "US", GBP: "GB", SGD: "SG", AUD: "AU", CAD: "CA" }[cur];
     if (cc) return BPStore.tax.money(x, BPStore.tax.resolve({ taxCountry: cc }));
     return (x < 0 ? "− " : "") + cur + " " + Math.abs(x).toLocaleString("en-US");

@@ -69,7 +69,7 @@ assert.match(js3, /HelmBuilderTools\.gridAlign\(floorW,floorH,cellFt\(\)\)/, '3D
 assert.match(js3, /it\.x=clamp\(snapFt\(cxft-it\.width\/2\)/, '3D gizmo snaps the top-left like 2D');
 assert.match(js3, /floorCell===cellFt\(\)/, '3D grid rebuilt on unit change');
 assert.match(js, /priceDisplay: priceDisp\(\)/, 'hide-price saved in layout + quote pricing');
-assert.match(js, /if\(pd\.hidden\) renderManualPrice\(box, pd\)/);
+assert.match(js, /if\(pd\.hidden\) renderManualPrice\(box, m\.total\)/);   // R305: the quote's real total, never a typed amount
 assert.ok(!/renderManualPrice[\s\S]{0,400}innerHTML/.test(js.slice(js.indexOf('function renderManualPrice'))), 'manual price built without innerHTML');
 assert.match(html, /id="assetSearch"[^>]*role="combobox"/); assert.match(html, /id="hidePriceChk"/);
 assert.ok(html.indexOf('builder-tools.js') < html.indexOf('builder.js?v='), 'tools load before builder.js');

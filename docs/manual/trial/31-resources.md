@@ -3,12 +3,14 @@ key: t-resources
 order: 310
 part: Planning & layouts
 areas: inventory, vendors, staff, venues, calendar, resources
-rev: 1
+rev: 2
 ---
 # Stock, vendors, staff, venues and the calendar
 
 ## Inventory
 Your stock with what is owned, reserved for events and still free. On an event, pick an item and click **Reserve**. Helm checks every other event, so two events never take the same chairs. When there isn't enough, Helm says so plainly and asks how to cover the gap.
+
+When stock comes back, press **Back OK**, or **Problem** when something is damaged, missing or still out.
 
 ## Vendors and partners
 Your outside partners with their services. Book one on an event to cover a gap.

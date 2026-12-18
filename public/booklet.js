@@ -31,9 +31,13 @@
   function num(v) { const n = Number(v); return isFinite(n) ? n : null; }
   // 0069: language / currency come from the quote (validated; default en-IN / INR)
   const FMT = { locale: "en-IN", currency: "INR" };
+  // R305: no locale from the server = the currency decides how numbers and dates are written (INR 9,13,501 / AED 913,501)
+  const LOCALE_BY_CURRENCY = { INR: "en-IN", AED: "en-AE", USD: "en-US" };
+  function localeFor(cur) { return LOCALE_BY_CURRENCY[cur] || "en-GB"; }
   function setFormat(locale, currency) {
-    try { if (locale && typeof locale === "string" && locale.length < 36) { new Intl.DateTimeFormat(locale); FMT.locale = locale; } } catch (e) {}
-    if (currency && /^[A-Z]{3}$/.test(String(currency))) FMT.currency = String(currency);
+    let own = false;
+    try { if (locale && typeof locale === "string" && locale.length < 36) { new Intl.DateTimeFormat(locale); FMT.locale = locale; own = true; } } catch (e) {}
+    if (currency && /^[A-Z]{3}$/.test(String(currency))) { FMT.currency = String(currency); if (!own) FMT.locale = localeFor(FMT.currency); }
     try { if (doc && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(FMT.locale)) doc.documentElement.setAttribute("lang", FMT.locale); } catch (e) {}
     return { locale: FMT.locale, currency: FMT.currency };
   }
@@ -86,9 +90,19 @@
     const t = String(p.get("t") || p.get("token") || "").trim();
     return UUID_RE.test(t) ? t : null;
   }
+  // R305: after a package is accepted the stored quote has no breakdown - work it out from the same inputs (the one formula) and use it
+  // only when it adds up to the stored total, so the tax is never a silent difference
+  function breakdownOf(q) {
+    const c = q.computed || {}; if (num(c.subtotal) != null || num(q.total) == null || q.gstPct == null) return c;
+    try {
+      const P = global.BPStore && global.BPStore.pricing; if (!P || !P.quoteTotal) return c;
+      const t = P.quoteTotal(Object.assign({}, q, { catering: { mode: q.cateringMode, amount: q.cateringAmount } }));
+      return t && Math.round(t.total) === Math.round(num(q.total)) ? t : c;
+    } catch (e) { return c; }
+  }
   // client-facing quotation lines from the allow-listed pricing object
   function quoteLines(q) {
-    q = q || {}; const c = q.computed || {}; const out = [];
+    q = q || {}; const c = breakdownOf(q); const out = [];
     const chairs = num(q.chairs) || 0, chairPrice = num(q.chairPrice) || 0, other = num(q.other) || 0;
     const guests = num(q.guests) || 0, plate = num(q.platePrice) || 0, catAmt = num(q.cateringAmount) || 0;
     if (chairs && chairPrice) out.push({ label: "Seating", detail: chairs + " chairs × " + money(chairPrice), amount: chairs * chairPrice });
@@ -324,13 +338,15 @@
   }
   // 0069 menu.mode: 'choose' = the server found no package applied/accepted for this quote
   function menuChoosing(mn) { return !!(mn && mn.mode === "choose"); }
+  let pkgClosed = false;   // R305: the chooser found the choice closed (booklet-pkg.js) - no invitation to pick one
+  function packagesClosed(d) { if (pkgClosed) return; pkgClosed = true; if (d && VISIBLE.menu !== false) renderMenu(d); }
   function renderMenu(d) {
     const box = clear($("#menuBody")), mn = d.menu || {}, choosing = menuChoosing(mn), pk = choosing ? null : mn.selected_package;
     let any = false;
     if (choosing) {
       // no package applied for THIS quote: never present a free-text note or a stale name as the chosen package
-      any = true; const c = el("div", "pkg pkg-none"); c.appendChild(el("h3", "", "Choose a package"));
-      c.appendChild(el("p", "meta", "No package has been selected yet. Pick the one that suits you in \u201cChoose your package\u201d and the studio will be notified."));
+      any = true; const c = el("div", "pkg pkg-none"); c.appendChild(el("h3", "", pkgClosed ? "Package" : "Choose a package"));
+      c.appendChild(el("p", "meta", pkgClosed ? "No package has been selected yet." : "No package has been selected yet. Pick the one that suits you in \u201cChoose your package\u201d and the studio will be notified."));
       box.appendChild(c);
     } else if (pk && pk.name) {
       any = true; const c = el("div", "pkg"); c.appendChild(el("h3", "", pk.name));
@@ -407,6 +423,9 @@
   }
   function renderPayments(d) {
     const p = d.payments || {}; let ms = Array.isArray(p.milestones) ? p.milestones : [];
+    SERVER_TODAY = /^\d{4}-\d{2}-\d{2}$/.test(String(p.today || "")) ? String(p.today) : "";
+    // R305 (0479): no plan saved yet - the payments the approval will create, instead of a made-up "Advance N%" row
+    const planned = !ms.length && Array.isArray(p.planned) && p.planned.length ? p.planned : null;
     // 0111: the server's payments.total = quote + approved change orders (the invoice); else the quote total
     const total = num(p.total) != null && num(p.total) > 0 ? num(p.total) : quoteLines(d.quote).total;
     const sum = clear($("#paySum"));
@@ -424,7 +443,7 @@
     const pt = $("#payTerm"); if (pt) { pt.textContent = line || ""; pt.hidden = !line; }
     const tb = clear($("#payLines"));
     // PP1028 #9: the advance is part of the schedule - show it when the studio set one and no milestone covers it
-    ms = withAdvance(ms, total, d.payTerms);
+    ms = planned || withAdvance(ms, total, d.payTerms);
     if (!ms.length) { const tr = el("tr"); const td = el("td", "empty", line || "The payment schedule will be shared by the studio."); td.setAttribute("colspan", "6"); tr.appendChild(td); tb.appendChild(tr); return; }
     const alloc = msAllocate(ms, p.paid);
     // R116 (0324, display only): a free-trial studio's simulated TEST payments - "Paid (test) · TEST-XXXXXXXX" on that
@@ -436,7 +455,7 @@
     if (simLine) { if (!sr) { sr = el("p", "payterm trial-sim-received"); sr.id = "simReceived"; sr.setAttribute("role", "note"); const t = $("#payTable"); t.parentNode.insertBefore(sr, t); } sr.textContent = simLine; }
     else if (sr) sr.remove();
     ms.forEach((m, i) => {
-      const tr = el("tr"); tr.appendChild(el("td", "", String(m.label || "Payment"))); tr.appendChild(el("td", "", shortDate(m.due_date) || "—"));
+      const tr = el("tr"); tr.appendChild(el("td", "", String(m.label || "Payment"))); tr.appendChild(el("td", "", planned && m.on_approval === true ? "When you approve" : shortDate(m.due_date) || "—"));
       const a = alloc[i], st = overdueOf(a.status, m.due_date, a.remaining);
       const td = el("td");
       if (marks[i] && TS) td.appendChild(el("span", "st paid paid-test", TS.PAID_TEST + " \u00b7 " + marks[i]));
@@ -454,7 +473,11 @@
     const d = String(due || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return status;
     return d < todayOf() && !(Number(remaining) <= 0.5 && remaining != null) ? "overdue" : status;
   }
+  let SERVER_TODAY = "";
   function todayOf() {
+    if (SERVER_TODAY) return SERVER_TODAY;   // R305 (0479): the studio's own day, from the server
+    const H0 = global.HelmCountry, z = FMT.currency === "AED" ? "Asia/Dubai" : FMT.currency === "USD" ? "America/Los_Angeles" : "";   // an older database: never "overdue" before the day is over there
+    if (z && H0 && H0.todayIn) { try { const t = H0.todayIn(z); if (t) return t; } catch (e) {} }
     let today = ""; try { today = global.BPStore && global.BPStore.todayLocal ? global.BPStore.todayLocal() : ""; } catch (e) { today = ""; }
     if (!today) { try { var H = global.HelmCountry; if (H && H.todayIn) today = H.todayIn(FMT.currency === "AED" ? "Asia/Dubai" : "Asia/Kolkata"); } catch (e) {} }   // r37: the studio's day
     return today || new Date().toISOString().slice(0, 10);
@@ -718,7 +741,7 @@
     if (!booked && global.HelmQuoteValidity && $("#qvBanner")) global.HelmQuoteValidity.mountClient($("#qvBanner"), "booklet", token).catch(() => {});
   }
 
-  global.HelmBooklet = { initials, menuChoosing, quoteChanges, withAdvance, balanceLine, msDisplayStatus, msAllocate, render2d, render3d, visibleSections, snapUrl, dbImages, dbFigure, isDataImg, IMG_VARIANTS, money, setFormat, fmtTime, mapLink, fmtDate, shortDate, safeHex, safeLogo, tokenFrom, quoteLines, normalizeItems, bounds, corners, iso, shade, SECTIONS };
+  global.HelmBooklet = { initials, packagesClosed, menuChoosing, quoteChanges, withAdvance, balanceLine, msDisplayStatus, msAllocate, render2d, render3d, visibleSections, snapUrl, dbImages, dbFigure, isDataImg, IMG_VARIANTS, money, setFormat, fmtTime, mapLink, fmtDate, shortDate, safeHex, safeLogo, tokenFrom, quoteLines, normalizeItems, bounds, corners, iso, shade, SECTIONS };
   if (doc && doc.getElementById("tocList")) {
     const pb = doc.getElementById("printBtn"); if (pb) pb.addEventListener("click", () => global.print());
     const rt = doc.getElementById("retry"); if (rt) rt.addEventListener("click", () => start());

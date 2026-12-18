@@ -4,6 +4,7 @@
      platesFor(client, pr)   the plates the QUOTE is priced with (pricing.guests) - the client head count is only the
                              fallback for a quote that never stored one (it was the other way round: 200 -> 150)
      diff(oldPr, newPr)      { guestsFrom, guestsTo, totalFrom, totalTo, guestsChanged, totalChanged, changed }
+     moved(seen, latest)     R307: the price fields of the stored quote that changed since this page read / wrote them
      message(d, money)       "Layout changes the quote: guests 200 -> 150, total Rs X -> Rs Y."
    The server is still the pricing authority: the total shown is the one the shared engine computes, and any price
    change of a committed quote also keeps a new quotation version on the server (0321). */
@@ -37,7 +38,24 @@
     if (d && d.totalChanged) bits.push("total " + (d.totalFrom == null ? "not priced" : m(d.totalFrom)) + " → " + m(d.totalTo));
     return bits.length ? "Layout changes the quote: " + bits.join(", ") + "." : "";
   }
-  var api = { committed: committed, platesFor: platesFor, diff: diff, message: message };
+  // R307: what makes the price. Empty and 0 are the same; worked-out copies (computed, client, otherAuto) do not count.
+  var PRICE_KEYS = ["chairs", "chairPrice", "guests", "platePrice", "other", "serviceChargePct", "discount", "discountPct", "coupon",
+    "couponCode", "catering", "gstPct", "taxInclusive", "taxExempt", "placeOfSupply", "total"];
+  function priceVal(p, k) {
+    var v = p ? p[k] : null;
+    if (k === "coupon") return v && Number(v.value) ? String(v.kind || "") + ":" + Number(v.value) : "";
+    if (k === "catering") return (v && v.mode === "client" ? "client" : "inhouse") + ":" + (num(v && v.amount) || 0);
+    if (k === "couponCode") return String(v == null ? "" : v).toLowerCase();
+    if (k === "placeOfSupply") return v === "inter" ? "inter" : "";
+    if (k === "taxInclusive" || k === "taxExempt") return String(v).toLowerCase() === "true";
+    return num(v) || 0;
+  }
+  function samePrice(a, b, k) {
+    var x = priceVal(a, k), y = priceVal(b, k);
+    return k === "total" ? Math.abs(x - y) <= 0.5 : x === y;
+  }
+  function moved(seen, latest) { return PRICE_KEYS.filter(function (k) { return !samePrice(seen, latest, k); }); }
+  var api = { committed: committed, platesFor: platesFor, diff: diff, message: message, moved: moved, samePrice: samePrice };
   global.HelmRepriceGuard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

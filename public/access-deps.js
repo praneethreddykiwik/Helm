@@ -75,7 +75,8 @@
       { key: "day",     text: "Run the event day (event-day screen)", yes: c("command", "edit") },
       { key: "money",   text: "See money (budgets, payments, profit)", yes: money },
       { key: "close",   text: "Close events", yes: c("closure", "edit") },
-      { key: "admin",   text: "Studio settings and team members", yes: c("controls") || c("users") }
+      { key: "admin",   text: "Open studio settings", yes: c("controls") },
+      { key: "account", text: "Change the studio's legal name, tax numbers and billing contacts", yes: c("users", "edit") }
     ];
   }
 

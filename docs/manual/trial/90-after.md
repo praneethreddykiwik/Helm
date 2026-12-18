@@ -2,7 +2,7 @@
 key: t-after
 order: 900
 part: Help
-rev: 1
+rev: 2
 ---
 # When the trial ends and what changes when you pay
 
@@ -14,7 +14,7 @@ Helm reminds you 3 days before, 1 day before, on the last day, and 7 days after 
 - Your data is **kept for 60 days** after the trial ends, then permanently deleted. Helm e-mails you 30, 7 and 1 day before the deletion date, and the date is never moved earlier.
 
 ## Choosing a plan
-Your studio admin can choose a plan at any time from **Settings -> Plan & billing**, or by contacting Helm sales. When you upgrade you choose: keep the sample data, remove it and keep your own records, or start completely clean.
+Trial days you did not use are not added to the paid plan. Your studio admin can choose a plan at any time from **Settings -> Plan & billing**, or by contacting Helm sales. When you upgrade you choose: keep the sample data, remove it and keep your own records, or start completely clean. Sample events you really used, for example with your own payments, are kept.
 
 @shot m-checkout | Choosing a plan.
 

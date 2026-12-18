@@ -1,7 +1,7 @@
 /* eve-reminders-ui.js - R280 (0460): "your event is tomorrow" to the confirmed vendors and the crew of an event, the day before.
    On / off lives in Settings -> Automations ("Event tomorrow - vendors & crew", key eve_reminders, OFF until switched on there).
    API (window.HelmEveReminders):
-     settingsCard(host[, { store }])   Settings -> Notifications: the hour (studio time), vendors / crew, WhatsApp to crew / vendors.
+     settingsCard(host[, { store }])   Settings -> Team reminders: the hour (studio time), vendors / crew, WhatsApp to crew / vendors.
                                        Reads BPStore.eveReminders.settings(), writes saveSettings() (Settings edit, checked in the database).
                                        Hidden on a server without 0460.
      line(host, quoteId[, { store }])  the Day before checklist line: "Reminders sent to 3 vendors and 5 crew at 10:05 AM" /
@@ -49,7 +49,7 @@
       host.appendChild(el("h3", null, "Event tomorrow - vendors & crew"));
       host.appendChild(el("p", "mnote", "The day before each confirmed event, Helm tells every confirmed vendor what they confirmed (items, quantities, delivery time and place, the event start and their link) and every crew member their tasks with times and their task link, asking them to accept any task still pending. One message per person, never twice. Prices are never in it, and vendors see the event type, not your client's name."));
       var onP = el("p", "mnote au-onoff"); onP.appendChild(doc.createTextNode("These reminders are ")); onP.appendChild(el("b", null, s.enabled === true ? "on" : "off"));
-      onP.appendChild(doc.createTextNode(" - switch them in ")); var a = el("a", null, "Settings → Automations"); a.href = "#automations"; onP.appendChild(a); onP.appendChild(doc.createTextNode("."));
+      onP.appendChild(doc.createTextNode(" - switch them in ")); var a = el("a", null, "Settings → Automations"); a.href = "#automations"; a.setAttribute("data-au-go", "eve_reminders"); onP.appendChild(a); onP.appendChild(doc.createTextNode("."));
       host.appendChild(onP);
       if (s.trial_no_send) host.appendChild(el("p", "mnote", "Free trial: these reminders are not sent during the trial, even when switched on."));
       var row = el("div", "evr-row"), lab = el("label", null, "Send at "), sel = el("select"); sel.id = "evr_hour"; lab.htmlFor = "evr_hour";
@@ -65,8 +65,8 @@
       fw.appendChild(el("p", "mnote", s.wa_ready ? "Your studio WhatsApp number is connected." : "Your studio WhatsApp number is not connected yet (Integrations) - until then these go by e-mail only."));
       host.appendChild(fw);
       var msg = el("p", "mnote"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
-      var save = el("button", "btn", "Save event tomorrow settings"); save.type = "button"; save.id = "evr_save";
-      host.appendChild(msg); host.appendChild(save);
+      var save = el("button", "btn primary", "Save event tomorrow settings"); save.type = "button"; save.id = "evr_save";
+      host.appendChild(msg); var foot = el("div", "actions"); foot.appendChild(save); host.appendChild(foot);
       var can = s.can_edit === true;
       [sel, tv.input, tc.input, wc.input, wv.input, save].forEach(function (x) { x.disabled = !can; });
       if (!can) { msg.textContent = "Only people who can edit Settings can change these."; return true; }

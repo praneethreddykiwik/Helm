@@ -76,7 +76,7 @@ await t("4 lost-update lock (R79) on the builder client saves, the event time sa
   assert.match(helper, /const fresh=await BPStore\.quotes\.get\(currentQuoteId\); if\(fresh\)\{ if\(fresh\.client\) base=fresh\.client; lock=fresh\.updatedAt\|\|null; \}/);
   assert.match(helper, /updateMeta\(currentQuoteId, \{ client: next \}, lock\)/);
   assert.match(helper, /e\.code==='CONFLICT'/); assert.match(helper, /This quote was changed elsewhere/);
-  assert.equal((b.match(/saveClientFields\(/g) || []).length, 4, "helper + persistSizing + venue link + persistGuests");
+  assert.equal((b.match(/saveClientFields\(/g) || []).length, 5, "helper + persistSizing + venue link + persistGuests + R305 keepQuoteSizing");
   // behaviour: applies ONLY the builder's own field onto the latest client; retries once on CONFLICT; never clobbers the name
   const calls = [];
   let stamp = "s1", server = { name: "Asha (edited in the flow)", phone: "+91 98", guests: 100 };
@@ -111,7 +111,7 @@ await t("4 lost-update lock (R79) on the builder client saves, the event time sa
 
 await t("5 API.md lists every edge function in supabase/config.toml, no store-api line numbers", async () => {
   const fns = [...r("supabase/config.toml").matchAll(/^\[functions\.([a-z0-9-]+)\]/gm)].map((m) => m[1]);
-  assert.equal(fns.length, 28);   // R156: + wa-template-worker; R284: + wa-auth-hook; R294: + hq-system-health
+  assert.equal(fns.length, 30);   // R156: + wa-template-worker; R284: + wa-auth-hook; R294: + hq-system-health; R297: + ops-alert
   const api = r("docs/project/API.md");
   const sec4 = api.slice(api.indexOf("## 4."), api.indexOf("## 5."));
   for (const f of fns) assert.match(sec4, new RegExp("\\| `" + f + "` \\|"), "API.md section 4 misses " + f);

@@ -181,7 +181,7 @@ await t('currency labels follow the quote / studio currency', () => {
   assert.match(f, /function syncCurLabels\(\)\{ let sym="₹"; try\{ const r=fTax\(\);/);
   assert.match(f, /function renderPrice\(\)\{ syncQtyHints\(\); syncCurLabels\(\);/);
   assert.match(f, /This quote is empty \("\+inr\(0\)\+"\)/);
-  assert.match(f, /Ref \$\{esc\(ev\.code\|\|''\)\} · \$\{esc\(BPStore\.quoteDate\(Date\.now\(\), fTax\(\)\)\)\}/);
+  assert.match(f, /"Ref "\+\(ev\.code\|\|""\)\+" · "\+BPStore\.quoteDate\(Date\.now\(\), fTax\(\)\)/);   // R305: the preview; the PDF is quote-doc.js
   assert.doesNotMatch(f, /toLocaleDateString\(['"]en-IN['"]/);
   const c = r('public/control.html');
   // release-1018-b: the package cards are drawn by HelmMenuPkg (menu-pkg-editor.js), which gets the studio symbol

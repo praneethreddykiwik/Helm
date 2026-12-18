@@ -20,10 +20,10 @@ for (const p of PAGES) {
     const url = 'https://www.helm.events' + (p === 'index' ? '/' : '/' + p);
     assert.ok(head.includes(`<link rel="canonical" href="${url}">`), `${p}: canonical`);
     assert.ok(head.includes(`<meta property="og:url" content="${url}">`));
-    assert.ok(head.includes('content="https://www.helm.events/og/helm-og-v2.png"'), `${p}: og image`);
+    assert.ok(head.includes('content="https://www.helm.events/og/helm-og-v3.png"'), `${p}: og image`);
     assert.ok(head.includes('<meta name="twitter:card" content="summary_large_image">'));
     assert.ok(head.includes('<link rel="manifest" href="/site.webmanifest">'));
-    assert.ok(head.includes('<link rel="icon" href="/favicon.svg" type="image/svg+xml">'));
+    assert.ok(head.includes('<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">'));
     assert.equal((h.match(/<h1[\s>]/g) || []).length, p === 'demo' ? 0 : 1, `${p}: single h1`); // demo renders its h1 in demo.js
     const lds = [...head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
     assert.equal(lds.length, 1, `${p}: one JSON-LD block`);
@@ -39,9 +39,9 @@ for (const p of PAGES) {
   });
 }
 t('assets + manifest', () => {
-  for (const f of ['og/helm-og-v2.png', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'])
+  for (const f of ['og/helm-og-v3.png', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'])
     assert.ok(existsSync(new URL('public/' + f, root)), f);
-  const png = readFileSync(new URL('public/og/helm-og-v2.png', root));
+  const png = readFileSync(new URL('public/og/helm-og-v3.png', root));
   assert.equal(png.readUInt32BE(16), 1200); assert.equal(png.readUInt32BE(20), 630);
   const m = JSON.parse(rd('public/site.webmanifest'));
   assert.equal(m.name, 'Helm Events'); assert.equal(m.theme_color, '#0d8a5c');

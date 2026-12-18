@@ -417,7 +417,7 @@
       if (r.status === "invalid" || r.status === "dup-file") return false;
       if (r.status === "dup-existing" && r.action === "skip") return false;
       const e = ledger.entries[ledgerKey(o.batchKey, o.kind, r.line)];
-      return !(e && (e.status === "ok" || e.status === "merged"));
+      return !(e && !e.undone && (e.status === "ok" || e.status === "merged"));   // R305: an undone row may be added again
     });
     const isChange = (r) => r.status === "dup-existing" && (r.action === "merge" || r.action === "update");
     const inserts = todo.filter((r) => !isChange(r));
@@ -456,7 +456,10 @@
       await tick();
     }
     if (o.save) o.save(ledger);
-    return { ledger, counts: ledgerCounts(ledger, o.batchKey, o.kind) };
+    const counts = ledgerCounts(ledger, o.batchKey, o.kind);
+    // rows still undone (left on "Skip" this time) are not saved rows
+    counts.ok -= Object.keys(ledger.entries).filter((k) => k.indexOf(o.batchKey + ":" + o.kind + ":") === 0 && ledger.entries[k].status === "ok" && ledger.entries[k].undone).length;
+    return { ledger, counts };
   }
   function ledgerCounts(ledger, batchKey, kind) {
     const c = { ok: 0, merged: 0, error: 0 };

@@ -3,7 +3,7 @@ key: t-preview
 order: 210
 part: Quotes & clients
 areas: quotes
-rev: 1
+rev: 2
 ---
 # Sharing in test mode
 
@@ -13,7 +13,7 @@ In the free trial **nothing leaves Helm**. Every send button - e-mail, WhatsApp,
 1. Open a quote and go to **Share with client & approval**.
 2. Press **Send for approval ->**. A preview opens: the e-mail, the WhatsApp message and the client page.
 3. On the client page, approve as if you were the client. Use the test code **000000**.
-4. Record the advance in step 10. Payments in the trial are **simulated**: the receipt is marked **TEST**.
+4. Record the advance in step 10 and choose how it was paid (cash, UPI, bank transfer, card or cheque). Payments in the trial are **simulated**: the receipt is marked **TEST**.
 
 @shot m-booklet-share | Share booklet: a checklist shows what's ready before you share.
 

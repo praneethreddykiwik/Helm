@@ -1,4 +1,7 @@
-/* Settings split (preview): groups the existing cards into sub-pages with a left
+/* R308 (17 Dec 2026): the menu follows how a studio thinks: Studio, Quotes & money, Floor plans, Team, Messages & reminders, Data.
+ * A card belongs to a section through classify(); hash links to one card are in CARDAT; folded parts (details, folded matrix rows)
+ * open by themselves for search, links, errors and "Go to Save". Section keys are stable (saved in the browser, tours, search).
+ * Settings split (preview): groups the existing cards into sub-pages with a left
  * sub-nav, a universal smart settings search (settings-search-core.js), and #section deep links. Layout-only: it never changes
  * a setting, never removes an element, and never touches the `hidden` attribute that
  * the page's own JS uses for permissions. It drives the existing tab buttons. */
@@ -24,54 +27,65 @@
     layout:"M3 3h18v18H3zM3 9h18M9 9v12",
     lock:"M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
     book:"M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11M9 8h5",
+    chat:"M4 5h16v11H9l-5 4z",
+    rules:"M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
+    ruler:"M3 8h18v8H3zM7 8v4M11 8v4M15 8v4M19 8v3",
     bolt:"M13 2L4 14h7l-1 8 9-12h-7z"
   };
   var SECTIONS=[
-    {key:"general",  group:"Workspace",  label:"General",                icon:"home",  hash:"#general",       desc:"Studio name, country and tax, contact details, billing address and your client link name.", kw:"studio account organization business logo accent currency timezone gst gstin address demo trial slug control center centre admin overview"},
-    {key:"billing",  group:"Workspace",  label:"Plan & billing",         icon:"card",  hash:"#billing",       desc:"Your Helm subscription, plan and invoices.", kw:"subscription plan invoice trial upgrade"},
-    {key:"privacy",  group:"Workspace",  label:"Hide amounts (privacy PIN)",icon:"lock",hash:"#privacy-pin",desc:"The 4-digit PIN that shows amounts again after you hide them in front of a client. One PIN for the studio; admins change it.", kw:"privacy pin passcode hide amounts money prices mask blur present client eye unlock 0000 change pin reset pin forgot pin"},
-    {key:"links",    group:"Workspace",  label:"Client links & packages",icon:"link",  hash:"#client-links",  desc:"How long client links and quotes stay open, and how clients choose a package.", kw:"expire expiry auto-expire link security package flow booklet quote validity valid until expires"},
-    {key:"outlinks", group:"Workspace",  label:"Links going out",        icon:"link",  hash:"#links-going-out", desc:"Every link your studio has sent to clients, crew, vendors and new team members. Turn off the ones you no longer want to work.", kw:"links sent shared outgoing turn off disable revoke stop crew link vendor link invitation booklet proposal approval portal delivery invite join access"},
-    {key:"pricing",  group:"Sales",      label:"Pricing & coupons",      icon:"tag",   hash:"#pricing",       desc:"Default pricing for new quotes, rate cards, builder prices and limits, and coupons.", kw:"price tax gst vat discount rate card coupon promo capacity object service charge"},
-    {key:"payments", group:"Sales",      label:"Payment schedules",      icon:"card",  hash:"#payment-schedules", desc:"Payment plans added when a client approves (30 / 50 / 20, 50 / 50, 100% upfront or your own), overdue alerts and how clients pay.", kw:"payment schedule milestone installment instalment advance balance 30 50 20 upfront deposit due date upi bank overdue plan template"},
-    {key:"catalog",  group:"Sales",      label:"Menus & catalog",        icon:"menu",  hash:"#menu",          desc:"Chairs, plates, dishes and the menu packages clients pick from.", kw:"chair plate dish catering menu package standard gold premium"},
-    {key:"rules",    group:"Sales",      label:"Layout rules",           icon:"grid",  hash:"#layout-rules",  desc:"What the layout generator uses for each event type.", kw:"seats guests buffet bar generator event type layout reminders"},
-    {key:"data",     group:"Sales",      label:"Import & custom fields", icon:"upload",hash:"#data",          desc:"Bring catalogues and clients in from Excel, and add your own fields.", kw:"excel import xlsx csv custom field"},
-    {key:"users",    group:"People",     label:"Users & invites",        icon:"users", hash:"#users",         desc:"Add teammates, change roles and send join links.", kw:"team member invite role user users details staff login people accounts add remove"},
-    {key:"access",   group:"People",     label:"Roles & access",         icon:"key",   hash:"#access",        desc:"Choose what each role can see and edit.", kw:"access matrix permission role view edit rbac"},
-    {key:"compliance",group:"People",    label:"Data & compliance",      icon:"shield",hash:"#compliance",    desc:"Download a portable archive of your studio's data, and choose how long team-chat files are kept.", kw:"gdpr dpdp export archive download privacy security chat files photos voice notes auto delete automatically retention keep old"},
-    {key:"notify",   group:"Communication",label:"Notifications",        icon:"bell",  hash:"#notifications", desc:"Who on the team hears about what, in the bell and by text or e-mail, plus per-person overrides.", kw:"bell notification sms email override mute alert"},
-    {key:"reminders",group:"Communication",label:"Reminders & client messages",icon:"clock",hash:"#reminders",desc:"Event reminders for the team, payment reminders and follow-ups for clients, stock warnings and WhatsApp forwarding.", kw:"event reminder payment reminder client follow-up follow up whatsapp inventory stock automatic message"},
-    {key:"automations",group:"Communication",label:"Automations",       icon:"bolt",  hash:"#automations",   desc:"Everything Helm does by itself in one list - switch each on or off. Run-sheet reminders and your public enquiry form.", kw:"automation automatic auto on off run-sheet runsheet reminder owner enquiry inquiry form lead leads website auto reply first reply"},
-    {key:"renders",  group:"Communication",label:"Photo renders",        icon:"image", hash:"#renders",       desc:"Monthly limits for photo-realistic renders from the builder.", kw:"render photo quota image"},
-    {key:"crew",     group:"Operations", label:"Crew & shifts",          icon:"users", hash:"#crew",          desc:"Crew availability, open shifts they take from their crew link, and event-day check-in that feeds actual wages.", kw:"crew staff availability unavailable day off open shift claim check in check-in check out timesheet late no-show geofence location wage hourly"},
-    {key:"venues",   group:"Operations", label:"Venues",                 icon:"pin",   hash:"#venues",        desc:"Halls and spaces you work in, with usable area and capacity.", kw:"venue hall space"},
-    {key:"ltemplates",group:"Operations",label:"Layout templates",       icon:"layout",hash:"#layout-templates",desc:"Reusable floor layouts your team can start a design from.", kw:"template floor layout"}
+    {key:"general", group:"Studio", label:"General", icon:"home", hash:"#general", desc:"Your studio name, logo, contact details, country and tax, and the billing details printed on quotes.", kw:"studio account organization business logo accent currency timezone gst gstin address demo sample data trial slug control center centre admin overview"},
+    {key:"billing", group:"Studio", label:"Plan & billing", icon:"card", hash:"#billing", desc:"Your Helm subscription, how full your file storage is, and how Helm bills and reaches you.", kw:"subscription plan invoice trial upgrade file storage space quota studio account primary contact secondary contact"},
+    {key:"privacy", group:"Studio", label:"Hide amounts (privacy PIN)",icon:"lock",hash:"#privacy-pin",desc:"The 4-digit PIN that shows amounts again after you hide them in front of a client.", kw:"privacy pin passcode hide amounts money prices mask blur present client eye unlock 0000 change pin reset pin forgot pin"},
+    {key:"pricing", group:"Quotes & money", label:"Pricing & coupons", icon:"tag", hash:"#pricing", desc:"The prices, tax and service charge every new quote starts from, your target margin and discount coupons.", kw:"price tax gst vat discount rate card coupon promo capacity object service charge target margin"},
+    {key:"payments", group:"Quotes & money", label:"Payment schedules", icon:"card", hash:"#payment-schedules", desc:"The payment plan added when a client approves, the advance, and how clients pay you.", kw:"payment schedule milestone installment instalment advance balance 30 50 20 upfront deposit due date upi bank overdue plan template"},
+    {key:"money", group:"Quotes & money", label:"Money rules & event stages", icon:"rules", hash:"#money-rules", desc:"How wages, tax deducted by clients and cancelled events count in your profit, and the order an event moves through its stages.", kw:"money rules wages overtime half day allowance tds margin gap frozen profit closed cancelled event stages stage history warn enforce"},
+    {key:"catalog", group:"Quotes & money", label:"Menus & catalog", icon:"menu", hash:"#menu", desc:"Chairs, plates, dishes and the menu packages clients pick from.", kw:"chair plate dish catering menu package standard gold premium"},
+    {key:"links", group:"Quotes & money", label:"Client links & packages",icon:"link", hash:"#client-links", desc:"How long client links and quotes stay open, and how clients choose a package.", kw:"expire expiry auto-expire link security package flow booklet quote validity valid until expires"},
+    {key:"floorprices", group:"Floor plans", label:"Floor plan prices & limits", icon:"ruler", hash:"#floor-prices", desc:"What each object on a floor plan costs, and the most the layout builder will accept.", kw:"floor plan object item prices price builder capacity limits maximum max guests chairs tables"},
+    {key:"rules", group:"Floor plans", label:"Layout rules", icon:"grid", hash:"#layout-rules", desc:"What the layout generator uses for each event type.", kw:"seats guests buffet bar generator event type layout reminders"},
+    {key:"ltemplates",group:"Floor plans",label:"Layout templates", icon:"layout",hash:"#layout-templates",desc:"Reusable floor layouts your team can start a design from.", kw:"template floor layout"},
+    {key:"venues", group:"Floor plans", label:"Venues", icon:"pin", hash:"#venues", desc:"Halls and spaces you work in, with usable area and capacity.", kw:"venue hall space"},
+    {key:"renders", group:"Floor plans",label:"Photo renders", icon:"image", hash:"#renders", desc:"Monthly limits for photo-realistic renders from the builder.", kw:"render photo quota image"},
+    {key:"users", group:"Team", label:"Users & invites", icon:"users", hash:"#users", desc:"Add teammates, change roles and send join links.", kw:"team member invite role user users details staff login people accounts add remove"},
+    {key:"access", group:"Team", label:"Roles & access", icon:"key", hash:"#access", desc:"Choose what each role can see and edit.", kw:"access matrix permission role view edit rbac"},
+    {key:"crew", group:"Team", label:"Crew & shifts", icon:"users", hash:"#crew", desc:"Crew availability, open shifts they take from their crew link, and event-day check-in that feeds actual wages.", kw:"crew staff availability unavailable day off open shift claim check in check-in check out timesheet late no-show geofence location wage hourly"},
+    {key:"notify", group:"Messages & reminders",label:"Notifications", icon:"bell", hash:"#notifications", desc:"Who on the team hears about what, changes for one person, the inbox e-mail, and teammate sign-ins.", kw:"bell notification sms email override mute alert inbox digest teammate sign-ins signed in"},
+    {key:"reminders",group:"Messages & reminders",label:"Team reminders",icon:"clock",hash:"#reminders",desc:"When Helm reminds your team, crew and vendors about events, tasks, the run-sheet and deliveries.", kw:"event reminder event tomorrow task reminder run-sheet runsheet delivery arrival late escalation crew vendor team"},
+    {key:"messages", group:"Messages & reminders", label:"Client messages & WhatsApp", icon:"chat", hash:"#client-messages", desc:"Payment reminders and follow-ups for clients, your WhatsApp number, who opened your links, and your public enquiry form.", kw:"payment reminder client follow-up follow up whatsapp inventory stock automatic message client link views viewed enquiry inquiry form lead website auto reply first reply"},
+    {key:"automations",group:"Messages & reminders",label:"Automations", icon:"bolt", hash:"#automations", desc:"Everything Helm does by itself, in one list. Switch each one on or off here.", kw:"automation automatic auto on off"},
+    {key:"data", group:"Data", label:"Import & custom fields", icon:"upload",hash:"#data", desc:"Bring catalogues and clients in from Excel, and add your own fields.", kw:"excel import xlsx csv custom field"},
+    {key:"outlinks", group:"Data", label:"Links going out", icon:"link", hash:"#links-going-out", need:"users", desc:"Every link your studio has sent to clients, crew, vendors and new team members. Turn off the ones you no longer want to work.", kw:"links sent shared outgoing turn off disable revoke stop crew link vendor link invitation booklet proposal approval portal delivery invite join access"},
+    {key:"compliance",group:"Data", label:"Data & compliance", icon:"shield",hash:"#compliance", desc:"Download a portable archive of your studio's data, and choose how long team-chat files are kept.", kw:"gdpr dpdp export archive download privacy security chat files photos voice notes auto delete automatically retention keep old"}
   ];
   function setHash(h){ try{ history.replaceState(null,"",location.pathname+location.search+h); }catch(e){} }
   function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
   var BYKEY={}, SECHASH={}, HASH={}; SECTIONS.forEach(function(x){ BYKEY[x.key]=x; SECHASH[x.key]=x.hash; HASH[x.hash]=x.key; });
   // legacy deep links (dashboard checklist, old bookmarks) -> section
-  Object.assign(HASH,{"#account":"general","#studio":"general","#team":"users","#notify":"notify","#security":"links","#link-expiry":"links","#pricing-packages":"pricing","#target-margin":"pricing","#catalog":"catalog","#event-reminders":"reminders","#client-reminders":"reminders","#payment-reminders":"reminders","#payment-schedule":"payments","#quote-validity":"links","#whatsapp":"reminders","#enquiry-form":"automations","#runsheet-reminders":"automations","#privacy":"privacy","#hide-amounts":"privacy","#pin":"privacy","#ltemplates":"ltemplates","#storage":"general","#links-out":"outlinks","#chat-files":"compliance"});
-  var OLDKEY={studio:"general",team:"users",security:"links"};
+  Object.assign(HASH,{"#account":"billing","#studio":"general","#team":"users","#notify":"notify","#security":"links","#link-expiry":"links","#pricing-packages":"pricing","#target-margin":"pricing","#coupons":"pricing","#catalog":"catalog","#client-reminders":"messages","#payment-reminders":"messages","#payment-schedule":"payments","#quote-validity":"links","#whatsapp":"messages","#enquiry-form":"messages","#link-views":"messages","#team-reminders":"reminders","#event-reminders":"reminders","#event-tomorrow":"reminders","#task-reminders":"reminders","#runsheet-reminders":"reminders","#delivery-reminders":"reminders","#event-stages":"money","#item-prices":"floorprices","#capacity":"floorprices","#privacy":"privacy","#hide-amounts":"privacy","#pin":"privacy","#ltemplates":"ltemplates","#storage":"billing","#links-out":"outlinks","#chat-files":"compliance"});
+  // a hash that means one card (or one part of it): the section opens and the page goes to that card once it is on screen
+  var CARDAT={"#account":"accCard","#storage":"stoCard","#target-margin":"tmCard","#coupons":"couponCard","#event-stages":"smCard","#capacity":"capCard","#item-prices":"objCard","#quote-validity":"qvCard","#enquiry-form":"enqCard","#link-views":"lvCard","#event-reminders":"evrCard","#event-tomorrow":"eveCard","#task-reminders":"trmCard","#runsheet-reminders":"rsrCard","#delivery-reminders":"dlvCard","#whatsapp":"cm_wa_num","#payment-reminders":"cm_pay_email","#chat-files":"cfrCard","#tuControl":"tuControl"};
+  var OLDKEY={studio:"general",team:"users",security:"links"};   // a section key saved by an older version
   function h3(c){ var h=c.querySelector("h3"); return h?h.textContent.trim():""; }
   function paneKey(c){ var p=c.closest("[id^='pane-']"); return p?p.id.slice(5):""; }
   function classify(c){
     var id=c.id||"", t=h3(c).toLowerCase(), pane=paneKey(c);
     if(id==="tdControl") return document.documentElement.classList.contains("helm-trial")?"billing":"general";
-    if(id==="accCard"||id==="stoCard"||c.querySelector("#o_name")) return "general";   // R247: the storage meter sits under General
-    if(id==="subCard") return "billing";
+    if(id==="tuControl"||c.querySelector("#o_name")) return "general";
+    if(id==="subCard"||id==="stoCard"||id==="accCard") return "billing";
     if(id==="privPinCard") return "privacy";
+    if(id==="pstCard") return "payments";
+    if(id==="mlkCard"||id==="smCard") return "money";
     if(id==="lxCard"||id==="pkgFlowCard"||id==="qvCard") return "links";
     if(id==="slCard") return "outlinks";   // R271 (0454): Links going out
     if(id==="menuCard"||/chair types|plate types|dishes catalog/.test(t)) return "catalog";
+    if(id==="objCard"||id==="capCard") return "floorprices";
     if(/default layout rules/.test(t)) return "rules";
     if(id==="cfCard"||/import from excel/.test(t)) return "data";
     if(c.classList.contains("compliance")||id==="cfrCard") return "compliance";   // R284 (0465): chat files auto-delete
     if(/^access control/.test(t)) return "access";
-    if(id==="evrCard"||id==="commsCard") return "reminders";
-    if(id==="pstCard") return "payments";
-    if(id==="autoCard"||id==="rsrCard"||id==="enqCard") return "automations";
+    if(id==="evrCard"||id==="eveCard"||id==="trmCard"||id==="rsrCard"||id==="dlvCard") return "reminders";
+    if(id==="commsCard"||id==="lvCard"||id==="enqCard") return "messages";
+    if(id==="autoCard") return "automations";
     if(id==="prCard") return "renders";
     if(id==="crewCfgCard") return "crew";   // r23 (0265)
     if(pane==="users") return "users";
@@ -94,7 +108,7 @@
   PANES.forEach(function(p){ var e=document.getElementById("pane-"+p); if(e) paneEls.push(e); });
   collect();
   // a section's pane is where its cards live (fallbacks for sections whose cards arrive later)
-  SECTIONS.forEach(function(x){ if(!x.pane) x.pane=({reminders:"notify",automations:"notify",renders:"notify",crew:"notify",notify:"notify",users:"users",access:"users",compliance:"users",venues:"venues",ltemplates:"ltemplates"})[x.key]||"pricing"; });
+  SECTIONS.forEach(function(x){ if(!x.pane) x.pane=({reminders:"notify",messages:"notify",automations:"notify",renders:"notify",crew:"notify",notify:"notify",users:"users",access:"users",compliance:"users",venues:"venues",ltemplates:"ltemplates"})[x.key]||"pricing"; });
 
   // ---- layout: aside + main wrapper (moves nodes; ids/listeners intact) ----
   var main=document.createElement("div"); main.className="cs-main";
@@ -151,10 +165,16 @@
   // 0173 free trial: studio set-up, client links, import, data export, notifications, reminders, photo renders and
   // the privacy PIN are fixed (html.helm-trial is set by trial-lock.js only when the server says "trial");
   // 0181: the studio's own layout templates too (the sample layouts stay usable in the builder)
-  var TRIAL_OFF={general:1,links:1,data:1,compliance:1,notify:1,reminders:1,renders:1,privacy:1,ltemplates:1};   // = search-catalog.js TRIAL_OFF_SECTIONS
+  var TRIAL_OFF={general:1,links:1,data:1,compliance:1,notify:1,renders:1,privacy:1,ltemplates:1};   // = search-catalog.js TRIAL_OFF_SECTIONS
+  // R308: cards that stay closed in the trial although their section is open (they moved next to cards the trial does have)
+  var TRIAL_OFF_CARDS={accCard:1,stoCard:1,evrCard:1,eveCard:1,trmCard:1,dlvCard:1,commsCard:1,lvCard:1};
   function trial(){ return document.documentElement.classList.contains("helm-trial"); }
   function locked(k){ return trial() && !!TRIAL_OFF[k]; }
-  function available(s){ if(locked(s.key)) return false; var t=tabFor(s.pane); return !!t && !t.hidden; }
+  function cardShut(c){ return !!TRIAL_OFF_CARDS[c.id] && trial(); }
+  function paintCards(key){ cards.forEach(function(c){ c.classList.toggle("cs-off", c.getAttribute("data-cs-sec")!==key || cardShut(c)); }); }
+  // R311: need = a tab that must be open too (tab-users opens for studio admins only): "Links going out" is admin-only
+  // (studio-links.js), so other roles no longer get an empty section that said "Loading..." for 15 s
+  function available(s){ if(locked(s.key)) return false; var t=tabFor(s.pane); if(s.need){ var n=tabFor(s.need); if(!n||n.hidden) return false; } return !!t && !t.hidden; }
   function firstOpen(){ for(var i=0;i<SECTIONS.length;i++){ if(available(SECTIONS[i])) return SECTIONS[i].key; } return "general"; }
   var current=null, wanted=null;
   var SVGNS="http://www.w3.org/2000/svg";
@@ -179,7 +199,7 @@
     });
     paintDirty();   // keep the "unsaved" dots after a redraw
   }
-  msel.addEventListener("change",function(){ var k=msel.value; wanted=k; setHash(SECHASH[k]); show(k); });
+  msel.addEventListener("change",function(){ goSeq++; var k=msel.value; wanted=k; setHash(SECHASH[k]); show(k); });
   function show(key, opts){
     var s=BYKEY[key]; if(!s) return;
     if(locked(key)){   // direct link to a section the free trial does not include
@@ -200,18 +220,26 @@
     if(current!==key){ clearTimeout(emptyTimer); emptyTimer=null; }
     current=key;
     var t=tabFor(s.pane); if(t && !t.classList.contains("active")) t.click();
-    cards.forEach(function(c){ c.classList.toggle("cs-off", c.getAttribute("data-cs-sec")!==key); });
+    paintCards(key);
     hT.textContent=s.label; hD.textContent=s.desc; main.setAttribute("data-cs-cur",key); paintHeadActs(key); refreshEmpty();
-    drawNav(); clearHL(); afterShow();
+    drawNav(); navInView(); clearHL(); afterShow();
     try{ localStorage.setItem("helm.cs.sec",key); }catch(e){}
     if(!(opts&&opts.noScroll)){ try{ main.scrollIntoView({block:"start"}); }catch(e){} }
+  }
+  // the chosen line stays visible in a menu taller than the screen (moves the menu only, never the page)
+  function navInView(){
+    try{
+      var a=aside.querySelector('.cs-nav a[aria-current="page"]'); if(!a||aside.scrollHeight<=aside.clientHeight) return;
+      var r=a.getBoundingClientRect(), b=aside.getBoundingClientRect();
+      if(r.bottom>b.bottom-32) aside.scrollTop+=r.bottom-b.bottom+48; else if(r.top<b.top+8) aside.scrollTop-=b.top-r.top+32;
+    }catch(e){}
   }
   // empty state: every card of this section is hidden (role-gated, or still loading)
   var emptyTimer=null;
   function setText(n,t){ if(n.textContent!==t) n.textContent=t; }
   function refreshEmpty(){
     if(locked(current)) return;
-    var vis=cards.some(function(c){ return c.getAttribute("data-cs-sec")===current && !c.hidden; });
+    var vis=cards.some(function(c){ return c.getAttribute("data-cs-sec")===current && !c.hidden && !cardShut(c); });
     if(empty.hidden!==vis) empty.hidden=vis;
     if(vis){ clearTimeout(emptyTimer); emptyTimer=null; return; }
     if(emptyTimer) return;
@@ -221,14 +249,24 @@
   // cards added later (event reminders, demo card...) or revealed by their own scripts
   new MutationObserver(function(muts){
     var add=collect();
-    if(add && current) cards.forEach(function(c){ c.classList.toggle("cs-off", c.getAttribute("data-cs-sec")!==current); });
+    if(add && current) paintCards(current);
     if(current) refreshEmpty();
   }).observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
   nav.addEventListener("click",function(e){
-    var a=e.target.closest("a[data-sec]"); if(!a) return;
+    var a=e.target.closest("a[data-sec]"); if(!a) return; goSeq++;
     e.preventDefault(); wanted=a.dataset.sec; setHash(SECHASH[a.dataset.sec]); show(a.dataset.sec);
   });
-  function fromHash(){ var k=HASH[location.hash]; if(k){ show(k,{noScroll:true}); return true; } return false; }
+  // R308: open every folded part around n (native details, folded matrix rows / panels that ask their page: data-cs-reveal)
+  function reveal(n){
+    for(var p=n&&n.parentElement;p&&p!==main;p=p.parentElement){ if(p.tagName==="DETAILS"&&!p.open) p.open=true; }
+    var rv=n&&n.closest&&n.closest("[data-cs-reveal]"); if(rv&&rv.hidden){ try{ rv.dispatchEvent(new CustomEvent("cs:reveal",{bubbles:true})); }catch(x){} }
+  }
+  var goT=null, goSeq=0;
+  function goCard(id){ clearTimeout(goT); var my=++goSeq, n=0;   // cards fill in late: wait up to 10 s, stop when the person goes elsewhere
+    (function go(){ if(my!==goSeq) return; var e=document.getElementById(id);
+      if(e&&e.offsetParent!==null){ reveal(e); try{ e.scrollIntoView({block:e.classList.contains("card")?"start":"center",behavior:"smooth"}); }catch(x){} return; }
+      if(n++<40) goT=setTimeout(go,250); })(); }
+  function fromHash(){ goSeq++; var at=CARDAT[location.hash], el=at&&document.getElementById(at), k=(el&&cardOf(el)&&cardOf(el).getAttribute("data-cs-sec"))||HASH[location.hash]; if(k){ show(k,{noScroll:true}); if(at) goCard(at); if(k===current&&el&&cardOf(el)&&cardShut(cardOf(el))){ try{ if(window.HelmTrialLock&&HelmTrialLock.note) HelmTrialLock.note((h3(cardOf(el))||"This setting")+" is not part of the free trial."); }catch(e){} } return true; } return false; }
   window.addEventListener("hashchange",fromHash);
 
   // ---- universal settings search ----
@@ -260,11 +298,13 @@
     var out=[];
     cards.forEach(function(c){
       var sec=c.getAttribute("data-cs-sec"), s=BYKEY[sec]; if(!s||!available(s)) return;
+      if(cardShut(c)) return;
       if(c.hidden && paneKey(c)!=="notify") return;   // notify-pane cards load on first open: still searchable
       var title=h3(c)||c.getAttribute("aria-label")||s.label;
       out.push({kind:"setting",el:c,card:c,text:title,sec:sec,title:title,context:s.label,keywords:s.kw});
       Array.prototype.forEach.call(c.querySelectorAll("label, h3, h4, legend, summary, .nt, .cmlbl, th[scope=row], button, [role=switch]"),function(l){
-        var tx=(l.textContent||l.getAttribute("aria-label")||"").replace(/\s+/g," ").trim(); if(!tx||tx===title||tx.length>90) return;
+        if(l.classList.contains("ngb") || (l.tagName==="SUMMARY" && l.querySelector("h4")) || (l.tagName==="TH" && l.querySelector(".nt"))) return;   // R308: a fold's own heading is listed once, without its counts
+        var tx=((l.tagName==="SUMMARY"&&l.firstChild?l.firstChild.textContent:l.textContent)||l.getAttribute("aria-label")||"").replace(/\s+/g," ").trim(); if(!tx||tx===title||tx.length>90) return;
         if(l.tagName==="BUTTON" && (l.hidden || l.closest("label") || GENERIC.test(tx))) return;   // "Save", "Copy", "×": not a setting by itself
         out.push({kind:"setting",el:l,card:c,text:tx,sec:sec,title:title,context:s.label+" "+title});
       });
@@ -350,7 +390,7 @@
     if(node.tagName==="LABEL" && node.htmlFor){ var f=document.getElementById(node.htmlFor); if(f) target=f; }
     if(e.click){ try{ e.click.click(); }catch(x){} target=e.click; }
     // R228: a setting inside a folded panel (data-cs-reveal, e.g. the invite panel) asks its page to open it first
-    { var rv=node.closest&&node.closest("[data-cs-reveal]"); if(rv&&rv.hidden){ try{ rv.dispatchEvent(new CustomEvent("cs:reveal",{bubbles:true})); }catch(x){} } }
+    goSeq++; reveal(node); if(target!==node) reveal(target);
     setTimeout(function(){
       try{ node.scrollIntoView({block:"center",behavior:"smooth"}); }catch(x){}
       highlightIn(e.card,words);
@@ -403,6 +443,8 @@
   var unload=(window.BPUI&&BPUI.trackDirty)?BPUI.trackDirty():null;   // shared beforeunload warning while anything is unsaved
   function cardOf(t){ var c=t&&t.closest&&t.closest("[data-cs-sec]"); return c&&cards.indexOf(c)>=0?c:null; }
   function isSave(b){ return !!b && !b.hidden && /^\s*save\b/i.test(b.textContent||""); }
+  // R308: a field marked wrong inside a folded part opens that part (the message is never out of sight)
+  new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.target.getAttribute("aria-invalid")==="true") reveal(m.target); }); }).observe(main,{subtree:true,attributes:true,attributeFilter:["aria-invalid"]});
   function saveBtn(c,near){
     var n=near&&near.parentElement;
     while(n && c.contains(n)){ var bs=n.querySelectorAll("button"); for(var i=0;i<bs.length;i++){ if(isSave(bs[i])) return bs[i]; } if(n===c) break; n=n.parentElement; }
@@ -445,6 +487,9 @@
       var on=!!secs[a.dataset.sec]&&a.dataset.sec!==current;
       a.classList.toggle("cs-unsaved",on); if(on) a.title="Unsaved changes in this section"; else a.removeAttribute("title");
     });
+    // R308: a folded part with an unsaved edit inside says so on its own line
+    Array.prototype.forEach.call(main.querySelectorAll("details.cs-has-edit"),function(d){ d.classList.remove("cs-has-edit"); });
+    dirtyCards.forEach(function(c){ fieldsOf(c).filter(changed).forEach(function(f){ for(var p=f.parentElement;p&&p!==c;p=p.parentElement) if(p.tagName==="DETAILS") p.classList.add("cs-has-edit"); }); });
     if(unload){ if(dirtyCards.size) unload.mark(); else unload.clean(); }
   }
   function onTouch(e){
@@ -462,6 +507,9 @@
     recheck(c); paintDirty();
   }
   main.addEventListener("input",onEdit); main.addEventListener("change",onEdit);
+  // R308: a button that fills boxes for the person ("Copy from General") counts as an edit: it sends these two around the filling
+  main.addEventListener("cs:before-fill",function(e){ var c=cardOf(e.target), f=c&&fieldsOf(c)[0]; if(f) touch(f); });
+  main.addEventListener("cs:after-fill",function(e){ var c=cardOf(e.target); if(c){ recheck(c); paintDirty(); } });
   // a card the page itself put back (an "Add" button that empties its inputs, a re-rendered list) is clean
   // again; this only ever CLEARS the flag - a field the page re-fills after a save never re-raises the bar
   function settle(){ var any=false; dirtyCards.forEach(function(c){ if(!document.contains(c)||!fieldsOf(c).some(changed)){ dirtyCards.delete(c); any=true; } }); if(any) paintDirty(); }
@@ -499,7 +547,7 @@
     put.forEach(function(f){ var v=base.get(f); if(v!==undefined && fval(f)!==v && f.type!=="checkbox" && f.type!=="radio" && !(f.tagName==="SELECT"&&f.multiple)) f.value=v; });
   }
   bDis.addEventListener("click",function(){ if(!current) return; dirtyIn(current).forEach(function(c){ restore(c); rebase(c); dirtyCards.delete(c); }); paintDirty(); });
-  bGo.addEventListener("click",function(){ var d=current?dirtyIn(current)[0]:null; if(!d) return; var b=saveBtn(d,lastField.get(d)); if(!b) return;
+  bGo.addEventListener("click",function(){ var d=current?dirtyIn(current)[0]:null; if(!d) return; var b=saveBtn(d,lastField.get(d)); if(!b) return; reveal(b);
     try{ b.scrollIntoView({block:"center",behavior:"smooth"}); }catch(x){} try{ b.focus({preventScroll:true}); }catch(x){}
     d.classList.add("cs-flash"); setTimeout(function(){ d.classList.remove("cs-flash"); },1600); });
 

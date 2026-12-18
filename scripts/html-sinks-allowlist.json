@@ -602,11 +602,6 @@
   },
   {
    "file": "public/chat.html",
-   "expr": "icon",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
-  },
-  {
-   "file": "public/chat.html",
    "expr": "rows.indexOf(r)",
    "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
   },
@@ -715,11 +710,6 @@
   },
   {
    "file": "public/flow.html",
-   "expr": "html",
-   "why": "print document assembled from esc()/inr() values (pinned by test/injection-sinks.test.mjs)"
-  },
-  {
-   "file": "public/flow.html",
    "expr": "ic[a.kind]||'•'",
    "why": "lookup in a local literal map (icon/pill table) with literal fallback"
   },
@@ -735,7 +725,7 @@
   },
   {
    "file": "public/flow.html",
-   "expr": "paid.map(p=>`<div class=\"rowline\"><span class=\"g\">${esc(p.receipt_no||p.provider_ref||'')} · ${esc(p.method||p.provider)}</span><span data-money>${inr(p.amount)}</span><span class=\"meta\">${esc(p.paid_at?BPStore.fmtStudioDate(p.paid_at):'')}</span></div>`).join('') : '<div style=\"font-size:12px;color:var(--ink-3)\">No payments recorded yet.</div>'",
+   "expr": "paid.map(p=>`<div class=\"rowline\"><span class=\"g\">${esc(p.receipt_no||p.provider_ref||'')} · ${esc(payHow(p.method||p.provider))}</span><span data-money>${inr(p.amount)}</span><span class=\"meta\">${esc(p.paid_at?BPStore.fmtStudioDate(p.paid_at):'')}</span></div>`).join('') : '<div style=\"font-size:12px;color:var(--ink-3)\">No payments recorded yet.</div>'",
    "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
   },
   {
@@ -955,9 +945,9 @@
    "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
   },
   {
-   "file": "public/quotes.html",
+   "file": "public/quote-doc.js",
    "expr": "html",
-   "why": "print document assembled from numbers only (pinned by test/injection-sinks.test.mjs)"
+   "why": "R305: the quotation / invoice from build(): every value goes through esc(); the rest is literal markup and invTitle() fixed text"
   },
   {
    "file": "public/quotes.html",
@@ -966,7 +956,7 @@
   },
   {
    "file": "public/quotes.html",
-   "expr": "sh(x) ? // in Archive / Deleted (0040) → put it back, look at it, download it — never erase `${canEdit?`<button type=\"button\" class=\"ic restore\" data-act=\"restore\" title=\"Put it back in your quotes\" aria-label=\"Restore ${esc(x.code)}\">↩ Restore</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button>` : isArchived(x) ? // finished event → read-only set: review its details, download (the quote name opens the workspace) `${canEdit&&canUncancel&&x.status===\"cancelled\"?`<button type=\"button\" class=\"ic restore\" data-act=\"uncancel\" title=\"Undo the cancellation - its links stay off until you re-share them\" aria-label=\"Restore cancelled event ${esc(x.code)}\">↺ Restore event</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"details\" title=\"View closure, P&amp;L and feedback for this completed event\" aria-label=\"Details for ${esc(x.code)}\">📄 Details</button> <button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"View the quotation, pricing and floor layout (don't save changes to a closed event)\" aria-label=\"View quote and layout for ${esc(x.code)}\">👁 View quote &amp; layout</button> ${egReady&&egIndex[x.id]?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" aria-label=\"Open the event group for ${esc(x.code)}\">💬 Event group</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}` : // active event → the full working set `<button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"${canEditLayouts?\"Edit the floor layout in the builder\":\"View the floor layout in the builder (your role can't change layouts)\"}\" aria-label=\"${canEditLayouts?\"Edit\":\"View\"} layout for ${esc(x.code)}\">${canEditLayouts?\"Edit\":\"View\"} layout</button> ${canEdit?`<button type=\"button\" class=\"ic confirm\" data-act=\"confirm\" aria-label=\"${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"} ${esc(x.code)}\">${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"}</button>`:\"\"} ${canEdit&&x.status===\"confirmed\"?`<button type=\"button\" class=\"ic\" data-act=\"link\" title=\"Get the client approval link\" aria-label=\"Approval link for ${esc(x.code)}\">🔗 Approve link</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"ops\" title=\"Assign & track work\" aria-label=\"Operations for ${esc(x.code)}\" data-ico=\"ops\">Ops</button> ${egReady&&(egIndex[x.id]||(canEdit&&x.status===\"confirmed\"))?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" title=\"${egIndex[x.id]?\"Open this event's team chat\":\"Create a team chat for this event\"}\" aria-label=\"${egIndex[x.id]?\"Open event group\":\"Create event group\"} for ${esc(x.code)}\">${egIndex[x.id]?\"💬 Open event group\":\"💬 Create event group\"}</button>`:\"\"} ${canMarkPaid&&x.approvalStatus===\"approved\"?`<button type=\"button\" class=\"ic confirm\" data-act=\"paid\" title=\"Mark payment received\" aria-label=\"Mark ${esc(x.code)} paid\">Mark paid</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${shelf.ready&&canEdit?`<button type=\"button\" class=\"ic\" data-act=\"archive\" title=\"Move to the Archive (restorable)\" aria-label=\"Archive ${esc(x.code)}\">🗄 Archive</button>`:\"\"} ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}`",
+   "expr": "sh(x) ? // in Archive / Deleted (0040) → put it back, look at it, download it — never erase `${canEdit?`<button type=\"button\" class=\"ic restore\" data-act=\"restore\" title=\"Put it back in your quotes\" aria-label=\"Restore ${esc(x.code)}\">↩ Restore</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button>` : isArchived(x) ? // finished event → read-only set: review its details, download (the quote name opens the workspace) `${canEdit&&canUncancel&&x.status===\"cancelled\"?`<button type=\"button\" class=\"ic restore\" data-act=\"uncancel\" title=\"Undo the cancellation - its links stay off until you re-share them\" aria-label=\"Restore cancelled event ${esc(x.code)}\">↺ Restore event</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"details\" title=\"View closure, P&amp;L and feedback for this completed event\" aria-label=\"Details for ${esc(x.code)}\">📄 Details</button> <button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"View the quotation, pricing and floor layout (don't save changes to a closed event)\" aria-label=\"View quote and layout for ${esc(x.code)}\">👁 View quote &amp; layout</button> ${egReady&&egIndex[x.id]?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" aria-label=\"Open the event group for ${esc(x.code)}\">💬 Event group</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}` : // active event → the full working set `<button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"${canEditLayouts?\"Edit the floor layout in the builder\":\"View the floor layout in the builder (your role can't change layouts)\"}\" aria-label=\"${canEditLayouts?\"Edit\":\"View\"} layout for ${esc(x.code)}\">${canEditLayouts?\"Edit\":\"View\"} layout</button> ${canEdit?`<button type=\"button\" class=\"ic confirm\" data-act=\"confirm\" aria-label=\"${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"} ${esc(x.code)}\">${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"}</button>`:\"\"} ${canEdit&&x.status===\"confirmed\"?`<button type=\"button\" class=\"ic\" data-act=\"link\" title=\"Get the client approval link\" aria-label=\"Approval link for ${esc(x.code)}\">🔗 Approve link</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"ops\" title=\"Assign & track work\" aria-label=\"Operations for ${esc(x.code)}\" data-ico=\"ops\">Ops</button> ${egReady&&(egIndex[x.id]||(canEdit&&x.status===\"confirmed\"))?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" title=\"${egIndex[x.id]?\"Open this event's team chat\":\"Create a team chat for this event\"}\" aria-label=\"${egIndex[x.id]?\"Open event group\":\"Create event group\"} for ${esc(x.code)}\">${egIndex[x.id]?\"💬 Open event group\":\"💬 Create event group\"}</button>`:\"\"} ${canMarkPaid&&x.approvalStatus===\"approved\"?`<button type=\"button\" class=\"ic confirm\" data-act=\"paid\" title=\"${payLive?\"Mark payment received\":\"Record the amount you received\"}\" aria-label=\"${payLive?\"Mark\":\"Record a payment for\"} ${esc(x.code)}${payLive?\" paid\":\"\"}\">${payLive?\"Mark paid\":\"Record payment\"}</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${shelf.ready&&canEdit?`<button type=\"button\" class=\"ic\" data-act=\"archive\" title=\"Move to the Archive (restorable)\" aria-label=\"Archive ${esc(x.code)}\">🗄 Archive</button>`:\"\"} ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}`",
    "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow (re-reviewed after PR #46 added the View quote & layout button: only constant markup and esc() values)"
   },
   {

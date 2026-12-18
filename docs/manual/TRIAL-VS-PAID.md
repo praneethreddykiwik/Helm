@@ -20,15 +20,15 @@ v6 manual (Sign-up & free trial, After the trial), the sign-up page rules and th
 | Client pages | Previews; client images off | Live pages with images |
 | Imports | Locked (Excel / CSV, custom fields, layout import) | Available |
 | Downloads and prints | Locked (PDF, CSV, studio archive, run-sheet print, builder downloads) | Available |
-| Settings | Pricing, coupons, layout rules, roles & access, menu prices, privacy PIN | + logo and studio account, notification settings, client link auto-expire, audit log |
+| Settings | Plan & billing, pricing & coupons, payment schedules, money rules & event stages, menu prices, floor plan prices & limits, layout rules, venues, users, roles & access, crew & shifts, run-sheet reminders, enquiry form, automations, links going out (the privacy PIN is fixed: 0000) | + General (logo, studio profile), your own privacy PIN, client links & packages, layout templates, photo renders, notifications, the other reminders and client messages, import & custom fields, data & compliance, audit log |
 | Your own account e-mails | Arrive (welcome, security, sign-in codes, billing, teammate invites) | Arrive |
 | After the end | Reminders 3 / 1 / 0 days before and 7 days after; read-only for everyone; data kept 60 days, warnings 30 / 7 / 1 day before deletion | n/a |
-| Manual | The free-trial manual (14 chapters, docs/manual/trial) | The full Helm user manual (48 chapters) |
+| Manual | The free-trial manual (14 chapters, docs/manual/trial) | The full Helm user manual (53 chapters) |
 
 ## The two editions
 
 - **Free-trial manual** (edition v6t, audience trial): t-welcome, t-around, t-sample, t-leads, t-quotes, t-preview, t-builder,
   t-resources, t-eventday, t-money, t-team, t-settings, t-after, t-faq. Role-filtered like the paid manual.
-- **Paid manual** (edition v6, audience both): the 50 v6 chapters except "Sign-up & free trial" (trial) and "After the trial"
+- **Paid manual** (edition v6, audience both): the 55 v6 chapters except "Sign-up & free trial" (trial) and "After the trial"
   (after), which are kept in the table with audience none. Other paid chapters still mention the trial in passing (for
   example Sign-up, plans & activation, for admins) - left as they are, because they describe how a studio became paid.

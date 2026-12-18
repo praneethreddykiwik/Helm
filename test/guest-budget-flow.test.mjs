@@ -16,9 +16,10 @@ t("step 1 has the single budget range; step 2 has none; old c_budget input gone"
 t("budget saves to Discovery storage but autosaves with step 1", () => {
   assert.match(f, /d_bmin:"client", d_bmax:"client"/);
   const sc = f.slice(f.indexOf("async function saveClient"), f.indexOf("async function saveDiscovery"));
-  assert.match(sc, /BPStore\.discovery\.save\(id, row\)/); assert.match(sc, /budget_max:bmax/);
+  assert.match(sc, /BPStore\.discovery\.save\(id, Object\.assign\(fresh, \{ budget_min:bmin, budget_max:bmax \}\)\)/); assert.match(sc, /fresh=discFields\(await BPStore\.discovery\.get\(id\)\)/);
   const sd = f.slice(f.indexOf("async function saveDiscovery"), f.indexOf("async function saveVenue"));
-  assert.match(sd, /discFields\(discRow\)/); assert.doesNotMatch(sd, /#d_bmax/);
+  assert.match(sd, /discFields\(await BPStore\.discovery\.get\(id\)\)/);   // R305: the row as it is on the server now
+  assert.doesNotMatch(sd, /#d_bmax/);
 });
 // budget-single-source (0199, commit 0dbbbce1): the quote's own client.budget is THE budget and wins over the
 // Discovery copy whenever it is set (Discovery is only a fallback) - no longer "only when Discovery has none".
@@ -47,7 +48,7 @@ t("steps 7 and 8 show guests read-only with an edit-in-step-1 link", () => {
 });
 t("chairs and plates stay editable with a differs-from-guests hint", () => {
   const q = sec("sec-quote");
-  assert.match(q, /<input id="q_chairs" type="number" min="1"[ >]/); assert.match(q, /<input id="q_guests" type="number" min="0"[ >]/);
+  assert.match(q, /<input id="q_chairs" type="number" min="0"[ >]/); assert.match(q, /<input id="q_guests" type="number" min="0"[ >]/);
   assert.match(q, /id="q_chairsDiff"[^>]*hidden/); assert.match(q, /id="q_platesDiff"[^>]*hidden/);
   const fn = f.slice(f.indexOf("function syncQtyHints(){"), f.indexOf("  function renderPrice(){"));
   const mk = (v) => ({ value: v, hidden: true, textContent: "" });

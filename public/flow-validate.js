@@ -97,9 +97,20 @@
   function money(raw, o) { o = o || {}; return num(raw, { label: o.label || "Amount", required: o.required, dp: 2, min: 0, max: o.max == null ? MONEY_MAX : o.max }); }
   function guests(raw) { return count(raw, { label: "Guests", min: 1, max: GUESTS_MAX }); }
 
+  // R305: the currency of the quote on screen (flow.html syncCurLabels). Lakh / crore words and grouping are for rupees only.
+  var CUR = { code: "INR", symbol: "₹", locale: "en-IN" };
+  function setCurrency(code, symbol, locale) {
+    code = String(code || "INR").toUpperCase();
+    if (code === "INR") CUR = { code: "INR", symbol: "₹", locale: "en-IN" };
+    else CUR = { code: code, symbol: String(symbol || code + " "), locale: String(locale || "en-US") };
+  }
+  function rupees() { return CUR.code === "INR"; }
+  function cash(n) { return CUR.symbol + fmt(n); }
+  function budgetExample() { return rupees() ? "e.g. 5,00,000 or 2 crore" : "e.g. 50,000"; }
+
   // ---- Indian money: "2,00,00,000", "₹ 2 crore", "20 lakh", "1.5cr", "50k" -> number
   function parseAmount(raw) {
-    var s = str(raw).trim().toLowerCase().replace(/₹|rs\.?|inr|\/-/g, "").replace(/,/g, "").replace(/\s+/g, " ").trim();
+    var s = str(raw).trim().toLowerCase().replace(/₹|rs\.?|inr|\/-|£|[a-z]{0,2}\$|usd|aed|dhs?\.?/g, "").replace(/,/g, "").replace(/\s+/g, " ").trim();
     if (!s) return { ok: true, value: null };
     var m = /^(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|l|thousand|k)?$/.exec(s);
     if (!m) return { ok: false };
@@ -107,9 +118,9 @@
     if (mul === 1 && /\.\d{3,}$/.test(m[1])) return { ok: false };
     return { ok: true, value: Math.round(Number(m[1]) * mul * 100) / 100 };
   }
-  function fmt(n) { n = Number(n); if (!isFinite(n)) return ""; return n.toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+  function fmt(n) { n = Number(n); if (!isFinite(n)) return ""; return n.toLocaleString(CUR.locale, { maximumFractionDigits: 2 }); }
   function words(n) {
-    n = Number(n); if (!(n > 0)) return "";
+    n = Number(n); if (!(n > 0) || !rupees()) return "";
     var r = function (x) { return String(Math.round(x * 100) / 100); };
     if (n >= 1e7) return r(n / 1e7) + " crore";
     if (n >= 1e5) return r(n / 1e5) + " lakh";
@@ -118,20 +129,20 @@
   function budget(raw) {
     if (/^\s*-/.test(str(raw))) return { ok: false, error: "Budget can't be negative." };
     var p = parseAmount(raw);
-    if (!p.ok) return { ok: false, error: "Budget must be an amount like 5,00,000 or 2 crore." };
+    if (!p.ok) return { ok: false, error: rupees() ? "Budget must be an amount like 5,00,000 or 2 crore." : "Budget must be an amount like 50,000." };
     if (p.value == null) return { ok: true, value: null };
-    if (p.value > BUDGET_MAX) return { ok: false, error: "Budget can be at most ₹" + fmt(BUDGET_MAX) + "." };
+    if (p.value > BUDGET_MAX) return { ok: false, error: "Budget can be at most " + cash(BUDGET_MAX) + "." };
     return { ok: true, value: p.value };
   }
   // non-blocking sanity check on the per-guest budget
   function budgetWarning(b, g) {
     b = Number(b); g = Number(g);
     if (!(b > 0)) return "";
-    if (b < 1000) return "Budget is only ₹" + fmt(b) + " — did you mean lakh or crore?";
+    if (b < 1000) return "Budget is only " + cash(b) + (rupees() ? " — did you mean lakh or crore?" : " — check the amount.");
     if (!(g > 0)) return "";
     var pg = b / g;
-    if (pg < 100) return "That's about ₹" + fmt(Math.round(pg)) + " per guest — check the budget or the guest count.";
-    if (pg > 500000) return "That's about ₹" + fmt(Math.round(pg)) + " per guest — check the budget or the guest count.";
+    if (pg < (rupees() ? 100 : 5)) return "That's about " + cash(Math.round(pg)) + " per guest — check the budget or the guest count.";
+    if (pg > 500000) return "That's about " + cash(Math.round(pg)) + " per guest — check the budget or the guest count.";
     return "";
   }
 
@@ -237,7 +248,7 @@
   // ---- step 8 Quotation quantities / amounts (discount has its own checks on the page)
   function quote(v, ctx) {
     ctx = ctx || {}; var r = blank();
-    put(r, "q_chairs", count(v.q_chairs, { label: "Chairs", min: 1 }));
+    put(r, "q_chairs", count(v.q_chairs, { label: "Chairs", min: 0 }));
     put(r, "q_guests", count(v.q_guests, { label: "Plates", min: 0 }));
     put(r, "q_other", money(v.q_other, { label: "Décor / setup" }));
     put(r, "q_coupon", text(v.q_coupon, { label: "Coupon code", max: 40 }));
@@ -258,7 +269,9 @@
 
   // ---- DOM: messages under the fields --------------------------------------------
   // L12: a HelmPhone field's message goes after the whole phone row (input.helmPhone.wrap = div.hp), never inside it
-  function anchorOf(el) { return (el.helmPhone && el.helmPhone.wrap) || (el.closest && (el.closest(".bpui-tel") || el.closest(".hp"))) || el; }
+  // R299: the same for the calendar control (ui-pickers.js wraps the date field: span.uip-date-wrap > hidden field + the
+  // visible box) - a message put right after the hidden field showed ABOVE the box, between the label and the box
+  function anchorOf(el) { return (el.helmPhone && el.helmPhone.wrap) || (el.closest && (el.closest(".bpui-tel") || el.closest(".hp") || el.closest(".uip-date-wrap"))) || el; }
   function setMsg(doc, id, msg, kind) {
     var el = doc.getElementById(id); if (!el) return;
     var mid = id + "_fv", m = doc.getElementById(mid);
@@ -269,7 +282,9 @@
       if (desc.length) el.setAttribute("aria-describedby", desc.join(" ")); else el.removeAttribute("aria-describedby");
       return;
     }
-    if (!m) { m = doc.createElement("span"); m.id = mid; var a = anchorOf(el); a.parentNode.insertBefore(m, a.nextSibling); }
+    var a = anchorOf(el);
+    if (!m) { m = doc.createElement("span"); m.id = mid; a.parentNode.insertBefore(m, a.nextSibling); }
+    else if (a !== el && a.contains(m)) a.parentNode.insertBefore(m, a.nextSibling);   // R299: one already inside the control moves out
     m.className = "fv-msg" + (kind === "warn" ? " fv-warn" : "");
     if (kind === "warn") { m.setAttribute("role", "status"); el.removeAttribute("aria-invalid"); }
     else { m.setAttribute("role", "alert"); el.setAttribute("aria-invalid", "true"); }
@@ -294,7 +309,7 @@
     GUESTS_MAX: GUESTS_MAX, BUDGET_MAX: BUDGET_MAX, HALL_MIN: HALL_MIN, HALL_MAX: HALL_MAX, CONTENT: CONTENT,
     clean: clean, norm: norm, tzFor: tzFor, todayIn: todayIn, addYears: addYears, realDay: realDay, prettyDay: prettyDay,
     text: text, notes: notes, clientName: clientName, eventType: eventType, email: email, num: num, count: count, money: money, guests: guests,
-    parseAmount: parseAmount, fmt: fmt, words: words, budget: budget, budgetWarning: budgetWarning, eventDate: eventDate, meetingDate: meetingDate,
+    parseAmount: parseAmount, setCurrency: setCurrency, budgetExample: budgetExample, cash: cash, fmt: fmt, words: words, budget: budget, budgetWarning: budgetWarning, eventDate: eventDate, meetingDate: meetingDate,
     client: client, discovery: discovery, requirement: requirement, venue: venue, menu: menu, proposal: proposal, scopeLines: scopeLines,
     layout: layout, quote: quote, hasContent: hasContent, setMsg: setMsg, paint: paint, first: first,
   };

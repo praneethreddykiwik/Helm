@@ -10,7 +10,7 @@ areas: admin
 **Settings → Data & compliance** is for studio admins.
 
 ## Studio archive
-Download a portable archive of your studio's data. It only reads - nothing is changed or deleted. Not part of the free trial.
+Download one file with your studio details and team, events with their quotes and tasks, payments, costs, leads, staff, vendors, stock and price lists. It only reads - nothing is changed or deleted. Keep the page open until it is ready: Helm shows each step. It does **not** include pictures and uploaded files, floor plans, team chat, the activity log or your Helm billing details; write to Helm support for those. Links, passwords and codes are never in it. Not part of the free trial.
 
 ## Chat files: automatic clean-up
 Photos and voice notes in chat take space. You can have Helm delete old ones by itself.

@@ -23,7 +23,7 @@
      section). This engine reads it; it never keeps steps of its own. Pages that
      include tour.js include page-tours.js just before it; anything else (the
      app shell's "Tour this page") loads it on demand (ensureData below). */
-  const PT_V = "92";
+  const PT_V = "97";
   function PT() { return window.HelmPageTours || null; }
   function ensureData(cb) {
     if (PT()) { cb(); return; }
@@ -346,7 +346,7 @@
     if (window.visualViewport) { visualViewport.removeEventListener("resize", onView); visualViewport.removeEventListener("scroll", onView); }
     if (ro) { ro.disconnect(); ro = null; }
     if (had) { try { localStorage.setItem(endKey, "1"); } catch (_) {} }   // R46: only a tour that really ran is "seen"
-    if (had && opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (_) {} }
+    if (had && opener && opener.isConnected && !(otherModalOpen() && document.activeElement !== document.body)) { try { opener.focus({ preventScroll: true }); } catch (_) {} }
     opener = null;
   }
   function go(d) {
@@ -355,12 +355,13 @@
     const j = nextShown(i, d);
     if (j < 0) { if (d > 0) end(); return; }
     i = j; place();
-    try { root.querySelector(".next").focus({ preventScroll: true }); } catch (_) {}
+    if (!otherModalOpen()) { try { root.querySelector(".next").focus({ preventScroll: true }); } catch (_) {} }
   }
   // keyboard while the tour is open: Esc closes, arrows step, Tab stays in the card
   function onKey(e) {
     if (!root) return;
     if (e.key === "Escape") { if (!otherModalOpen()) { e.preventDefault(); e.stopPropagation(); end(); } return; }
+    if (otherModalOpen()) return;   // R305: the arrows and Tab belong to the form behind the card
     const tip = root.querySelector(".tip");
     const inTip = tip.contains(document.activeElement);
     if (e.key === "ArrowRight" && !e.altKey) { e.preventDefault(); go(1); }
@@ -430,7 +431,10 @@
     if (window.visualViewport) { visualViewport.addEventListener("resize", onView); visualViewport.addEventListener("scroll", onView); }
     if (typeof ResizeObserver === "function") ro = new ResizeObserver(onView);
     place();
-    try { root.querySelector(".next").focus({ preventScroll: true }); } catch (e) {}
+    // R305: over an open form the card never takes the cursor - the form's focus guard then pulled it to Close, so typed
+    // letters were lost and the next space closed the form. Pressing the card's buttons leaves the cursor in the field too.
+    root.querySelector(".tip").addEventListener("mousedown", (e) => { if (otherModalOpen()) e.preventDefault(); });
+    if (!otherModalOpen()) { try { root.querySelector(".next").focus({ preventScroll: true }); } catch (e) {} }
     return true;
   }
 

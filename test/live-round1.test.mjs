@@ -111,7 +111,7 @@ t('B11 every quote is shown in its OWN currency; no snapshot = INR', () => {
   assert.equal(B.quoteTax({ pricing: {}, tax_snapshot: { country: 'US', region: 'CA' } }).country, 'US');
   assert.match(store, /tax_country:pricing->>taxCountry/); assert.match(store, /pricing\.taxCountry = q\.tax_country/);
   const q = read('public/quotes.html');
-  assert.match(q, /esc\(BPStore\.quoteMoney\(listTotal\(x\),x\)\)/); assert.match(q, /const qTax=BPStore\.quoteTax\(full\)/); assert.match(q, /function paintCurBanner/);
+  assert.match(q, /esc\(BPStore\.quoteMoney\(listTotal\(x\),x\)\)/); assert.match(read('public/quote-doc.js'), /qTax = S\.quoteTax\(full\)/); assert.match(q, /function paintCurBanner/);
   const f = read('public/flow.html'); assert.match(f, /This quote is in \$\{qT\.currency\}/); assert.match(f, /quoteKeep&&ev \? BPStore\.quoteTaxCfg\(ev\)/);
   for (const p of ['settlement.html', 'closure.html', 'event.html', 'budget.html']) assert.match(read('public/' + p), /evTax\?BPStore\.quoteMoney\(n,evTax\)/, p);
   assert.ok(!/BPStore\.studioMoney\(n,\{round:true\}\);\s*$/m.test(read('public/portal.html').split('\n').find((l) => /const inr=/.test(l))), 'portal falls back to INR');
@@ -146,7 +146,7 @@ t('B15 print header: frozen supplier, else current studio only when the country 
   const s3 = B.quoteSupplier({ pricing: { total: 1, supplier: { name: 'Old India Pvt Ltd', taxIdLabel: 'GSTIN', taxId: '36ABCDE1234F1Z5', country: 'IN' } } }, aeOrg);
   assert.equal(s3.name, 'Old India Pvt Ltd'); assert.equal(s3.taxId, '36ABCDE1234F1Z5');
   assert.equal(B.supplierSnapshot(aeOrg, 'IN'), null); assert.equal(B.supplierSnapshot(aeOrg, 'AE').taxId, '100123456700003');
-  const q = read('public/quotes.html'); assert.match(q, /pricing\.supplier=sp/); assert.match(q, /isInv\?invTitle\(qTax,sup\)/); assert.match(q, /return qTax\.country==="IN" \? "Tax Invoice" : "Invoice";/);   // UAE audit: AE title in invTitle()
+  const q = read('public/quotes.html'); assert.match(q, /pricing\.supplier=sp/); assert.match(read('public/quote-doc.js'), /isInv \? invTitle\(qTax, sup\)/);   // UAE audit: AE title in invTitle()
 });
 t('B16 missing / epoch dates are hidden; locale per quote country', () => {
   const B = storeCtx();

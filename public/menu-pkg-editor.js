@@ -292,7 +292,9 @@
     if (trial) { act.disabled = true; al.title = "Fixed in the free trial"; }
     box.appendChild(head);
 
-    var body = el("div", "mpk-body"); box.appendChild(body);
+    // R308: the dish list is folded; name, dish count, price and Save stay in view
+    var fold = el("details", "mpk-fold"); fold.appendChild(el("summary", null, trial ? "Show the dishes" : "Dishes: see and change"));
+    var body = el("div", "mpk-body"); fold.appendChild(body); box.appendChild(fold);
     var derr = el("p", "mpk-err mpk-derr"); derr.id = "mpk_derr_" + n; derr.hidden = true; derr.setAttribute("role", "alert"); box.appendChild(derr);
     var live = el("div", "sr-only"); live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); box.appendChild(live);
 
@@ -312,7 +314,7 @@
       addBtn = btn("btn mpk-add-btn", "+ Add dish", "Add this dish to " + nm);
       add.appendChild(f1); add.appendChild(f2); add.appendChild(f3); add.appendChild(addBtn);
       addMsg = el("p", "mpk-addmsg"); addMsg.hidden = true;
-      box.appendChild(add); box.appendChild(addMsg);
+      fold.appendChild(add); fold.appendChild(addMsg);
     }
     // dishes in this package that are not in the dish catalog: offer to add them there
     // (free trial: flagged only - dishes are fixed in the trial)
@@ -333,7 +335,7 @@
       det.addEventListener("toggle", function () { if (det.open) { ta.value = taSynced = toText(st.dishes); terr.hidden = true; } });
       ab.addEventListener("click", function () { if (st.saving) return; applyText(); });
       ta.addEventListener("input", paintState);
-      box.appendChild(det);
+      fold.appendChild(det);
     }
 
     var foot = el("div", "mpk-foot");
@@ -542,12 +544,13 @@
     }
     save.addEventListener("click", function () {
       if (st.saving) return;                                   // a second click while the first save runs
+      if (textPending()) fold.open = true;                     // R308: its line errors show inside the folded part
       if (textPending() && !applyText()) return;               // pasted text that was not applied yet is saved, not lost
       var v = build();
       setErr(perr, price, v.pr.ok ? "" : v.pr.error);
       setErr(derr, null, v.dr.ok ? "" : v.dr.error);
       if (!v.pr.ok || !v.dr.ok) {
-        ctx.error((v.pr.ok ? v.dr.error : v.pr.error) + " (" + nm + ")");
+        ctx.error((v.pr.ok ? v.dr.error : v.pr.error) + " (" + nm + ")"); if (v.pr.ok) fold.open = true;
         try { (v.pr.ok ? (addBtn ? dishIn : save) : price).focus(); } catch (e) {}
         return;
       }

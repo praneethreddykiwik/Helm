@@ -67,7 +67,7 @@ t('3a paste rules: ASCII, comments without quotes / semicolons, APPLY = begin + 
   assert.equal((AP.match(/\('0\d [^']+', /g) || []).length, 6);
   assert.ok(AP.includes(SQL.slice(SQL.indexOf('-- ---- 0) preflight'), SQL.indexOf('notify pgrst'))), 'APPLY = the migration body');
 });
-t('3b the generated chapter block is up to date; the wrapper renames once and keeps the 0469 body', () => {
+t('3b the generated chapters (now in 0489) are up to date; 0471 itself stays as released; the wrapper renames once and keeps the 0469 body', () => {
   execFileSync(process.execPath, [new URL('../scripts/build-trial-manual.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
   assert.equal((SQL.match(/_r471_trial_put\('t-/g) || []).length, 14);
   assert.ok(SQL.includes("rename to _r467_visible__pre0471") && SQL.includes("rename to _r467_hq_state__pre0471"));

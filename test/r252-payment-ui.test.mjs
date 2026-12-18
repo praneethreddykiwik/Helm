@@ -136,8 +136,8 @@ test('the date picker\'s today is the studio\'s day', () => {
 });
 test('inventory: the items show on their own answer, counts and lists follow, no new read', () => {
   const ld = INV.slice(INV.indexOf('  async function load(){'), INV.indexOf('  function applyLoans(')); assert.match(ld, /await Promise\.allSettled\(\[itemsP, availP, ctxReady\]\)/); assert.ok(ld.indexOf('renderStock();') < ld.indexOf('await restP'), 'the list never waits for check-outs or layouts');
-  assert.equal((ld.match(/BPStore\.inventory\.items\(/g) || []).length, 1); assert.match(INV, /Promise\.all\(\[itemsP,ctxReady\]\)\.then/, 'unit costs wait for what this person may see'); assert.match(INV, /availPending\?'<span class="sk w40 skr"/, 'never a made-up count');
-  assert.match(INV, /bootItems=BPStore\.inventory\.items\(showInactive\); bootItems\.catch/); assert.match(ld, /const itemsP=bootItems\|\|BPStore\.inventory\.items\(showInactive\); bootItems=null;/, 'the early read IS the load\'s read');
+  assert.equal((ld.match(/readItems\(\)/g) || []).length, 1); assert.match(INV, /Promise\.all\(\[itemsP,ctxReady\]\)\.then/, 'unit costs wait for what this person may see'); assert.match(INV, /availPending\?'<span class="sk w40 skr"/, 'never a made-up count');
+  assert.match(INV, /bootItems=readItems\(\); bootItems\.catch/); assert.match(ld, /const itemsP=bootItems\|\|readItems\(\); bootItems=null;/, 'the early read IS the load\'s read');
 });
 test('store + settings: every 0435 call is feature-detected; the % is saved through the pricing settings', () => {
   for (const r of ['payment_schedule_apply_custom', 'advance_get', 'advance_override_set', 'advance_override_clear', 'quote_approval_basis']) { assert.ok(API.includes('rpc("' + r + '"'), r); assert.ok(SQL.includes('function public.' + r + '('), r); }

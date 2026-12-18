@@ -17,12 +17,14 @@ Open **Settings → Automations**. The card says "Everything Helm can do by itse
 
 Each row says what it does, a **Sends to:** tag (Clients / Team / Vendors / Staff), the channel (e-mail, WhatsApp, bell) and its state: **On**, **Off**, **Always on** or **Not set up yet**.
 
+@shot m-automations | The Automations list: every switch starts Off.
+
 ## Switch one on or off
 1. Tap the switch on the row. Switching **on** asks you first - "Switch on …?" with what it will do (for example "This will e-mail your clients before, on and after each payment is due"). Tap **Switch on** to confirm.
 2. Switching **off** happens at once.
-3. **Settings** on the row opens the place where you set the details (times, words, channels). The on / off switch is only here; other pages show an **On** / **Off** badge with **Change in Automations** (see [Reminders & client messages](#reminders-messages)).
+3. **Settings** on the row opens the place where you set the details (times, words, channels). The on / off switch is only here; other pages show an **On** / **Off** badge with **Change in Automations** (see [Team reminders & client messages](#reminders-messages)).
 
-The same page has two more cards: **Run-sheet reminders** (the default times, up to 4, and e-mail / WhatsApp; see [Run-sheet reminders](#runsheet-reminders)) and the **Enquiry form** (see [Enquiry form](#enquiry-form)).
+Two automations have their details on other pages: **Run-sheet reminders** in **Settings → Team reminders** (the default times, up to 4, and e-mail / WhatsApp; see [Run-sheet reminders](#runsheet-reminders)) and the **Enquiry form** in **Settings → Client messages & WhatsApp** (see [Enquiry form](#enquiry-form)).
 
 ## Who can do it
 - Only people who can **edit Settings** can switch automations on or off ("Only people who can edit Settings can switch these on or off."). Others can see the list.
@@ -31,6 +33,7 @@ The same page has two more cards: **Run-sheet reminders** (the default times, up
 
 ## Good to know
 - The **daily digest** (e-mail of missed notifications) is off for every studio. Switch on "E-mail of missed notifications" to start it; each person can still change their own choice on their Inbox page.
+- If an event is cancelled, reminders for it stop. If its date moves, new reminders follow the new date.
 - Messages already waiting to be sent for an automation that is off are not sent.
 - WhatsApp messages go from your studio's own WhatsApp number (Integrations page).
 - "Send reminder to the client", "Send a nudge" and vendor requests you send yourself always go out - they are not automations.

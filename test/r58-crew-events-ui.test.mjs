@@ -76,7 +76,7 @@ test('chat event card: phone / e-mail from event_group_contact (Quotes view), on
   assert.match(API, /supa\.rpc\("event_group_contact", \{ p_quote: quoteId \}\)/);
   assert.match(CHAT, /const ct=\(typeof evContactFor==="function"\?evContactFor\(qid\):null\)\|\|\{\}; const ph=ct\.phone\|\|cl\.phone, em=ct\.email\|\|cl\.email;/);
   assert.match(CHAT, /if\(Object\.prototype\.hasOwnProperty\.call\(evContact,qid\)\) return evContact\[qid\]; evContact\[qid\]=null;/, 'asked once per event');
-  assert.match(EGP, /not added: their role can't open this event \(Settings \\u2192 Users & access\)\./);
+  assert.match(EGP, /not added: their role can't open this event \(Settings \\u2192 Roles & access\)\./);
 });
 
 test('migration: additive, keeps previous bodies, ASCII only', () => {

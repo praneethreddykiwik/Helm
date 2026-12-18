@@ -100,8 +100,8 @@ function flowPkg(state) {
     plan: null, planRow: null, packages: [], appliedPkg: null, id: 'Q1', calls,
     BPStore: { menuTemplates: { clear: async (q) => { calls.push('clear:' + q); return { cleared: true }; } } },
     BPUI: { guard: async (_b, fn) => fn(), toast: (m, o) => calls.push('toast:' + (o && o.type) + ':' + m), friendlyError: (e) => String(e && e.message) },
-    renderPrice: () => calls.push('price'), updateAdvance: () => {}, saved: (k) => calls.push('saved:' + k), updateProgress: () => {}, applyPackage: (tid) => calls.push('apply:' + tid) }, state);
-  const f = new Function('env', 'let {$, esc, inr, rates, loading, dirty, plan, planRow, packages, appliedPkg, id, BPStore, BPUI, renderPrice, updateAdvance, saved, updateProgress, applyPackage} = env;\n' + src +
+    renderPrice: () => calls.push('price'), updateAdvance: () => {}, saved: (k) => calls.push('saved:' + k), updateProgress: () => {}, applyPackage: (tid) => calls.push('apply:' + tid), menuGate: async () => true }, state);
+  const f = new Function('env', 'let {$, esc, inr, rates, loading, dirty, plan, planRow, packages, appliedPkg, id, BPStore, BPUI, renderPrice, updateAdvance, saved, updateProgress, applyPackage, menuGate} = env;\n' + src +
     '\nreturn { renderPackages, clearPackage, st: () => ({ appliedPkg, plan, planRow, dirty }) };');
   return { api: f(env), els, calls };
 }

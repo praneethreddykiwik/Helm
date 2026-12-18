@@ -39,7 +39,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { bearer, errTag, responders, sentryOnce } from "../_shared/cors.ts";
 import { BodyTooLarge, clientIp, checkLimits, readBodyCapped, tooMany } from "../_shared/limits.ts";
-import { inviteEmail, joinLink, mintMailKey, roleLabel } from "./templates.ts";
+import { inviteEmail, joinLink, mintMailKey, roleLabel, safeName } from "./templates.ts";
 import { mailConfig, sendMail } from "../_shared/mailer.ts";
 import { isReservedEmail } from "../_shared/reserved-email.mjs";
 import { logger } from "../_shared/log.ts";
@@ -167,9 +167,9 @@ Deno.serve(async (req) => {
       const mail = inviteEmail({ token: r?.token, inviter: r?.inviter, studio: r?.studio, role: r?.role, expires_at: r?.expires_at, key });
       const to = String(r?.to ?? "");
       let res: SendResult = "skipped";
-      if (mail && branded) res = await sendBranded(to, mail, String(r?.studio ?? "").slice(0, 120));
+      if (mail && branded) res = await sendBranded(to, mail, safeName(r?.studio, "", 120));
       else if (mail) res = await sendViaSupabaseAuth(admin, to, String(r?.token ?? ""), {
-        studio: String(r?.studio ?? "").slice(0, 120), role: roleLabel(r?.role).slice(0, 60), invited_by: String(r?.inviter ?? "").slice(0, 120),
+        studio: safeName(r?.studio, "your studio", 120), role: roleLabel(r?.role).slice(0, 60), invited_by: safeName(r?.inviter, "Your studio admin", 120),
       });
       const { error: mErr } = await led.mark(id, res === "sent", () => admin.rpc("invite_email_outbox_mark", { p_id: id, p_status: res === "failed" ? "retry" : res }));
       if (mErr) { log.error("mark failed", errTag(mErr)); report.error(mErr); counts.failed++; continue; }

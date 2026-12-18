@@ -61,7 +61,7 @@ t('settlement.html payment: a retry click re-sends the same key; a success clear
   const a = S.indexOf('const paySig='), endTok = 'const idemKey=recordPayment._idem.key;', b = S.indexOf(endTok, a) + endTok.length;
   assert.ok(a > 0 && b > a);
   assert.match(S, /recordSettlement\([^\n]*idemKey\);\n\s*recordPayment\._idem=null;/);
-  const click = new Function('recordPayment', 'self', 'crypto', 'id', 'amt', S.slice(a, b) + '\nreturn idemKey;');
+  const click = new Function('recordPayment', 'self', 'crypto', 'id', 'amt', 'const how="upi";' + S.slice(a, b) + '\nreturn idemKey;');
   const crypto = { randomUUID: (() => { let n = 0; return () => 's-' + (++n); })() };
   const rp = function () {};
   const k1 = click(rp, { crypto }, crypto, 'q1', 1000), k2 = click(rp, { crypto }, crypto, 'q1', 1000);

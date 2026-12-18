@@ -118,7 +118,7 @@ t('search: owner examples land on the right setting', () => {
   assert.equal(top('pin'), 'sec:privacy');
   assert.equal(top('hide money'), 'sec:privacy');
   assert.equal(top('privacy pin'), 'sec:privacy');
-  assert.ok(inTop('whatsapp', 'sec:reminders'), 'whatsapp -> reminders & WhatsApp');
+  assert.ok(inTop('whatsapp', 'sec:messages'), 'whatsapp -> Client messages & WhatsApp');
   assert.ok(inTop('whatsapp', 'page:integrations.html', 4), 'whatsapp -> integrations page');
   assert.ok(inTop('gst', 'lbl:gstin'), 'gst -> GSTIN');
   assert.ok(inTop('tax', 'lbl:gstin', 5) || inTop('tax', 'sec:general', 5), 'tax -> GST');
@@ -128,7 +128,7 @@ t('search: owner examples land on the right setting', () => {
   assert.equal(top('mfa'), 'acc:Two-step sign-in (2FA)');
 });
 t('search: typos still find it', () => {
-  assert.ok(inTop('whatsap', 'sec:reminders'));
+  assert.ok(inTop('whatsap', 'sec:messages'));
   assert.equal(top('notifcations'), 'sec:notify');
   assert.ok(inTop('pasword', 'acc:Change password'));
   assert.ok(inTop('cupons', 'sec:pricing'));

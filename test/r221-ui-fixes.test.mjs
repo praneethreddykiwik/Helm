@@ -102,7 +102,7 @@ t('versions: the event page names the quote by its saved quotation (Q1, Q2 ...),
   assert.match(E, /S\(async\(\)=>\{ const qv=BPStore\.quotationVersions\?await BPStore\.quotationVersions\.list\(id\):\[\]; qvLabel=\(Array\.isArray\(qv\)&&qv\[0\]&&qv\[0\]\.label\)\?String\(qv\[0\]\.label\):""; \}\),/);
   assert.match(E, /sum:`\$\{qvLabel\?"Quotation "\+esc\(qvLabel\):qvLabel===""\?"No quotation saved yet":"Quotation"\}/);
   assert.doesNotMatch(Q, /"Quote V"\+esc\(full\.currentVersion\)/, 'the downloaded quote header too');
-  assert.match(Q, /\(qLabel\?"Quotation "\+esc\(qLabel\):"Quote"\)/);
+  assert.match(read("public/quote-doc.js"), /o\.label \? "Quotation " \+ o\.label : "Quote"/);
   assert.match(read('public/store-api.js'), /const quotationVersions = \{\s*async list\(quoteId\) \{[\s\S]{0,300}?order\("created_at", \{ ascending: false \}\)/, 'newest first, so [0] is the current Q');
 });
 

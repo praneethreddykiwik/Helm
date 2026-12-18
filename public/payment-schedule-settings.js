@@ -36,7 +36,7 @@
   function remText(r) {
     if (!r) return "";
     var line = PS() ? PS().reminderLine({ enabled: r.enabled, before_days: r.before_days, on_due: r.on_due, every_days: r.every_days, max_overdue: r.max_overdue }, false) : "";
-    return line + " Change the timing and the message in Reminders & client messages.";
+    return line + " Change the timing and the message in Client messages & WhatsApp.";
   }
 
   function paintDefault() {

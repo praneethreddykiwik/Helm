@@ -19,7 +19,7 @@
   a{color:inherit;text-decoration:none} img{max-width:100%}
   .wrap{max-width:1080px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -58,10 +58,10 @@
   .sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);width:min(380px,96vw);padding:24px}
   .sheet h3{margin:0 0 12px}.foot{display:flex;gap:10px;justify-content:flex-end}.fld2{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.fld2 label{font-size:12px;font-weight:600;color:var(--ink-2)}.fld2 input{height:38px;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:0 12px;font-family:inherit}
 </style>
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -85,13 +85,14 @@
 
     <div class="card" id="addCard" hidden>
       <h2>Add media</h2>
-      <p class="sub">Paste a link to a photo or video (Drive, Dropbox, YouTube…). Tick "in gallery" to include it in the client's set.</p>
+      <p class="sub">Paste a link to a photo or video (Drive, Dropbox, YouTube…). Only items marked "Show in client gallery" are seen by the client.</p>
       <div class="addgrid">
         <div class="fld"><label for="m_kind">Type</label><select id="m_kind"><option value="photo">Photo</option><option value="video">Video</option></select></div>
         <div class="fld"><label for="m_url">Link (URL)</label><input id="m_url" placeholder="https://…"></div>
         <div class="fld"><label for="m_cap">Caption</label><input id="m_cap" placeholder="Optional"></div>
         <div class="fld"><span class="s-6cb285c" aria-hidden="true">&nbsp;</span><button class="btn primary" id="m_add" type="button">＋ Add</button></div>
       </div>
+      <label class="toggle"><input type="checkbox" id="m_gal"> Show in client gallery</label>
     </div>
 
     <div class="toolbar">
@@ -118,9 +119,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -134,6 +135,8 @@
     } else { el.innerHTML=`<button id="loginBtn" type="button">Sign in</button>`; $("#loginBtn").addEventListener("click",()=>location.replace("login.html?next="+encodeURIComponent(HelmUrl.here()))); } }
 
   const isUrl=(u)=>/^https?:\/\//i.test(u||"");
+  // R305: a share PAGE (Drive, Dropbox, Google Photos, OneDrive, iCloud) is not a picture: it is shown as a link tile, never as a broken image
+  const isSharePage=(u)=>/^https?:\/\/(?:(?:drive|docs)\.google\.com\/(?:file|open|drive|folderview)|photos\.(?:app\.goo\.gl|google\.com)\/|(?:www\.)?dropbox\.com\/(?!.*[?&](?:raw|dl)=1)|(?:1drv\.ms|onedrive\.live\.com|(?:www|share)\.icloud\.com)\/)/i.test(u||"");
   async function render(){
     let list=[];
     try{ list=await BPStore.media.list(id); }
@@ -143,11 +146,12 @@
     $("#mCount").textContent = `${ph} photo${ph===1?"":"s"} · ${vd} video${vd===1?"":"s"} · ${gal} in gallery`;
     $("#mediaGrid").innerHTML = shown.length ? shown.map(m=>{
       const name=m.caption||(m.kind==="video"?"Event video":"Event photo");
-      const media=m.kind==="photo"
+      const page=m.kind==="photo"&&isSharePage(m.url);
+      const media=page ? `<span class="vid" aria-hidden="true">🔗</span>` : m.kind==="photo"
         ? `<img src="${isUrl(m.url)?esc(m.url):""}" loading="lazy" decoding="async" alt="${esc(name)}">`
         : `<span class="vid" aria-hidden="true">▶</span>`;
       const thumb=isUrl(m.url)
-        ? `<a class="thumb" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer"${m.kind==="video"?` aria-label="Open video: ${esc(name)}"`:""}>${media}</a>`
+        ? `<a class="thumb" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc((m.kind==="video"?"Open video: ":"Open photo: ")+name)}">${media}</a>`
         : `<div class="thumb">${media}</div>`;
       return `<div class="m">
       ${thumb}
@@ -181,7 +185,8 @@
     return BPUI.guard($("#m_add"), async()=>{
       const url=$("#m_url").value.trim(); if(!url){ $("#m_url").focus(); return; }
       if(!isUrl(url)){ BPUI.toast("Enter a full link starting with https://",{type:"err"}); $("#m_url").focus(); return; }
-      try{ await BPStore.media.add(id,{ kind:$("#m_kind").value, url, caption:$("#m_cap").value.trim()||null, in_gallery:true }); $("#m_url").value=""; $("#m_cap").value=""; await render(); BPUI.toast("Added.",{type:"ok"}); }
+      const inGal=$("#m_gal").checked;
+      try{ await BPStore.media.add(id,{ kind:$("#m_kind").value, url, caption:$("#m_cap").value.trim()||null, in_gallery:inGal }); $("#m_url").value=""; $("#m_cap").value=""; $("#m_gal").checked=false; await render(); BPUI.toast(inGal?"Added to the client gallery.":"Added. The client does not see it until you tick \"gallery\" on it.",{type:"ok"}); }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"add the media",setupHint:"phase25-media.sql"}),{type:"err"}); }
     });
   }

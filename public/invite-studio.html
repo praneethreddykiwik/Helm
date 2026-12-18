@@ -19,7 +19,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invitation Studio · Helm</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
-<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/brand/favicon.svg?v=2" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="preload" href="/vendor/supabase-js-2.119.0.min.js" as="script" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <link rel="stylesheet" href="/fonts/g/ibm-plex-sans-a050c888.css">
 <style>
@@ -32,7 +32,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1180px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)}.nav a:hover{color:var(--accent)}
@@ -218,10 +218,10 @@
   .lsheet h2{color:var(--ink);text-transform:none;letter-spacing:0;font-size:18px;margin:0 0 12px}
   .lerr{background:#fdecec;color:#b42318;border:1px solid #f5c6c6;border-radius:8px;padding:8px 11px;font-size:13px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="/ui-pickers.css?v=5">
-<link rel="stylesheet" href="/trial-sim.css?v=2"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="/ui-pickers.css?v=6">
+<link rel="stylesheet" href="/trial-sim.css?v=2"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -451,9 +451,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="/trial-sim.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="/trial-sim.js?v=3"></script>
 <script src="invite-site-share.js?v=15"></script>
 <script src="invite-music.js?v=1"></script><script src="invite-placement.js?v=1"></script><script src="invite-extras.js?v=4"></script>
 <script>
@@ -637,18 +637,27 @@
   // R261: the event's date and time, in the words of this form; "" = the event has none
   function eventWhen(){
     const c=ev&&ev.client&&typeof ev.client==="object"?ev.client:{}, d=String((ev&&ev.eventDate)||c.eventDate||"").slice(0,10), t=(ev&&ev.eventTime)||"", HC=window.HelmCountry;
-    return { date:/^\d{4}-\d{2}-\d{2}$/.test(d)?d:"", time:t?((HC&&HC.formatTime&&HC.formatTime(t))||String(t)):"" };
+    // R305: the venue too (Plan first, like a new invitation); only once the plan is read
+    const p=whenPlan||{}, nd=(v)=>String(v==null?"":v).replace(/^\s*Demo\s*[\u00b7\u2022]\s*/,"").trim(), pl=!!whenPlan, map=typeof c.mapUrl==="string"&&MAP_RE.test(c.mapUrl.trim())?c.mapUrl.trim():"";
+    return { date:/^\d{4}-\d{2}-\d{2}$/.test(d)?d:"", time:t?((HC&&HC.formatTime&&HC.formatTime(t))||String(t)):"", venue:pl?nd(p.venue_name||c.venueName||c.venue):"", address:pl?nd(p.venue_address||c.address):"", mapUrl:map };
   }
   // the saved invitation says another date / time than the event (or no time at all): say it and offer the event's - nothing changes by itself
+  let whenPlan=null, whenPlanAsked=false;   // event_plan of this event ({} = none)
+  function placeOff(e){ const k=(v)=>String(v||"").toLowerCase().replace(/[\s,.-]+/g," ").trim(), v=k($("#f_venue").value), a=k($("#f_address").value);
+    return { venue:!!(v&&e.venue&&k(e.venue)!==v), address:!!(a&&e.address&&k(e.address)!==a) }; }   // a place left out of the invitation is not asked about
   function paintWhenSync(){
-    const n=$("#whenSync"); if(!n) return; const e=eventWhen(), HC=window.HelmCountry;
+    const n=$("#whenSync"); if(!n) return;
+    if(!whenPlanAsked){ whenPlanAsked=true; Promise.resolve().then(()=>BPStore.plan.get(qid)).then(p=>{ whenPlan=p||{}; },()=>{ whenPlan={}; }).then(paintWhenSync); }
+    const e=eventWhen(), HC=window.HelmCountry, pOff=placeOff(e);
     const key=(t)=>(HC&&HC.toHHMM&&HC.toHHMM(t))||String(t||"").trim().toLowerCase();
     const dOff=!!e.date && e.date!==$("#f_date").value, tOff=!!e.time && key(e.time)!==key($("#f_time").value);
-    n.hidden=readOnly || !(dOff||tOff); if(n.hidden) return;
+    n.hidden=readOnly || !(dOff||tOff||pOff.venue||pOff.address); if(n.hidden) return;
     const day=e.date&&HC&&HC.formatDate?HC.formatDate(studioCC(),e.date,{weekday:false}):e.date;
-    $("#whenSyncTxt").textContent="The event is "+[dOff?"on "+day:"", tOff?"at "+e.time:""].filter(Boolean).join(" ")+".";
+    $("#whenSyncTxt").textContent="The event is "+[dOff?"on "+day:"", tOff?"at "+e.time:"", pOff.venue?"at "+e.venue:pOff.address?"at this address: "+e.address:""].filter(Boolean).join(" ")+".";
   }
-  function useEventWhen(){ const e=eventWhen(); if(e.date) $("#f_date").value=e.date; if(e.time) $("#f_time").value=e.time;
+  function useEventWhen(){ const e=eventWhen(), pOff=placeOff(e); if(e.date) $("#f_date").value=e.date; if(e.time) $("#f_time").value=e.time;
+    if(pOff.venue){ $("#f_venue").value=e.venue; $("#f_address").value=e.address; $("#f_mapUrl").value=e.mapUrl!==$("#f_mapUrl").value.trim()?e.mapUrl:""; mapUrlOk(); }   // a new venue never keeps the old address or map
+    else if(pOff.address) $("#f_address").value=e.address;
     if(dirty) dirty.mark(); try{ $("#f_date").dispatchEvent(new Event("input",{bubbles:true})); }catch(_){} paintWhenSync(); preview(); }
   function gather(){
     return {
@@ -781,12 +790,32 @@
     if(g.data&&g.data.addressMode==="after_rsvp" && !g.data.rsvpForm) return "\u201cVenue name + city only\u201d needs the RSVP form - otherwise guests can never see the address.";
     return "";
   }
+  // R305: two people on the same invitation. BASE = the form as it was loaded / last saved here. Before every save the row is read
+  // again: what somebody else changed meanwhile stays, what was changed on THIS page is written over it.
+  let BASE=null, BASE_UP=null;
+  const ONE_CHOICE=[["photos","photoPlaces"],["music","musicTrack"],["rsvpForm","rsvpContact"]];   // keys that only make sense together
+  function setBase(row){ BASE=gather(); BASE_UP=(row&&row.updated_at)||null; }
+  async function takeOthersChanges(){
+    if(!BASE||!site||!site.id) return false;
+    const fresh=await netRetry(()=>BPStore.sites.forQuote(qid));
+    if(!fresh||(BASE_UP&&fresh.updated_at===BASE_UP)||!fresh.data||!Object.keys(fresh.data).length) return false;   // nothing new, or a row this page just made
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b), mine=gather(), base=BASE;
+    fill(fresh); paintSettings(); const theirs=gather(), data=Object.assign({},theirs.data);
+    Object.keys(mine.data).forEach(k=>{ const g=ONE_CHOICE.find(x=>x.indexOf(k)>=0)||[k];
+      if(g.some(x=>!same(mine.data[x],base.data[x]))) data[k]=mine.data[k]; });
+    fill(Object.assign({},fresh,{ data:data, private_data:{}, template:mine.template!==base.template?mine.template:theirs.template,
+      event_type:mine.event_type!==base.event_type?mine.event_type:theirs.event_type }));
+    paintSettings(); BASE=theirs; BASE_UP=fresh.updated_at||null; preview();
+    return !same(theirs,base);
+  }
+  const OTHERS_KEPT=" Changes someone else made meanwhile were kept.";
   function doSave(){
     if(blockedBySiteLoad()) return;
     { const bad=inputProblem(gather()); if(bad){ setMsg(bad,"err"); return; } }
     return runAction($("#saveBtn"), async()=>{ setMsg("");
-      try{ await ensureSite(); const g=gather(); await netRetry(()=>BPStore.sites.save(site.id,g));
-        site=Object.assign({},site,g); paintState(); setMsg("Saved.","ok"); if(dirty) dirty.clean();
+      try{ await ensureSite(); const others=await takeOthersChanges(), g=gather(), bad=inputProblem(g); if(bad){ setMsg(bad,"err"); return; }
+        await netRetry(()=>BPStore.sites.save(site.id,g));
+        site=Object.assign({},site,g); BASE=g; BASE_UP=null; paintState(); setMsg("Saved."+(others?OTHERS_KEPT:""),"ok"); if(dirty) dirty.clean();
         if(!PASS_STATE||PASS_STATE.noSite) loadPass();   // R284: the passcode can be added once the invitation exists
       }catch(e){ setMsg(msgOf(e,"save the invitation"),"err"); }
     });
@@ -796,10 +825,11 @@
     if(publish){ const bad=inputProblem(gather()); if(bad){ setMsg(bad,"err"); return; } }
     if(!publish && !(await BPUI.confirm("Guests with the link will see that this invitation is not available. You can turn the same link back on any time.",{title:"Turn off this link?",okLabel:"Turn off link",danger:true}))) return;
     return runAction($(publish?"#pubBtn":"#unpubBtn"), async()=>{ setMsg("");
-      try{ await ensureSite(); await netRetry(()=>BPStore.sites.save(site.id,gather()));
+      try{ await ensureSite(); const others=await takeOthersChanges(), g=gather(), bad=publish?inputProblem(g):""; if(bad){ setMsg(bad,"err"); return; }
+        await netRetry(()=>BPStore.sites.save(site.id,g)); BASE=g; BASE_UP=null;
         const r=await netRetry(()=>publish?BPStore.sites.publish(site.id):BPStore.sites.unpublish(site.id));
         site=Object.assign({},site,(Array.isArray(r)?r[0]:r)||{},{status:publish?"published":"unpublished"}); paintState();
-        setMsg(publish?"Published! Share the link below.":"Link turned off. Guests now see that the invitation is not available.","ok"); if(dirty) dirty.clean();
+        setMsg((publish?"Published! Share the link below.":"Link turned off. Guests now see that the invitation is not available.")+(others?OTHERS_KEPT:""),"ok"); if(dirty) dirty.clean();
         loadReplies(); loadOldLinks(); if(!PASS_STATE||PASS_STATE.noSite) loadPass();
         const f=$(publish?"#unpubBtn":"#pubBtn"); if(f && !f.hidden) f.focus();
       }catch(e){ setMsg(msgOf(e,publish?"publish the invitation":"unpublish the invitation"),"err"); }
@@ -822,6 +852,7 @@
     siteLoadFailed=false; paintActions(); $("#loadErrTop").hidden=true; $("#loadErrTop").innerHTML="";
     if(existing){ fill(existing); paintSettings(); }
     else { await prefillFromPlan(); prefillFromQuote(); applySettings({}); applyTypeLabels(); paintTpls(); paintState(); }   // r34: a NEW site starts exactly like before (phone + WhatsApp, full address); the new options are opt-in
+    setBase(existing);
     if(dirty) dirty.clean();
     preview(); paintWhenSync();
     loadReplies(); loadOldLinks(); loadPass();
@@ -957,20 +988,34 @@
     const r=REPLIES||{rows:[]}, rows=Array.isArray(r.rows)?r.rows:[];
     const chip=(label,val)=>{ const c=cellEl("span","","rp-chip"); c.appendChild(cellEl("b",String(Number(val)||0))); c.appendChild(document.createTextNode(" "+label)); sum.appendChild(c); };
     chip(Number(r.replies)===1?"reply":"replies", r.replies); chip("attending ("+(Number(r.guests_yes)||0)+" guests)", r.yes); chip("maybe", r.maybe); chip("can't come", r.no);
-    $("#repliesCsv").disabled=!rows.length;
+    if(Number(r.hidden_count)>0) chip("not counted", r.hidden_count);
+    $("#repliesCsv").disabled=!rows.some(x=>!x.hidden);
     if(!rows.length){ list.appendChild(cellEl("p",rsvpMode()==="contact"?"Turn on the RSVP form (above) to collect replies here.":"No replies yet. They appear here as guests reply on the invitation.","rp-empty")); return; }
     const wrap=cellEl("div","","rp-wrap"), tbl=cellEl("table","","rp-tbl"), thead=document.createElement("thead"), htr=document.createElement("tr");
-    ["Name","Reply","Guests","Message","When"].forEach(h=>{ const th=cellEl("th",h); th.scope="col"; htr.appendChild(th); });
+    // R305 (0484): a wrong, prank or double reply can be left out of the count and put back. Same names are only marked: two guests can share one.
+    const canHide=!readOnly && rows.some(x=>typeof x.hidden==="boolean"), nameKey=(x)=>String(x.name||"").trim().replace(/\s+/g," ").toLowerCase(), seen={};
+    rows.forEach(x=>{ if(!x.hidden) seen[nameKey(x)]=(seen[nameKey(x)]||0)+1; });
+    ["Name","Reply","Guests","Message","When"].concat(canHide?["Count"]:[]).forEach(h=>{ const th=cellEl("th",h); th.scope="col"; htr.appendChild(th); });
     thead.appendChild(htr); tbl.appendChild(thead);
     const tb=document.createElement("tbody");
     rows.forEach(x=>{ const tr=document.createElement("tr");
-      tr.appendChild(cellEl("td",x.name));
+      const nm=cellEl("td",x.name); if(!x.hidden&&seen[nameKey(x)]>1){ nm.appendChild(document.createElement("br")); nm.appendChild(cellEl("span","Same name twice","rp-a maybe")); } tr.appendChild(nm);
+      if(x.hidden) tr.style.opacity=".6";
       const a=document.createElement("td"); a.appendChild(cellEl("span",ATT_TXT[x.attending]||"",["yes","maybe","no"].indexOf(x.attending)>=0?"rp-a "+x.attending:"rp-a")); tr.appendChild(a);
       tr.appendChild(cellEl("td",x.attending==="no"?"-":String(Number(x.guests)||0)));
       tr.appendChild(cellEl("td",x.message||"","msg-c"));
       tr.appendChild(cellEl("td",whenTxt(x.updated_at||x.created_at)));
+      if(canHide){ const td=document.createElement("td"), b=cellEl("button",x.hidden?"Put back":"Don't count","btn sm"); b.type="button";
+        b.setAttribute("aria-label",(x.hidden?"Put back the reply of ":"Don't count the reply of ")+(x.name||"this guest"));
+        b.addEventListener("click",()=>setReplyHidden(b,x,!x.hidden)); td.appendChild(b); tr.appendChild(td); }
       tb.appendChild(tr); });
     tbl.appendChild(tb); wrap.appendChild(tbl); list.appendChild(wrap);
+  }
+  function setReplyHidden(btn,x,hide){
+    return BPUI.guard(btn, async()=>{
+      try{ await BPStore.sites.rsvpHide(x.id,hide); await loadReplies(); BPUI.toast(hide?"This reply is not counted any more. You can put it back.":"This reply is counted again.",{type:"ok"}); }
+      catch(e){ BPUI.toast(msgOf(e,hide?"leave out the reply":"put the reply back"),{type:"err"}); }
+    });
   }
   async function loadReplies(){
     if(!(site&&site.id)){ paintReplies(); return; }
@@ -979,7 +1024,7 @@
     paintReplies();
   }
   function downloadCsv(){
-    const rows=(REPLIES&&Array.isArray(REPLIES.rows))?REPLIES.rows:[]; if(!rows.length||!HX) return;
+    const rows=((REPLIES&&Array.isArray(REPLIES.rows))?REPLIES.rows:[]).filter(x=>!x.hidden); if(!rows.length||!HX) return;
     const out=[["Name","Reply","Guests","Message","Replied at","Last changed"]].concat(rows.map(x=>[x.name, ATT_TXT[x.attending]||x.attending, x.attending==="no"?0:(Number(x.guests)||0), x.message||"", x.created_at||"", x.updated_at||""]));
     const url=URL.createObjectURL(new Blob(["\ufeff"+HX.toCsv(out)],{type:"text/csv;charset=utf-8"}));
     const a=document.createElement("a"); a.href=url; a.download="guest-replies-"+String((site&&site.slug)||"invitation").replace(/[^a-z0-9-]/gi,"").slice(0,60)+".csv";
@@ -1048,7 +1093,7 @@
   ["f_names","f_headline","f_date","f_time","f_venue","f_address","f_mapUrl","f_message","f_host","f_hostPhone","f_dressCode","f_rsvpBy"]
     .forEach(id=>document.getElementById(id).addEventListener("input",preview));
   $("#f_mapUrl").addEventListener("input",()=>{ if(!$("#f_mapUrlErr").hidden) mapUrlOk(); });
-  ["f_date","f_time"].forEach(id=>document.getElementById(id).addEventListener("input",paintWhenSync)); $("#whenSyncBtn").addEventListener("click",useEventWhen);   // R261
+  ["f_date","f_time","f_venue","f_address"].forEach(id=>document.getElementById(id).addEventListener("input",paintWhenSync)); $("#whenSyncBtn").addEventListener("click",useEventWhen);   // R261
   // r34: RSVP & privacy
   document.querySelectorAll('input[name="f_rsvpMode"],input[name="f_addrMode"],#f_studioBrand').forEach(n=>n.addEventListener("change",()=>{ if(dirty) dirty.mark(); paintSettings(); preview(); if(REPLIES) paintReplies(); }));
   ["f_city","f_hostPhone"].forEach(id=>$("#"+id).addEventListener("input",()=>{ paintSettings(); preview(); }));

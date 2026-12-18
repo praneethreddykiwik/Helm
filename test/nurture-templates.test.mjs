@@ -71,7 +71,7 @@ t('nurture page: library card, preview with test data, self-only WhatsApp test, 
 t('leads hold optional birthday / anniversary (sent only when set)', () => {
   const l = read('public/leads.html');
   assert.match(l, /id="f_bday" type="date"/); assert.match(l, /id="f_anniv" type="date"/);
-  assert.match(l, /if\(bd \|\| \(cur&&cur\.birthday\)\) patch\.birthday=bd;/);
+  assert.match(l, /if\(bd \|\| \(id&&leadWas&&leadWas\.birthday\)\) patch\.birthday=bd;/);
 });
 
 let pass = 0, fail = 0;

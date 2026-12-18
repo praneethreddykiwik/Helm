@@ -44,6 +44,7 @@ assert.match(d.menuNext, /Pick a package or add dishes in details, then lock the
 assert.ok(!decide({ planSummary: PKG, menuCount: 12, canEditPlan: false }).canLockMenu, "no plan edit -> details only");
 assert.equal(decide({ planSummary: PKG, menuCount: 12, canEditPlan: false }).menuNext, "");
 assert.ok(!decide({ planSummary: PKG, menuCount: 12, staleInfo: { prev: 1, next: 2 } }).canLockMenu, "client must re-approve -> no lock (server refuses it)");
+assert.ok(decide({ planSummary: PKG, menuCount: 12, staleInfo: { prev: 1, next: 2 }, ev: { approvalStatus: "paid", status: "confirmed" } }).canLockMenu, "R305: after the advance the client is only asked again -> the lock stays");
 assert.ok(!decide({ planSummary: PKG, ev: { lifecycleStage: "quote", status: "cancelled" } }).canLockMenu, "cancelled event -> no lock");
 assert.equal(decide({ planSummary: PKG, ev: { lifecycleStage: "planning", status: "confirmed" } }).menuGate, "", "confirmed -> no warning");
 

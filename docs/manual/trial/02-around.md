@@ -2,7 +2,7 @@
 key: t-around
 order: 20
 part: Start here
-rev: 1
+rev: 2
 ---
 # Getting around and your dashboard
 
@@ -10,12 +10,14 @@ rev: 1
 - **Workspace** - Dashboard, Quotes, Leads, Calendar, Event day, Approvals and Chat.
 - **Manage** - CRM archive, Nurture, Staff, Inventory and Vendors.
 - **Admin** - Settings and the other admin pages. Some admin pages are not part of the free trial; they show a short note instead.
+- On a tablet, one tap on an icon opens the page.
 - On a phone the sidebar becomes a bottom bar: **Home**, **Quotes**, **Leads**, **Chat** and **More**.
 
 You only see what your role allows.
 
 ## The top bar
 - **Search** - press Cmd K (Mac) or Ctrl K (Windows). It finds clients, quotes, leads, pages and quick actions such as **New quote**.
+- **Hide amounts** (eye) - amounts start hidden, so you can show your screen to a client. Click the eye and type the PIN to show them (0000 in the free trial).
 - **Bell** - reminders, approvals waiting on you and your **trial reminders** (days left).
 - **Help (?)** - Tour this page, keyboard shortcuts and **Suggest an idea**.
 

@@ -231,7 +231,7 @@ do $$ declare r text; begin
   perform pg_temp.t('razorpay: a link id typed by staff (no link attached) is not matched', r = 'unmatched', r);
   insert into public.quote_payments(quote_id, provider, amount, status, provider_ref, link_url, simulated, org_id)
     values ('a0000000-0000-4000-8000-00000000da01', 'razorpay', 1, 'created', 'plink_LEGIT156', 'https://rzp.io/l/a156', false, 'a0000000-0000-4000-8000-000000000001');
-  r := pg_temp.as_val(null, $q$select public.razorpay_settle(null, 'plink_LEGIT156', 'pay_L156', 100, 'payment_link.paid') ->> 'quote_id'$q$);
+  r := pg_temp.as_val(null, $q$select public.razorpay_settle(null, 'plink_LEGIT156', 'pay_L156', 50 /* 0486: a link is settled by its own amount, 1 rupee here - this one stays open for the checks below */, 'payment_link.paid') ->> 'quote_id'$q$);
   perform pg_temp.t('razorpay: a Helm-attached link still matches its quote', r = 'a0000000-0000-4000-8000-00000000da01', r);
   r := pg_temp.as_try(null, $q$insert into public.quote_payments(quote_id, provider, amount, status, provider_ref, simulated, org_id)
     values ('b0000000-0000-4000-8000-00000000da01', 'razorpay', 1, 'created', 'plink_LEGIT156', false, 'b0000000-0000-4000-8000-000000000001')$q$);

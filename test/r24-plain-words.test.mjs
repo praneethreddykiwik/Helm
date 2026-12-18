@@ -42,7 +42,7 @@ t('2 event-day: Before doors open + Guests arriving; auto-list team, vendors & g
   assert.match(boot, /if\(canEdit\)\{ await Promise\.all\(\[BPStore\.dayops\.pullRoster\(id\)\.catch\(\(\)=>0\), BPStore\.guests\.pullFromLogistics\(id\)\.catch\(\(\)=>0\)\]\); \}\s*await section\(renderArrivals/);
   const STORE = read('public/store-api.js');
   assert.match(STORE, /async pullRoster\(quoteId\) \{\s*const existing = await this\.list\(quoteId, "arrival"\);\s*const have = new Set/);
-  assert.match(STORE, /async pullFromLogistics\(quoteId\) \{\s*const existing = await this\.list\(quoteId\);\s*const have = new Set/);
+  assert.match(STORE, /async pullFromLogistics\(quoteId, ask\) \{\s*const existing = await this\.list\(quoteId\);\s*const have = new Set/);
   assert.doesNotMatch(CMD, /Setup &amp; technical checks|Guest reception|Pull team &amp; vendors/);
 });
 

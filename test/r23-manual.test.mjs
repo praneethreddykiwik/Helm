@@ -98,7 +98,7 @@ await t('4 manual covers what shipped (R22-R289) in its own chapters', () => {
     'invitation-studio': ['Helm music library (free to use)', 'Festive Dhol', 'Full background', 'Behind names', '7 days after the event'],
     'closing-event': ['Closure summary', 'Before you close', 'Request to close anyway…', 'Approve &amp; close', 'Withdraw my request'],
     'profit-wages': ['staff &amp; crew wages', 'Replaced by crew wages', 'Recorded numbers (legacy)'],
-    'team-members': ['Role updated.', 'Incomplete profiles', 'Pending invites', 'seats used'],
+    'team-members': ['Role updated.', 'Incomplete profile', 'Pending invites', 'team invites are used'],
     'on-your-phone': ['Quotes', 'More', 'Thu, 29 Oct 2026'],
     // R289 (v6): chapters for what shipped since 19 Oct
     'automations': ['Each one is off until you switch it on here.', 'Switch on', 'Event tomorrow - vendors &amp; crew', 'Change in Automations'],
@@ -131,7 +131,7 @@ await t('4 manual covers what shipped (R22-R289) in its own chapters', () => {
     assert.doesNotMatch(MARKUP.slice(at, at + 400), /Coming soon/, id + ' is live');
   }
   assert.match(MARKUP, /<b>Not switched on yet\.<\/b>[^<]*<b>verifying your phone number by WhatsApp code<\/b>/);
-  assert.match(MARKUP, /<span class="ver">Updated 11 Dec 2026 · v6<\/span>/);
+  assert.match(MARKUP, /<span class="ver">Updated 17 Dec 2026 · Version 2\.1<\/span>/);
   // every part has a heading, chapters and its place in the sidebar + contents
   const nav = MARKUP.slice(MARKUP.indexOf('<nav'), MARKUP.indexOf('</nav>')), toc = MARKUP.slice(MARKUP.indexOf('<div class="toc">'));
   for (const [k, label] of B.PARTS) {

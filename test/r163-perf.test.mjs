@@ -86,7 +86,7 @@ await t('Past renders: no hidden lazy <img>, eager load before onload, fetch + d
   assert.match(PR, /img\.removeAttribute\('loading'\);/);
   assert.match(PR, /inTime\(A\.image\(id\), IMG_FETCH_MS\)/);
   assert.match(PR, /\}\), IMG_DECODE_MS\)\.catch/);
-  for (const f of ['builder.html', 'capture.html']) assert.match(read('public/' + f), /photo-render-ui\.js\?v=14/);
+  for (const f of ['builder.html', 'capture.html']) assert.match(read('public/' + f), /photo-render-ui\.js\?v=15/);
 });
 
 await t('Past renders: inTime settles a promise that never settles (behaviour)', async () => {
@@ -140,7 +140,7 @@ await t('Notifications 10 at a time: bell grows by 10 on scroll (max 100, back t
   assert.match(IB, /limit: 10, cursor: more \? S\.cursor : null/);
   assert.match(IB, /new window\.IntersectionObserver\(function \(es\) \{/);
   assert.match(IB, /if \(e\.isIntersecting && S\.cursor && !S\.busy && !\$\("#ibxMore"\)\.hidden\) load\(true\);/);
-  assert.match(read('public/inbox.html'), /inbox\.js\?v=5/);
+  assert.match(read('public/inbox.html'), /inbox\.js\?v=6/);
 });
 
 await t('Realtime: the bell opens no channel off the Chat page; every channel closes while hidden; leads only this studio', () => {
@@ -204,8 +204,8 @@ await t('0358: catalog built once per request, _r23_tz without the time zone fil
 });
 
 await t('cache-bust: store-api v350 on every page', () => {
-  assert.match(EV, /store-api\.js\?v=431/);
-  assert.match(read('public/dashboard.html'), /store-api\.js\?v=431/);
+  assert.match(EV, /store-api\.js\?v=443/);
+  assert.match(read('public/dashboard.html'), /store-api\.js\?v=443/);
 });
 
 console.log(`\nr163-perf: ${pass} passed, ${fail} failed`);

@@ -73,7 +73,7 @@ await t('BS-05 search hand-off: sessionStorage key, never the name in the URL; l
 });
 
 await t('BS-07 sign-out clears every helm_ss_recent_* list and the search hand-off', () => {
-  const body = STORE.slice(STORE.indexOf('function userLocalClear()'), STORE.indexOf('let authRequired'));
+  const body = STORE.slice(STORE.indexOf('function userLocalClear('), STORE.indexOf('let authRequired'));
   assert.match(body, /USER_LOCAL_PREFIXES/); assert.match(STORE, /USER_LOCAL_PREFIXES = \["helm_ss_recent_"\]/);
   assert.match(body, /sessionStorage\.removeItem\("helm_ss_hs"\)/);
   // run it against a fake storage

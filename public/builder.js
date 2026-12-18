@@ -460,14 +460,18 @@ function syncChairsPanel(){
 async function resetQuoteChairs(){
   if(!currentQuoteId || RO) return;
   currentPricing=Object.assign({}, currentPricing||{}, { chairsManual:false });
-  await persistSizing({ chairsManual:false, guests:(currentClient&&currentClient.guests!=null)?currentClient.guests:PRICING.guests });
+  await persistSizing({ chairsManual:false, guests:(currentClient&&currentClient.guests!=null)?currentClient.guests:PRICING.guests }, true);
   renderPrice(); syncChairsPanel(); syncQuotePricing();
 }
-async function setQuoteChairs(n){
+// R305: a number TYPED in the right panel keeps the same studio limit as the Create layout windows (Settings > limits)
+function typedCap(n, max){ if(!(max>0) || !(n>max)) return n; toast('Maximum is '+Number(max).toLocaleString('en-IN')+'.'); return max; }
+async function setQuoteChairs(n, fromLayout){
+  if(RO) return;
   n=Math.round(+n);
-  if(!(n>=1)){ toast(CHAIRS_MIN_MSG); try{ syncChairsPanel(); const ci=$('#bChairs'); if(ci) ci.value=quoteChairsNow(); }catch(e){} return; }
+  if(!fromLayout) n=typedCap(n, CAPS.chairs);      // a typed number only: the layout's own count is always allowed
+  if(!(n>=0)){ toast('Enter the number of chairs, or 0 when the venue gives them.'); try{ syncChairsPanel(); const ci=$('#bChairs'); if(ci) ci.value=quoteChairsNow(); }catch(e){} return; }
   currentPricing=Object.assign({}, currentPricing||{}, { chairs:n, chairsManual:true });
-  await persistSizing({ chairs:n, chairsManual:true });
+  await persistSizing({ chairs:n, chairsManual:true }, true);
   renderPrice(); syncChairsPanel(); syncQuotePricing();
 }
 // Build the menu-package + guests controls ONCE (rebuilding on every render
@@ -489,19 +493,19 @@ function buildMenuControls(){
   const opts=['<option value="">No package…</option>'].concat(
     pkgs.map(p=>`<option value="${esc(p.id)}" ${p.id===PRICING.appliedPkgId?'selected':''}>${esc(p.name)}${hideAmt?'':' · '+inr(p.price_per_plate)+'/plate'}</option>`)).join('');
   box.innerHTML =
-    `<label class="pfield">Menu package<select id="bPkg" ${CAN_CREATE?'':'disabled'}>${opts}</select></label>`+
-    `<label class="pfield">Guests / plates <input id="bGuests" type="number" min="0" value="${PRICING.guests!=null?PRICING.guests:''}" ${RO?'disabled':''}></label>`+
-    `<label class="pfield">Chairs (priced) <input id="bChairs" type="number" min="1" ${RO?'disabled':''}></label>`+
-    `<p class="delta" id="bChairsNote" hidden><span id="bChairsNoteTxt"></span> <button type="button" class="tbtn" id="bChairsUse">Use layout count</button></p>`+
+    `<label class="pfield">Menu package<select id="bPkg" ${CAN_CREATE && !RO?'':'disabled'}>${opts}</select></label>`+
+    `<label class="pfield">Guests / plates <input id="bGuests" type="number" min="0" value="${PRICING.guests!=null?PRICING.guests:''}" max="${+CAPS.guests||''}" ${RO?'disabled':''}></label>`+
+    `<label class="pfield">Chairs (priced) <input id="bChairs" type="number" min="0" max="${+CAPS.chairs||''}" ${RO?'disabled':''}></label>`+
+    `<p class="delta" id="bChairsNote" hidden><span id="bChairsNoteTxt"></span> <button type="button" class="tbtn" id="bChairsUse" ${RO?'disabled':''}>Use layout count</button></p>`+
     `<div class="delta" id="pkgDelta"></div>`;
   const bc=$('#bChairs'); if(bc) bc.addEventListener('change',()=>{ if(bc.value!=='') setQuoteChairs(bc.value); });
-  const bu=$('#bChairsUse'); if(bu) bu.addEventListener('click',()=>{ const n=+($('#bChairsNote').dataset.n||0); if(n) setQuoteChairs(n); });
+  const bu=$('#bChairsUse'); if(bu) bu.addEventListener('click',()=>{ const n=+($('#bChairsNote').dataset.n||0); if(n) setQuoteChairs(n, true); });
   syncChairsPanel();
   const sel=$('#bPkg'); if(sel) sel.addEventListener('change',onPickPackage);
   const g=$('#bGuests'); if(g){
-    g.addEventListener('input',()=>{ PRICING.guests = g.value===''?null:Math.max(0,parseInt(g.value,10)||0); renderPrice(); });
+    g.addEventListener('input',()=>{ if(RO) return; PRICING.guests = g.value===''?null:Math.max(0,parseInt(g.value,10)||0); if(PRICING.guests>CAPS.guests) PRICING.guests=CAPS.guests; renderPrice(); });
     // persist on blur so the guest count isn't lost (kept on the quote's client, where the quote screen reads it)
-    g.addEventListener('change', persistGuests);
+    g.addEventListener('change', ()=>{ const v=parseInt(g.value,10); if(v>0){ const c=typedCap(v, CAPS.guests); if(c!==v) g.value=c; } persistGuests(); });
   }
 }
 // QA-B27 review: re-label the package options when "Hide amounts" is switched (shell-b-privacy.js toggles html.hb-priv-on)
@@ -509,10 +513,44 @@ try{ let _privWas=document.documentElement.classList.contains('hb-priv-on');
   new MutationObserver(()=>{ const on=document.documentElement.classList.contains('hb-priv-on'); if(on===_privWas) return; _privWas=on;
     if($('#bPkg')){ try{ buildMenuControls(); }catch(e){} } }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 }catch(e){}
+// R305: the head count as it was before this page changed it. Guests / chairs typed on a sent or approved quote reach the
+// client record at once, so "Keep quote" (syncQuotePricingNow) must be able to put them back.
+let _sizingBefore=null;
+function noteSizingBefore(patch){
+  if(_sizingBefore || !patch || !('guests' in patch || 'chairs' in patch || 'chairsManual' in patch)) return;
+  const c=currentClient||{}; _sizingBefore={ guests:c.guests==null?null:c.guests, chairsManual:!!c.chairsManual };
+}
+// "Keep quote": plates, chairs and head count go back to what the quote is priced with, so the panel shows the quote's own
+// price and the next save does not ask again. A head count somebody else saved meanwhile is left alone.
+async function keepQuoteSizing(pr){
+  if(!pr || !window.HelmSizing) return;
+  const was=_sizingBefore; _sizingBefore=null;
+  if(pr.guests!=null && pr.guests!==''){ PRICING.guests=+pr.guests; const g=$('#bGuests'); if(g) g.value=PRICING.guests; }
+  const mine=(currentClient||{}).guests, keep=pr.chairs==null||pr.chairs===''?-1:+pr.chairs;   // 0 = the quote has no chairs (R307)
+  const back=c=>{
+    const p={};
+    if(was && c.guests===mine && c.guests!==was.guests) p.guests=was.guests;
+    let out=HelmSizing.merge(c, p);
+    if((keep>0 || (keep===0 && pr.chairsManual)) && HelmSizing.quoteChairs(out, pr, null)!==keep){
+      const auto=HelmSizing.defaultChairs(out.guests)===keep;
+      out=HelmSizing.merge(out, { chairs:keep, chairsManual:!auto || !!(was && was.chairsManual) });
+    }
+    return out;
+  };
+  const had=JSON.stringify(currentClient||{}); currentClient=back(currentClient||{});
+  if(JSON.stringify(currentClient)!==had){ try{ await saveClientFields(back); }catch(e){ /* the quote's price itself is untouched */ } }
+  renderPrice(); syncChairsPanel();
+}
 // R8: write a sizing patch (guests / chairs / tables / hall L×B) onto the quote's client record —
 // the same record the quote flow reads, so both screens show one set of numbers.
-async function persistSizing(patch){
-  if(!currentQuoteId || !window.HelmSizing) return;
+// R307: 0 chairs typed on the quote = the venue gives them, none are charged. Drawing seats on the floor never changes that;
+// only a chairs number typed for the price does (typed = true).
+function quoteHasNoChairs(){ const c=currentClient||{}, f=('chairsManual' in c) ? c : (currentPricing||{});
+  return !!(currentQuoteId && f.chairsManual && f.chairs!=null && f.chairs!=='' && +f.chairs===0); }
+async function persistSizing(patch, typed){
+  if(RO || !currentQuoteId || !window.HelmSizing) return;
+  if(!typed && patch && quoteHasNoChairs()){ patch=Object.assign({}, patch); delete patch.chairs; delete patch.chairsManual; }
+  noteSizingBefore(patch);
   try{ currentClient = HelmSizing.merge(currentClient, patch);
     await saveClientFields(c => HelmSizing.merge(c, patch)); }
   catch(e){ /* non-fatal */ }
@@ -541,7 +579,7 @@ window.HelmBuilderVenue = {
   // the venue picker warns on the CURRENT layout: generator vs the venue's generator rule, DJ vs curfew, seats vs capacity
   layout: () => ({ items: (store && store.items) || [], seats: sumSeats((store && store.items) || []) }),
   async link(v){
-    if(!currentQuoteId) return;
+    if(RO || !currentQuoteId) return;
     currentClient = Object.assign({}, currentClient || {}, v
       ? { venueId: v.id, venueName: v.name, setting: v.setting === 'outdoor' ? 'outdoor' : (v.setting === 'both' ? 'both' : 'indoor'),
           // 0096: the venue's full size (ft) is kept for reference; hallLen/hallWid stay the usable area
@@ -565,8 +603,9 @@ window.HelmBuilderVenue = {
   },
 };
 async function persistGuests(){
-  if(!currentQuoteId || PRICING.guests==null) return;
+  if(RO || !currentQuoteId || PRICING.guests==null) return;
   const gp = { guests: PRICING.guests };
+  noteSizingBefore(gp);
   try{ currentClient = window.HelmSizing ? HelmSizing.merge(currentClient, gp) : Object.assign({}, currentClient, gp);
     await saveClientFields(c => window.HelmSizing ? HelmSizing.merge(c, gp) : Object.assign(c, gp)); }
   catch(e){ /* non-fatal */ }
@@ -580,7 +619,7 @@ async function persistGuests(){
 // already set on the quote (discount, coupon, place-of-supply, rates) are kept.
 let _syncTimer=null, _lastAutoOther=null;
 function syncQuotePricing(){
-  if(!currentQuoteId) return;
+  if(RO || !currentQuoteId) return;
   clearTimeout(_syncTimer);
   _syncTimer=setTimeout(()=>{ syncQuotePricingNow(); }, 600);
 }
@@ -588,13 +627,14 @@ function syncQuotePricing(){
 // the page while a debounced write is still pending — that write would be lost).
 // R9: the exact pricing object the builder writes to the quote — also what the right panel totals,
 // so the panel, the flow, quotes.html, the booklet and the D8 server all price the same object.
+function eventGuests(){ const n=+((currentClient||{}).guests); return isFinite(n) && n>0 ? Math.round(n) : 0; }
 function quotePricingNow(){
   currentPricing = currentPricing || {};
   const oi = BPStore.pricing.fromItems(store.items, PRICING.assetPrices);
   // R8b: the quote's ONE chairs value prices chairs (typed, else 70% of guests) — the layout count never overrides it
   const chairsManual = HelmSizing.isChairsManual(currentClient, currentPricing);   // R9: client flag authoritative
   const chairs = quoteChairsNow();
-  const guests = PRICING.guests!=null ? PRICING.guests : chairs;
+  const guests = PRICING.guests!=null ? PRICING.guests : (eventGuests() || chairs);   // an empty box = the event's guest count
   const platePrice = PRICING.menuPlatePrice!=null ? PRICING.menuPlatePrice
                     : (currentPricing.platePrice!=null?currentPricing.platePrice:PRICING.platePrice);
   const auto = oi.objectsCost + (+PRICING.layoutBase||0);
@@ -622,21 +662,47 @@ function quotePricingNow(){
 // "Update quote (new version)" saves a new quotation version (save_quotation_version; the client must approve again) /
 // "Keep quote" leaves the quote's price exactly as it is. Drafts keep the old live sync.
 let _repricePending=null, _repriceTold=false;
+// R307: the stored price as this page last read or wrote it. A price a teammate changed since is never overwritten: nothing is
+// saved, their numbers come into the panel and the planner is told (the floor plan itself is saved apart from the price).
+let _quoteSeen=null, _syncBusy=Promise.resolve();
+const PRICE_CHANGED_MSG='This quote was changed elsewhere while the plan was open. Nothing was overwritten: their price is kept and yours was not saved. Your floor plan is safe. Check the price, then save again if this plan should change it.';
+function notePriceSeen(pr){ _quoteSeen = pr && typeof pr==='object' ? JSON.parse(JSON.stringify(pr)) : {}; }
+function priceMoved(latest){ const G=window.HelmRepriceGuard; return G && G.moved && _quoteSeen ? G.moved(_quoteSeen, (latest&&latest.pricing)||{}) : []; }
+// take the teammate's price into this page: plates, chairs, plate rate and package as the quote has them now
+async function takeQuotePrice(latest){
+  currentPricing=latest.pricing||{}; notePriceSeen(currentPricing); if(latest.client) currentClient=latest.client;
+  _sizingBefore=null; _repricePending=null; PRICING.menuPlatePrice=null;
+  try{ const plan=await BPStore.plan.get(currentQuoteId), name=(plan&&plan.menu_template)||currentPricing._packageName||null;
+    if(plan && plan.menu_template) pkgCleared=false;
+    const pk=pkgFromQuoteName(PRICING.packages, name); PRICING.menuPackageName=pk?pk.name:name; PRICING.appliedPkgId=pk?pk.id:'';
+    buildMenuControls(); }catch(_){ /* the package name is only shown; the price comes from the quote */ }
+  await keepQuoteSizing(currentPricing);
+}
 async function syncQuotePricingNow(opts){
-  if(!currentQuoteId) return false;
+  if(RO || !currentQuoteId) return false;
   clearTimeout(_syncTimer);
   const interactive = !!(opts && opts.interactive);
+  const before=_syncBusy; let done; _syncBusy=new Promise(r=>{ done=r; }); await before;   // R307: one at a time, so our own write is never taken for a teammate's
+  const changedElsewhere = async q=>{ await takeQuotePrice(q);
+    if(interactive) await BPUI.alert(PRICE_CHANGED_MSG,{ title:'This quote was changed elsewhere' }); else BPUI.toast(PRICE_CHANGED_MSG,{ type:'info', timeout:12000 });
+    return 'changed'; };
     try{
       // refetch the latest saved pricing (discount/coupon/rates may have changed in quotes.html since
       // this page opened) and write back conditioned on its updated_at, so nothing is clobbered
       let expectedUpdatedAt = null, latest = null;
-      try{ latest = await BPStore.quotes.get(currentQuoteId);
-        if(latest){ currentPricing = latest.pricing || currentPricing; expectedUpdatedAt = latest.updatedAt || null; } }catch(_){}
+      latest = await BPStore.quotes.get(currentQuoteId);   // R307: not readable = not saved (the write below would have had nothing to compare with)
+      if(!latest) throw new Error('This quote could not be read, so its price was not saved. Please try again.');
+      currentPricing = latest.pricing || currentPricing; expectedUpdatedAt = latest.updatedAt || null;
       const p = quotePricingNow();
       const t = BPStore.pricing.quoteTotal(p);
       // C3: never drop / change the quote's own tax snapshot (country, currency, ...) from the builder
       const pricing = BPStore.tax.preserveSnapshot(currentPricing, Object.assign({}, p, { computed:t, total:t.total, client: currentClient }));
       const G = window.HelmRepriceGuard;
+      // R307: a draft is priced live, so a teammate's discount simply stays (we start from the latest price above) - only a number
+      // we would write differently stops the save. A quote the client has: any change since we read it stops it.
+      { const theirs = priceMoved(latest);
+        if(theirs.length && (interactive && G.committed(latest) || theirs.some(k=>k!=='total' && !G.samePrice(pricing, currentPricing, k)))) return await changedElsewhere(latest);
+        notePriceSeen(latest.pricing); }
       if(G && G.committed(latest || Object.assign({}, currentQuoteRow||{}, { approvalStatus: currentQuoteGuard.sent ? 'sent' : (currentQuoteGuard.approved ? 'approved' : '') }))){
         const d = G.diff(currentPricing, pricing);
         if(d.changed){
@@ -648,28 +714,36 @@ async function syncQuotePricingNow(opts){
           }
           const approved = !!(latest && (latest.approvalStatus==='approved' || latest.approvalStatus==='paid' || latest.status==='confirmed')) || currentQuoteGuard.approved;
           const go = await BPUI.confirm(G.message(d, inr)+' '+(approved
-              ? 'Updating saves a new quotation version, and the client must approve the new price again (payments pause until then).'
+              ? 'Updating saves a new quotation version, and the client must approve the new price again (payments already made stay as they are).'
               : 'Updating saves a new quotation version; send the client the updated quote afterwards.')+' Keep quote leaves the price exactly as it is.',
-            { title: approved ? 'Client approval will go stale' : 'Layout changes the quote', okLabel:'Update quote (new version)', cancelLabel:'Keep quote' });
+            { title: approved ? 'Client approval will go stale' : 'Layout changes the quote', okLabel:'Update quote (new version)', cancelLabel:'Keep quote', reveal:true });   // reveal: both amounts are readable here even while 'Hide amounts' is on
           _repricePending = null;
-          if(!go){ toast('Quote kept at '+inr(d.totalFrom)+' - only the layout was saved.'); return 'kept'; }
+          if(!go){ await keepQuoteSizing(currentPricing); toast('Quote kept at '+inr(d.totalFrom)+' - only the layout was saved.'); return 'kept'; }
+          // R307: the question can stay open for minutes - look once more: price, approval or booking moved = save nothing
+          const now = await BPStore.quotes.get(currentQuoteId);
+          if(!now) throw new Error('This quote could not be read, so its price was not saved. Please try again.');
+          if(priceMoved(now).length || ['status','approvalStatus','lifecycleStage'].some(k=>(now[k]||'')!==((latest&&latest[k])||''))) return await changedElsewhere(now);
           const r = await BPStore.quotationVersions.save(currentQuoteId, pricing);
-          currentPricing = pricing; _lastAutoOther = pricing.otherAuto;
+          notePriceSeen(Object.assign({}, pricing, r && r.total!=null ? { total:r.total } : {}));
+          currentPricing = pricing; _lastAutoOther = pricing.otherAuto; _sizingBefore=null;
           updateQuoteBadge && updateQuoteBadge();
           toast('Quote updated - saved as '+((r&&r.label)||'a new version')+(approved?'. The client must approve the new price.':'.'));
           return true;
         }
       }
-      await BPStore.quotes.updateMeta(currentQuoteId, { pricing }, expectedUpdatedAt);
-      currentPricing = pricing; _lastAutoOther = pricing.otherAuto;
+      const row = await BPStore.quotes.updateMeta(currentQuoteId, { pricing }, expectedUpdatedAt);
+      notePriceSeen((row && row.pricing) || pricing);
+      currentPricing = pricing; _lastAutoOther = pricing.otherAuto; _sizingBefore=null;
       updateQuoteBadge && updateQuoteBadge();
       return true;
     }catch(e){ /* non-fatal */ if(interactive) toast((window.BPUI&&BPUI.friendlyError)?BPUI.friendlyError(e,{action:'update the quote price'}):'Couldn\u2019t update the quote price \u2014 please try again.'); return false; }
+    finally{ done(); }
 }
 // r19: "No package / decide later" was picked - the quote's synced pricing drops the package name it was priced
 // with (pricing._packageName), so reopening the builder does not show the old package again (QA-B10)
 var pkgCleared=false;
 async function onPickPackage(){
+  if(RO) return;
   const tid=$('#bPkg').value;
   const prev={ id:PRICING.appliedPkgId, plate:PRICING.menuPlatePrice, name:PRICING.menuPackageName };
   // r19 (0211): "No package…" un-applies the package (clear_menu_template): the plan forgets it and its plate price,
@@ -686,9 +760,20 @@ async function onPickPackage(){
     toast('No package for now — catering uses your default plate price');
     renderAll(); syncQuotePricing(); return;
   }
+  const pkg=(PRICING.packages||[]).find(p=>p.id===tid);
+  // R305: applying a package replaces the event's dish list - ask first, like the menu page and the quote flow do
+  if(currentQuoteId){
+    let dishes=null; try{ dishes=(await BPStore.eventMenu.list(currentQuoteId))||[]; }catch(e){ dishes=null; }   // could not read = ask anyway
+    const n=dishes?dishes.length:0, back=()=>{ const sel=$('#bPkg'); if(sel) sel.value=prev.id||''; };
+    if(!$('#bPkg') || $('#bPkg').value!==tid) return;                                                              // another pick came in meanwhile
+    if(!dishes || n){
+      const go=await BPUI.confirm('Apply \u201c'+(pkg?pkg.name:'this package')+'\u201d? This replaces the '+(n?n+' dish'+(n===1?'':'es'):'dishes')+' chosen for this event with the package\u2019s dishes. Undo does not bring them back.',
+        {title:'Replace the dishes?',okLabel:'Replace dishes',cancelLabel:'Keep my dishes',danger:true});
+      if(!go){ back(); return; }
+    }
+  }
   pkgCleared=false;
   PRICING.appliedPkgId=tid;
-  const pkg=(PRICING.packages||[]).find(p=>p.id===tid);
   PRICING.menuPlatePrice = pkg ? pkg.price_per_plate : null;
   PRICING.menuPackageName = pkg ? pkg.name : null;
   // persist to the event's plan so the quote screen shows the same package + price
@@ -739,18 +824,18 @@ function renderPrice(){
     + (m.discount>0 ? `<div class="prow"><span>Discount</span><span class="amt">− ${inr(m.discount)}</span></div>` : '')
     + `<div class="prow"><span>${esc(BPStore.tax.resolve(PRICING).name)}${m.taxInclusive?' (included)':''} <span class="q">${m.gstPct}%</span></span><span class="amt">${inr(m.gst)}</span></div>` : '';
   const pd=priceDisp(), chk=$('#hidePriceChk'); if(chk) chk.checked=pd.hidden;
-  if(pd.hidden) renderManualPrice(box, pd);
+  if(pd.hidden) renderManualPrice(box, m.total);
   else box.innerHTML = rows + tax +
     `<div class="prow total"><span>Total</span><span class="amt">${inr(m.total)}</span></div>`;
-  const gd=$('#bGuests'); if(gd && document.activeElement!==gd) gd.placeholder = m.chairs+' (= chairs)';
+  const gd=$('#bGuests'); if(gd && document.activeElement!==gd) gd.placeholder = currentQuoteId && eventGuests() ? eventGuests()+' (= guests)' : m.chairs+' (= chairs)';
   const d=$('#pkgDelta'); if(d) d.innerHTML=`Seats in layout: <b>${esc(sumSeats(store.items))}</b> · plates billed: <b>${m.guests}</b>`;
 }
 
 
-/* ---- hide-price mode: per-item calculations hidden, the planner types ONE amount ----
+/* ---- hide-price mode: per-item calculations hidden, only the quote's real total is shown ----
    store.priceDisplay = { hidden, manualAmount } — saved in the layout doc (serialize) and in the quote's
-   pricing JSON (quotePricingNow → priceDisplay). Display only: pricing.computed / total are still calculated
-   (server pricing authority) so nothing downstream loses the real numbers. */
+   pricing JSON (quotePricingNow → priceDisplay). Display only. R305: manualAmount (an amount typed here before) never
+   changed the quote and is no longer asked for or shown; a stored one is kept as it is. */
 function priceDisp(x){ const T=window.HelmBuilderTools; const src=x!==undefined?x:store.priceDisplay;
   return T ? T.normPriceDisplay(src) : { hidden:!!(src&&src.hidden===true), manualAmount:null }; }
 function setPriceDisplay(patch){
@@ -758,21 +843,13 @@ function setPriceDisplay(patch){
   try{ dirty.mark(); if(typeof scheduleDraft==='function') scheduleDraft(); }catch(_){}
   syncQuotePricing();
 }
-function renderManualPrice(box, pd){
-  const cur=box.querySelector('#manualAmt');
-  if(cur && document.activeElement===cur) return;            // never rebuild under the planner's cursor
+function renderManualPrice(box, total){
   box.textContent='';
-  const wrap=document.createElement('div'); wrap.className='pmanual';
-  const lb=document.createElement('label'); lb.htmlFor='manualAmt'; lb.textContent='Event price (shown instead of the breakdown)';
-  const inp=document.createElement('input'); inp.type='number'; inp.id='manualAmt'; inp.min='0'; inp.step='1'; inp.inputMode='decimal';
-  inp.placeholder='Enter the amount'; inp.disabled=!!RO; if(pd.manualAmount!=null) inp.value=String(pd.manualAmount);
-  inp.addEventListener('change',()=>{ const v=inp.value.trim(); setPriceDisplay({ manualAmount: v==='' ? null : +v }); renderPrice(); });
-  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
   const tot=document.createElement('div'); tot.className='prow total';
   const a=document.createElement('span'); a.textContent='Total'; const b=document.createElement('span'); b.className='amt';
-  b.textContent = pd.manualAmount!=null ? inr(pd.manualAmount) : '—'; tot.append(a,b);
+  b.textContent=inr(total); tot.append(a,b);
   const note=document.createElement('div'); note.className='pnote'; note.textContent='Item-by-item prices are hidden. Untick “Hide price breakdown” to see them again.';
-  wrap.append(lb, inp, note); box.append(wrap, tot);
+  box.append(tot, note);
 }
 
 /* ---------------------------------------------------------------- store */
@@ -826,27 +903,51 @@ function markDirty(){ if(savedSig!==null && docSig()===savedSig){ dirty.clean();
    never replaces a saved version — on reload the planner is asked whether to restore it. ---- */
 let draftReady=false, draftT=null;
 const draftKey = id=>'bps.draft.'+userKey()+'.'+id;
-function clearDraft(){ clearTimeout(draftT); try{ if(currentQuoteId) localStorage.removeItem(draftKey(currentQuoteId)); }catch{} }
+function clearDraft(){ if(RO) return; clearTimeout(draftT);   // view only (also while looking through versions) never drops the safety copy
+  try{ if(currentQuoteId) localStorage.removeItem(draftKey(currentQuoteId)); }catch{} }
 function scheduleDraft(){
   if(RO || !currentQuoteId || !draftReady) return;
   clearTimeout(draftT);
-  draftT=setTimeout(()=>{ try{
+  draftT=setTimeout(writeDraftNow, 3000);
+}
+// → true when the copy is in the browser
+function writeDraftNow(){
+  if(RO || !currentQuoteId || !draftReady) return false;
+  clearTimeout(draftT);
+  // a hall size being tried in the classic dialog is not the plan yet: a copy made now would squash the items when restored
+  if(hallOnTrial()){ draftT=setTimeout(writeDraftNow, 3000); return false; }
+  try{
     const s=JSON.stringify({ savedAt:new Date().toISOString(), baseVersion:currentVersionNo, name:($('#projName').value||'').slice(0,120), data:serialize() });
-    if(s.length<=2000000) localStorage.setItem(draftKey(currentQuoteId), s);
-  }catch{} }, 3000);
+    if(s.length<=2000000){ localStorage.setItem(draftKey(currentQuoteId), s); return true; }
+  }catch{}
+  return false;
 }
 function readDraft(id){ try{ const d=JSON.parse(localStorage.getItem(draftKey(id))||'null');
   return d && d.data && Array.isArray(d.data.items) ? d : null; }catch{ return null; } }
 async function offerDraftRestore(){
-  const d=draftToRestore; draftToRestore=null; draftReady=true;
-  if(!d || RO || +d.baseVersion!==+currentVersionNo) { if(d) clearDraft(); return; }
+  const d=draftToRestore; draftToRestore=null; draftReady=!RO;
+  if(!d || RO) return;                            // view only: nothing can be restored here, the copy stays for the next normal visit
   if(layoutSig(d.data.items,d.data.margins,d.data.venue,d.data.scale&&d.data.scale.worldFt?{w:d.data.scale.worldFt.w,h:d.data.scale.worldFt.h}:WORLD,d.name)===docSig()){ clearDraft(); return; }
+  // R305: made on another version than the one on screen (a teammate saved meanwhile): never thrown away - it becomes the
+  // kept copy with "Put my changes back / Discard copy" on the bar. No room for it in the browser: ask right now instead.
+  if(+d.baseVersion!==+currentVersionNo && moveDraftToCopy(d)) return;
+  await new Promise(r=>setTimeout(r,200));   // the page's loading veil comes up 150 ms after start: on a fast load it landed on top of this question
   let go=false; try{ go=await BPUI.confirm('An unsaved draft of this quote from '+BPStore.fmtDateTime(d.savedAt)+' was found in this browser (it was never saved to the server). Restore it? Your saved versions are not changed until you press Save.',{title:'Restore unsaved draft?',okLabel:'Restore draft',cancelLabel:'Discard draft'}); }catch{}
   if(!go){ clearDraft(); return; }
-  applyLayout(d.data); if(d.name) $('#projName').value=d.name;
+  const stored=savedSig; applyLayout(d.data); if(d.name) $('#projName').value=d.name;
+  savedSig=stored;   // R305: the stored version stays the baseline, so "Saved" never shows for a draft the server does not have
   // dev pass 3: a restored draft lives only in this browser - it must read "Unsaved changes" until Save,
   // even if a late load step re-baselines the page.
   draftRestored=true; markDirty(); dirty.mark(); renderSaveState('dirty'); toast('Draft restored — press Save to keep it');
+}
+// an unsaved draft of another version → the next free kept-copy slot of this quote (no second copy is ever overwritten)
+function moveDraftToCopy(d){
+  const id=currentQuoteId, raw=JSON.stringify(d); let free=null;
+  for(let i=0;i<9 && !free;i++){ const k=conflictSlot(id,i); try{ if(localStorage.getItem(k)===null) free=k; }catch{ return false; } }
+  if(!free) return false;
+  clearDraft();                                   // first: a full browser store has room for one copy, not two
+  try{ localStorage.setItem(free, raw); return true; }
+  catch{ try{ localStorage.setItem(draftKey(id), raw); }catch{} return false; }
 }
 // the document now matches what's stored (just opened or saved). Pass the signature captured when the
 // save STARTED so edits made while it was in flight keep the page dirty.
@@ -891,7 +992,7 @@ function applyReadonly(role, customMsg){
   RO = true;
   // r20-coord: also the name / venue capacity / guests inputs, "Save & back to quote" and "Save as template"
   // (shown later by studio-templates.js, which checks B.ro() too) - a view-only role changes nothing here
-  ['saveBtn','clearBtn','customBtn','importBtn','undoBtn','redoBtn','hidePriceChk','projName','capInput','bGuests','backToFlowBtn','st_saveBtn'].forEach(id=>{ const b=$('#'+id); if(b) b.disabled=true; });
+  ['saveBtn','clearBtn','customBtn','importBtn','undoBtn','redoBtn','hidePriceChk','projName','capInput','bGuests','bPkg','bChairs','bChairsUse','backToFlowBtn','st_saveBtn'].forEach(id=>{ const b=$('#'+id); if(b) b.disabled=true; });
   { const sb=$('#st_saveBtn'); if(sb) sb.hidden=true; }
   const tb=$('#toolbox'); if(tb){ tb.style.pointerEvents='none'; tb.style.opacity='.45';
     tb.querySelectorAll('.tool').forEach(t=>{ t.tabIndex=-1; t.setAttribute('aria-disabled','true'); }); }
@@ -957,7 +1058,27 @@ const uLabel = () => store.grid.unit==='m' ? 'm' : 'ft';
 /* ===================================================================
    HISTORY  (undo / redo)
    =================================================================== */
-function snapshot(){ return JSON.stringify(store.items); }
+// R305: the hall travels with the items - Create layout, a template with its own size and the classic dialog change both in
+// one step, so Undo must bring both back (the old plan in a smaller hall was squashed against the walls on Save).
+function snapshot(){ return JSON.stringify({ items:store.items, w:WORLD.w, h:WORLD.h, margins:store.margins||null, venue:store.venue||null }); }
+function restoreSnapshot(json){
+  const s=JSON.parse(json), from={ w:WORLD.w, h:WORLD.h }, v=s.venue||{}, cur=store.venue||{};
+  store.items=s.items;
+  const hallMoved = s.w!==from.w || s.h!==from.h;
+  if(!hallMoved && JSON.stringify(v.room||null)===JSON.stringify(cur.room||null)) return false;   // margins / capacity typed since are kept
+  WORLD.w=s.w; WORLD.h=s.h;
+  store.venue=Object.assign({}, v, { capacity: cur.capacity!=null ? cur.capacity : null });
+  if(hallMoved){ if(s.margins) store.margins=s.margins; updateDimsLabel(); sizeCanvas(); keepQuoteHall(from); }
+  return hallMoved;
+}
+// the quote's hall size was written together with the layout that is undone / redone: it follows the floor again
+let _hallT=null;
+function keepQuoteHall(from){
+  const c=currentClient||{}; if(RO || !currentQuoteId) return;
+  if(!_hallT && !(+c.hallLen===from.w && +c.hallWid===from.h)) return;   // a size typed elsewhere is not ours to change
+  clearTimeout(_hallT); _hallT=setTimeout(flushQuoteHall, 600);
+}
+async function flushQuoteHall(){ if(!_hallT) return; clearTimeout(_hallT); _hallT=null; await persistSizing({ hallLen:WORLD.w, hallWid:WORLD.h }); }
 let historyBase = null;              // JSON of the last committed state (what's on screen now)
 // call whenever the document is (re)established fresh — nothing to undo before this
 function resetHistory(){ historyBase = snapshot(); store.past.length=0; store.future.length=0; syncHistoryButtons(); }
@@ -982,9 +1103,9 @@ function undo(){
   if(!store.past.length) return;
   store.future.push(historyBase);              // current state → redo stack
   historyBase = store.past.pop();              // previous state → current
-  store.items = JSON.parse(historyBase);
+  const hallMoved = restoreSnapshot(historyBase);
   ensureSelectionValid();
-  syncHistoryButtons(); renderAll(); markDirty(); scheduleAutosave();
+  syncHistoryButtons(); renderAll(); if(hallMoved) fitView(); markDirty(); scheduleAutosave();
   toast('Undo');
 }
 function redo(){
@@ -992,9 +1113,9 @@ function redo(){
   if(!store.future.length) return;
   store.past.push(historyBase);
   historyBase = store.future.pop();
-  store.items = JSON.parse(historyBase);
+  const hallMoved = restoreSnapshot(historyBase);
   ensureSelectionValid();
-  syncHistoryButtons(); renderAll(); markDirty(); scheduleAutosave();
+  syncHistoryButtons(); renderAll(); if(hallMoved) fitView(); markDirty(); scheduleAutosave();
   toast('Redo');
 }
 function ensureSelectionValid(){
@@ -1970,6 +2091,7 @@ function alignSelection(mode){
 }
 function renderInspector(){
   const box=$('#inspector'); const it=selected();
+  { const rp=$('#rightPanel'); if(rp) rp.classList.toggle('item-on', store.selectedIds.length>0); }   // R305: the fields get the panel's height, the price list scrolls away above (builder.css)
   if(store.selectedIds.length>1){ renderMultiInspector(box); return; }
   if(!it){
     box.innerHTML=`<div class="empty">
@@ -2024,14 +2146,6 @@ function renderInspector(){
         <span>id</span> ${esc(it.id)}<br>
         <span>area</span> ${Math.round(it.width*it.height)} ft² &nbsp; · &nbsp; <span>footprint</span> ${fmtU(it.width)}×${fmtU(it.height)} ${u}
       </div>
-      <div class="modelrow">
-        <label for="f_model">3D model (.glb / .gltf URL)</label>
-        <div class="modelin">
-          <input type="text" id="f_model" placeholder="Paste a .glb link (Sloyd, Meshy, Tripo…)" value="${escapeHtml(it.properties&&it.properties.model?it.properties.model:'')}">
-          <button type="button" id="b_model_clear" title="Remove custom model" aria-label="Remove custom model">✕</button>
-        </div>
-        <small>Renders in 3D View. Any glTF/GLB works — export from Sloyd, Meshy, Tripo3D, or a HF space.</small>
-      </div>
     </div>
     <div class="ibtns">
       <button type="button" id="b_dup">⧉ Duplicate</button>
@@ -2049,7 +2163,7 @@ function renderInspector(){
 function renderTypeSpecific(it){
   if(it.type==='seatblock'||it.type==='chairrow'){
     const seats=(it.properties.rows||1)*(it.properties.cols||1);
-    const pitch=it.properties.pitch||round1(Math.min(it.width/Math.max(1,it.properties.cols||1), it.height/Math.max(1,it.properties.rows||1)));
+    const pitch=seatSpacingFt(it);
     return `<div class="irow" style="margin-top:11px">
       <div class="ifield"><label for="f_rows">Rows</label><input type="number" id="f_rows" min="1" max="80" value="${Number(it.properties.rows)||1}"></div>
       <div class="ifield"><label for="f_cols">Cols / row</label><input type="number" id="f_cols" min="1" max="120" value="${Number(it.properties.cols)||1}"></div>
@@ -2057,7 +2171,7 @@ function renderTypeSpecific(it){
     </div>
     <div class="fwarn" id="f_seatwarn" role="alert" hidden></div>
     <div class="irow" style="margin-top:9px">
-      <div class="ifield"><label for="f_pitch">Spacing</label><div class="unit" data-u="${uLabel()}"><input type="number" id="f_pitch" step="0.1" min="1.4" value="${fmtU(pitch)}"></div></div>
+      <div class="ifield"><label for="f_pitch">Spacing</label><div class="unit" data-u="${uLabel()}"><input type="number" id="f_pitch" step="0.1" min="${fmtU(1.4)}" max="${fmtU(12)}" value="${fmtU(pitch)}"></div></div>
       <div class="ifield" style="flex:2"><div class="pitchnote">Chairs stay equidistant — rows/cols add or remove seats, the block resizes to keep the gap.</div></div>
     </div>`;
   }
@@ -2079,6 +2193,25 @@ function resizeSeatGrid(it){
   it.height = clamp(rows*p, 0.5, WORLD.h);
   it.x = clamp(it.x, 0, WORLD.w-it.width);
   it.y = clamp(it.y, 0, WORLD.h-it.height);
+}
+
+// R305: more / fewer rows change only the depth, more / fewer columns only the width, each at the gap the block has now.
+// (Using the stored spacing for both threw away a width or depth set by hand.)
+function resizeSeatAxis(it, key, n){
+  const p=it.properties, rows=Math.max(1,p.rows||1), cols=Math.max(1,p.cols||1);
+  const gapX=it.width/cols, gapY=it.height/rows, kept=clamp(p.pitch||2.4,1.4,12), byRow=key==='rows', max=byRow?WORLD.h:WORLD.w;
+  // a single row / column is only as deep as a chair: its next one takes the block's chair spacing
+  let gap = byRow ? (rows>1 ? gapY : (cols>1 ? gapX : kept)) : (cols>1 ? gapX : (rows>1 ? gapY : kept));
+  if((byRow?it.height:it.width)>=max-0.01 && kept>gap) gap=kept;      // it was squeezed against the hall: back to its own spacing
+  p[key]=n;
+  const full=Math.round(n*gap*1e4)/1e4, size=clamp(full,0.5,max);
+  if(byRow){ it.height=size; it.y=clamp(it.y,0,WORLD.h-it.height); } else { it.width=size; it.x=clamp(it.x,0,WORLD.w-it.width); }
+  if(size===full) p.pitch=seatSpacingFt(it);
+}
+// the chair spacing shown in the Inspector: the stored one while the block still has it, else what the block really measures
+function seatSpacingFt(it){
+  const now=seatPitchFt(it), p=it.properties.pitch;
+  return p && Math.abs(p-now)<0.06 ? p : round1(now);
 }
 
 function wireInspector(it){
@@ -2110,7 +2243,7 @@ function wireInspector(it){
   // never let an empty/0 value collapse the block — it just shows a warning and reverts).
   const seatWarn=$('#f_seatwarn');
   function showWarn(msg){ if(seatWarn){ seatWarn.textContent=msg; seatWarn.hidden=!msg; } }
-  function seatField(id, opts, applyFn){
+  function seatField(id, opts, applyFn, sizeFn){
     const e=$('#'+id); if(!e) return;
     const parse=v=> opts.int ? parseInt(v,10) : parseFloat(v);
     const bad=v=> v.trim()==='' || isNaN(parse(v)) || parse(v)<opts.min;
@@ -2122,14 +2255,14 @@ function wireInspector(it){
       // lock the current spacing from the pre-change geometry so row/col edits keep the gap
       if(it.properties.pitch==null) it.properties.pitch=round1(Math.min(
         it.width/Math.max(1,it.properties.cols||1), it.height/Math.max(1,it.properties.rows||1)));
-      applyFn(n); resizeSeatGrid(it); showWarn(''); commit(); renderAll();
+      applyFn(n); (sizeFn||resizeSeatGrid)(it); showWarn(''); commit(); renderAll();
     };
     e.addEventListener('change', commitField);
     e.addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); e.blur(); } });
   }
-  seatField('f_rows', {min:1,max:80,int:true,msg:'Rows must be at least 1.'},   n=> it.properties.rows=n);
-  seatField('f_cols', {min:1,max:120,int:true,msg:'Columns must be at least 1.'}, n=> it.properties.cols=n);
-  seatField('f_pitch',{min:1.4,max:12,int:false,msg:'Spacing must be at least 1.4 ft.'}, n=> it.properties.pitch=fromU(n));
+  seatField('f_rows', {min:1,max:80,int:true,msg:'Rows must be at least 1.'},   n=> resizeSeatAxis(it,'rows',n), ()=>{});
+  seatField('f_cols', {min:1,max:120,int:true,msg:'Columns must be at least 1.'}, n=> resizeSeatAxis(it,'cols',n), ()=>{});
+  seatField('f_pitch',{min:toU(1.4),max:toU(12),int:false,msg:'Spacing must be at least '+fmtU(1.4)+' '+uLabel()+'.'}, n=> it.properties.pitch=clamp(fromU(n),1.4,12));   // the limits are 1.4 - 12 ft, whatever the unit on screen
   if($('#f_seats'))num('f_seats',n=> it.properties.seats=clamp(Math.round(n),0,24));
   if($('#f_dia')) num('f_dia', n=>{ const d=clamp(fromU(n),1,WORLD.w); it.width=d; it.height=d; });
 
@@ -2205,7 +2338,7 @@ svg.addEventListener('pointerdown',e=>{
   const additive = e.shiftKey || e.metaKey || e.ctrlKey;
 
   if(RO){                                       // view-only: allow selecting/inspecting, no editing
-    if(objEl){ additive ? toggleSelection(objEl.dataset.id) : setSelection([objEl.dataset.id]); renderAll(); }
+    if(objEl){ const none=!store.selectedIds.length; additive ? toggleSelection(objEl.dataset.id) : setSelection([objEl.dataset.id]); renderAll(); if(none) revealInspector(); }
     else if(store.selectedIds.length){ clearSelection(); renderAll(); }
     return;
   }
@@ -2222,7 +2355,7 @@ svg.addEventListener('pointerdown',e=>{
     svg.setPointerCapture(e.pointerId); return;
   }
   if(objEl){
-    let id=objEl.dataset.id;
+    let id=objEl.dataset.id; const none=!store.selectedIds.length;
     if(additive){ toggleSelection(id); renderAll(); return; }   // shift/⌘-click toggles membership
     // R255: a pile of items - the SELECTED one is what moves, even when others lie on top of it; a plain click (no drag)
     // on the pile picks the next one in it, so every item can be reached
@@ -2232,7 +2365,7 @@ svg.addEventListener('pointerdown',e=>{
     if(under!=null) id=under;
     if(!isSelected(id)) setSelection([id]);                     // click a fresh object → select only it
     const p=svgPointFt(e), anchor=store.items.find(i=>i.id===id);
-    drag={mode:'move', start:p, moved:false, anchorId:id, next, px:e.clientX, py:e.clientY, off:{x:p.x-anchor.x, y:p.y-anchor.y},
+    drag={mode:'move', start:p, moved:false, none, anchorId:id, next, px:e.clientX, py:e.clientY, off:{x:p.x-anchor.x, y:p.y-anchor.y},
       group: selectedItems().map(it=>({id:it.id, ox:it.x, oy:it.y}))};
     svg.setPointerCapture(e.pointerId); renderAll(); return;
   }
@@ -2253,6 +2386,13 @@ function pileAt(e, topId){
 }
 let lastPointerDown=0;
 svg.addEventListener('pointerdown',()=>{ lastPointerDown=Date.now(); },true);
+// R305: the first click on an item brings its fields up - the price list above kept them below the screen. Only when they are
+// out of sight, never while a field in the panel is being used.
+function revealInspector(){
+  const p=$('#rightPanel'); if(!p || p.classList.contains('collapsed') || store.selectedIds.length!==1 || (p.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+  const head=Array.from(p.querySelectorAll('.panel-head')).pop(), top=head ? head.getBoundingClientRect().top-p.getBoundingClientRect().top : 0;
+  if(top>p.clientHeight*0.4) p.scrollTop+=top;
+}
 function keyboardSelect(objEl){
   const id=objEl.getAttribute('data-id'); if(id==null) return;
   if(store.selectedIds.length===1 && store.selectedId===id) return;
@@ -2334,13 +2474,14 @@ svg.addEventListener('pointermove',e=>{
 
 function endDrag(e){
   if(!drag) return;
-  const {moved,mode,additive}=drag;
+  const {moved,mode,additive,none}=drag;
   try{ svg.releasePointerCapture(e.pointerId); }catch(_){}
   if(mode==='marquee'){ if(!moved && !additive) clearSelection(); }
   else if(moved){ commit(); }
   else if(mode==='move' && drag.next!=null && e.type==='pointerup') setSelection([drag.next]);
   drag=null;
   renderAll();
+  if(mode==='move' && none && e.type==='pointerup') revealInspector();
 }
 svg.addEventListener('pointerup',endDrag);
 svg.addEventListener('pointercancel',endDrag);
@@ -3515,7 +3656,7 @@ function generateVariants(oIn){
   return variants;
 }
 
-// R9: a chairs value must be a whole number ≥ 1 (empty = 70% of guests). 0 is rejected with a clear message.
+// R9: seats to DRAW must be a whole number ≥ 1 (empty = 70% of guests). 0 is rejected with a clear message. (R307: the quote's priced chairs may be 0.)
 const CHAIRS_MIN_MSG='Chairs must be at least 1 — clear the field to use 70% of guests.';
 function chairsOk(v){ if(v===0){ toast(CHAIRS_MIN_MSG); return false; } return true; }
 function readCustomForm(){
@@ -3556,7 +3697,7 @@ function runCustomGenerate(){
   o.bars=clampCap(o.bars,CAPS.bars); o.trucks=clampCap(o.trucks,CAPS.trucks); o.booths=clampCap(o.booths,CAPS.booths);
   o.rest=clampCap(o.rest,CAPS.rest); o.exits=clampCap(o.exits,CAPS.exits);
   if(applyRoomFromForm(o)===false) return;               // invalid hall dimension → abort (message already shown)
-  sizeCanvas(); renderAll(); fitView();                  // open/redraw the floor at the entered hall size
+  sizeCanvas(); renderAll(); fitView(); markDirty();     // open/redraw the floor at the entered hall size
   const variants=generateVariants(o).map(v=>({...v, items:v.items.map(clampItem)}));
   const host=$('#c_results');
   // Honest capacity check: if the hall physically can't seat the headcount at a walkable pitch, say so.
@@ -3580,6 +3721,7 @@ function runCustomGenerate(){
   }).join('');
   host.querySelectorAll('.ccard').forEach(card=>card.addEventListener('click',()=>{
     const v=variants[+card.dataset.idx];
+    _ceHall=null;                                        // chosen: the new hall stays
     loadItems(v.items, 'Custom · '+v.name);
     // one headcount: the "Expected guests" from the generator also becomes the plates/guests for pricing
     if(o.guests!=null){ PRICING.guests=o.guests; const g=$('#bGuests'); if(g) g.value=o.guests; }
@@ -3609,10 +3751,13 @@ function applyCapHints(){
   // Entering the hall length/breadth opens/resizes the floor immediately (on blur/Enter),
   // so the canvas reflects the dimensions before any layout is generated or chosen.
   ['c_len','c_wid'].forEach(id=>{ const el=$('#'+id); if(!el||el.dataset.resizeWired) return; el.dataset.resizeWired='1';
-    el.addEventListener('change',()=>{ try{ if(applyRoomFromForm(readCustomForm())===false) return; sizeCanvas(); renderAll(); fitView(); }catch(e){} });
+    el.addEventListener('change',()=>{ try{ if(applyRoomFromForm(readCustomForm())===false) return; sizeCanvas(); renderAll(); fitView(); markDirty(); }catch(e){} });
   });
 }
+let _ceHall=null;
+const hallOnTrial=()=>!!_ceHall && (_ceHall.w!==WORLD.w || _ceHall.h!==WORLD.h);   // the classic dialog is open and its hall size is not chosen yet
 function openCustomModal(){ const wasOpen=!$('#customModal').hidden; $('#customModal').hidden=false;
+  if(!wasOpen){ _ceHall={ w:WORLD.w, h:WORLD.h, venue:JSON.stringify(store.venue||{}) }; }   // R305: put back on close when no layout was chosen
   if(!wasOpen) _ceFresh=true;   // R9: re-read the quote's sizing each time it opens (never mid-edit) $('#c_results').innerHTML=''; try{ applyCapHints(); }catch(e){}
   try{ prefillCustomForm(); wireSizingForm(); renderRecommendations(); }catch(e){}
   // QA-B27: the venue picker re-reads the quote's venue on every open (the wizard's "Classic" button opens this
@@ -3633,8 +3778,9 @@ function prefillCustomForm(){
   const sz=HelmSizing.dialogSizing(cl, pr, store.venue&&store.venue.room, PRICING.guests, +$('#c_spt').value||null);
   const fill=(id,v)=>{ const el=$('#'+id); if(el && (fresh || el.value==='') && v!=null && v!=='') el.value=v; };
   fill('c_guests', sz.guests); fill('c_len', sz.len); fill('c_wid', sz.wid);
-  if(fresh){ ceChairsManual=sz.chairsManual; ceTablesManual=sz.tablesManual; }
-  if(currentQuoteId) fill('c_chairs', quoteChairsNow()); else fill('c_chairs', sz.chairsManual ? sz.chairs : HelmSizing.defaultChairs(+$('#c_guests').value||sz.guests));
+  const none=quoteHasNoChairs();   // R307: the venue gives the chairs - draw 70% of guests, the price keeps 0
+  if(fresh){ ceChairsManual=sz.chairsManual && !none; ceTablesManual=sz.tablesManual; }
+  if(currentQuoteId && !none) fill('c_chairs', quoteChairsNow()); else fill('c_chairs', sz.chairsManual && !none ? sz.chairs : HelmSizing.defaultChairs(+$('#c_guests').value||sz.guests));
   fill('c_tables', sz.tablesManual ? sz.tables : HelmSizing.defaultTables(+$('#c_chairs').value||null, +$('#c_spt').value||null));
   const t=CE_TYPE[String(PRICING.eventType||'').toLowerCase()], sel=$('#c_type');
   if(t && sel && !sel.dataset.touched && [...sel.options].some(o=>o.value===t)) sel.value=t;
@@ -3653,11 +3799,11 @@ function wireSizingForm(){
   $('#c_spt').addEventListener('input',ceAutoFill);
   $('#c_chairs').addEventListener('input',()=>{ ceChairsManual=$('#c_chairs').value!==''; ceAutoFill(); });
   // R9: a chairs value typed here is the quote's chairs — write it back (quote + right panel #bChairs)
-  $('#c_chairs').addEventListener('change',()=>{ const v=$('#c_chairs').value; if(v!=='' && +v>=1 && currentQuoteId && !RO) setQuoteChairs(v); });   // R10: 0 is rejected at generate time, never saved
+  $('#c_chairs').addEventListener('change',()=>{ const v=$('#c_chairs').value; if(v!=='' && +v>=1 && currentQuoteId && !RO && !quoteHasNoChairs()) setQuoteChairs(v); });   // R10: 0 is rejected at generate time, never saved
   $('#c_tables').addEventListener('input',()=>{ ceTablesManual=$('#c_tables').value!==''; renderRecommendations(); });
   ['c_len','c_wid'].forEach(id=>$('#'+id).addEventListener('input',renderRecommendations));
   $('#c_type').addEventListener('change',()=>{ $('#c_type').dataset.touched='1'; renderRecommendations(); });
-  $('#c_chairsReset').addEventListener('click',e=>{ e.preventDefault(); ceChairsManual=false; ceAutoFill(); resetQuoteChairs(); });
+  $('#c_chairsReset').addEventListener('click',e=>{ e.preventDefault(); ceChairsManual=false; ceAutoFill(); if(!quoteHasNoChairs()) resetQuoteChairs(); });
 }
 function sizingPatch(o){
   const p={ chairsManual:ceChairsManual, tablesManual:ceTablesManual };
@@ -3688,6 +3834,7 @@ function applyRecommendation(rec){
   sizeCanvas();
   const variants=generateVariants(o).map(v=>({...v, items:v.items.map(clampItem)}));
   const v=variants.find(x=>x.name===rec.variant) || variants[0]; if(!v) return;
+  _ceHall=null;                                          // chosen: the new hall stays
   loadItems(v.items, 'Template · '+rec.label);
   { const w=seatFitWarning(o.chairs!=null?o.chairs:o.guests, v.counts.natural, v.counts.free, PRICING.eventType||o.type); if(w) BPUI.toast('⚠ '+w+' — all seats placed, packed tight.',{type:'err'}); }
   if(o.guests!=null){ PRICING.guests=o.guests; const g=$('#bGuests'); if(g) g.value=o.guests; }
@@ -3695,7 +3842,20 @@ function applyRecommendation(rec){
   closeCustomModal(); renderAll(); fitView(); renderPrice();
   toast(rec.label+' · '+v.counts.chairs+' chairs');
 }
-function closeCustomModal(){ $('#customModal').hidden=true; }
+function closeCustomModal(){
+  $('#customModal').hidden=true;
+  const was=_ceHall; _ceHall=null;
+  if(!was || (was.w===WORLD.w && was.h===WORLD.h && was.venue===JSON.stringify(store.venue||{}))) return;
+  // closed without choosing a layout. A hall size the plan on the floor still fits in is kept (this dialog is how a hall is
+  // resized) as a normal change: "Unsaved changes", and Undo takes it back. One that leaves items outside goes back.
+  const size=WORLD.w+' × '+WORLD.h+' ft', moved=was.w!==WORLD.w || was.h!==WORLD.h;
+  if(moved && store.items.every(it=>it.x+it.width<=WORLD.w+0.01 && it.y+it.height<=WORLD.h+0.01)){
+    store.margins=sanitizeMargins(store.margins); commit(); keepQuoteHall(was); renderAll(); toast('Hall size is now '+size); return; }
+  const cap=store.venue&&store.venue.capacity;
+  WORLD.w=was.w; WORLD.h=was.h; store.venue=JSON.parse(was.venue); if(cap!==undefined) store.venue.capacity=cap;
+  updateDimsLabel(); sizeCanvas(); renderAll(); fitView(); markDirty();
+  if(moved) BPUI.toast('The hall size was put back: your plan does not fit in '+size+'. Choose a layout to use that size.',{type:'info'});
+}
 
 /* ===================================================================
    ARRANGEMENT PICKER — count → rows × cols layout options with previews
@@ -4806,6 +4966,7 @@ function createVersionController(d){
 function loadVersionIntoEditor(no, data){
   applyLayout(data);                       // resets undo history + makes this version the clean baseline
   noteStoredVersion();                     // r19 L2: this version is what the server holds
+  clearDraft(); draftRestored=false; setSavedBaseline();   // R305: the unsaved floor was saved, kept as a copy or discarded by choice before this
   currentVersionNo=no;
   baseVersionNo=Math.max(+latestVersionNo||0, +no||0);   // R241: picked knowingly from the list - saving builds on what was seen
   setVersionInUrl(no);
@@ -4848,8 +5009,10 @@ $('#verRestoreBtn').addEventListener('click',()=>{
    =================================================================== */
 let conflictOpen=false, conflictSnoozed=false;
 const conflictKey = id=>'bps.conflict.'+userKey()+'.'+id;
-function readConflictCopy(id){ try{ const d=JSON.parse(localStorage.getItem(conflictKey(id||currentQuoteId))||'null');
-  return d && d.data && Array.isArray(d.data.items) ? d : null; }catch{ return null; } }
+const conflictSlot = (id,i)=>conflictKey(id)+(i?'.'+(i+1):'');       // R305: up to 9 kept copies, shown one after the other
+function conflictCopyKey(id){ for(let i=0;i<9;i++){ const k=conflictSlot(id||currentQuoteId,i);
+  try{ const d=JSON.parse(localStorage.getItem(k)||'null'); if(d && d.data && Array.isArray(d.data.items)) return k; }catch{} } return null; }
+function readConflictCopy(id){ try{ const k=conflictCopyKey(id); return k ? JSON.parse(localStorage.getItem(k)) : null; }catch{ return null; } }
 function fmtWhen(ts){ if(!ts) return ''; try{ if(BPStore.fmtDateTime) return BPStore.fmtDateTime(ts); }catch{} return ''; }   // studio format only (dd/mm/yyyy rule)
 // → Promise<'reload'|'mine'|'cancel'>. Esc / ✕ / backdrop = cancel (keep editing).
 function askSaveConflict(o){ return new Promise(resolve=>{
@@ -4886,7 +5049,7 @@ async function onSaveConflict(c){
 async function reloadLatestKeepingMine(no){
   const qid=currentQuoteId; if(!qid) return;
   const copy={ savedAt:new Date().toISOString(), baseVersion:baseVersionNo, latestVersion:no, name:($('#projName').value||'').slice(0,120), data:serialize() };
-  try{ const sj=JSON.stringify(copy); if(sj.length>2000000) throw new Error('too big'); localStorage.setItem(conflictKey(qid), sj); }
+  try{ const sj=JSON.stringify(copy); if(sj.length>2000000) throw new Error('too big'); let k=null; for(let i=0;i<9 && !k;i++){ if(localStorage.getItem(conflictSlot(qid,i))===null) k=conflictSlot(qid,i); } if(!k) throw new Error('full'); localStorage.setItem(k, sj); }
   catch(e){ await BPUI.alert('This browser could not keep a copy of your changes, so nothing was reloaded. Choose “Save mine as a new version” to keep them.',{ title:'Nothing reloaded' }); conflictSnoozed=true; return; }
   let target=null; try{ target=await BPStore.quotes.getVersion(qid, no); }catch{ target=null; }
   if(!(target && target.data && Array.isArray(target.data.items))){ BPUI.toast('Couldn’t open V'+no+' — your changes are still on screen (and kept in this browser).',{type:'err'}); conflictSnoozed=true; return; }
@@ -4902,18 +5065,20 @@ function showConflictCopyBar(){
   bar.hidden=!d; if(!d) return;
   $('#conflictCopyTxt').textContent='Your unsaved changes from '+fmtWhen(d.savedAt)+' are kept in this browser.';
 }
-$('#conflictPutBackBtn') && $('#conflictPutBackBtn').addEventListener('click',()=>{
-  const d=readConflictCopy(); if(!d){ showConflictCopyBar(); return; }
-  applyLayout(d.data); if(d.name) $('#projName').value=d.name;
-  draftRestored=true; markDirty(); dirty.mark(); renderSaveState('dirty');   // like a restored draft: "Unsaved changes" until Save
-  try{ localStorage.removeItem(conflictKey(currentQuoteId)); }catch{}
+$('#conflictPutBackBtn') && $('#conflictPutBackBtn').addEventListener('click',async()=>{
+  const key=conflictCopyKey(), d=readConflictCopy(); if(!d){ showConflictCopyBar(); return; }
+  // R305: changes made since then are on the floor and nowhere else - ask before they are replaced
+  if(dirty.isDirty() && !(await BPUI.confirm('You have other unsaved changes on this floor. Putting the copy back replaces them.',{title:'Replace what is on the floor?',okLabel:'Put the copy back',cancelLabel:'Keep this floor',danger:true}))) return;
+  const stored=savedSig; applyLayout(d.data); if(d.name) $('#projName').value=d.name;
+  savedSig=stored; draftRestored=true; markDirty(); dirty.mark(); renderSaveState('dirty');   // like a restored draft: "Unsaved changes" until Save
+  if(writeDraftNow()){ try{ localStorage.removeItem(key); }catch{} }   // the copy goes only once the floor is safe as a draft
   showConflictCopyBar();
   toast('Your changes are back on the canvas — press Save to keep them as a new version');
 });
 $('#conflictDiscardBtn') && $('#conflictDiscardBtn').addEventListener('click',async()=>{
   let go=false; try{ go=await BPUI.confirm('Delete the copy of your unsaved changes kept in this browser? Saved versions are not affected.',{ title:'Discard your copy?', okLabel:'Discard copy', cancelLabel:'Keep it' }); }catch{}
   if(!go) return;
-  try{ localStorage.removeItem(conflictKey(currentQuoteId)); }catch{}
+  try{ const key=conflictCopyKey(); if(key) localStorage.removeItem(key); }catch{}
   showConflictCopyBar();
 });
 // R241 (0408, Q-02): the event name is written only when the planner changed it, with the details lock token; a teammate's
@@ -4952,7 +5117,7 @@ let autosaveT=null, saveBtnT=null;
 function scheduleAutosave(){
   if(RO || !currentLayoutId) return;
   clearTimeout(autosaveT);
-  autosaveT=setTimeout(()=>saveLayout(true), 2500);
+  autosaveT=setTimeout(()=>{ if(hallOnTrial()) scheduleAutosave(); else saveLayout(true); }, 2500);
 }
 // resilient wrappers — Supabase mode surfaces errors (RLS/network) as throws; degrade gracefully
 async function listLayouts(){ try{ return await BPStore.list(); }catch(e){ toast('Could not load events'); return []; } }
@@ -5044,7 +5209,7 @@ function planBlob(o){ o=o||{}; return new Promise(resolve=>{
   const LM=CF ? CF.labelMode(o.labels) : 'numbers';         // 0083: o.labels 'none' | 'numbers' (default) | 'names'
   if(CF) clone.querySelectorAll('text.lbl').forEach(n=>n.remove());
   const restore=()=>{ store.grid.show=wasGrid; showMeasure=wasMeasure; setSelection(wasSel); renderAll(); };
-  const W=WORLD.w*PX_PER_FT, H=WORLD.h*PX_PER_FT, S=o.maxW ? Math.min(4, o.maxW/W, 4096/H) : 2;   // R9: cap the tall side at 4096 px (iOS Safari canvas limits)
+  const W=WORLD.w*PX_PER_FT, H=WORLD.h*PX_PER_FT, S=o.maxW ? Math.min(4, o.maxW/W, 4096/H) : plainExportScale(W, H);   // R9: cap the tall side at 4096 px (iOS Safari canvas limits)
   clone.setAttribute('width',W*S); clone.setAttribute('height',H*S);
   clone.insertBefore(el('rect',{x:0,y:0,width:W,height:H,
     fill:(getComputedStyle(document.body).getPropertyValue('--canvas').trim()||'#fff')}), clone.firstChild);
@@ -5069,6 +5234,12 @@ function planBlob(o){ o=o||{}; return new Promise(resolve=>{
   img.onerror=()=>{ restore(); resolve(null); };
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgStr);
 }); }
+// R305: a very large ground is drawn smaller instead of failing (browsers refuse a picture above a certain size; iPad / iPhone
+// sooner). Normal halls keep the double size.
+function plainExportScale(W, H){
+  let ios=false; try{ ios=/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform||'') && navigator.maxTouchPoints>1); }catch(_){}
+  return Math.min(2, 16384/W, 16384/H, Math.sqrt((ios?16e6:100e6)/(W*H)));
+}
 async function exportPNG(){
   const b=await planBlob();
   if(!b){ BPUI.toast('PNG export failed',{type:'err'}); return; }
@@ -5255,7 +5426,7 @@ async function saveAndBackToFlow(){
   if(need && window.HelmFlowLayout && HelmFlowLayout.needsVersion && HelmFlowLayout.needsVersion(storedKey, canvasKey(), false)){
     BPUI.toast('The layout was not saved yet — press Save & back to quote again.',{type:'err'}); return; }   // only leave once the version exists
   // R112: one pricing write, asked first on a sent / approved quote ("Update quote (new version)" / "Keep quote")
-  if(!RO) await syncQuotePricingNow({ interactive:true });   // the flow page re-checks and saves the quotation too
+  if(!RO) await syncQuotePricingNow({ interactive:true }); await flushQuoteHall();   // the flow page re-checks and saves the quotation too
   location.href = HelmFlowLayout.returnUrl(currentQuoteId);
 }
 (function(){ const b=$('#backToFlowBtn'); if(!b) return;
@@ -5284,6 +5455,10 @@ document.querySelectorAll('header details.hmenu').forEach(d=>{
   d.querySelectorAll('.hmenu-pop .tbtn').forEach(b=>b.addEventListener('click',()=>{ d.open=false; }));
 });
 document.addEventListener('click',e=>{ document.querySelectorAll('header details.hmenu[open]').forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
+document.querySelectorAll('header details.hmenu').forEach(d=>d.addEventListener('toggle',()=>{
+  const pop=d.querySelector('.hmenu-pop'); d.classList.remove('flip');
+  if(d.open && pop && getComputedStyle(pop).position==='absolute' && pop.getBoundingClientRect().left<0) d.classList.add('flip');
+}));
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('header details.hmenu[open]').forEach(d=>{ d.open=false; d.querySelector('summary')?.focus(); }); });
 /* toolbar menus (Layout ▾ / View ▾ / Share ▾): aria-expanded, Esc closes + returns focus, ↑↓/Home/End move,
    outside click closes, picking a button item closes. Items injected later (walkthrough / fullscreen / studio templates) work too. */
@@ -5443,7 +5618,7 @@ async function init(){
   if(quoteId){
     try{
       const q=await (quoteP || BPStore.quotes.get(quoteId));
-      currentQuoteId=q.id; currentQuoteCode=q.code; currentClient=q.client||{}; currentPricing=q.pricing||{};
+      currentQuoteId=q.id; currentQuoteCode=q.code; currentClient=q.client||{}; currentPricing=q.pricing||{}; notePriceSeen(currentPricing);
       if(currentPricing.priceDisplay && typeof currentPricing.priceDisplay==='object') store.priceDisplay=priceDisp(currentPricing.priceDisplay);
       { const bb=$('#backToFlowBtn'); if(bb && params.get('from')==='flow') bb.hidden=false; }
       currentQuoteGuard = { approved: q.status==='confirmed' || q.approvalStatus==='approved' || q.approvalStatus==='paid', sent: q.approvalStatus==='sent', closed: q.lifecycleStage==='closed', frozen: q.lifecycleStage==='closed' || q.status==='cancelled' || !!q.archivedAt || !!q.deletedAt };
@@ -5742,7 +5917,7 @@ function specAdjustMount(it, box){
     }
   }
   function preview(){
-    if(!rates){ prev.textContent='Rate not set for this item in Settings → Item pricing — the flat catalog price applies.'; apply.disabled=true; return; }
+    if(!rates){ prev.textContent='Rate not set for this item in Settings → Pricing & coupons → Item pricing — the flat catalog price applies.'; apply.disabled=true; return; }
     try{ const r=S.compute(it.type, draft, rates); prev.textContent=r.label; apply.disabled=!!RO; }
     catch(e){ prev.textContent=(e&&e.rateNotSet?'Rate not set — ':'Check the values: ')+((e&&e.message)||e); apply.disabled=true; }
   }

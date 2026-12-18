@@ -210,6 +210,7 @@
     for (var w = 0; w < 100 && !(S() && S().quotes); w++) await new Promise(function (r) { setTimeout(r, 100); });
     if (!S()) { clear(sum).appendChild(document.createTextNode("Data isn't available right now.")); return; }
     await safe(function () { return S().init(); });
+    try { await S().studioTaxReady(); } catch (e) {}   // R305: the first page after sign-in does not know the studio's currency yet
     try { CUR = S().studioCurrency() || "INR"; } catch (e) {}
     var A = S().auth || {}, authOn = false; try { authOn = !!(A.enabled && A.enabled()); } catch (e) {}
     async function cv(a) { try { if (!authOn) return true; return !!(await A.canView(a)); } catch (e) { return false; } }
@@ -217,7 +218,7 @@
     var R = await Promise.all([
       vQuotes ? safe(function () { return S().quotes.page({ sort: "updated", limit: 500 }); }, null) : null,
       vQuotes ? safe(function () { return S().quotes.counts(); }, null) : null,
-      vLeads ? safe(function () { return S().leads.list(); }, null) : null,
+      vLeads ? safe(function () { return S().leads.listLite ? S().leads.listLite() : S().leads.list(); }, null) : null,
       S().dashboard && S().dashboard.money ? safe(function () { return S().dashboard.money(12); }, null) : null
     ]);
     var pageRes = R[0], rows = (pageRes && pageRes.rows) || [], counts = R[1], leads = R[2] || [];

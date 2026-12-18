@@ -21,6 +21,12 @@
   var NEVER_OUT = "Reserved — never taken out, nothing to return";
   function n(x) { var v = Number(x); return isFinite(v) ? v : 0; }
 
+  // R305 (0482): a line nobody in the office finished. The old crew link closed a part return as 'partial' with nothing
+  // confirmed and nothing written off: it is still Given out until the office marks the rest back, missing or damaged.
+  function isOpen(c) {
+    if (!c) return false;
+    return c.status === "out" || (c.status === "partial" && "confirmed_by" in c && !c.confirmed_by && !n(c.written_off) && !n(c.qty_damaged) && !n(c.qty_used));
+  }
   // one check-out row -> { out, back, missing, damaged, used, cancelled }
   // R191 (0374): a consumable's "used" units are accounted for (in qty_in) but did not come back; a part-return while
   // still Out shows what is already back (qty_in) and what is still out.
@@ -28,7 +34,7 @@
     c = c || {};
     var used = Math.max(n(c.qty_used), 0);
     if (c.status === "cancelled") return { out: 0, back: 0, missing: 0, damaged: 0, used: 0, cancelled: true };
-    if (c.status === "out") { var dmg0 = Math.max(n(c.qty_damaged), 0);
+    if (isOpen(c)) { var dmg0 = Math.max(n(c.qty_damaged), 0);
       return { out: Math.max(n(c.qty_out) - n(c.qty_in), 0), back: Math.max(n(c.qty_in) - dmg0, 0), missing: 0, damaged: dmg0, used: 0, cancelled: false }; }
     var dmg = Math.max(n(c.qty_damaged), 0), inn = n(c.qty_in);
     return { out: 0, back: Math.max(inn - dmg - used, 0), missing: Math.max(n(c.qty_out) - inn, 0), damaged: dmg, used: used, cancelled: false };
@@ -152,7 +158,7 @@
     return out.slice(0, limit || 200).map(function (x) { return x.i; });
   }
 
-  var api = { LABEL: LABEL, NEVER_OUT: NEVER_OUT, coParts: coParts, coState: coState, coSummary: coSummary, notBack: notBack,
+  var api = { LABEL: LABEL, NEVER_OUT: NEVER_OUT, isOpen: isOpen, coParts: coParts, coState: coState, coSummary: coSummary, notBack: notBack,
     eventItems: eventItems, stillOut: stillOut, detail: detail, requestState: requestState, history: history, search: search };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HelmStockFlow = api;

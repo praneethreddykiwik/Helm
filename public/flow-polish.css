@@ -65,6 +65,11 @@ html[data-theme="dark"]:not([data-shell]) { --ink-3: #8b93a7; }
 .budget-range .range-sep{color:var(--ink-3)}
 .edit-step1{font-size:11px;font-weight:500;margin-left:6px}
 .qty-diff{margin:4px 0 0;font-size:12px;color:var(--ink-3)}
+/* R305: the guest count moved after the client had the price */
+.qty-diff.qty-warn{color:var(--warn-text,#8a5a00);font-weight:600}
+.qty-diff .btn{margin-left:4px}
+#c_oldBooklet{margin-top:10px}
+#q_sampleRates{margin:0 0 12px}
 
 /* flow-validation: messages under the fields */
 .fv-msg{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:var(--danger-text,var(--danger,#b42318));overflow-wrap:anywhere}

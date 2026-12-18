@@ -307,7 +307,8 @@
       var view = new Date((sel || today).getFullYear(), (sel || today).getMonth(), 1);
       var focusD = sel || (min && today < min ? min : (max && today > max ? max : today));
       var pop = el("div", "uip-pop uip-cal");
-      pop.__minW = 296; pop.__maxW = 320; pop.__cap = 420;
+      var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      pop.__minW = coarse ? 350 : 296; pop.__maxW = coarse ? 350 : 320; pop.__cap = coarse ? 480 : 420;   // R305: room for 7 finger-size (44px) days
       pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Choose date");
       var head = el("div", "uip-cal-head");
       var title = el("div", "uip-cal-title"); title.setAttribute("aria-live", "polite");
@@ -382,11 +383,20 @@
       face.setAttribute("aria-expanded", "true");
       var close = mountPopover(pop, face, function (refocus) {
         face.setAttribute("aria-expanded", "false");
-        if (refocus) face.focus();
+        // R305: the form behind is still inert at this moment, so focus() did nothing and the cursor fell to the window's
+        // Close button / the page top. Wait a tick; leave it alone when a change handler already moved it on purpose.
+        if (refocus) { face.focus(); setTimeout(function () { var a = doc.activeElement;
+          if (a !== face && face.isConnected && (!a || a === doc.body || isFirstStop(a))) face.focus(); }, 0); }
         try { inp.dispatchEvent(new Event("blur")); } catch (_) {}
       });
       draw(true);
       place(pop, face);
+      // R305: inside a window the focus guard puts the cursor on the calendar's first button right after it opens - back to the day
+      setTimeout(function () { var a = doc.activeElement;
+        if (pop.isConnected && (!pop.contains(a) || a === prev || a === next)) { var f = grid.querySelector('.uip-day[tabindex="0"]'); if (f) f.focus(); } }, 30);
+      // the first control of the window this field sits in (where the focus guard drops a lost cursor)
+      function isFirstStop(a) { var m = face.closest('[aria-modal="true"], [role="dialog"], .modal, .lmodal'); if (!m || !m.contains(a)) return false;
+        return a === m || a === m.querySelector("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]"); }
     }
   }
 

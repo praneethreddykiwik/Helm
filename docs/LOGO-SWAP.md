@@ -1,5 +1,15 @@
 # Logo swap checklist (updated 2026-10-17)
 
+## Current state (2026-12-14, R295): the Dec 2026 logo, same per-theme flow
+- Master: `docs/brand-2026-12/Helm_2.svg` (designer file, blue gradient). Green stays the default: every place Helm draws the logo uses the SAME classes / colour slots as before (hl-ink = H + ELM, hl-acc = star points, hl-ring = ring + ticks; `--hl-ink / --hl-acc / --hl-ring` per theme in shell-b.css). Only the shapes changed.
+- Shape groups in the master: H = st0, st1, st2, st10; ring + ticks = st3-st7; star = st15-st20; ELM = st8, st9, st11-st14. viewBox: lockup `46 413 1408 674`, symbol `46 413 544 674` (rail: `24 413 603 674`), ELM `556 413 898 674`.
+- The ring is a filled shape now. In the themable inline logo it is drawn as `<mask>` (the ring paths, white) over ONE wide stroked line with class hl-ring, so the existing `.hl-ring { stroke }` rules keep colouring it (no CSS / CSP change). hl-acc has `stroke-width="0"`.
+- Icon tiles (favicon.svg, favicon.ico, favicon-48, apple-touch-icon, icon-192 / 512 / maskable, helm-app-icon-emerald.svg, helm-email-emerald.svg) use a SIMPLIFIED compass-H (white H, mint ring + 4 points on #0b3d2e): the full symbol is unreadable at 16 px. Plain version: `brand/helm-mark-emerald.svg`.
+- Cache: *.svg / *.png are immutable -> every reference got `?v=2` (brand SVGs, favicon.svg, manifest icons). og.png / apple-touch-icon.png / favicon-48.png / favicon.ico have a 1 hour TTL and were replaced in place. Share image = new file `og/helm-og-v3.png` (v2 kept for links already shared).
+- E-mail: `public/email/helm-logo-v4.png` is shipped but NOT used yet. E-mails load the logo from the LIVE site, so switch `LOGO_URL` in `supabase/functions/_shared/email-layout.mjs` to v4 (and redeploy the mail functions + auth templates) only AFTER the file is on helm.events.
+- Gradient green versions (not used on the site): `docs/brand-2026-12/helm-logo-emerald-gradient*.svg`.
+- The kit master files in `public/brand/` (helm-primary, helm-symbol, ...) are the Oct 2026 logo, unused, kept byte-for-byte.
+
 ## Current state (2026-10-18 v3): kit SHAPE recoloured per theme
 - Lockup + rail logo are inline SVG built from the kit geometry with classes hl-ink (H+ELM) / hl-acc (points) / hl-ring; colours = --hl-ink/--hl-acc/--hl-ring per theme in shell-b.css (marketing + login: Emerald in home.css/legal.css/login.html). Ring/ticks bolder, flat colours, points cut a gap into the H via a mask.
 - Emerald standalone: brand/helm-logo-emerald.svg, helm-symbol-emerald.svg, helm-app-icon-emerald.svg (icons), favicon.svg, helm-email-emerald.svg.

@@ -18,6 +18,8 @@ Inventory, Resource plan, Tasks & Crew and Budget show the same step strip at th
 
 ## The Resource plan
 
+@shot m-resources | The Resource plan: what the event needs, and the vendors who cover the gaps.
+
 The table has five columns: **Need · Qty · We have · Missing · Action**.
 
 - **We have** counts what is really set aside for this event: our people **assigned**, or our stock **reserved**.
@@ -36,7 +38,7 @@ The table has five columns: **Need · Qty · We have · Missing · Action**.
   - **Already agreed**: note the vendor, the cost and the advance, if you agreed by phone or in person.
 - **⋯ → Client/venue arranges it**: use this when the client or the venue brings it, so there is nothing for us to book. **Undo** puts it back to missing.
 
-If a vendor booking for a need is cancelled, the need shows as missing again.
+If a vendor booking for a need is cancelled, the need shows as missing again. Cancelling or removing a vendor asks for a reason, cancels their request too, and asks **Was the advance returned?** An advance that did not come back stays a cost. If the vendor already sent an invoice, settle or reject it first.
 
 ### Vendors for this event
 This section lists every vendor on the event with the cost, the advance, the status and the request answer. **Send request** sends a request to a vendor you noted earlier.

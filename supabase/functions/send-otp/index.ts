@@ -203,7 +203,7 @@ function otpFailure(code: string, channel: "sms" | "whatsapp" | "email" = "sms")
   switch (code) {
     case "HL404": return [404, "invalid link"];
     // 0151: an e-mail / WhatsApp code needs BOTH the client's mobile and (for e-mail) a valid e-mail saved on the quote
-    case "HL403": return [400, channel === "sms" ? "use the mobile number your event manager has on file" : "your planner has not saved your mobile number and e-mail address on file yet - please contact your planner"];
+    case "HL403": return [400, channel === "sms" ? "use the mobile number your event manager has on file" : "your planner has not saved your mobile number or e-mail address on file yet - please contact your planner"];
     case "HL400": return [400, channel === "sms" ? "enter a valid Indian mobile number" : "your planner has not saved a valid mobile number on file yet - please contact your planner"];
     case "HL429": return [429, "too many requests — please try again later"];
     default: return [400, channel === "sms" ? "could not send the SMS — please try again later" : "could not send the code — please try again in a minute"];

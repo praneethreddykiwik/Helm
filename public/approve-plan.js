@@ -19,9 +19,11 @@
      when: "date" (due is a day) | "approval" (counts from the approval that has not happened yet) | "open" (no date) */
   function model(s, approved) {
     if (!s || typeof s !== "object" || !Array.isArray(s.rows)) return null;
-    var sum = 0; s.rows.forEach(function (r) { sum += num(r && r.amount); });
+    // R305 (0479): nothing saved yet - before the approval show the payments the approval will create (s.planned, read only)
+    var list = !s.rows.length && !approved && Array.isArray(s.planned) ? s.planned : s.rows;
+    var sum = 0; list.forEach(function (r) { sum += num(r && r.amount); });
     var total = num(s.total) > 0 ? num(s.total) : sum, today = /^\d{4}-\d{2}-\d{2}$/.test(String(s.today || "")) ? String(s.today) : "", next = null;
-    var rows = s.rows.filter(function (r) { return r && num(r.amount) > 0; }).slice(0, 20).map(function (r) {
+    var rows = list.filter(function (r) { return r && num(r.amount) > 0; }).slice(0, 20).map(function (r) {
       var due = /^\d{4}-\d{2}-\d{2}/.test(String(r.due_date || "")) ? String(r.due_date).slice(0, 10) : "";
       var o = { name: nameOf(r.label), pct: pctOf(r.label, num(r.amount), total), amount: num(r.amount), paid: num(r.paid), left: num(r.remaining), due: due,
         when: !approved && r.on_approval === true ? "approval" : due ? "date" : "open", state: r.state === "paid" ? "paid" : num(r.paid) > 0.005 ? "part" : "due", next: false, tag: "" };

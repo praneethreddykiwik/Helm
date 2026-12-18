@@ -196,7 +196,7 @@ do $$ declare r text; n int; begin
   r := pg_temp.as_try('a_staff@a.test', $q$select public.set_lifecycle_stage('a0000000-0000-4000-8000-0000000198c2', 'planning')::text$q$);
   perform pg_temp.t('70 a cancelled event stage cannot change', r like 'err:22023:This event is cancelled%', r);
   r := pg_temp.as_try('a_admin@a.test', $q$select public.close_event_blockers('a0000000-0000-4000-8000-0000000198c2')::text$q$);
-  perform pg_temp.t('71 cancelled event: no event-day / booking blocker (only the balance)', r like '%"too_early": false%' and r like '%"not_booked": null%' and r like '%"balance_owed": 59000%', r);
+  perform pg_temp.t('71 cancelled event: no event-day / booking blocker, and nothing is owed any more (0480)', r like '%"too_early": false%' and r like '%"not_booked": null%' and r like '%"balance_owed": 0,%', r);
   r := pg_temp.as_try('a_admin@a.test', $q$select public.close_event('a0000000-0000-4000-8000-0000000198c2', true, 'cancelled, nothing to collect')::text$q$);
   perform pg_temp.t('72 a cancelled future event can be closed to settle it (admin override for the balance)', r like 'ok:%', r);
   r := pg_temp.as_try('a_admin@a.test', $q$select public.cancel_event('a0000000-0000-4000-8000-0000000198c3', 'closed event cancel try')::text$q$);

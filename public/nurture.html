@@ -18,7 +18,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1040px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -91,9 +91,9 @@
   .msg.ok{background:#e7f6ee;color:#0f7a43;border:1px solid #b6e3ca} .msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c6c6}
 </style>
 <link rel="stylesheet" href="nurture-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -217,11 +217,11 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script src="nurture-templates.js?v=3"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -301,11 +301,14 @@
   // values back when the form is still empty.
   const NUR_FIELDS=["n_name","n_email","n_phone","n_occ","n_occd","n_type"];
   let addQueue=Promise.resolve(), addPending=0, addSaved=false;
+  let autoFilledAt=0;   // R305: when leaving the name box filled in a known client's details
   function readForm(){ const v={}; NUR_FIELDS.forEach(k=>v[k]=$("#"+k).value); v.n_auto=$("#n_auto").checked; return v; }
   function resetForm(){ ["n_name","n_email","n_phone","n_occ","n_occd"].forEach(k=>$("#"+k).value=""); $("#n_type").value="anniversary"; $("#n_auto").checked=false; }
   function formEmpty(){ return ["n_name","n_email","n_phone","n_occ","n_occd"].every(k=>!$("#"+k).value.trim()); }
   function restoreForm(v){ if(!formEmpty()) return false; NUR_FIELDS.forEach(k=>{ if(v[k]!=null) $("#"+k).value=v[k]; }); $("#n_auto").checked=!!v.n_auto; return true; }
   function addOne(){ const v=readForm(); const name=v.n_name.trim();
+    // R305: the click on Add itself finished the name and filled in a known client's details - let the person see them first
+    if(Date.now()-autoFilledAt<600){ autoFilledAt=0; BPUI.toast("“"+name+"” is already a client, so we filled in the saved details. Check them, then press Add again.",{type:"info"}); return; }
     if(!name){ if(addPending) return; $("#n_name").focus(); BPUI.toast("Enter a name first.",{type:"info"}); return; }
     const em=v.n_email.trim();
     if(em){ const r=BPStore.validate.email(em); if(!r.ok){ BPUI.toast("Enter a valid email address.",{type:"err"}); $("#n_email").focus(); return; } }
@@ -460,16 +463,25 @@
       if(dl) dl.innerHTML = opts.sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}"></option>`).join("");
     }catch(e){ /* leave the field as a plain free-text input on any error */ }
   }
+  // R305: "Anil" on the way to "Anil Kumar" used to put Anil's e-mail and phone on the new client. Details are filled when
+  // the name is finished (change), and what was filled goes away again - unless edited - once the name is someone else's.
+  let autoFilled = {}, autoFilledFor = "";   // autoFilledAt: see addOne
+  function dropAutofill(){
+    const key = ($("#n_name").value||"").trim().toLowerCase();
+    if(key === autoFilledFor) return;
+    Object.keys(autoFilled).forEach(id=>{ if($("#"+id).value === autoFilled[id]) $("#"+id).value = ""; });
+    autoFilled = {}; autoFilledFor = "";
+  }
   function autofillFromClient(){
-    const c = CLIENTS[($("#n_name").value||"").trim().toLowerCase()];
+    const key = ($("#n_name").value||"").trim().toLowerCase(), c = CLIENTS[key];
+    dropAutofill();
     if(!c) return;                 // a new/unknown name → leave fields for manual entry
-    if(c.email && !$("#n_email").value) $("#n_email").value = c.email;
-    if(c.phone && !$("#n_phone").value) $("#n_phone").value = c.phone;
-    if(c.occasion && !$("#n_occ").value) $("#n_occ").value = c.occasion;
-    if(c.date && !$("#n_occd").value) $("#n_occd").value = String(c.date).slice(0,10);
+    const put=(id,v)=>{ if(v && !$("#"+id).value){ $("#"+id).value = v; autoFilled[id] = $("#"+id).value; autoFilledFor = key; autoFilledAt = Date.now(); } };
+    put("n_email", c.email); put("n_phone", c.phone); put("n_occ", c.occasion); put("n_occd", c.date ? String(c.date).slice(0,10) : "");
   }
   $("#n_name").addEventListener("change", autofillFromClient);
-  $("#n_name").addEventListener("input", autofillFromClient);
+  // picked from the list (not typed) → fill at once
+  $("#n_name").addEventListener("input", (e)=>{ if(!e.inputType || e.inputType==="insertReplacementText") autofillFromClient(); else dropAutofill(); });
 
   $("#n_add").addEventListener("click",addOne);
   $("#autoToggle").addEventListener("change",toggleAuto);

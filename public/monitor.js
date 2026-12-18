@@ -940,7 +940,8 @@
     if (!box) return; var hadFocus = !!(doc.activeElement && box.contains(doc.activeElement) && doc.activeElement.tagName === "SUMMARY"), keepTop = (box.querySelector(".mon-run-all ol") || {}).scrollTop || 0; clear(box);
     box.hidden = !(single() && S.win === "onday" && S.autoWin !== "wrapup" && Array.isArray(S.rs) && ev);
     if (box.hidden) return;
-    var now = Date.now(), rows = S.rs.map(function (r) { var d = Number(r && r.duration_min); return { r: r, s: TS.wallMs(ev, TS.hmMin(r && r.start_time), tz()), d: isFinite(d) && d > 0 ? d * 60000 : 900000 }; })
+    var now = Date.now(), rows = S.rs.map(function (r) { var d = Number(r && r.duration_min); var m = TS.hmMin(r && r.start_time), nx = m < 360 && TS.hmMin(e.event_time) >= 720;   // R305: after midnight = the night after the event
+      return { r: r, s: TS.wallMs(ev, m, tz()) + (nx ? 86400000 : 0), d: isFinite(d) && d > 0 ? d * 60000 : 900000 }; })
       .filter(function (x) { return x.r && isFinite(x.s) && isFinite(TS.hmMin(x.r.start_time)); }).sort(function (a, b) { return a.s - b.s; });
     var cur = rows.filter(function (x) { return now >= x.s && now < x.s + x.d; }), next = rows.filter(function (x) { return x.s > now; }).slice(0, 1);
     box.appendChild(h("div", { cls: "mon-mini-h" }, [h("h3", { cls: "tc-h2", id: "monRunH", text: "Run-sheet" }), h("a", { cls: "tc-mini-link", href: "runsheet.html?quote=" + encodeURIComponent(S.quote), text: "Open run-sheet →" })]));

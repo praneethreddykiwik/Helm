@@ -13,7 +13,7 @@ t("pricing: cards centre for 2 or 3 live plans; owner removed the proposal banne
   assert.doesNotMatch(html, /class="pr-note"/);
   assert.doesNotMatch(css, /\.pr-note/);
   assert.doesNotMatch(html, /10 built-in roles/);
-  assert.match(html, /Roles and access matrix \(built-in roles\)/);
+  assert.match(html, /Everything in Starter, the same tools/);   // R307: Starter has roles, inventory and the portal too; team size is the difference
   for (const c of ["starter", "studio", "enterprise"]) assert.ok(html.includes('data-plan="' + c + '"'), c);
 });
 t("heading full stops sit tight (no 'size .' gap)", () => {

@@ -24,7 +24,11 @@ If the answer matches your agreed prices and full quantities, the booking is con
 ## 3. The invoice
 - After the event Helm sends **Please send your invoice** at 10:00 studio time the day after, then again 3 and 7 days later, and stops once an invoice is in. This automation has its own switch in Settings → Automations. You can also send it by hand for up to 60 days after the event.
 - The vendor adds the invoice from the same link: number, date, products and charges, GST (with their GSTIN when GST is charged) and one file (PDF, JPG, PNG or WebP, up to 10 MB). A vendor's invoice can't go above the approved price.
-- Your finance team reviews it: **Approve**, **Query** (the vendor may send it again) or **Reject**. Approving creates the vendor bill on the event's money pages, ready to pay. Once paid, every page says **Paid**.
+- Your finance team reviews it: **Approve**, **Query** (the vendor may send it again) or **Reject**. Approving creates the vendor bill on the event's money pages, ready to pay. Once paid, every page says **Paid**. Helm compares the invoice with the agreed price **before tax**, so a correct GST invoice is not marked as too high.
+
+## When something changes
+- A request card shows a line when the **date, venue or number of guests** is no longer what the vendor was asked.
+- **Cancelling** a request asks why. The vendor's link stops, but Helm does not message them. Please call.
 
 ## Following requests
 **Vendors → Requests & invoices** filters by step: Asked, Available, Confirmed, Invoice asked, Invoice received, Approved, Paid, Closed. Vendor items are checked in on the Pre-event step and checked out in Wrap-up (see [Event day](#eventday)).

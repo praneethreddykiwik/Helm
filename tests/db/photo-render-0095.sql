@@ -1,4 +1,5 @@
 -- photo-render-0095.sql -- 0095: photo renders (settings, quota, rate limit, tenant scope, booklet copy).
+-- r313 (0493): the studio number may not go above its plan (no plan = 30), so the switch-off steps use 25 (was 100)
 -- Fixture studios A + B. Local disposable PG only. Fake data only. Rolled back.
 \set ON_ERROR_STOP 0
 set client_min_messages = warning;
@@ -67,12 +68,12 @@ begin
 
   -- switched off
   perform pg_temp.login('a_admin@a.test');
-  r := public.photo_render_settings_set(false, 100, 20);
+  r := public.photo_render_settings_set(false, 25, 20);
   perform pg_temp.login('a_staff@a.test');
   e := pg_temp.try(format('select public.photo_render_begin(%L, 1, ''high'', ''1536x1024'', ''gpt-image-2'', 0)', qa));
   perform pg_temp.res('08 switched off -> refused', e like 'P0001%switched off%', e);
   perform pg_temp.login('a_admin@a.test');
-  r := public.photo_render_settings_set(true, 100, 20);
+  r := public.photo_render_settings_set(true, 25, 20);
 
   -- service role stores a picture (as the edge function does)
   perform pg_temp.su();

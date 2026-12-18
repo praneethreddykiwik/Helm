@@ -58,6 +58,18 @@ const dayText = (v) => { const t = clip(v, 10); if (!DAY.test(t)) return ""; con
   return m >= 1 && m <= 12 && d >= 1 && d <= 31 ? d + " " + MON[m - 1] + " " + y : ""; };
 const closureLink = (app, q) => app + "/closure.html?quote=" + String(q).toLowerCase() + "#close-request";
 
+// R301: the texts in a notice that other people wrote (a form message, a reason): the e-mail design shows them whole in a quoted box
+export function noticeQuotes(kind, data) {
+  const d = data && typeof data === "object" ? data : {};
+  if (kind === "sales_request") return [block(d.message, 1000)].filter(Boolean);
+  if (kind === "sales_enquiry" || kind === "suggestion") return [block(d.message, 2000)].filter(Boolean);
+  if (kind === "close_request") return [block(d.reason, 1000)].filter(Boolean);
+  if (kind === "close_decision") return [block(d.note, 1000)].filter(Boolean);
+  return [];
+}
+// R301: the thank-you goes to the address typed in a public form, so a "name" that is really a link or an address is not repeated
+const greetName = (v) => { const n = clip(v, 80); return /[/@:]|www\.|\.[a-z]{2,}/i.test(n) ? "" : n; };
+
 export function helmNoticeEmail(kind, data, appUrl) {
   const d = data && typeof data === "object" ? data : {};
   const app = base(appUrl);
@@ -343,7 +355,7 @@ export function helmNoticeEmail(kind, data, appUrl) {
     return { subject: ("Your Helm " + plan + " plan is active - thank you").slice(0, 150), text: lines.join("\n\n") };
   }
   if (kind === "sales_enquiry_ack") {
-    const name = clip(d.name, 80);
+    const name = greetName(d.name);
     const plan = PLAN_NAME[d.plan];
     return {
       subject: "Thanks for contacting Helm",

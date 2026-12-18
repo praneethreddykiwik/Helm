@@ -79,6 +79,24 @@ t('marketing pages + their assets stay crawlable', () => {
     assert.equal(allowed(star.rules, u), true, `${u} must stay crawlable`);
 });
 
+// R305: what a public page needs to look right (its own css + js) must be loadable too. /try is the planner itself:
+// its files are app files, so they stay blocked on purpose.
+t('the css and js of every sitemap page is crawlable (except /try)', () => {
+  const sm = readFileSync(new URL('public/sitemap.xml', root), 'utf8');
+  const paths = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname).filter((p) => p !== '/try');
+  const search = groups(txt).find((g) => g.agents.includes('oai-searchbot'));
+  let seen = 0;
+  for (const p of paths) {
+    const html = readFileSync(new URL('public' + (p === '/' ? '/index' : p) + '.html', root), 'utf8');
+    for (const m of html.matchAll(/(?:href|src)="(?!https?:|\/\/)([^"#]+\.(?:css|js)(?:\?[^"]*)?)"/g)) {
+      const u = m[1][0] === '/' ? m[1] : '/' + m[1]; seen++;
+      assert.equal(allowed(star.rules, u), true, `${p} loads ${u}, which robots.txt blocks`);
+      assert.equal(allowed(search.rules, u), true, `${p} loads ${u}, which is blocked for AI search`);
+    }
+  }
+  assert.ok(seen > 50, 'found the files');
+});
+
 t('AI search crawlers: marketing pages only; AI training crawlers: blocked everywhere (R165)', () => {
   const SEARCH = ['oai-searchbot', 'chatgpt-user', 'claude-searchbot', 'claude-user', 'perplexitybot', 'perplexity-user'];
   const TRAIN = ['gptbot', 'claudebot', 'anthropic-ai', 'claude-web', 'google-extended', 'ccbot', 'applebot-extended', 'meta-externalagent', 'bytespider'];

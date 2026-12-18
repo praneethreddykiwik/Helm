@@ -40,7 +40,7 @@ end $$;
 create or replace function pg_temp.trial(p_email text) returns uuid language plpgsql as $$
 declare r jsonb; begin
   perform pg_temp.newuser(p_email); perform pg_temp.login(p_email);
-  r := public.start_self_serve_trial('TE ' || p_email, 'Asia/Kolkata', 'INR', 'demo');
+  r := public.start_self_serve_trial('TE ' || split_part(p_email, '@', 1), 'Asia/Kolkata', 'INR', 'demo');
   perform pg_temp.su(); return (r ->> 'org_id')::uuid;
 end $$;
 -- the trial ends (both dates in the past), exactly like 8 days later

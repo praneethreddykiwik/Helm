@@ -21,7 +21,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1500px;margin:0 auto;padding:0 24px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700}
   header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -106,9 +106,9 @@
   .pill{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:20px;padding:2px 9px;background:var(--accent-soft);color:var(--accent)}
 </style>
 <link rel="stylesheet" href="leads-polish.css?v=6">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -138,7 +138,7 @@
     <button id="undoBtn" type="button" class="btn icon" title="Undo (⌘/Ctrl+Z)" aria-label="Undo last stage move" disabled>↶ Undo</button>
     <button id="redoBtn" type="button" class="btn icon" title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo stage move" disabled>Redo ↷</button>
     <button id="archBtn" type="button" class="btn" aria-pressed="false" aria-controls="archivedView">Archived</button>
-    <a id="enqBtn" class="btn" href="control.html#automations" title="Your public enquiry form - every enquiry becomes a lead" hidden>🔗 Enquiry form</a>
+    <a id="enqBtn" class="btn" href="control.html#enquiry-form" title="Your public enquiry form - every enquiry becomes a lead" hidden>🔗 Enquiry form</a>
     <button id="newBtn" type="button" class="btn primary" hidden>＋ New lead</button>
   </div>
   <div class="hintbar" id="boardHint">Drag a card between columns to change its stage (on touch, press and hold a card first) · open a card to view, edit, change its stage or archive it. <span class="newdot" aria-hidden="true"></span>Blue dot = a new lead you haven't opened yet.</div>
@@ -227,13 +227,13 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
-<script src="phone-input.js?v=9"></script><script src="form-validate.js?v=6"></script>
+<script src="config.js?v=117"></script>
+<script src="phone-input.js?v=9"></script><script src="form-validate.js?v=7"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
 <script src="lead-opened.js?v=1"></script>
-<script src="page-tours.js?v=95"></script>
-<script src="tour.js?v=111"></script>
+<script src="page-tours.js?v=100"></script>
+<script src="tour.js?v=116"></script>
 <script>
   const $=(s,r=document)=>r.querySelector(s);
   // shared event-type list (event-name.js): same options as the quote flow; saved spelling is canonical
@@ -454,10 +454,20 @@
     }
   }
   function updateUndoUI(){ $("#undoBtn").disabled=!undoStack.length; $("#redoBtn").disabled=!redoStack.length; }
-  async function undo(){ const m=undoStack.pop(); if(!m) return; redoStack.push(m); updateUndoUI();
-    const l=leadById(m.id); if(l){ l.status=m.from; render(); syncDetail(); lastLocalWrite=Date.now(); try{ await BPStore.leads.setStatus(m.id,m.from); }catch(err){ l.status=m.to; render(); syncDetail(); BPUI.toast(BPUI.friendlyError(err,{action:"undo the move"}),{type:"err"}); } } }
-  async function redo(){ const m=redoStack.pop(); if(!m) return; undoStack.push(m); updateUndoUI();
-    const l=leadById(m.id); if(l){ l.status=m.to; render(); syncDetail(); lastLocalWrite=Date.now(); try{ await BPStore.leads.setStatus(m.id,m.to); }catch(err){ l.status=m.from; render(); syncDetail(); BPUI.toast(BPUI.friendlyError(err,{action:"redo the move"}),{type:"err"}); } } }
+  // R305: one path for both. The card may be off screen (a search is on, or it sits further down a column): the move is
+  // still saved and the board is read again. A failed save puts the step back, unless the lead itself is gone.
+  async function stepMove(src, dst, to, from, action){
+    const m=src.pop(); if(!m) return; dst.push(m); updateUndoUI();
+    const l=leadById(m.id); if(l){ l.status=m[to]; render(); syncDetail(); } lastLocalWrite=Date.now();
+    try{ await BPStore.leads.setStatus(m.id,m[to]); if(!l){ BPUI.toast(`Moved to ${stageLabel(m[to])}.`,{type:"ok"}); await load(); } }
+    catch(err){
+      const i=dst.lastIndexOf(m); if(i>=0) dst.splice(i,1); if(!(err&&err.leadGone)) src.push(m); updateUndoUI();
+      if(l){ l.status=m[from]; render(); syncDetail(); }
+      BPUI.toast(BPUI.friendlyError(err,{action}),{type:"err"});
+    }
+  }
+  function undo(){ return stepMove(undoStack, redoStack, "from", "to", "undo the move"); }
+  function redo(){ return stepMove(redoStack, undoStack, "to", "from", "redo the move"); }
   $("#undoBtn").addEventListener("click",undo);
   $("#redoBtn").addEventListener("click",redo);
 
@@ -615,6 +625,12 @@
     notesMasked=mask; ta.readOnly=mask; if(hint) hint.hidden=!mask; }
   try{ new MutationObserver(()=>{ if(!$("#leadModal").hidden) paintNotes(); }).observe(document.documentElement,{attributes:true,attributeFilter:["class"]}); }catch(_){}
   $("#f_notesShow").addEventListener("click",()=>{ try{ if(window.HelmPrivacy&&HelmPrivacy.show) HelmPrivacy.show(); }catch(_){} });
+  // R305: what each box held when the form opened, and the lead as it was then. Save sends only the boxes that were changed,
+  // so a teammate's notes or budget saved in the meantime are not written over with the old ones.
+  let formWas=null, leadWas=null;
+  const LEAD_BOX={ name:"f_name", phone:"f_phone", email:"f_email", source:"f_source", event_type:"f_type", event_date:"f_date", budget:"f_budget", guest_count:"f_guests", notes:"f_notes", birthday:"f_bday", anniversary:"f_anniv" };
+  const LEAD_WORD={ name:"name", phone:"phone", email:"e-mail", source:"source", event_type:"event type", event_date:"event date", budget:"budget", guest_count:"guest count", notes:"notes", birthday:"birthday", anniversary:"anniversary" };
+  const formNow=()=>{ const o={}; Object.keys(LEAD_BOX).forEach(k=>{ o[k]=k==="notes"&&notesMasked?notesReal:$("#"+LEAD_BOX[k]).value; }); return o; };
   function openForm(lead){
     // R115: the Budget label names the studio's currency (₹ for India, AED / $ … otherwise), never a hard-coded ₹
     try{ const r=BPStore.studioTax(), sym=r.country==="IN"?"₹":(String(r.symbol||r.currency||"").trim()||"₹"); document.querySelectorAll("#leadModal .cur-sym").forEach(n=>{ if(n.textContent!==sym) n.textContent=sym; }); }catch(_){}
@@ -631,6 +647,7 @@
     $("#f_stageWrap").hidden=!lead;                       // new leads always start in "New"
     if(lead) $("#f_stage").value=lead.status||"new";
     formDirty.clean(); if(!leadFv) leadFv=leadFvBind(); leadFv.forEach(b=>{ if(b) b.reset(); }); formSnap=formSnapshot();
+    formWas=formNow(); leadWas=lead?Object.assign({},lead):null;
     $("#lm_err").hidden=true; $("#leadModal").hidden=false; setTimeout(()=>$("#f_name").focus(),50);
     // L13: opened at the free-trial cap -> Save off + "Choose a plan to add more" (edit: Save back on)
     if(window.BPUI&&BPUI.capDialog){ if(lead) BPUI.capDialogReset($("#lm_save"),$("#lm_err")); else BPUI.capDialog($("#lm_save"),$("#lm_err"),"leads","leads",()=>!editingId&&!$("#leadModal").hidden); }
@@ -644,7 +661,9 @@
     const name=$("#f_name").value.trim();
     if(!name){ fail("Contact name is required."); return; }
     let phone=null;
-    if($("#f_phone").value.trim()){ const pv=V.phone($("#f_phone").value); if(!pv.ok){ fail(pv.error); return; } phone=pv.value; }
+    if($("#f_phone").value.trim()){ const pv=V.phone($("#f_phone").value); if(!pv.ok){ fail(pv.error); return; } phone=pv.value;
+      // R305: too short / too long for its country ("98765" saved as +9198765). An old number that was not touched is left alone.
+      if(window.HelmPhone&&HelmPhone.validate&&(!editingId||!formWas||$("#f_phone").value!==formWas.phone)){ const hv=HelmPhone.validate(phone); if(!hv.ok){ fail(hv.error); return; } } }
     let email=null;
     if($("#f_email").value.trim()){ const ev=V.email($("#f_email").value); if(!ev.ok){ fail(ev.error); return; } email=ev.value; }
     // r20: a number box holding text it can't read ("5e", "-7e") reads as "" - say so instead of silently saving nothing
@@ -654,7 +673,7 @@
     if($("#f_budget").value!==""){ const bv=V.money($("#f_budget").value,{field:"Budget",max:10000000000}); if(!bv.ok){ fail(bv.error); return; } budget=bv.value; }
     let guest_count=null;
     if($("#f_guests").value!==""){ const gv=V.count($("#f_guests").value,{field:"Guest count",max:100000}); if(!gv.ok){ fail(gv.error); return; } guest_count=gv.value; }
-    { const de=$("#f_date"), dv=de.value, dmin=de.getAttribute("min")||"", saved=(editingId&&leadById(editingId)||{}).event_date||"";
+    { const de=$("#f_date"), dv=de.value, dmin=de.getAttribute("min")||"", saved=(editingId&&leadWas||{}).event_date||"";   // R305: the date this form opened with (a teammate may have moved it since)
       const rej=de.getAttribute("data-date-rejected");
       if(!dv && rej){ fail(rej==="past"?"Event date can't be in the past.":"Pick an event date within the next 5 years."); return; }
       if(dv && dmin && dv<dmin && dv!==saved){ fail("Event date can't be in the past."); return; } }
@@ -669,13 +688,13 @@
     const bd=$("#f_bday").value||null, an=$("#f_anniv").value||null, td=BPStore.todayLocal();
     if(bd && bd>td){ fail("Birthday can't be in the future."); return; }
     if(an && an>td){ fail("Anniversary can't be in the future."); return; }
-    if(bd || (cur&&cur.birthday)) patch.birthday=bd;
-    if(an || (cur&&cur.anniversary)) patch.anniversary=an;
-    const toStage = id && !$("#f_stageWrap").hidden ? $("#f_stage").value : null;
+    if(bd || (id&&leadWas&&leadWas.birthday)) patch.birthday=bd;
+    if(an || (id&&leadWas&&leadWas.anniversary)) patch.anniversary=an;
+    const toStage = id && !$("#f_stageWrap").hidden && !(leadWas && $("#f_stage").value===(leadWas.status||"new")) ? $("#f_stage").value : null;   // R305: an untouched Stage box never moves the lead back
     // H-05: soft duplicate warning (non-blocking — a client may genuinely book multiple
     // services). Only on NEW leads; match on normalized phone or email.
     if(!id && (phone||email)){
-      const nd=s=>String(s||"").replace(/\D/g,"");
+      const nd=s=>{ const d=String(s||"").replace(/\D/g,""); return d.length>=10?d.slice(-10):d; };   // R305: with or without +91
       const pd=nd(phone);
       let pool=leads||[]; try{ pool=await BPStore.leads.contacts(); }catch(_){}   // every lead's phone/email, not just the loaded pages
       const dup=pool.find(l=> (pd && nd(l.phone)===pd) || (email && String(l.email||"").trim().toLowerCase()===email) );
@@ -684,9 +703,16 @@
         if(!(await BPUI.confirm('A lead with this '+by+' already exists ("'+(dup.name||"")+'"). Add this as a separate lead anyway?',{title:"Possible duplicate lead",okLabel:"Add anyway",cancelLabel:"Cancel"}))) return;
       }
     }
+    if(id && formWas){
+      const nowV=formNow(); Object.keys(patch).forEach(k=>{ if(nowV[k]===formWas[k]) delete patch[k]; });   // R305: only what was changed here
+      const same=(a,b)=>String(a==null?"":a)===String(b==null?"":b);
+      const clash=cur&&leadWas ? Object.keys(patch).filter(k=>!same(cur[k],leadWas[k]) && !same(cur[k],patch[k])) : [];
+      if(clash.length && !(await BPUI.confirm("Someone else changed the "+clash.map(k=>LEAD_WORD[k]||k).join(", ")+" of this lead while you had it open. Save yours instead?",{title:"This lead was changed",okLabel:"Save mine",cancelLabel:"Cancel"}))) return;
+      if(!cur && toStage) patch.status=toStage;   // R305: the card left the board (search, or archived) - a new stage is still saved, or refused in plain words
+    }
     lastLocalWrite=Date.now(); $("#lm_err").hidden=true;
     try{
-      if(id) await BPStore.leads.update(id, patch);
+      if(id){ if(Object.keys(patch).length) await BPStore.leads.update(id, patch); }
       else { const nl=await BPStore.leads.add(patch); if(nl&&nl.id) HelmLeadOpened.mark(nl.id); }   // you typed it: not "new" to you
     }catch(err){ if(!id&&BPUI.isCapError&&BPUI.isCapError(err)){ BPUI.capLimit($("#lm_err"),null,"leads"); return; } fail(BPUI.friendlyError(err,{action:"save the lead"})); return; }
     closeForm();

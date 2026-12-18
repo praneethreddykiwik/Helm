@@ -16,7 +16,7 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:960px;margin:0 auto;padding:0 24px 60px}
   header{display:flex;align-items:center;gap:11px;padding:18px 0}
-  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=1) center/contain no-repeat;position:relative;flex:0 0 auto}
+  .mark{width:30px;height:30px;border-radius:0;background:url(/brand/helm-symbol-emerald.svg?v=2) center/contain no-repeat;position:relative;flex:0 0 auto}
   .mark::after{content:none}
   header h1{font-size:16px;margin:0;font-weight:700} header small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
   .nav{display:flex;gap:14px;margin-left:18px;font-size:13px;font-weight:600;color:var(--ink-2)} .nav a:hover{color:var(--accent)}
@@ -61,9 +61,9 @@
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="discovery-polish.css?v=1">
-<link rel="stylesheet" href="theme.css?v=89"><link rel="stylesheet" href="/ui-pickers.css?v=5"><script src="/ui-pickers.js?v=6" defer></script>
+<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=139" id="shellProto"></script>
+<script src="/shell-proto.js?v=149" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -133,9 +133,9 @@
 
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=14"></script>
-<script src="config.js?v=116"></script>
+<script src="config.js?v=117"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=431"></script><script src="save-back.js?v=2"></script><script src="flow-resume.js?v=12"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="save-back.js?v=2"></script><script src="flow-resume.js?v=12"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -147,6 +147,7 @@
   // (otherwise a blank form would overwrite the real notes).
   let discFailed=false, reqsFailed=null;
   const dirty=BPUI.trackDirty();
+  let reqOnly=false;   // R305: the only unsaved thing is the half-entered service
 
   function openLogin(){ $("#loginModal").hidden=false; setTimeout(()=>$("#li_email").focus(),50); }
   function closeLogin(){ $("#loginModal").hidden=true; $("#li_err").hidden=true; }
@@ -176,6 +177,8 @@
 
   async function saveDiscovery(){
     if(discFailed){ BPUI.toast("The saved discovery couldn't be loaded, so saving is paused to avoid overwriting it. Retry loading first.",{type:"err"}); return; }
+    // R305: a service typed but not added yet is added first - Save used to say "Saved" and drop it
+    if(canEdit && $("#r_service").value.trim()){ await addReq(); if($("#r_service").value.trim()){ $("#d_msg").className="err"; $("#d_msg").textContent="Not saved yet: add or clear the service you typed below."; $("#r_service").focus(); return; } }
     const V=BPStore.validate;
     let bmin=null; if($("#d_bmin").value!==""){ const r=V.money($("#d_bmin").value,{field:"Minimum budget"}); if(!r.ok){ $("#d_msg").className="err"; $("#d_msg").textContent=r.error; return; } bmin=r.value; }
     let bmax=null; if($("#d_bmax").value!==""){ const r=V.money($("#d_bmax").value,{field:"Budget"}); if(!r.ok){ $("#d_msg").className="err"; $("#d_msg").textContent=r.error; return; } bmax=r.value; }
@@ -201,7 +204,7 @@
     if(dupReq && !(await BPUI.confirm("\u201c"+dupReq.service+"\u201d is already on the list. Add it again?",{title:"Already listed",okLabel:"Add anyway"}))) return;
     await BPUI.guard($("#r_add"),async()=>{
       try{ const row=await BPStore.discovery.addReq(id,req); reqs.push(row); renderReqs();
-        $("#r_service").value=""; $("#r_qty").value=""; $("#r_note").value=""; $("#r_service").focus(); }
+        $("#r_service").value=""; $("#r_qty").value=""; $("#r_note").value=""; $("#r_service").focus(); if(reqOnly){ reqOnly=false; dirty.clean(); } }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"add the requirement"}),{type:"err"}); }
     });
   }
@@ -266,7 +269,8 @@
   $("#d_save").addEventListener("click",saveDiscovery);
   $("#r_add").addEventListener("click",addReq);
   $("#r_service").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); addReq(); } });
-  DFIELDS.forEach(s=>{ $(s).addEventListener("input",()=>dirty.mark()); $(s).addEventListener("change",()=>dirty.mark()); });
+  DFIELDS.forEach(s=>{ const mk=()=>{ reqOnly=false; dirty.mark(); }; $(s).addEventListener("input",mk); $(s).addEventListener("change",mk); });
+  ["#r_service","#r_qty","#r_note"].forEach(s=>$(s).addEventListener("input",()=>{ if(!dirty.isDirty()) reqOnly=true; dirty.mark(); }));   // R305: leaving with a half-entered service asks first
   $("#discRetry").addEventListener("click",()=>BPUI.guard($("#discRetry"),loadDiscovery));
   $("#li_close").addEventListener("click",closeLogin);
   $("#loginForm").addEventListener("submit",e=>{ e.preventDefault();
