@@ -39,7 +39,8 @@ const EXIT_PASS = 0, EXIT_FAIL = 1, EXIT_BLOCKED = 3;
 
 // ---- safety: refuse obviously-wrong targets --------------------------------
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';
-const PROD_REF    = 'nqltzgiwznphugcfhmbm';
+const PROD_REF    = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 
 // axe-core CDN string used ONLY as a runtime fallback when the dev dep is absent.
 const AXE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.13.0/axe.min.js';
@@ -146,7 +147,7 @@ function baseUrl() {
     throw new BlockedError(`PREVIEW_URL must be http(s): ${raw}`);
   }
   // Guard: never point this at the known PROD project ref by accident.
-  if (u.hostname.includes(PROD_REF)) {
+  if ([PROD_REF, OLD_PROD_REF].some((ref) => u.hostname.includes(ref))) {
     throw new BlockedError(`PREVIEW_URL resolves to the PROD ref (${PROD_REF}) — refusing.`);
   }
   return u.origin + u.pathname.replace(/\/$/, '');

@@ -5,7 +5,8 @@
 import { expect } from '@playwright/test';
 import { STAGING_URL, STAGING_ANON } from './env.mjs';
 
-const PROD_REF = 'nqltzgiwznphugcfhmbm';   // production Supabase project ref — must NEVER be contacted here
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';   // production Supabase project ref — must NEVER be contacted here
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';
 
 // Call once per page/context creation, before navigation.
@@ -18,7 +19,7 @@ export async function useStaging(page) {
   // 2) network guard: OBSERVE every request and record any that targets the production project.
   //    (Observe-only, no interception — interception adds latency to every asset and causes flakes.)
   page.__prodHits = [];
-  page.on('request', (req) => { if (req.url().includes(PROD_REF)) page.__prodHits.push(req.url()); });
+  page.on('request', (req) => { if ([PROD_REF, OLD_PROD_REF].some((ref) => req.url().includes(ref))) page.__prodHits.push(req.url()); });
 }
 
 // Run at the start of any staging suite AFTER a page has loaded the app.
@@ -29,6 +30,7 @@ export async function assertStagingOnly(page) {
   }));
   expect(cfg.url, 'app must select STAGING Supabase').toContain(STAGING_REF);
   expect(cfg.url, 'app must NOT select production Supabase').not.toContain(PROD_REF);
+  expect(cfg.url, 'app must NOT select production Supabase').not.toContain(OLD_PROD_REF);
   expect(cfg.staging, 'router must flag __staging').toBe(true);
   expect(page.__prodHits, 'zero requests to production Supabase').toEqual([]);
 }

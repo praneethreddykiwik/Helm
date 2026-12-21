@@ -81,7 +81,7 @@ const browser = await chromium.launch();
 async function ctx(plan, vp) {
   const calls = [], errors = [];
   const c = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
-  await c.addInitScript(([s]) => { try { for (const ref of ['xizehqgeyjcfpzrdymly', 'nqltzgiwznphugcfhmbm']) localStorage.setItem('sb-' + ref + '-auth-token', JSON.stringify(s));
+  await c.addInitScript(([s]) => { try { for (const ref of ['xizehqgeyjcfpzrdymly', 'nqltzgiwznphugcfhmbm', 'hxbrxakfqoywuzdvipsd']) localStorage.setItem('sb-' + ref + '-auth-token', JSON.stringify(s));
     for (const k of ['helm_tour_done', 'bp_seen_tour', 'helm.shellb.pin']) localStorage.setItem(k, '1'); } catch (e) {} }, [sess]);
   await c.route('**/*', stub({ plan, calls }));
   const page = await c.newPage();

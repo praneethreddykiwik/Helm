@@ -327,7 +327,7 @@ try {
   // 5) the studio: OFF by default; turn on (4-20 check), show / copy, the one-tap link + message, turn off
   { CODE = 'rose 2026'; calls.length = 0;
     const ctx = await br.newContext({ viewport: { width: 1366, height: 1000 } });
-    await ctx.addInitScript(([s]) => { try { for (const k of ['sb-xizehqgeyjcfpzrdymly-auth-token', 'sb-nqltzgiwznphugcfhmbm-auth-token']) localStorage.setItem(k, s); } catch (e) {} }, [JSON.stringify(SESSION)]);
+    await ctx.addInitScript(([s]) => { try { for (const k of ['sb-xizehqgeyjcfpzrdymly-auth-token', 'sb-nqltzgiwznphugcfhmbm-auth-token', 'sb-hxbrxakfqoywuzdvipsd-auth-token']) localStorage.setItem(k, s); } catch (e) {} }, [JSON.stringify(SESSION)]);
     await ctx.route('**/*', stub);
     const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push('studio pageerror: ' + e.message));
     await page.goto(BASE + '/invite-studio.html?quote=' + Q, { waitUntil: 'load' });

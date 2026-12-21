@@ -157,7 +157,7 @@ t('sim-pay: refuses on production hosts and whenever wired to the production DB'
   assert.ok(host && db, 'sim-pay gate must exist');
   const H = eval(host[1]), D = eval(db[1]);
   const allowed = (h, url) => !H.test(h) && !D.test(url);
-  const PROD = 'https://nqltzgiwznphugcfhmbm.supabase.co', STG = 'https://xizehqgeyjcfpzrdymly.supabase.co';
+  const PROD = 'https://hxbrxakfqoywuzdvipsd.supabase.co', STG = 'https://xizehqgeyjcfpzrdymly.supabase.co';
   for (const h of ['www.helm.events', 'helm.events', 'helm-alpha-nine.vercel.app'])
     assert.ok(!allowed(h, STG), 'prod host allowed: ' + h);
   assert.ok(!allowed('helm-v01-git-x-vk-hub.vercel.app', PROD), 'preview wired to prod DB allowed');

@@ -100,7 +100,7 @@ t('11. helm-v01.vercel.app is the STAGING site: staging when configured, fail-cl
   const r = browserLoad('helm-v01.vercel.app');
   assert.equal(r.writes.length, 1, 'helm-v01 must load config.staging.js');
   assert.equal(r.before.url, '', 'blank before staging loads');
-  assert.ok(r.after.__staging && /xizehqgeyjcfpzrdymly/.test(r.after.url) && !/nqltzgiwznphugcfhmbm/.test(r.after.url));
+  assert.ok(r.after.__staging && /xizehqgeyjcfpzrdymly/.test(r.after.url) && !/hxbrxakfqoywuzdvipsd/.test(r.after.url));
   assert.match(STAGING_SRC, /hosts:\s*\["helm-v01\.vercel\.app"\]/);
 });
 t('router uses explicit allowlists, not broad substring match', () => {
@@ -130,7 +130,7 @@ t('9. production hosts never request config.staging.js and keep prod creds', () 
   for (const host of ['www.helm.events', 'helm.events', 'helm-alpha-nine.vercel.app']) {
     const r = browserLoad(host);
     assert.equal(r.writes.length, 0, host + ' requested staging config');
-    assert.ok(/nqltzgiwznphugcfhmbm/.test(r.after.url), host);
+    assert.ok(/hxbrxakfqoywuzdvipsd/.test(r.after.url), host);
     assert.ok(!r.after.__staging, host);
   }
 });

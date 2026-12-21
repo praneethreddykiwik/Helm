@@ -43,7 +43,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // ---- Safety constants ------------------------------------------------------
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';
-const PROD_REF = 'nqltzgiwznphugcfhmbm';
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const PREFIX = 'HARDEN_TEST_';
 const MANIFEST_PATH = join(__dirname, '..', '..', 'scripts', 'staging', '.seed-manifest.json');
 
@@ -74,7 +75,7 @@ function blocked(msg) {
 }
 
 function assertStaging() {
-  if (SUPABASE_URL.includes(PROD_REF)) blocked(`SUPABASE_STAGING_URL points at PROD ref (${PROD_REF}). Refusing.`);
+  if ([PROD_REF, OLD_PROD_REF].some((ref) => SUPABASE_URL.includes(ref))) blocked(`SUPABASE_STAGING_URL points at PROD ref (${PROD_REF}). Refusing.`);
   if (!SUPABASE_URL.includes(STAGING_REF)) blocked(`SUPABASE_STAGING_URL must contain the staging ref (${STAGING_REF}). Got: ${SUPABASE_URL}`);
   if (!SERVICE_KEY) blocked('SUPABASE_STAGING_SERVICE_ROLE_KEY is not set.');
   if (!ANON_KEY) blocked('SUPABASE_STAGING_ANON_KEY is not set.');

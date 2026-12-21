@@ -15,7 +15,7 @@ export async function authedPage(browser, role) {
   const context = await browser.newContext({ storageState: sp });
   const page = await context.newPage();
   page.__prodHits = [];
-  page.on('request', (req) => { if (req.url().includes('nqltzgiwznphugcfhmbm')) page.__prodHits.push(req.url()); });
+  page.on('request', (req) => { if (/nqltzgiwznphugcfhmbm|hxbrxakfqoywuzdvipsd/.test(req.url())) page.__prodHits.push(req.url()); });
   await page.addInitScript(([u, a]) => { window.HELM_STAGING_SUPABASE = { url: u, anonKey: a }; }, [STAGING_URL, STAGING_ANON]);
   await page.goto('/dashboard.html');
   await page.waitForURL(/\/dashboard/, { timeout: 20_000 });

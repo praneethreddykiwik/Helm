@@ -17,7 +17,8 @@ export LC_ALL=C LANG=C
 
 # ---- fixed project refs (safety rails) ------------------------------------
 STAGING_REF="xizehqgeyjcfpzrdymly"
-PROD_REF="nqltzgiwznphugcfhmbm"
+PROD_REF="hxbrxakfqoywuzdvipsd"
+OLD_PROD_REF="nqltzgiwznphugcfhmbm"   # the previous production project (Canada) - refused too
 MGMT_API="https://api.supabase.com/v1"
 
 # ---- colors (fall back to plain when not a TTY) ---------------------------
@@ -61,7 +62,7 @@ require_token() {
 require_ref() {
   local ref="${1:-}"
   [ -n "$ref" ] || die "no target project ref provided"
-  if [ "$ref" = "$PROD_REF" ]; then
+  if [ "$ref" = "$PROD_REF" ] || [ "$ref" = "$OLD_PROD_REF" ]; then
     die "REFUSING: target ref '$ref' is PRODUCTION ($PROD_REF). These staging scripts must never touch production."
   fi
   if [ "$ref" != "$STAGING_REF" ]; then

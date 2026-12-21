@@ -34,7 +34,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PROD_REF = 'nqltzgiwznphugcfhmbm';     // must NEVER be the resolved target
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';     // must NEVER be the resolved target
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';  // the ONLY allowed target
 
 // Must match scripts/staging/seed-test-data.mjs exactly.
@@ -63,7 +64,7 @@ export default async function globalSetup() {
   try {
     const page = await browser.newPage();
     const prodHits = [];
-    page.on('request', (r) => { if (r.url().includes(PROD_REF)) prodHits.push(r.url()); });
+    page.on('request', (r) => { if ([PROD_REF, OLD_PROD_REF].some((ref) => r.url().includes(ref))) prodHits.push(r.url()); });
 
     await page.goto(PREVIEW_URL, { waitUntil: 'domcontentloaded' });
     const cfg = await page.evaluate(() => ({
@@ -78,7 +79,7 @@ export default async function globalSetup() {
         `(${STAGING_REF}). Resolved url="${cfg.url}". Refusing to run any tests.`
       );
     }
-    if (cfg.url.includes(PROD_REF)) {
+    if ([PROD_REF, OLD_PROD_REF].some((ref) => cfg.url.includes(ref))) {
       throw new Error(
         `[staging-gate] ABORT: preview ${PREVIEW_URL} resolved to PRODUCTION ` +
         `(${PROD_REF}). Refusing to run any tests against production.`
@@ -108,7 +109,7 @@ export default async function globalSetup() {
     || '';
 
   // Safety: never sign in against anything but the staging ref.
-  if (SUPA_URL.includes(PROD_REF) || !SUPA_URL.includes(STAGING_REF)) {
+  if ([PROD_REF, OLD_PROD_REF].some((ref) => SUPA_URL.includes(ref)) || !SUPA_URL.includes(STAGING_REF)) {
     throw new Error(`[staging-gate] ABORT: Supabase sign-in URL must be the STAGING ref. Got: ${SUPA_URL}`);
   }
   if (!SUPA_ANON || !PASSWORD) {

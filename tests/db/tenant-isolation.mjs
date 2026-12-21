@@ -19,7 +19,8 @@
  *
  * Run:  node tests/db/tenant-isolation.mjs
  * ============================================================================ */
-const PROD_REF = 'nqltzgiwznphugcfhmbm';            // production — must NEVER be targeted
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';            // production — must NEVER be targeted
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const TABLES = [
   'quotes', 'quote_payments', 'payment_milestones', 'quote_consents',
   'event_refunds', 'leads', 'profiles', 'quote_otps', 'event_closure',
@@ -34,7 +35,7 @@ if (!BASE || !ANON || !EMAIL || !PASSWORD) {
   console.warn('tenant-isolation: SKIP — set HELM_TEST_REST_URL / HELM_TEST_ANON_KEY / HELM_TEST_EMAIL / HELM_TEST_PASSWORD');
   process.exit(0);                                   // skip cleanly (CI without secrets)
 }
-if (BASE.includes(PROD_REF)) die('REFUSING to run against the production project.');
+if ([PROD_REF, OLD_PROD_REF].some((ref) => BASE.includes(ref))) die('REFUSING to run against the production project.');
 
 const h = (tok) => ({ apikey: ANON, Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' });
 

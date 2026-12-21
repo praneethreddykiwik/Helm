@@ -66,7 +66,7 @@ t('network guard: only same-origin static GETs; Supabase, APIs, writes, sockets 
   const ok = win.__demoOk;
   assert.equal(ok('/demo.css?v=1', 'GET'), true);
   assert.equal(ok('https://xizehqgeyjcfpzrdymly.supabase.co/rest/v1/studios', 'GET'), false);
-  assert.equal(ok('https://nqltzgiwznphugcfhmbm.supabase.co/auth/v1/token', 'POST'), false);
+  assert.equal(ok('https://hxbrxakfqoywuzdvipsd.supabase.co/auth/v1/token', 'POST'), false);
   for (const p of ['/api/layouts', '/rest/v1/x', '/auth/v1/user', '/functions/v1/x', '/storage/v1/x']) assert.equal(ok(p, 'GET'), false, p);
   assert.equal(ok('/demo.html', 'POST'), false);
   assert.equal(ctx.navigator.sendBeacon('/x', 'y'), false);

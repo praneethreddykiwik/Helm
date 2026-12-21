@@ -44,7 +44,7 @@ t('2 landing: faint fill words + chat photo names are CSS-drawn decoration; the 
   assert.match(css, /\.fw\{color:rgba\(16,21,17,\.16\);transition:color \.5s var\(--out\)\}\.fw\.on\{color:var\(--ink\)\}\.fw::before\{content:attr\(data-w\)\}/);
   assert.match(css, /\.cb\.pic::after\{content:attr\(data-f\)\}/);
   assert.match(html, /<div class="vig vig-chat" aria-hidden="true">[\s\S]*?<p class="cb in pic" data-f="advance_receipt\.jpg"><i><\/i><\/p>[\s\S]*?<p class="cb in pic" data-f="stage_ref_3\.jpg"><i><\/i><\/p>/);
-  assert.match(html, /\/home\.css\?v=46"/); assert.match(html, /\/home\.js\?v=48"/);   // r214: phone hero film
+  assert.match(html, /\/home\.css\?v=46"/); assert.match(html, /\/home\.js\?v=49"/);   // r214: phone hero film
 });
 
 t('3 0352: APPLY = header + begin + migration verbatim + commit + VERIFY; editor-safe; additive; wired', () => {
@@ -98,9 +98,9 @@ t('5 staging site: Reporting-Endpoints names the staging project; the catch-all 
   const stg = V.headers.find((x) => x.source === '/(.*)' && x.has && x.has[0].type === 'host' && x.has[0].value === 'helm-v01.vercel.app' && x.headers[0].key === 'Content-Security-Policy');
   const re = stg.headers.find((h) => h.key === 'Reporting-Endpoints');
   assert.equal(re.value, 'csp-endpoint="https://xizehqgeyjcfpzrdymly.supabase.co/functions/v1/csp-report"');
-  assert.ok(!JSON.stringify(stg).includes('nqltzgiwznphugcfhmbm'), 'staging rule never names production');
+  assert.ok(!JSON.stringify(stg).includes('hxbrxakfqoywuzdvipsd'), 'staging rule never names production');
   const all = V.headers.find((x) => x.source === '/(.*)' && !x.has);
-  assert.equal(all.headers.find((h) => h.key === 'Reporting-Endpoints').value, 'csp-endpoint="https://nqltzgiwznphugcfhmbm.supabase.co/functions/v1/csp-report"');
+  assert.equal(all.headers.find((h) => h.key === 'Reporting-Endpoints').value, 'csp-endpoint="https://hxbrxakfqoywuzdvipsd.supabase.co/functions/v1/csp-report"');
   assert.ok(V.headers.indexOf(stg) > V.headers.indexOf(all), 'staging rule comes later, so it wins on the staging host');
   assert.match(r('scripts/gen-csp.mjs'), /\{ key: 'Reporting-Endpoints', value: reportingEndpoints\(cspReportUri\(STAGING_REF\)\) \}/);
 });

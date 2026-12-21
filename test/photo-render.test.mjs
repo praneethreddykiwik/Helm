@@ -178,7 +178,7 @@ t('no OpenAI key or OpenAI host anywhere in public/; CSP connect-src has the Sup
   const hdr = rd('public/_headers'); const vj = rd('vercel.json');
   assert.doesNotMatch(hdr, /openai/i); assert.doesNotMatch(vj, /openai/i);
   const cs = hdr.match(/connect-src[^;]*/g) || [];
-  assert.ok(cs.length && cs.every((c) => /https:\/\/nqltzgiwznphugcfhmbm\.supabase\.co/.test(c)));
+  assert.ok(cs.length && cs.every((c) => /https:\/\/hxbrxakfqoywuzdvipsd\.supabase\.co/.test(c)));
 });
 
 // ---- edge function (static; runtime cases in tests/edge/render-photo.test.ts) ----

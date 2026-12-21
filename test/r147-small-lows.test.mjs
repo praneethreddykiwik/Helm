@@ -53,7 +53,7 @@ await t("3 loadtest: production always refused, unknown hosts need the flag, no 
   ok("http://127.0.0.1:4173/"); ok("http://localhost:4173/api/health"); ok("http://[::1]:4173/");
   ok("https://helm-git-fix-abc.vercel.app/"); ok("https://helm-v01.vercel.app/login");
   for (const u of ["https://www.helm.events/", "https://helm.events", "https://WWW.HELM.EVENTS./", "https://api.helm.events/x",
-    "https://helm-alpha-nine.vercel.app/", "https://nqltzgiwznphugcfhmbm.supabase.co/rest/v1/", "http://localhost@www.helm.events/"]) {
+    "https://helm-alpha-nine.vercel.app/", "https://hxbrxakfqoywuzdvipsd.supabase.co/rest/v1/", "http://localhost@www.helm.events/"]) {
     no(u, {}, /PRODUCTION/); no(u, { override: true }, /PRODUCTION/);
   }
   no("https://example.com/", {}, /i-know-this-is-not-prod/); ok("https://example.com/", { override: true });

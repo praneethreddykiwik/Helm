@@ -30,7 +30,8 @@ const STAGING_PATH = join(__dirname, '..', '..', 'public', 'config.staging.js');
 const CONFIG_ONLY_SRC = readFileSync(CONFIG_PATH, 'utf8');
 const SRC = readFileSync(STAGING_PATH, 'utf8') + '\n' + CONFIG_ONLY_SRC;
 
-const PROD_REF = 'nqltzgiwznphugcfhmbm';
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';
 
 // A variant simulating the "staging not yet created" committed state (blank
@@ -81,7 +82,7 @@ function check(name, fn) {
   catch (e) { failed++; console.error('  FAIL- ' + name + '\n        ' + e.message); }
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
-function resolvesToProd(r) { return r.url.includes(PROD_REF); }
+function resolvesToProd(r) { return [PROD_REF, OLD_PROD_REF].some((ref) => r.url.includes(ref)); }
 function resolvesToStaging(r) { return r.url.includes(STAGING_REF); }
 function isBlank(r) { return r.url === ''; }
 

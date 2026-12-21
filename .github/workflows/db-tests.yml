@@ -21,7 +21,7 @@ name: DB tests (payment/OTP/RLS hardening — staging, gated)
 #
 # OWNER ACTION — add these repository secrets (Settings → Secrets and variables →
 #   Actions). They must point ONLY at staging (xizehqgeyjcfpzrdymly) or a
-#   throwaway project, NEVER production (nqltzgiwznphugcfhmbm):
+#   throwaway project, NEVER production (hxbrxakfqoywuzdvipsd, or the old nqltzgiwznphugcfhmbm):
 #     HELM_TEST_DB_URL     DIRECT (port 5432) postgres connection string
 #     HELM_TEST_REST_URL   the project's Supabase REST base URL   (for the REST test)
 #     HELM_TEST_ANON_KEY   the project's anon public key           (for the REST test)
@@ -109,7 +109,7 @@ jobs:
           HELM_TEST_REST_URL: ${{ secrets.HELM_TEST_REST_URL }}
         run: |
           case "$HELM_TEST_DB_URL$HELM_TEST_REST_URL" in
-            *nqltzgiwznphugcfhmbm*) echo "REFUSING: a secret points at the PRODUCTION project."; exit 1;;
+            *hxbrxakfqoywuzdvipsd*|*nqltzgiwznphugcfhmbm*) echo "REFUSING: a secret points at the PRODUCTION project."; exit 1;;
           esac
           echo "Target is not the production project — proceeding."
 

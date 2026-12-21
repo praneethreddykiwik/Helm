@@ -63,7 +63,7 @@ async function stubContext(ctx) {
   await ctx.addInitScript(([s]) => {
     window.__HELM_WALK_TEST__ = true;
     window.HELM_STAGING_SUPABASE = { url: 'https://stubstubstubstubstub.supabase.co', anonKey: 'stub-anon-key' };
-    try { for (const ref of ['stubstubstubstubstub', 'xizehqgeyjcfpzrdymly', 'nqltzgiwznphugcfhmbm']) localStorage.setItem('sb-' + ref + '-auth-token', JSON.stringify(s));
+    try { for (const ref of ['stubstubstubstubstub', 'xizehqgeyjcfpzrdymly', 'nqltzgiwznphugcfhmbm', 'hxbrxakfqoywuzdvipsd']) localStorage.setItem('sb-' + ref + '-auth-token', JSON.stringify(s));
       for (const k of ['helm_tour_done', 'bp_seen_tour', 'helm.shellb.pin', 'helm_tour_seen_builder', 'helm_tour_seen_builder.html']) localStorage.setItem(k, '1'); } catch (e) {}
   }, [sess]);
   await ctx.addInitScript({ content: readFileSync(THREE_JS, 'utf8') });

@@ -50,7 +50,7 @@ await t('2 legal titles: no double-encoded &amp;amp; anywhere in public HTML', (
 
 await t('3 CSP report-to + Reporting-Endpoints on production policies only; vercel.json under the size limit', () => {
   const { withReporting, reportingEndpoints } = require('../scripts/csp-hashes.cjs');
-  const URI = 'https://nqltzgiwznphugcfhmbm.supabase.co/functions/v1/csp-report';
+  const URI = 'https://hxbrxakfqoywuzdvipsd.supabase.co/functions/v1/csp-report';
   assert.equal(reportingEndpoints(URI), 'csp-endpoint="' + URI + '"');
   assert.equal(reportingEndpoints(''), '');
   assert.equal(withReporting("default-src 'self'; report-to old; report-uri x", { reportUri: 'https://r' }), "default-src 'self'; report-uri https://r; report-to csp-endpoint");
@@ -69,8 +69,8 @@ await t('3 CSP report-to + Reporting-Endpoints on production policies only; verc
   const HDR = read('public/_headers');
   assert.equal((HDR.match(/^\s+Reporting-Endpoints: /gm) || []).length, 1);
   // R65: single leading [ \t] per line (not [ \t]+.*) avoids ReDoS (js/redos); matches the same _headers block.
-  assert.match(HDR, /^\/\*\n(?:[ \t][^\n]*\n)*?[ \t]+Content-Security-Policy:.*\n[ \t]+Reporting-Endpoints: csp-endpoint="https:\/\/nqltzgiwznphugcfhmbm\.supabase\.co\/functions\/v1\/csp-report"\n/m);
-  assert.equal((HDR.match(/report-to csp-endpoint/g) || []).length, (HDR.match(/report-uri https:\/\/nqltzgiwznphugcfhmbm/g) || []).length);
+  assert.match(HDR, /^\/\*\n(?:[ \t][^\n]*\n)*?[ \t]+Content-Security-Policy:.*\n[ \t]+Reporting-Endpoints: csp-endpoint="https:\/\/hxbrxakfqoywuzdvipsd\.supabase\.co\/functions\/v1\/csp-report"\n/m);
+  assert.equal((HDR.match(/report-to csp-endpoint/g) || []).length, (HDR.match(/report-uri https:\/\/hxbrxakfqoywuzdvipsd/g) || []).length);
   const SRV = read('server.js');
   assert.match(SRV, /const re = reportingEndpoints\(prodReporting\(\)\.reportUri\);[^\n]*\n\s*if \(re\) h\['Reporting-Endpoints'\] = re;/);
   // the edge function takes the Reporting API body type

@@ -47,7 +47,7 @@ export const PROD_HOSTS = (() => {
 })();
 // production Supabase host (SUPABASE_CONFIG.url in public/config.js) + the known ref as a fallback
 export const PROD_SUPABASE_HOSTS = (() => {
-  const set = new Set(['nqltzgiwznphugcfhmbm.supabase.co']);
+  const set = new Set(['hxbrxakfqoywuzdvipsd.supabase.co', 'nqltzgiwznphugcfhmbm.supabase.co']);
   const m = /url:\s*"https:\/\/([a-z0-9]{20}\.supabase\.co)"/.exec(readPub('config.js'));
   if (m) set.add(m[1]);
   return [...set];

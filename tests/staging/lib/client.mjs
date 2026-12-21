@@ -19,7 +19,8 @@
 // ============================================================================
 
 export const STAGING_REF = 'xizehqgeyjcfpzrdymly';
-export const PROD_REF    = 'nqltzgiwznphugcfhmbm';
+export const PROD_REF    = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 
 // ---- a thrown BlockedError means "could not run" → BLOCKED, never PASS -------
 export class BlockedError extends Error {
@@ -40,7 +41,7 @@ export function env() {
 export function assertStagingRef() {
   const { url } = env();
   if (!url) throw new BlockedError('SUPABASE_STAGING_URL is not set — refusing to run.');
-  if (url.includes(PROD_REF)) {
+  if ([PROD_REF, OLD_PROD_REF].some((ref) => url.includes(ref))) {
     throw new BlockedError(`REFUSING: SUPABASE_STAGING_URL points at PRODUCTION (${PROD_REF}). This harness must never touch production.`);
   }
   if (!url.includes(STAGING_REF)) {

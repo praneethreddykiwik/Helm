@@ -229,7 +229,7 @@ t('CAPTCHA CSP allowance (Turnstile) only on the login / reset pages + checkout 
 });
 
 t('CSP: vercel.json/_headers allow ONLY the prod Supabase project (previews cannot reach staging by design); localhost also allows staging (no *.supabase.co)', () => {
-  const PRODP = 'nqltzgiwznphugcfhmbm.supabase.co', STGP = 'xizehqgeyjcfpzrdymly.supabase.co';
+  const PRODP = 'hxbrxakfqoywuzdvipsd.supabase.co', STGP = 'xizehqgeyjcfpzrdymly.supabase.co';
   for (const [file, src] of [['vercel.json', readFileSync(join(ROOT, 'vercel.json'), 'utf8')], ['_headers', readFileSync(join(PUB, '_headers'), 'utf8')], ['server.js', readFileSync(join(ROOT, 'server.js'), 'utf8')]])
     assert.ok(!/\*\.supabase\.co/.test(src), file + ' still allows any *.supabase.co project');
   assert.ok(!readFileSync(join(PUB, '_headers'), 'utf8').includes(STGP), '_headers (served from public/) must not name the staging project');
