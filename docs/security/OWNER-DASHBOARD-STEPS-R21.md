@@ -159,7 +159,7 @@ sees a raw placeholder. **Do not guess these. Get them from your CA or company s
 | `jurisdictionLaw` | Governing law ("the laws of India") | terms |
 | `jurisdictionSeat` | Courts / arbitration seat ("Hyderabad, India") | terms |
 | `paymentProcessor` | e.g. "Razorpay Software Private Limited" | privacy, terms, refund-policy, cookie-policy |
-| `hostingRegion` | Database region (today Canada `ca-central-1`; Mumbai after the move) | privacy, subprocessors |
+| `hostingRegion` | Database region (Mumbai `ap-south-1` since 21 Dec 2026; before that Canada) | privacy, subprocessors |
 | `grievanceOfficerName`, `grievanceOfficerDesignation` | A real person (DPDP s. 8(10)) | grievance, privacy, terms, data-deletion |
 | `grievanceOfficerEmail`, `grievanceOfficerPhone`, `grievanceOfficerAddress` | E-mail, phone, address **in India** | grievance, privacy, terms, data-deletion |
 | `dpoName` | DPO / privacy contact name | grievance, privacy, dpa |
