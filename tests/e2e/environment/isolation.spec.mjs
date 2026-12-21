@@ -19,7 +19,7 @@ test('@security production Supabase project ref never appears in any network des
   const { context, page } = await authedPage(browser, 'sales');
   try {
     const seenProd = [];
-    page.on('request', (r) => { if (r.url().includes('nqltzgiwznphugcfhmbm')) seenProd.push(r.url()); });
+    page.on('request', (r) => { if (/nqltzgiwznphugcfhmbm|hxbrxakfqoywuzdvipsd/.test(r.url())) seenProd.push(r.url()); });
     await page.reload();
     await page.waitForTimeout(1500);
     expect(seenProd, 'no request may target the production project').toEqual([]);

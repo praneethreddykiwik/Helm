@@ -11,7 +11,7 @@ const { chromium } = await import('playwright');
 const ROOT = process.argv[2] || new URL('../public', import.meta.url).pathname;
 const PAGES = process.argv.slice(3).length ? process.argv.slice(3) : ['dashboard', 'quotes', 'event', 'calendar', 'builder'];
 const ORIGIN = 'http://localhost:4519';
-const SB = 'https://nqltzgiwznphugcfhmbm.supabase.co';
+const SB = 'https://hxbrxakfqoywuzdvipsd.supabase.co';
 const UID = '0b9c1f6e-1111-4222-8333-444455556666', ORG = '7d0e4c1a-aaaa-4bbb-8ccc-ddddeeeeffff', QID = '11111111-2222-4333-8444-555555555555';
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -65,7 +65,7 @@ async function main() {
       window.WebSocket = function () { const o = { readyState: 0, send() {}, close() {}, addEventListener() {}, removeEventListener() {} }; return o; };
       if (window.__STACKS_RE) { const of = window.fetch; window.fetch = function (i, init) { try { const u = typeof i === 'string' ? i : i.url; if (new RegExp(window.__STACKS_RE).test(u)) console.trace('STACK ' + (init && init.method || 'GET') + ' ' + u.replace(/^https:\/\/[^/]+/, '').slice(0, 90)); } catch (e) {} return of.apply(this, arguments); }; }
       window.WebSocket.CONNECTING = 0; window.WebSocket.OPEN = 1; window.WebSocket.CLOSING = 2; window.WebSocket.CLOSED = 3;
-    }, [['sb-nqltzgiwznphugcfhmbm-auth-token', 'sb-xizehqgeyjcfpzrdymly-auth-token'], JSON.stringify(SESSION)]);
+    }, [['sb-hxbrxakfqoywuzdvipsd-auth-token', 'sb-xizehqgeyjcfpzrdymly-auth-token'], JSON.stringify(SESSION)]);
     await ctx.route('**/*', async (route) => {
       const req = route.request(); const url = new URL(req.url());
       if (url.origin === ORIGIN) {

@@ -49,7 +49,8 @@ import { dirname, join } from 'node:path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';
-const PROD_REF = 'nqltzgiwznphugcfhmbm';
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const PREFIX = 'HARDEN_TEST_';
 const MANIFEST_PATH = join(__dirname, '..', '..', 'scripts', 'staging', '.seed-manifest.json');
 
@@ -63,7 +64,7 @@ const fnUrl = (name) => `${SUPABASE_URL}/functions/v1/${name}`;
 function blocked(msg) { console.error(`\n[edge-http] BLOCKED: ${msg}`); process.exit(3); }
 
 function assertStaging() {
-  if (SUPABASE_URL.includes(PROD_REF)) blocked(`SUPABASE_STAGING_URL points at PROD ref (${PROD_REF}). Refusing.`);
+  if ([PROD_REF, OLD_PROD_REF].some((ref) => SUPABASE_URL.includes(ref))) blocked(`SUPABASE_STAGING_URL points at PROD ref (${PROD_REF}). Refusing.`);
   if (!SUPABASE_URL.includes(STAGING_REF)) blocked(`SUPABASE_STAGING_URL must contain the staging ref (${STAGING_REF}). Got: ${SUPABASE_URL}`);
   if (!ANON_KEY) blocked('SUPABASE_STAGING_ANON_KEY is not set.');
   if (!SEED_PASSWORD) blocked('SEED_TEST_PASSWORD is not set.');

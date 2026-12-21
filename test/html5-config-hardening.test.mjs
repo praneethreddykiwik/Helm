@@ -281,7 +281,7 @@ function evalConfig(hostname, ls = {}, win = {}, src = read('public/config.js'))
   vm.createContext(ctx); vm.runInContext(src, ctx);
   return w.SUPABASE_CONFIG;
 }
-const PROD_REF = 'nqltzgiwznphugcfhmbm';
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';
 t('STOR-01: production hosts can never select staging or a storage/window override', () => {
   const evil = JSON.stringify({ url: 'https://abcdefghijklmnopqrst.supabase.co', anonKey: 'x' });
   for (const h of ['www.helm.events', 'helm.events', 'helm-alpha-nine.vercel.app']) {

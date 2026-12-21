@@ -81,8 +81,8 @@ window.HELM_TELEMETRY = Object.assign({
   tracesSampleRate: 0     // errors only, no performance tracing - keep 0 (free plan; telemetry.js caps any value at 0.1)
 }, window.HELM_TELEMETRY || {});
 window.SUPABASE_CONFIG = {
-  url: "https://nqltzgiwznphugcfhmbm.supabase.co",
-  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xbHR6Z2l3em5waHVnY2ZobWJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzOTg5NDYsImV4cCI6MjEwNDk3NDk0Nn0.UWainTYBaCr8dNaugqWkCuLVh2H0TkiG6ZIFH6ZPKIQ",
+  url: "https://hxbrxakfqoywuzdvipsd.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4YnJ4YWtmcW95d3V6ZHZpcHNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MDY5MzYsImV4cCI6MjExMzE4MjkzNn0.08Kd0b4a78ga-rK81OF2vD2RXxXgeeZb8HDYcNhFF6o",
   table: "layouts",
   // Live channels — flip a flag to true only AFTER that channel's Edge Function
   // is deployed and its secrets are set. false = the app simulates the channel

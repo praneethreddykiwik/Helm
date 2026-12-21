@@ -44,12 +44,13 @@ const ANON = process.env.HELM_TEST_ANON_KEY;
 const STAFF = process.env.HELM_TEST_STAFF_JWT;
 const QUOTE = process.env.HELM_TEST_QUOTE_ID;
 
-const PROD_REF = 'nqltzgiwznphugcfhmbm';
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 if (!REST || !ANON || !QUOTE) {
   console.error('Missing env: set HELM_TEST_REST_URL, HELM_TEST_ANON_KEY, HELM_TEST_QUOTE_ID (and HELM_TEST_STAFF_JWT for the staff checks).');
   process.exit(2);
 }
-if (REST.includes(PROD_REF)) {
+if ([PROD_REF, OLD_PROD_REF].some((ref) => REST.includes(ref))) {
   console.error('REFUSING: HELM_TEST_REST_URL points at the PRODUCTION project.');
   process.exit(3);
 }

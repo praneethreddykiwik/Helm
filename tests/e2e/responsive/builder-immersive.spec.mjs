@@ -286,7 +286,7 @@ test.describe('@responsive builder as a full-screen editor on a phone (local, no
     const context = await browser.newContext({ ...opts, storageState: statePath('admin') });
     const page = await context.newPage();
     const prod = [], errors = [];
-    page.on('request', (r) => { if (r.url().includes('nqltzgiwznphugcfhmbm')) prod.push(r.url()); });
+    page.on('request', (r) => { if (/nqltzgiwznphugcfhmbm|hxbrxakfqoywuzdvipsd/.test(r.url())) prod.push(r.url()); });
     page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
     await page.addInitScript(([u, a]) => { window.HELM_STAGING_SUPABASE = { url: u, anonKey: a }; try { localStorage.setItem('helm_tour_seen_builder', '1'); sessionStorage.setItem('helm.builder.portraitOk', '1'); } catch (e) {} }, [STAGING_URL, STAGING_ANON]);
     try {

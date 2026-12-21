@@ -27,7 +27,8 @@ set -euo pipefail
 export LC_ALL=C LANG=C
 
 STAGING_REF="xizehqgeyjcfpzrdymly"
-PROD_REF="nqltzgiwznphugcfhmbm"
+PROD_REF="hxbrxakfqoywuzdvipsd"
+OLD_PROD_REF="nqltzgiwznphugcfhmbm"   # the previous production project (Canada) - refused too
 
 # ---- colors ---------------------------------------------------------------
 if [ -t 1 ]; then
@@ -76,10 +77,10 @@ done
 
 # ---- safety: ref hard-check (refuse prod) ---------------------------------
 REF="$STAGING_REF"
-if [ "$REF" = "$PROD_REF" ]; then die "REFUSING: target ref is PRODUCTION ($PROD_REF)."; fi
+if [ "$REF" = "$PROD_REF" ] || [ "$REF" = "$OLD_PROD_REF" ]; then die "REFUSING: target ref is PRODUCTION ($PROD_REF)."; fi
 [ "$REF" = "$STAGING_REF" ] || die "REFUSING: target ref '$REF' is not the sanctioned staging project ($STAGING_REF)."
 # Defensive: refuse if the env tries to point us at prod.
-if [ "${SUPABASE_STAGING_URL:-}" != "" ] && printf '%s' "$SUPABASE_STAGING_URL" | grep -q "$PROD_REF"; then
+if [ "${SUPABASE_STAGING_URL:-}" != "" ] && printf '%s' "$SUPABASE_STAGING_URL" | grep -qE "$PROD_REF|$OLD_PROD_REF"; then
   die "REFUSING: SUPABASE_STAGING_URL contains the PROD ref ($PROD_REF)."
 fi
 info "Target project ref confirmed: $REF (staging)"

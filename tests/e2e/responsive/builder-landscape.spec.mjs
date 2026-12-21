@@ -305,7 +305,7 @@ test.describe('@responsive builder on a phone held sideways (local, no sign-in)'
     const context = await browser.newContext({ ...phone(844, 390), storageState: statePath('admin') });
     const page = await context.newPage();
     const prod = [];
-    page.on('request', (r) => { if (r.url().includes('nqltzgiwznphugcfhmbm')) prod.push(r.url()); });
+    page.on('request', (r) => { if (/nqltzgiwznphugcfhmbm|hxbrxakfqoywuzdvipsd/.test(r.url())) prod.push(r.url()); });
     await page.addInitScript(([u, a]) => { window.HELM_STAGING_SUPABASE = { url: u, anonKey: a }; try { localStorage.setItem('helm_tour_seen_builder', '1'); } catch (e) {} }, [STAGING_URL, STAGING_ANON]);
     try {
       await page.goto('/builder.html');

@@ -69,7 +69,7 @@ t('network guard: only same-origin static GETs (three.js is self-hosted)', () =>
   assert.equal(ok('/vendor/three-0.186.1/three.module.min.js', 'GET'), true);
   assert.equal(ok('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'GET'), false, 'no CDN any more');
   for (const [u, m] of [['/api/health', 'GET'], ['/api/layouts', 'POST'], ['/builder.js', 'POST'],
-    ['https://nqltzgiwznphugcfhmbm.supabase.co/rest/v1/quotes', 'GET'], ['https://evil.test/x', 'GET'], ['/functions/v1/render-photo', 'GET']])
+    ['https://hxbrxakfqoywuzdvipsd.supabase.co/rest/v1/quotes', 'GET'], ['https://evil.test/x', 'GET'], ['/functions/v1/render-photo', 'GET']])
     assert.equal(ok(u, m), false, m + ' ' + u);
   let blocked = false; win.fetch('/api/health').catch(() => { blocked = true; }).then(() => assert.ok(blocked, 'fetch /api/health must reject'));
 });

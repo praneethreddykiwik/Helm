@@ -229,13 +229,13 @@ await t("4b legal-facts resolve/apply: empty -> To be updated; e-mail -> mailto 
 /* ------------------------------------------------------------------ 5. monitoring */
 await t("5a CSP report-uri on every production policy (vercel + _headers + server.js prod hosts), none on staging", () => {
   const { withReporting, cspReportUri, sentryIngestOrigin } = require("../scripts/csp-hashes.cjs");
-  const RU = "report-uri https://nqltzgiwznphugcfhmbm.supabase.co/functions/v1/csp-report";
+  const RU = "report-uri https://hxbrxakfqoywuzdvipsd.supabase.co/functions/v1/csp-report";
   for (const rule of VJ.headers) for (const h of rule.headers || []) {
     if (h.key !== "Content-Security-Policy") continue;
     const staging = rule.has && rule.has[0].value === "helm-v01.vercel.app";
     assert.equal(h.value.includes(RU), !staging, rule.source + (staging ? " (staging)" : ""));
   }
-  assert.equal((HDR.match(/Content-Security-Policy: /g) || []).length, (HDR.match(/report-uri https:\/\/nqltzgiwznphugcfhmbm\.supabase\.co\/functions\/v1\/csp-report/g) || []).length);
+  assert.equal((HDR.match(/Content-Security-Policy: /g) || []).length, (HDR.match(/report-uri https:\/\/hxbrxakfqoywuzdvipsd\.supabase\.co\/functions\/v1\/csp-report/g) || []).length);
   assert.match(SRV, /if \(isProdHost\(req\)\) \{\s*h\['Content-Security-Policy'\] = withReporting\(stripStagingCsp/);
   assert.equal(cspReportUri("bad"), "");
   assert.equal(sentryIngestOrigin('window.HELM_TELEMETRY = Object.assign({\n  dsn: "",'), "", "no DSN -> no connect-src host");

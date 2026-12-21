@@ -26,7 +26,8 @@ import { dirname, join } from 'node:path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const STAGING_REF = 'xizehqgeyjcfpzrdymly';
-const PROD_REF = 'nqltzgiwznphugcfhmbm';
+const PROD_REF = 'hxbrxakfqoywuzdvipsd';
+const OLD_PROD_REF = 'nqltzgiwznphugcfhmbm';   // the previous production project (Canada) - refused too
 const PREFIX = 'HARDEN_TEST_';
 const MANIFEST_PATH = join(__dirname, '.seed-manifest.json');
 
@@ -43,7 +44,7 @@ const SUPABASE_URL = env('SUPABASE_STAGING_URL', `https://${STAGING_REF}.supabas
 const SERVICE_KEY = env('SUPABASE_STAGING_SERVICE_ROLE_KEY');
 
 function assertStaging() {
-  if (SUPABASE_URL.includes(PROD_REF)) fail(`SUPABASE_STAGING_URL points at the PROD ref (${PROD_REF}). Refusing.`);
+  if ([PROD_REF, OLD_PROD_REF].some((ref) => SUPABASE_URL.includes(ref))) fail(`SUPABASE_STAGING_URL points at the PROD ref (${PROD_REF}). Refusing.`);
   if (!SUPABASE_URL.includes(STAGING_REF)) fail(`SUPABASE_STAGING_URL must contain the staging ref (${STAGING_REF}). Got: ${SUPABASE_URL}`);
   if (!SERVICE_KEY) fail('SUPABASE_STAGING_SERVICE_ROLE_KEY is not set.');
 }
