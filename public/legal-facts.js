@@ -26,7 +26,7 @@
     jurisdictionLaw: "the laws of India",          // governing law, e.g. "the laws of India"
     jurisdictionSeat: "Hyderabad, India",         // courts / arbitration seat, e.g. "Hyderabad, India"
     paymentProcessor: "Razorpay Software Private Limited",         // e.g. "Razorpay Software Private Limited"
-    hostingRegion: "Canada (Amazon Web Services, ca-central-1)",            // where the database runs, e.g. "AWS ca-central-1 (Canada)" or "ap-south-1 (Mumbai)"
+    hostingRegion: "India (Amazon Web Services, Mumbai, ap-south-1)",       // where the database runs (moved from Canada, ca-central-1, on 21 Dec 2026)
     // ---- contacts ----------------------------------------------------------------------------
     grievanceOfficerName: "Praneeth Ramaswamy",     // a real person (DPDP Act s. 8(10), IT Rules 2021)
     grievanceOfficerDesignation: "Grievance Officer",
