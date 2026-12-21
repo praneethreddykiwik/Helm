@@ -308,7 +308,8 @@ t('legal pages + runbook: uploaded files are deleted automatically with the data
   for (const [name, h] of [['privacy', PRIV], ['data-deletion', DEL]]) {
     assert.ok(h.includes(s), name);
     assert.doesNotMatch(h, /removed by our team/, name);
-    assert.match(h, /Last updated: <time datetime="2026-12-09">December 9, 2026<\/time>/, name);
+    // privacy: new date since the data moved to Mumbai (21 Dec 2026)
+    assert.match(h, name === 'privacy' ? /Last updated: <time datetime="2026-12-21">December 21, 2026<\/time>/ : /Last updated: <time datetime="2026-12-09">December 9, 2026<\/time>/, name);
   }
   assert.match(RB, /4\. \*\*Uploaded files\*\* \(automatic since R282 \/ 0463\)/);
   assert.match(RB, /\*\*Fallback check \(read-only\)\*\*/);
