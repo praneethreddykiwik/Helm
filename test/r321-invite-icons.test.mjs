@@ -17,13 +17,8 @@ function flagFor(host) {
   vm.runInNewContext(line, { window: win, location: { hostname: host } });
   return win.HELM_FEATURES.inviteIcons;
 }
-t('inviteIcons: ON on staging / previews / localhost, OFF on helm.events + www.helm.events', () => {
-  assert.equal(flagFor('helm-v01.vercel.app'), true);
-  assert.equal(flagFor('localhost'), true);
-  assert.equal(flagFor('127.0.0.1'), true);
-  assert.equal(flagFor('helm.events'), false);
-  assert.equal(flagFor('www.helm.events'), false);
-  assert.equal(flagFor('helm.events.evil.com'), true, 'only the exact live hosts are live');
+t('inviteIcons: ON everywhere since R325 (owner 2026-12-28 "switch the line icons on live")', () => {
+  for (const h of ['helm-v01.vercel.app', 'localhost', '127.0.0.1', 'helm.events', 'www.helm.events']) assert.equal(flagFor(h), true, h);
 });
 
 // the shell's icon paths: { name: "d" } between "var P = {" and the closing "};"

@@ -55,8 +55,8 @@ window.HELM_FEATURES = Object.assign({ signupSteps: !/^(www\.)?helm\.events$/.te
 // inviteIcons (R321, owner 2026-12-22 "use cool icons like these to invite people"): the shared line icons - a person-plus
 // "Invite" button in the top bar for studio admins, line icons in the getting-started checklist and on the invite cards,
 // and the trial "invite your team" card opening smoothly (no jump). ON for staging / previews / local, OFF on the live
-// site (helm.events / www) until the owner says - flip it there by editing this line only.
-window.HELM_FEATURES = Object.assign({ inviteIcons: !/^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
+// site (helm.events / www) until the owner says. R325 (owner 2026-12-28 "switch the line icons on live"): ON everywhere.
+window.HELM_FEATURES = Object.assign({ inviteIcons: true }, window.HELM_FEATURES);
 // upgradeSheet (R322, monday-style trial plan round 8, no SQL): on "Choose a plan" a free-trial studio sees "Before you
 // choose" - what it keeps (own work counted by the server), a suggested plan from its sign-up team size, and its request
 // status after Contact sales. ON for staging / previews / local, OFF on the live site (helm.events / www) until the owner says.
