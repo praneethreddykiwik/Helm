@@ -2,7 +2,12 @@
 (function () {
   "use strict";
   var p = location.pathname.toLowerCase();
-  if (p.indexOf("builder") !== -1 || p.indexOf("floor-plan") !== -1) return;
+  /* R321 (inviteIcons, owner 2026-12-23 "black and white line icons, no colour emoji - only the ones that are used"):
+     the floor builder gets the swap for its top bar only (the canvas is never scanned) */
+  var LINE = !!(window.HELM_FEATURES && window.HELM_FEATURES.inviteIcons === true);
+  if (/^\/capture(\.html)?\/?$/.test(p)) return;   /* the hidden picture-making copy of the builder: never touched (exact path - a studio slug may contain "capture") */
+  var BUILDER = p.indexOf("builder") !== -1 || p.indexOf("floor-plan") !== -1 || /^\/try(\.html)?\/?$/.test(p);   /* + the public /try builder */
+  if (BUILDER && !LINE) return;
 
   var NS = "http://www.w3.org/2000/svg";
   var P = {
@@ -67,6 +72,21 @@
     x: "M6 6l12 12M18 6L6 18",
     alert: "M12 3l10 18H2zM12 10v5M12 18h.01"
   };
+  /* R321: extra line icons, used only with the inviteIcons switch on (see below) */
+  var P_LINE = {
+      utensils: "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2-3 6s1 5 3 5v7",
+      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+      shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+      monitor: "M3 5h18v12H3zM8 21h8M12 17v4",
+      sprout: "M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 8-8 7zM12 15c0-3-2-5-7-5 0 4 2 6 7 5z",
+      calc: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01",
+      flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+      tag: "M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01",
+      briefcase: "M4 8h16v12H4zM9 8V5h6v3M4 13h16",
+      smile: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01",
+      gift: "M4 9h16v4H4zM5 13v7h14v-7M12 9v11M12 9c-1.5-3-5-3.5-5-1.2C7 9 9 9 12 9zM12 9c1.5-3 5-3.5 5-1.2C17 9 15 9 12 9z",
+      hourglass: "M6 3h12M6 21h12M7 3v3l5 6-5 6v3M17 3v3l-5 6 5 6v3"
+  };
   var MAP = {
     "➕": "plus", "📅": "cal", "🗓": "cal", "📄": "doc", "📝": "edit", "🧾": "doc", "📋": "doc",
     "👤": "user", "👥": "users", "📦": "box", "💰": "money", "💵": "money", "💳": "card",
@@ -84,6 +104,22 @@
     "🎫": "ticket", "🛟": "lifebuoy", "🎨": "ruler", "🎙": "mic", "⏱": "clock", "🛠": "tool", "🔧": "tool",
     "🎛": "sliders", "🧩": "puzzle", "🚦": "gate"
   };
+  /* R321: line icons for the colour emoji that are still SEEN on studio screens (found by opening every page) - only those.
+     Behind the inviteIcons switch, so the live site is unchanged until the owner flips it. */
+  if (LINE) {
+    Object.assign(P, P_LINE);
+    Object.assign(MAP, {
+      // headings / cards / buttons seen on event, money, event-day, nurture, staff and Settings pages
+      "📢": "megaphone", "👋": "chat", "😊": "smile", "🎉": "sparkle", "💌": "mail", "📚": "book", "🍽": "utensils", "⭐": "star",
+      "🛡": "shield", "📲": "mobile", "📺": "monitor", "🙋": "user", "🌱": "sprout", "🧮": "calc", "🚨": "alert", "🏁": "flag",
+      "🏷": "tag", "💸": "money", "💼": "briefcase", "🕒": "clock", "🎤": "mic",
+      // notifications (bell panel, Inbox, toasts)
+      "⏳": "hourglass", "⌛": "hourglass", "⏰": "clock", "🔐": "lock", "🔁": "refresh", "💡": "sparkle", "🎁": "gift", "✋": "x", "⛔": "alert",
+      // Team chat: event-group pictures
+      "🍼": "cal", "💞": "cal", "🥂": "cal", "💍": "cal", "💐": "cal", "🎂": "cal", "🎓": "cal", "🗳": "cal", "🎪": "cal", "🪔": "cal",
+      "🏟": "venue", "🏢": "venue"
+    });
+  }
   // leading emoji (+ optional VS16) followed by whitespace or end
   var RE = /^\s*([\u2190-\u21FF\u2300-\u23FF\u25A0-\u27BF\u27F0-\u27FF\u2900-\u29FF\u2B00-\u2BFF]|[\uD83C-\uD83E][\uDC00-\uDFFF])️?(\s+|$)/;
 
@@ -97,12 +133,32 @@
   var UNSAFE = "input, textarea, select, [contenteditable], .msg, .message, .chat-msg, .bubble, .viewport, [data-no-icon]";
   // only known decorative containers
   var ICON_SEL = ".btn, button, .tab, .gs-ico, .gs-icon, .ico, .icon, .empty, .emptystate, .emptylist, .colempty, .card-ico, .tile-ico, .hss-oi, .mod .h > .ic";   /* r26: + event workspace card icons */
+  /* R321: + the other places a colour emoji was still seen: card headings, Settings role rows, chat pictures, bell/inbox chips,
+     empty states, the client timeline, event-day links, the builder top bar */
+  /* Headings and links can hold names people typed (a quote called "🎂 Riya's 30th"): there the emoji is swapped ONLY when the
+     words after it are one of Helm's own section titles below (seen on screen) - a person's text is never changed. */
+  var BASE_SEL = ICON_SEL;   /* what was always swapped before R321 - unchanged */
+  var HEAD_SEL = "h2, h3, summary, #egPanelTitle, .banner .links a, .ef-btn";
+  var HEAD_OK = {};
+  ["Package selections", "Event documents (contracts, permits, layouts)", "Event team chat", "Venue & access", "Menu & package", "Client approval",
+   "Closure summary", "Frozen P&L", "Budget & margin", "Client feedback & testimonial", "Rate vendors & staff", "Close & archive", "Client invoice",
+   "TDS deducted by the client", "Money safety", "Vendor settlement", "Vendor bills", "Staff expense claims", "Monitor", "Tasks & Crew", "Issues",
+   "Run-sheet", "Floor", "Deliveries & arrivals", "Arrivals & attendance", "Crew check-in & hours", "Set check-in location (optional)",
+   "Before doors open (checklist)", "Guests arriving (from Guest count)", "Live stock requests", "Stock for this event",
+   "Vendors: left and items handed back", "Teardown & venue handover", "Print event-day pack", "Open shifts", "Availability"].forEach(function (k) { HEAD_OK[k] = 1; });
+  if (LINE) {
+    ICON_SEL += ", " + HEAD_SEL + ", .h-emo, .itg-ic, .ibx-art, .ibx-chipic, #ibxMail > span, .bpb-chip, .bpui-toast-ic, .hs-empty-icon, "
+      + ".rm-top > .ic, .timeline .dot, #activityList .rowline > span:first-child:not(.g), .welcome .big, .av, header .tbtn, header .seg > button";
+    UNSAFE += ", #emojiBar, .emojibar, .reacts";   /* the chat emoji keyboard and reactions ARE the emoji - never swapped */
+  }
   // table cells are user data except for buttons inside them (row actions)
   var BTN = "button, .btn, [role=button], .hss-oi";
 
   function swapIcon(el) {
-    if (el.__sbIco || el.closest(UNSAFE)) return;
-    if (el.closest("td") && !el.matches(BTN)) return;
+    if ((el.__sbIco && (!LINE || el.querySelector(":scope > svg.sb-ico"))) || el.closest(UNSAFE)) return;   /* R321: icon lost to a text rewrite -> swap again */
+    /* R321 builder: a busy label put back as plain text ("Capturing..." -> " Update client images") gets its icon back */
+    if (BUILDER && el.__sbName && el.firstChild && el.firstChild.nodeType === 3 && !RE.test(el.firstChild.nodeValue)) { el.insertBefore(svg(el.__sbName), el.firstChild); return; }
+    if (el.closest("td") && !el.matches(BTN) && !(LINE && el.matches(".hs-empty-icon"))) return;   /* R321: an empty-table picture is not user data */
     // r26: an explicit icon (data-ico="ops") for buttons whose meaning has no good emoji
     var di = el.getAttribute && el.getAttribute("data-ico");
     if (di && P[di]) { el.__sbIco = 1; el.insertBefore(svg(di), el.firstChild); return; }
@@ -112,8 +168,9 @@
     if (!m) return;
     var name = MAP[m[1]];
     if (!name) return;
-    el.__sbIco = 1;
     var rest = t.nodeValue.slice(m[0].length);
+    if (LINE && el.matches(HEAD_SEL) && !el.matches(BASE_SEL) && !HEAD_OK[rest.trim()]) return;   /* R321: a heading/link that is not one of Helm's own titles */
+    el.__sbIco = 1; el.__sbName = name;
     t.nodeValue = rest ? (el.matches(".hss-oi") ? rest : " " + rest) : "";
     el.insertBefore(svg(name), t);
   }
@@ -169,12 +226,22 @@
     queued.clear();
   }
   function start() {
+    if (BUILDER) {   /* R321: builder - only the top bar, never the canvas */
+      var hd = document.querySelector("body > header"); if (!hd) return;
+      scan(hd);
+      new MutationObserver(function (muts) {
+        muts.forEach(function (m) { m.addedNodes && m.addedNodes.forEach(function (n) { queued.add(n.nodeType === 1 ? n : n.parentElement); }); });
+        if (queued.size && !raf) raf = requestAnimationFrame(flush);
+      }).observe(hd, { childList: true, subtree: true });
+      return;
+    }
     scan(document.body);
     new MutationObserver(function (muts) {
       // only newly added elements are scanned (not every text change); the rail / top bar are ours and skipped
       muts.forEach(function (m) {
         m.addedNodes && m.addedNodes.forEach(function (n) {
-          if (n.nodeType === 1 && !(n.closest && n.closest("#hbRail, header.hb-header, #hbTabs"))) queued.add(n);
+          if (n.nodeType === 1 && (!(n.closest && n.closest("#hbRail, header.hb-header, #hbTabs"))
+              || (LINE && n.closest && (n.closest(".bpb-chip, .bpb-item") || (n.querySelector && n.querySelector(".bpb-chip")))))) queued.add(n);   /* R321: the bell panel lives in the top bar */
           else if (n.nodeType === 3 && n.parentElement) queued.add(n.parentElement);
         });
       });

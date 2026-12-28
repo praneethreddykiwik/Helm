@@ -55,7 +55,8 @@ t('E2 reprice compares the rates-at-pricing snapshot with live rates (not the ha
   assert.match(flow, /op!==np && pkgMoved/);
   assert.match(flow, /og!==ng && moved\("gstPct",ng\)/);
   assert.match(flow, /os!==ns && moved\("serviceChargePct",ns\)/);
-  assert.match(flow, /_ratesAt:ratesSnapshot\(\)/);
+  // E2E-1226: the snapshot is now taken into `snap` first (and adjusted) before it is saved as _ratesAt
+  assert.match(flow, /const snap=ratesSnapshot\(\);/); assert.match(flow, /_ratesAt:snap \}/);
 });
 t('E2 the Switch button is never shown or announced on its own', () => {
   assert.match(flow, /<button type="button" class="btn" id="q_curSwitch" hidden><\/button>/);
@@ -87,9 +88,15 @@ t('E3/E4 approve, booklet, portal, invitation and the quote PDF use the shared m
 // ---- E6 booklet balance line
 t('E6 booklet: balance due by dd/mm/yyyy from terms + event date; paid in full', () => {
   BK.setFormat('en-IN', 'INR');
-  assert.equal(BK.balanceLine(592360, 177708, 414652, '2026-12-28', { balance_due_days: 7 }), 'Balance ₹4,14,652 due by 21/12/2026');
-  assert.equal(BK.balanceLine(592360, 592360, 0, '2026-12-28', { balance_due_days: 7 }), 'Paid in full');
-  assert.equal(BK.balanceLine(592360, 0, 592360, '2026-12-28', null), 'Balance ₹5,92,360 due before the event (28/12/2026)');
+  // E2E-1226 (UNIT-02): dates are worked out from today - a fixed event date went stale on 22 Dec 2026 ("due now", R257)
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10), dmy = (v) => v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4);
+  const ev = day(30), due = day(23);
+  assert.equal(BK.balanceLine(592360, 177708, 414652, ev, { balance_due_days: 7 }), 'Balance ₹4,14,652 due by ' + dmy(due));
+  assert.equal(BK.balanceLine(592360, 592360, 0, ev, { balance_due_days: 7 }), 'Paid in full');
+  assert.equal(BK.balanceLine(592360, 0, 592360, ev, null), 'Balance ₹5,92,360 due before the event (' + dmy(ev) + ')');
+  // a due date that has passed (event in 3 days, balance due 7 days before) or an event already over says "due now"
+  assert.equal(BK.balanceLine(592360, 177708, 414652, day(3), { balance_due_days: 7 }), 'Balance ₹4,14,652 due now');
+  assert.equal(BK.balanceLine(592360, 0, 592360, day(-2), null), 'Balance ₹5,92,360 due now');
   assert.equal(BK.balanceLine(null, 0, null, '2026-12-28', null), null);
   assert.match(bookletJs, /line \|\| "The payment schedule will be shared by the studio\."/);
   assert.match(store, /payTerms: \(token\) => \(supa \? rpc\("public_booklet_pay_terms"/);
@@ -148,7 +155,7 @@ t('E11 portal cards: documents, receipts, contact - only what exists, DOM text o
 // ---- E12 record payment
 t('E12 more than the balance due is explained (never a plain "record anyway": r239 / 0404 = the balance as the receipt + the extra as a credit on account, or the old explanation without 0404); zero / negative blocked; one confirm at a time', () => {
   assert.match(settle, /more than the balance due/); assert.match(settle, /if\(over>0\.5\)\{\n\s*const canCredit=!!\(BPStore\.moneySafety&&bal!=null\);/);
-  assert.match(settle, /: \(await BPUI\.alert\(/); assert.match(settle, /BPStore\.moneySafety\.recordWithCredit\(id, amt,/);
+  assert.match(settle, /: \(await ask\("alert",/);   // E2E-1226 (SYS-06): asked through HelmAdvance.ask (Hide amounts) assert.match(settle, /BPStore\.moneySafety\.recordWithCredit\(id, amt,/);
   assert.doesNotMatch(settle, /okLabel:over>0\.5\?"Record anyway"/);
   assert.match(settle, /if\(!av\.ok \|\| av\.value<=0\)/);
   assert.match(settle, /if\(paying\) return; paying=true;/);
@@ -199,7 +206,7 @@ t('APPLY-0101.sql: ASCII, one transaction, verify rows', () => {
 });
 t('versions bumped', () => {
   for (const f of [flow, approve, portal, invite, studio, settle, closure]) { assert.match(f, /event-name\.js\?v=9/); assert.match(f, /country-profile\.js\?v=7/); }
-  for (const f of [flow, studio, settle, closure]) assert.match(f, /store-api\.js\?v=443/);
+  for (const f of [flow, studio, settle, closure]) assert.match(f, /store-api\.js\?v=449/);
   for (const f of [approve, portal, invite]) assert.match(f, /client-api\.js\?v=\d+/);   // R216: client link pages
   assert.match(read('public/booklet.html'), /booklet\.js\?v=42/); assert.match(flow, /booklet\.js\?v=42/);
 });

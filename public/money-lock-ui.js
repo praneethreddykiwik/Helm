@@ -388,7 +388,7 @@
     nf(g1, "allowance_default", "Allowance per day", { min: "0", step: "1", inputmode: "decimal" }, "Suggested on Confirm attendance; can be changed per person.");
     var g2 = group("Client TDS");
     chk(g2, "tds_enabled", "Show \"TDS deducted by the client\" on Settlement");
-    nf(g2, "tds_rate", "Suggested TDS %", { min: "0", max: "30", step: "0.5", inputmode: "decimal" });
+    nf(g2, "tds_rate", "Suggested TDS %", { min: "0", max: "30", step: "0.5", inputmode: "decimal", "data-no-clamp": "" });   // R324: refused, never saved as 30
     var ts = input("text", c.tds_section || "194C", { maxlength: "7" }); ts.disabled = !c.can_edit; ctl.tds_section = { get: function () { return ts.value.trim().toUpperCase(); } };
     g2.appendChild(field("Suggested section", ts)); if (!india()) g2.hidden = true;
     var g3 = group("Margin checks");
@@ -414,6 +414,8 @@
         var patch = {}, bad = null;
         Object.keys(ctl).forEach(function (k) { var v = ctl[k].get(); if (v === undefined) return; if (typeof v === "number" && isNaN(v)) bad = bad || k; else patch[k] = v; });
         if (bad) { msg.className = "msg err"; msg.textContent = "Check the numbers - one of them is not a number."; return; }
+        // R324: the box is no longer cut to 30 silently - a wrong rate is named here instead of the database's vague refusal
+        if (patch.tds_rate != null && !(patch.tds_rate >= 0 && patch.tds_rate <= 30)) { msg.className = "msg err"; msg.textContent = "Suggested TDS % must be from 0 to 30."; var tb = box.querySelector('[data-no-clamp][max="30"]'); if (tb) tb.focus(); return; }
         busy(sv, true); msg.className = "msg info"; msg.textContent = "Saving…";
         try { c = await B.moneyLock.saveSettings(patch) || c; msg.className = "msg ok"; msg.textContent = "Saved. The new rules apply to open events; closed events keep their frozen numbers."; }
         catch (e) { msg.className = "msg err"; msg.textContent = errText(e); }

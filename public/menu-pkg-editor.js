@@ -278,7 +278,7 @@
     var count = el("span", "mpk-count"); title.appendChild(count); head.appendChild(title);
     var pl = el("label", "mpk-plabel", (ctx.symbol || "\u20b9") + "/plate"); pl.htmlFor = "mpk_price_" + n;
     var price = el("input", "tpl_price mpk-price"); price.id = "mpk_price_" + n; price.type = "number"; price.min = "0"; price.step = "0.01";
-    price.max = String(PRICE_MAX); price.setAttribute("inputmode", "decimal"); price.placeholder = "Set price";
+    price.max = String(PRICE_MAX); price.setAttribute("inputmode", "decimal"); price.placeholder = "Set price"; price.setAttribute("data-no-clamp", "");   // R324: refused with its message, never saved as the max
     price.autocomplete = "off";                              // no browser form-state restore of a stale (blank) value
     price.setAttribute("aria-label", "Price per plate for " + nm);
     price.value = priceText(st.price);                       // set as a property: always shows the stored number

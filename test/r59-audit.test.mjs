@@ -52,7 +52,8 @@ await t('E-07 settlement: claim buttons + add form need Finance edit too', () =>
   assert.match(SETTLE, /canClaims=canEdit && await BPStore\.auth\.canEditArea\("finance"\)/);
   assert.match(SETTLE, /\$\{canClaims\?`\$\{e\.status==='pending'/);
   assert.ok(!SETTLE.includes('$("#expAdd").hidden=!canEdit'));
-  assert.equal((SETTLE.match(/\$\("#expAdd"\)\.hidden=!canClaims/g) || []).length, 2);
+  // E2E-1226 (SYS-02): one helper shows the add forms (also hidden on a closed event) - still Finance edit for the claims form
+  assert.match(SETTLE, /\$\("#expAdd"\)\.hidden=!\(ok&&canClaims\)/); assert.equal((SETTLE.match(/showForms\(\);/g) || []).length, 2);
 });
 
 await t('BS-04 chat: quote cards from the viewer\'s own quotes only; new cards carry no total / client', () => {

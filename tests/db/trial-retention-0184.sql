@@ -216,6 +216,8 @@ create or replace function pg_temp.nnot(p_org uuid, p_kind text) returns int lan
 -- 0477 (R304): studio_mail_accounts (the studio's own Gmail: a setting) joins the KEEP list, studio_mail_oauth_states (10-minute tickets) the purge list
 \o /dev/null
 \ir ../../supabase/migrations/0477_r304_studio_gmail.sql
+-- 0494 (R314): the two photo-render tables of 0493 join the KEEP list
+\ir ../../supabase/migrations/0494_r314_trial_list_renders.sql
 \o
 
 -- ---- fixtures -----------------------------------------------------------------------------------------

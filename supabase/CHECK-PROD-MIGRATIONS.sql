@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (433 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (441 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -17,7 +17,7 @@
 -- Cron jobs / realtime publication rows are only checked where cron.job / the publication exist and are readable
 -- (else they are not counted and the note says so).
 --
--- What is checked (5735 objects): body 272, bucket 9, col 324, con 441, cron 22, exec 19, fn 2612, idx 639, marker 184, pol 199, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 501, view 2.
+-- What is checked (5767 objects): body 277, bucket 9, col 324, con 441, cron 22, exec 19, fn 2626, idx 639, marker 190, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 506, view 2.
 --   fn = function by name + argument types (pg_proc); body = md5 of the function body this migration wrote
 --   (the newest version); pre = old bodies kept as *__preNNNN; table / view / seq / column / index / policy /
 --   trigger / constraint / type / schema / cron job / storage bucket / realtime publication table by name;
@@ -5556,7 +5556,6 @@ with o(m, k, s, n, x) as (values
   ('0479_r305_client', 'body', 'public', 'pkg_selection_list', 'uuid|4554918a9c0bc4eaea9f830045247825'),
   ('0479_r305_client', 'body', 'public', '_bk_payments', 'uuid,uuid,jsonb|6f426266138cd53829c72437d2c86cfb'),
   ('0479_r305_client', 'body', 'public', '_a198_stage_blockers', 'uuid,text|163fec79387fba41717ab8b94b70c3bb'),
-  ('0479_r305_client', 'body', 'public', 'public_booklet_packages__pre0260', 'uuid|36ae6624a78b8c9c7ba13f68e2eabcdd'),
   ('0479_r305_client', 'body', 'public', 'pkg_selection_review__pre0282', 'uuid,text,numeric,text|ea1ca41de8aefc5054434e28ae5ec2b6'),
   ('0479_r305_client', 'body', 'public', '_r307_verify', 'uuid,text,text,boolean,text,text,text,text|f5b2977483b105d6d49ae5e35677e7d1'),
   ('0479_r305_client', 'body', 'public', 'client_tds_record', 'uuid,numeric,text,numeric,text,uuid|f13c267c6e2dda063fc6c1ae3d05df66'),
@@ -5664,7 +5663,6 @@ with o(m, k, s, n, x) as (values
   ('0483_r305_setup', 'fn', 'public', 'clear_demo_data__pre0236', ''),
   ('0483_r305_setup', 'fn', 'public', 'clear_sample_data__pre0236', ''),
   ('0483_r305_setup', 'fn', 'public', 'reset_demo_data__pre0236', ''),
-  ('0484_r305_public', 'body', 'public', 'get_item_rate_cards', '|586accc4bfa1a9504b7caf9fc9fd7bab'),
   ('0484_r305_public', 'body', 'public', 'photo_render_begin', 'uuid,integer,text,text,text,numeric|54acd501ca213448b227343b28f906bc'),
   ('0484_r305_public', 'body', 'public', 'create_invitation', 'text,text|7b5fec015ed8a77826a0541149fa45f6'),
   ('0484_r305_public', 'body', 'public', 'event_site_rsvp_list', 'uuid|3c94b2b4df50ceeeadcb48eceae44266'),
@@ -5759,7 +5757,41 @@ with o(m, k, s, n, x) as (values
   ('0493_r313_render_allowance', 'fn', 'public', 'hq_render_studio', 'uuid'),
   ('0493_r313_render_allowance', 'fn', 'public', 'hq_render_topup', 'uuid,integer,text'),
   ('0493_r313_render_allowance', 'fn', 'public', 'hq_render_override_set', 'uuid,integer,text'),
-  ('0493_r313_render_allowance', 'fn', 'public', 'hq_set_plan_renders', 'text,integer')
+  ('0493_r313_render_allowance', 'fn', 'public', 'hq_set_plan_renders', 'text,integer'),
+  ('0494_r314_trial_list_renders', 'marker', 'public', '_tr184_keep_tables', '|photo_render_topups'),
+  ('0494_r314_trial_list_renders', 'marker', 'public', '_tr184_keep_tables', '|photo_render_hq_limits'),
+  ('0497_r324_guest_limits', 'fn', 'public', '_r324_limit_one', 'jsonb'),
+  ('0497_r324_guest_limits', 'fn', 'public', '_r324_count_text', 'integer,boolean'),
+  ('0497_r324_guest_limits', 'fn', 'public', '_studio_guest_limits', 'uuid'),
+  ('0497_r324_guest_limits', 'fn', 'public', '_r324_count', 'jsonb'),
+  ('0497_r324_guest_limits', 'fn', 'public', '_r324_tg_quote_counts', ''),
+  ('0497_r324_guest_limits', 'trg', 'public.quotes', 'ab_r324_count_ceiling', null),
+  ('0497_r324_guest_limits', 'marker', 'public', 'public_enquiry_info', 'text|_studio_guest_limits(v_org)'),
+  ('0497_r324_guest_limits', 'marker', 'public', 'public_enquiry_submit__pre0276', 'text,jsonb|_studio_guest_limits(v_org)'),
+  ('0497_r324_guest_limits', 'marker', 'public', 'public_booklet_packages__pre0260', 'uuid|_studio_guest_limits(q.org_id)'),
+  ('0497_r324_guest_limits', 'marker', 'public', 'public_booklet_choose__pre0156', 'uuid,uuid,integer,text,text|_studio_guest_limits(q.org_id)'),
+  ('0498_e2e_preaccount_takeover', 'fn', 'public', '_r498_strip_meta', 'jsonb,boolean'),
+  ('0498_e2e_preaccount_takeover', 'fn', 'public', '_r498_tg_unproven_signup_reset', ''),
+  ('0498_e2e_preaccount_takeover', 'fn', 'public', '_r498_tg_unproven_meta_again', ''),
+  ('0498_e2e_preaccount_takeover', 'trg', 'auth.users', 'a498_unproven_signup_reset', null),
+  ('0498_e2e_preaccount_takeover', 'trg', 'auth.users', 'a498_unproven_meta_again', null),
+  ('0499_e2e_data_integrity', 'body', 'public', 'set_my_display_name', 'text|1822fb9e9a3abc8d52d3260eea04092c'),
+  ('0499_e2e_data_integrity', 'body', 'public', '_r125_uuid', 'text,uuid|d3c8e82fd48ceefa1bc2f9dc60875645'),
+  ('0499_e2e_data_integrity', 'body', 'public', 'approval_check_shown', 'uuid,numeric|0f54c3be9adb556623c5f775c23e60d3'),
+  ('0499_e2e_data_integrity', 'fn', 'public', '_r499_plain_number_ok', 'jsonb'),
+  ('0499_e2e_data_integrity', 'fn', 'public', '_r499_tg_quote_plain_numbers', ''),
+  ('0499_e2e_data_integrity', 'trg', 'public.quotes', 'ab_quote_numbers_plain', null),
+  ('0499_e2e_data_integrity', 'fn', 'public', '_r499_tg_resources_freeze', ''),
+  ('0499_e2e_data_integrity', 'trg', 'public.event_resources', 'aa_r499_resources_freeze', null),
+  ('0500_e2e_privacy', 'body', 'public', 'update_my_profile', 'jsonb|2b56ea77b2f2ab54d627ec34b3f4c15b'),
+  ('0500_e2e_privacy', 'body', 'public', 'complete_my_profile', 'jsonb|49804312cae1289f1daadbc9132bf628'),
+  ('0500_e2e_privacy', 'body', 'public', 'get_item_rate_cards', '|1958c172fcdc387f3d62dba001a54a24'),
+  ('0500_e2e_privacy', 'fn', 'public', '_r500_audit_crew_visible', 'uuid,text,jsonb'),
+  ('0500_e2e_privacy', 'fn', 'public', '_r500_audit_member_pay_visible', 'uuid,jsonb'),
+  ('0500_e2e_privacy', 'pol', 'public.audit_log', 'r500_audit_staff_pay', null),
+  ('0500_e2e_privacy', 'fn', 'public', '_r500_sees_prices', ''),
+  ('0500_e2e_privacy', 'pol', 'public.item_rate_cards', 'r500_rate_cards_price_roles', null),
+  ('0501_e2e_link_ip', 'body', 'public', '_lv261_req', '|4fcf7ac5a79a67f129b790b2ad63b6c4')
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -6180,7 +6212,7 @@ mig(ord, m, ov, note) as (values
   (416, '0476_r298_notify_flat', null, null),
   (417, '0477_r304_studio_gmail', null, null),
   (418, '0478_r305_leads', null, null),
-  (419, '0479_r305_client', null, null),
+  (419, '0479_r305_client', null, '0497 edits public_booklet_packages__pre0260 in place (adds guest_limit), so its 0479 body is checked by the 0497 marker instead'),
   (420, '0480_r305_money', null, null),
   (421, '0481_r305_crew', null, null),
   (422, '0482_r305_stock', null, null),
@@ -6194,7 +6226,15 @@ mig(ord, m, ov, note) as (values
   (430, '0490_r310_manual_billing', 'skip', 'text of the paid user manual only (chapter rows) - check with the last result of APPLY-0490, every row true'),
   (431, '0491_r311_mail_reminders', null, null),
   (432, '0492_r312_last_open', null, null),
-  (433, '0493_r313_render_allowance', null, null)
+  (433, '0493_r313_render_allowance', null, null),
+  (434, '0494_r314_trial_list_renders', null, 'R314 the free-trial clean-up KEEP list names the two 0493 tables: _tr184_keep_tables edited in place with dynamic SQL - checked by the two names in its body (if APPLY-0184 was run again later, run APPLY-0494 again)'),
+  (435, '0495_r315_hq_reads_record_session', 'skip', 'R315 only marks hq_switches + hq_system_db_stats VOLATILE (no new text in a function body) - check with the last rows of APPLY-0495, every row true (if APPLY-0412 or APPLY-0472 was run again later, run APPLY-0495 again)'),
+  (436, '0496_r315_event_end_date_grant', 'skip', 'R315 column grant (quotes.event_end_date to authenticated) + trigger ab_r496_closed_days, only once 0424 (Phase 9, on hold) is in - APPLY-0424 carries the same block - check with the last rows of APPLY-0496'),
+  (437, '0497_r324_guest_limits', null, 'R324 the studio''s Max guests on the public enquiry form + client booklet package choice: private helpers + 4 inner bodies edited in place with public._a156_patch - checked by the helper name in their bodies (if APPLY-0269, APPLY-0287 or APPLY-0478-0479 was run again later, run APPLY-0497 again) - plus the quote count ceiling trigger ab_r324_count_ceiling'),
+  (438, '0498_e2e_preaccount_takeover', null, null),
+  (439, '0499_e2e_data_integrity', null, null),
+  (440, '0500_e2e_privacy', null, null),
+  (441, '0501_e2e_link_ip', null, 'E2E-1226 LINKS-03: _lv261_req re-issued to read the trusted address (_r57_trusted_ip) - checked by its body (if APPLY-0261 was run again later, run APPLY-0501 again)')
 ),
 env as (
   select

@@ -12,7 +12,7 @@ const tests = []; const t = (n, f) => tests.push([n, f]);
 t('onboarding loads HelmCountry + smart import after store-api; wizard uses real HelmCountry names', () => {
   const h = read('public/onboarding.html');
   const i = (s) => h.indexOf(s);
-  assert.ok(i('country-profile.js?v=7') > 0 && i('country-profile.js') < i('store-api.js?v=443'));
+  assert.ok(i('country-profile.js?v=7') > 0 && i('country-profile.js') < i('store-api.js?v=449'));
   for (const s of ['xlsx-lite.js?v=3', 'smart-import-core.js?v=8', 'smart-import.js?v=7']) assert.ok(i(s) > i('store-api.js'), s);
   global.HelmCountry = req('../public/country-profile.js');
   const W = req('../public/onboarding-wizard.js');
@@ -70,7 +70,7 @@ t('smart import attribute edits merge (changes only, re-read before save)', () =
 });
 t('3D fullscreen: no ruler gutter', () => {
   assert.match(read('public/layout-wizard.css'), /body\.fs-on \.viewport\.is3d \.stage3d,\.viewport\.is3d:fullscreen \.stage3d\{left:0;top:0\}/);
-  assert.match(read('public/builder.html'), /layout-wizard\.css\?v=5/);
+  assert.match(read('public/builder.html'), /layout-wizard\.css\?v=7/);
 });
 t('APPLY-0088-0090: ASCII, all three migrations, verify grid', () => {
   const a = read('supabase/APPLY-0088-0090.sql');

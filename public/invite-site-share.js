@@ -22,7 +22,8 @@
   var SIM_DONE = "Preview only — nothing was sent to your client (trial simulation). Their page opened in a new tab.";
   // 0212: an ACTIVE free trial - e-mail is real, WhatsApp is not offered
   var TRIAL_EMAIL_NOTE = "Free trial: nothing is sent to your client - you see a preview (trial simulation). WhatsApp and SMS unlock on a paid plan.";   // R116 (0323)
-  var TRIAL_CAP = "Not sent: the free trial e-mail limit for today is reached (30 a day, 5 to one address).";
+  // R318: an old (pre-0323) "trial_email_cap" row - since R114 nothing is sent to clients from a free trial at all
+  var TRIAL_CAP = "Not sent: nothing is sent to clients during the free trial. Use the preview to see what your client would get.";
   var EMAIL_RE = /^[^\s@<>"',;:\\]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
   var STATUS = { queued: "Queued", pending: "Queued", sent: "Sent", skipped: "Not sent", failed: "Failed" };
   // r21 email audit: a send still "Queued" after this long has not gone out (Helm's sender runs every few minutes)

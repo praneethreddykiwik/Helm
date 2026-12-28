@@ -9,6 +9,7 @@
 // public/ through page.route - no server, no network) and document.elementFromPoint at the link's centre must be the
 // link, at 375px and 1440px wide. Without a browser that part is skipped with a note.
 import assert from 'node:assert/strict';
+import { skipBrowser } from './_need-browser.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +45,7 @@ try { pw = await import('playwright'); } catch { /* not installed */ }
 let browser = null;
 if (pw) { try { browser = await pw.chromium.launch(); } catch { browser = null; } }
 if (!browser) {
-  console.log('  - browser check skipped (Playwright Chromium not installed); static checks above still apply');
+  skipBrowser('r152-forgot-link', 'browser check skipped (Playwright Chromium not installed); static checks above still apply');
 } else {
   const HOST = '127.0.0.1:41952';   // never contacted: every request is answered by page.route from public/
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',

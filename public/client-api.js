@@ -16,7 +16,7 @@
    the free-trial flag gets the full store-api.js exactly as before ("full mode"): its calls then go through
    supabase-js with that member's session, so nothing changes for studio members either.
    ========================================================================= */
-var STORE_API_V = "443";   // the store-api.js ?v= of the staff pages (filled in by the generator)
+var STORE_API_V = "449";   // the store-api.js ?v= of the staff pages (filled in by the generator)
 var __HELM_CLIENT_FULL__ = (function () {
   try {
     // a sign-in / auth-link return (?code=, #access_token=...) is store-api.js's job
@@ -2730,6 +2730,17 @@ if (!__HELM_CLIENT_FULL__) {
   var __negCss = false;
   function __helmAdoptNegCss() { if (__negCss) return; __negCss = true;
     try { __helmAdoptCss(document, ".neg-hint{display:block;font-size:12px;color:var(--danger,#b42318);margin-top:2px}.neg-hint[hidden]{display:none}"); } catch (_) {} }
+  // R324: the guard's own events. A correction is told like typing - an 'input' (marked e.helmGuard) and, when the browser
+  // is not already sending one, a 'change' - so every page re-reads the box: the live price, plates, chairs, previews and
+  // saves always follow what the box shows (C1: it used to send only 'change', and 'input' listeners kept the old number).
+  function guardTell(el, changeToo) {
+    var st = el.__helmNum; if (st) st.busy = true;
+    try {
+      var e = new Event("input", { bubbles: true }); try { e.helmGuard = true; } catch (_) {} el.dispatchEvent(e);
+      if (changeToo) { var c = new Event("change", { bubbles: true }); try { c.helmGuard = true; } catch (_) {} el.dispatchEvent(c); }
+    } finally { if (st) st.busy = false; }
+  }
+  var BAD_INPUT_HINT = "Numbers only \u2014 no commas, spaces or letters (e.g. 100000)";
   function harden(el) {
     if (el.getAttribute("data-hardened") === "1") return;
     el.setAttribute("data-hardened", "1");
@@ -2738,17 +2749,32 @@ if (!__HELM_CLIENT_FULL__) {
     var integer = el.hasAttribute("data-integer") || stepAttr === "1";
     if (!el.getAttribute("inputmode")) el.setAttribute("inputmode", integer ? "numeric" : "decimal");
     if (!allowNeg && el.getAttribute("min") == null) el.setAttribute("min", "0");
+    // R324 (C1-16): typed = a number was typed / pasted / stepped in THIS visit to the box; atFocus = the box when it was
+    // entered. Only a number the person typed is ever corrected - a number a page put there (a saved 1,20,000, a count kept
+    // over a lowered limit) is never changed by clicking in and out of the box.
+    var st = { typed: false, atFocus: null, busy: false };
+    el.__helmNum = st;
+    el.addEventListener("focus", function () { st.typed = false; st.atFocus = el.value; });
     el.addEventListener("keydown", function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "e" || e.key === "E" || e.key === "+") { e.preventDefault(); return; }
       if (e.key === "-" && !allowNeg) { e.preventDefault(); negHint(el); return; }
       if (e.key === "." && integer) { e.preventDefault(); return; }
     });
-    var fix = function () {
+    var fix = function (ev) {
+      if (!st.typed || st.busy) return;
       var v = String(el.value).trim();
-      if (v === "") return;
+      // a number the browser can't read (1,00,000 in Safari / Firefox, a letter O) reads as "" while it still shows: say so
+      if (v === "") { if (ev && ev.type === "blur" && el.validity && el.validity.badInput) negHint(el, BAD_INPUT_HINT, 6000); return; }
+      if (el.value === st.atFocus) return;
+      // R324 (C1-14 / SM-05 / SM-07): a box that says what is wrong itself (data-no-clamp: guests, plates, chairs, hall,
+      // discount %, Settings money / percent boxes) keeps the number typed - the page refuses it with its own message, and a
+      // number is never cut to the limit without a word
+      if (el.hasAttribute("data-no-clamp")) return;
       var n = Number(v);
-      if (!isFinite(n)) { el.value = ""; el.dispatchEvent(new Event("change", { bubbles: true })); return; }
+      // run from the browser's own 'change' (still on its way to the page): that event carries the corrected number
+      var changeToo = !(ev && ev.type === "change");
+      if (!isFinite(n)) { el.value = ""; guardTell(el, changeToo); return; }
       if (!allowNeg && n < 0) { n = 0; negHint(el); }
       var mn = el.getAttribute("min"), mx = el.getAttribute("max");
       if (mn !== null && mn !== "" && n < Number(mn)) n = Number(mn);
@@ -2759,17 +2785,20 @@ if (!__HELM_CLIENT_FULL__) {
       else if ((mx === null || mx === "") && n > 1e12) n = 1e12;
       if (integer) n = Math.trunc(n);
       var s = String(n);
-      if (s !== el.value) { el.value = s; el.dispatchEvent(new Event("change", { bubbles: true })); }
+      if (s !== el.value) { el.value = s; guardTell(el, changeToo); }
     };
     // Live sanitiser: keydown blocks typed junk, but PASTE and programmatic sets slip
     // through until blur — and live consumers read .value on `input` before blur ever
     // fires. Strip letters/symbols (and the sign/decimal where not allowed) on every
     // input and after a paste, so a pasted "-5", "5e3" or "12.5x" can never reach a
-    // consumer. The blur `fix` still does the final min/max clamp.
+    // consumer. The `fix` (on the browser's change, else on blur) does the final min/max clamp.
+    // R324: it runs from a document-level capture listener (boot), so it cleans the box BEFORE any page listener reads it -
+    // also on boxes a page built and wired before the guard saw them (C1-15). Returns true when it changed the box.
     var strip = function () {
       var v = String(el.value);
       // PP1028 #6: a pasted/typed negative ("-500") must be REJECTED, not silently flipped to +500
-      if (!allowNeg && /^\s*-/.test(v)) { el.value = ""; el.setAttribute("data-rejected", "negative"); negHint(el, "Negative numbers aren\u2019t allowed here \u2014 value cleared, enter a positive amount", 5000); el.dispatchEvent(new Event("change", { bubbles: true })); return; }
+      if (!allowNeg && /^\s*-/.test(v)) { el.value = ""; el.setAttribute("data-rejected", "negative"); negHint(el, "Negative numbers aren\u2019t allowed here \u2014 value cleared, enter a positive amount", 5000);
+        st.busy = true; try { el.dispatchEvent(new Event("change", { bubbles: true })); } finally { st.busy = false; } return true; }
       if (!allowNeg && v.indexOf("-") !== -1) negHint(el);
       if (v.trim() !== "") el.removeAttribute("data-rejected");
       var cleaned = v.replace(allowNeg ? /[^\d.\-]/g : /[^\d.]/g, "");
@@ -2779,11 +2808,15 @@ if (!__HELM_CLIENT_FULL__) {
       // keep only the first decimal point
       var dot = cleaned.indexOf(".");
       if (dot !== -1) cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
-      if (cleaned !== v) el.value = cleaned;
+      if (cleaned !== v) { el.value = cleaned; return true; }
+      return false;
     };
-    el.addEventListener("input", strip);
-    el.addEventListener("paste", function () { setTimeout(strip, 0); });
+    st.input = function (e) { if (st.busy) return; if (e && e.isTrusted) st.typed = true; strip(); };
+    st.change = function (e) { if (st.busy) return; fix(e); };
+    el.addEventListener("paste", function () { st.typed = true; setTimeout(function () { if (strip()) guardTell(el, true); }, 0); });
     el.addEventListener("blur", fix);
+    // R324 (CC-06): the mouse wheel over a focused number box scrolls the page - it never steps (and saves) the number
+    try { el.addEventListener("wheel", function () { if (document.activeElement === el) { try { el.blur(); } catch (_) {} } }, { passive: true }); } catch (_) {}
   }
 
   // ---- phone hardener: digits only (plus one optional leading +) --------
@@ -2834,7 +2867,7 @@ if (!__HELM_CLIENT_FULL__) {
   // Every phone field becomes the HelmPhone component (phone-input.js: flag + searchable
   // country list + as-you-type format; .value stays E.164). Pages that don't include the
   // script get it loaded on demand; if it can't load, the legacy hardener below is used.
-  var PHONE_LIB_V = "9", phoneLib = null;
+  var PHONE_LIB_V = "10", phoneLib = null;
   function loadPhoneLib() {
     if (window.HelmPhone && window.HelmPhone.attach) return Promise.resolve(true);
     if (phoneLib) return phoneLib;
@@ -2993,6 +3026,12 @@ if (!__HELM_CLIENT_FULL__) {
         + ".bpui-tel>input{flex:1 1 auto;min-width:0;border-radius:0 9px 9px 0!important}");
     } catch (e) {}
     loadDefaultCountry();
+    // R324: the number guard listens at the document in the CAPTURE phase - before every listener of the page, whatever
+    // order they were added in - so a page always reads the cleaned / corrected box (and never the raw one first)
+    try {
+      document.addEventListener("input", function (e) { var t = e.target, st = t && t.__helmNum; if (st && st.input) st.input(e); }, true);
+      document.addEventListener("change", function (e) { var t = e.target, st = t && t.__helmNum; if (st && st.change) st.change(e); }, true);
+    } catch (e) {}
     scan(document);
     try {
       var mo = new MutationObserver(function (muts) {

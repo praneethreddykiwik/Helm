@@ -36,7 +36,7 @@ t("1 desktop / laptop: the brand column is sticky, full viewport height; phones 
 
 // ---- 2) open invitation before a trial is created ---------------------------------------------------------------
 t("2a sign-up asks about an open invitation BEFORE signUp, only for a new (not joining) sign-up, once per e-mail", () => {
-  const i = LOGIN.indexOf("BPStore.invitations.openForEmail(email,{timeoutMs:4000})"), j = LOGIN.indexOf("await BPStore.auth.signUp(email, pw,");
+  const i = LOGIN.indexOf("BPStore.invitations.openForEmail(email,{timeoutMs:4000})"), j = LOGIN.indexOf("await BPStore.auth.signUp(email, null,");   // E2E-1226 AUTH-01: the password is created after the confirm link
   assert.ok(i > 0 && j > i, "lookup before signUp");
   assert.match(LOGIN, /if\(existing\)\{ await routeSignedIn\(\); return; \}/);   // r22: a signed-in retry never signs up again
   assert.match(LOGIN, /if\(ivSkip!==email && BPStore\.invitations\.openForEmail\)\{/);

@@ -211,7 +211,7 @@
         ],
         floorprices: [
           { sel: "#objCard", title: "Prices on the floor plan", desc: "What one of each object costs. Items are folded by kind: open a kind, or search for an item. An empty box uses Helm's default." },
-          { sel: "#capCard", title: "Limits", desc: "The most the layout builder accepts of each thing, for example guests, chairs and tables." },
+          { sel: "#capCard", title: "Limits", desc: "The most any screen accepts. Max guests, plates, chairs and hall size apply wherever they are typed - quotes, leads, logistics, event day, the layout builder, your enquiry form and the client booklet. The rest are for the layout builder." },
         ],
         payments: [
           { sel: "#pstCard", title: "Payment schedules", desc: "The payment plan added when a client approves: 30 / 50 / 20, 50 / 50, 100% upfront, or your own." },

@@ -49,7 +49,7 @@ t('B3/B12 pricing country = studio tax country, relabels, proposes rate, confirm
   assert.match(c, /\$\("#p_country"\)\.addEventListener\("change"/); assert.match(c, /function onPricingCountry\(regionOnly\)/);
   assert.match(c, /cc\.value=BPStore\.tax\.code\(p\.taxCountry\|\|"IN"\)/, 'p_country shows the tax country');
   assert.match(c, /Switch your studio to \$\{tp\.name\}\? New quotes will use \$\{tp\.tax\} \$\{gstPct\}%/);
-  assert.match(c, /taxCountry:country \}\);/); assert.match(c, /await syncOrgCountry\(country, region\)/);
+  assert.match(c, /taxCountry:country \};/);  // R324: saved via patchPricing (only this card's keys) assert.match(c, /await syncOrgCountry\(country, region\)/);
   assert.match(c, /\$\("#p_country"\)\.value=newCountry;/, 'o_country save repaints p_country');
   assert.match(c, /id="p_region"/); assert.match(c, /id="p_chair_lbl"/);
   // labels use the trimmed symbol: "Price / chair (AED)" (B14)
@@ -95,7 +95,7 @@ t('B8 fullscreen hides trial / subscription notices', () => {
 t('B9 Review renders the preview on open; one "Place on floor" action', () => {
   const lw = read('public/layout-wizard.js');
   assert.ok(!/wizUse/.test(lw)); assert.match(lw, /step === 3 \? 'Place on floor'/); assert.match(lw, /renderBody\(\); if \(step === 3\) generate\(\);/);
-  assert.match(lw, /else \{ generate\(\); if \(lastResult\) apply\(lastResult\); \}/);
+  assert.match(lw, /else \{ if \(overCap\(\)\) \{ go\(0\); return; \} generate\(\); if \(lastResult\) apply\(lastResult\); \}/);  // R324: over-limit counts go back to step 1
 });
 t('B10 flow quotation has the tax-exempt tick, saved as pricing.taxExempt, shown as "(exempt)"', () => {
   const f = read('public/flow.html');

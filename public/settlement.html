@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/vendor-flow.css?v=3"><link rel="stylesheet" href="/vendor-charges.css?v=1">
 <link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="money-lock.css?v=2"><link rel="stylesheet" href="money-header.css?v=2"><link rel="stylesheet" href="extras-bill.css?v=1"><link rel="stylesheet" href="/vendor-items.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=149" id="shellProto"></script>
+<script src="/shell-proto.js?v=153" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -96,6 +96,8 @@
     <p class="page-purpose" id="pagePurpose"><b>Money in and out:</b> collect from the client, pay vendors &amp; staff.</p>
 
     <div id="priceWarn" class="pwarn" role="alert" hidden>This event has no priced invoice — price the quote to settle.</div>
+    <!-- E2E-1226 (SYS-02): a closed event takes no new payment, cost or refund (the server refuses them) - the forms are hidden and this says why -->
+    <div id="closedNote" class="pwarn" role="status" hidden>This event is closed, so no new payment, cost or refund can be added here. An admin can re-open it from its Closure page.</div>
     <!-- R197 (0376): the one-glance money header + Needs attention (money-header-ui.js); Finance view only. The cash tiles stay.
          R198 (0377): + the "Cash in & out" and "Who owes what" tabs (money-cash-ui.js); hidden on a database without 0377. -->
     <div data-mh-mount data-mh-parts="header attention cash owes" id="moneyHeader" hidden></div>
@@ -184,10 +186,10 @@
 </div>
 
 <script src="/console-warning.js?v=1"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="extras-bill.js?v=3"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=17"></script><script src="money-lock-ui.js?v=5"></script><script src="money-safety-ui.js?v=1"></script><script src="trial-test-note.js?v=5"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=449"></script><script src="extras-bill.js?v=3"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-lock-ui.js?v=6"></script><script src="money-safety-ui.js?v=1"></script><script src="/advance-percent.js?v=2"></script><script src="trial-test-note.js?v=5"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -210,7 +212,9 @@
   document.addEventListener("helm:vendor-paid",(e)=>payWait(e.detail&&e.detail.booking));
   function moneyChanged(){ try{ document.dispatchEvent(new CustomEvent("helm:vendor-money")); }catch(_){} load(); }
   async function loadRequests(){ reqBy={}; try{ (await BPStore.vendorRequests.list(id)||[]).forEach(r=>{ if(r.booking_id&&r.status==="accepted") reqBy[r.booking_id]={ id:r.id, vendor_name:r.vendor_name, inv:(r.invoices||[]).some(i=>i.status==="submitted"||i.status==="queried") }; }); }catch(_){} try{ canPay=await BPStore.auth.canEditArea("finance"); }catch(_){ canPay=false; } }
-  let canRes=false, canEdit=false, canClaims=false, canDelete=false, s=null, summaryFailed=false, evStatus=null;
+  let canRes=false, canEdit=false, canClaims=false, canDelete=false, s=null, summaryFailed=false, evStatus=null, evClosed=false;
+  // E2E-1226 (SYS-02): the add forms of a CLOSED event stay hidden (the server refuses them; typing into them looked saved)
+  const showForms=()=>{ const ok=!summaryFailed && !evClosed; $("#payLine").hidden=!(ok&&canEdit); $("#expAdd").hidden=!(ok&&canClaims); $("#closedNote").hidden=!evClosed; };
   // Capability state: when the settlement recorder RPC isn't deployed, we flip to a
   // controlled "unavailable" state (disable submit) instead of ever reporting success.
   let settleUnavailable=false;
@@ -382,9 +386,15 @@
     }
     if(over>0.5){
       const canCredit=!!(BPStore.moneySafety&&bal!=null);
+      // E2E-1226 (SYS-06): the question about the extra money follows "Hide amounts" (the flow page's HelmAdvance.ask: a
+      // "Show amount" button = the studio PIN) instead of the reveal option, which printed every amount on a shared screen. A credit
+      // larger than the whole event total (a mistyped 999999999) is asked about a second time before anything is saved.
+      const ask=(kind,q,o)=>window.HelmAdvance&&HelmAdvance.ask ? HelmAdvance.ask(kind,q,o) : BPUI[kind](q,o);
+      const evTotal=s&&isFinite(+s.revenue)?+s.revenue:0;
       let ok=false;
-      try{ ok=canCredit ? await BPUI.confirm((bal>0?`${inr(amt)} is ${inr(over)} more than the balance due (${inr(bal)}). Record ${inr(Math.max(0,bal))} as the payment and keep ${inr(over)} as a credit on account?`:`Nothing is due on this event. Keep ${inr(amt)} as a credit on account?`)+" The credit is not revenue: apply it when something is due again, or mark it given back.",{title:"More than the balance due",okLabel:"Record with credit",reveal:true})
-                       : (await BPUI.alert((bal>0?`${inr(amt)} is ${inr(over)} more than the balance due (${inr(bal)}). `:`Nothing is due on this event. `)+"Payments can't exceed the balance. Approve a change order to increase the total first.",{title:"More than the balance due",reveal:true}), false); }
+      try{ ok=canCredit ? await ask("confirm",(bal>0?`${inr(amt)} is ${inr(over)} more than the balance due (${inr(bal)}). Record ${inr(Math.max(0,bal))} as the payment and keep ${inr(over)} as a credit on account?`:`Nothing is due on this event. Keep ${inr(amt)} as a credit on account?`)+" The credit is not revenue: apply it when something is due again, or mark it given back.",{title:"More than the balance due",okLabel:"Record with credit"})
+                       : (await ask("alert",(bal>0?`${inr(amt)} is ${inr(over)} more than the balance due (${inr(bal)}). `:`Nothing is due on this event. `)+"Payments can't exceed the balance. Approve a change order to increase the total first.",{title:"More than the balance due"}), false);
+        if(ok && over>Math.max(evTotal,0)+0.5) ok=await ask("confirm",`The credit (${inr(over)}) is more than this event's whole invoice total (${inr(evTotal)}). Is ${inr(amt)} really the amount the client paid? Check it for an extra digit before you keep it.`,{title:"Check the amount",okLabel:"Yes, the amount is right",cancelLabel:"Change the amount"}); }
       finally{ paying=false; }
       if(!ok) return;
       const cScope="settle-credit:"+id, cKey=BPStore.moneySafety.key.get(cScope,paySig);
@@ -446,7 +456,7 @@
     let list=[];
     try{ list=await BPStore.refunds.list(id); }
     catch(e){ BPUI.loadError($("#refBody"),e,renderRefunds,{what:"refunds"}); $("#refAdd").hidden=true; return; }
-    $("#refAdd").hidden=!canEdit;
+    $("#refAdd").hidden=!canEdit || evClosed;
     $("#refBody").innerHTML = list.length ? list.map(r=>`<tr>
       <td><b>${esc(RKIND[r.kind]||r.kind)}</b></td><td class="muted">${esc(r.reason||"")}</td><td class="num" data-money>${inr(r.amount)}</td>
       <td><span class="st ${refCls(r.status)}">${esc(REF[r.status]||r.status)}</span></td>
@@ -487,7 +497,7 @@
   async function load(){
     const my=payNo;   // R309: figures asked for before a payment are not shown after it - the read that follows the payment is
     if(window.HelmExtrasBill) HelmExtrasBill.mount($("#extrasBill"),{ quoteId:id, money:inr }).catch(()=>{});
-    try{ const ns=(await Promise.all([BPStore.settlement.summary(id),loadRequests()]))[0]; await overlayBills(ns); if(my!==payNo) return; s=ns; summaryFailed=false; $("#payLine").hidden=!canEdit; $("#expAdd").hidden=!canClaims; render(); }
+    try{ const ns=(await Promise.all([BPStore.settlement.summary(id),loadRequests()]))[0]; await overlayBills(ns); if(my!==payNo) return; s=ns; summaryFailed=false; showForms(); render(); }
     catch(e){ if(my!==payNo) return; summaryFailed=true; $("#payLine").hidden=true; $("#expAdd").hidden=true;
       ["#t_rev","#t_recv","#t_bal","#t_out"].forEach(x=>{ $(x).textContent="—"; });
       BPUI.loadError($("#invBody"),e,load,{what:"the invoice"});
@@ -521,10 +531,10 @@
     try{ evTax=BPStore.quoteTax(ev); }catch(_){ evTax=null; }
     if(evTax){ const sy=evTax.country==="IN"?"₹":String(evTax.symbol||evTax.currency||"").trim(); document.querySelectorAll('label[for="e_amt"],label[for="r_amt"]').forEach(l=>{ l.textContent="Amount "+sy; }); }   // R309: the event's own currency, like every amount here (the labels followed the studio's)
     if(!ev){ $("#notfound").hidden=false; return; }
-    evStatus=ev.status||null;
+    evStatus=ev.status||null; evClosed=String(ev.lifecycleStage||"")==="closed";
     $("#evName").textContent=(ev.code||"")+(ev.title&&ev.title!==ev.code?(" · "+ev.title):"");
     if(window.HelmFlowLine) HelmFlowLine.mount($("#flowLine"),ev,{id});
-    $("#app").hidden=false; $("#payLine").hidden=!canEdit; $("#expAdd").hidden=!canClaims; $("#refAdd").hidden=!canEdit;
+    $("#app").hidden=false; showForms(); $("#refAdd").hidden=!canEdit || evClosed;
     await load();
     if(window.HelmFlowLine) HelmFlowLine.onReturn(()=>load(),()=>paying||HelmFlowLine.inUse($("#app")));   // R252: reads only; never while an amount is typed
   });

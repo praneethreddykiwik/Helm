@@ -363,6 +363,23 @@
       set("--hp-r", px(cs.borderTopLeftRadius));
     } catch (e) {}
   }
+  // E2E-1226: the same measurement on a hidden, inert copy of the input placed where the input stood (right before the
+  // wrapper), without the phone class - so the page's own input rules apply to it, not ours. The copy is removed at once.
+  function remeasureSiblingMetrics(wrap, input, type) {
+    var c = null;
+    try {
+      if (!wrap.parentNode) return;
+      c = input.cloneNode(false);
+      c.classList.remove("hp-num");
+      if (type) c.setAttribute("type", type); else c.removeAttribute("type");   // the type the page gave it (attach sets "tel")
+      ["id", "name", "required", "autofocus", "aria-describedby", "aria-invalid"].forEach(function (k) { c.removeAttribute(k); });
+      c.tabIndex = -1; c.setAttribute("aria-hidden", "true");
+      // no style writes (CSP / source rule): the copy is added and removed in the same task, so it is never painted
+      wrap.parentNode.insertBefore(c, wrap);
+      matchSiblingMetrics(wrap, c);
+    } catch (e) {}
+    try { if (c && c.parentNode) c.parentNode.removeChild(c); } catch (e) {}
+  }
 
   function attach(input, opts) {
     if (!input || input.tagName !== "INPUT") return null;
@@ -394,6 +411,13 @@
     // #phone-font: the field must look exactly like its sibling inputs — copy the page's own
     // font-size / line-height / height / padding / radius (measured BEFORE we restyle it).
     matchSiblingMetrics(wrap, input);
+    // E2E-1226: on a slow load the field can be attached before every stylesheet has arrived (the app layout's CSS is added
+    // by shell-proto.js and does not hold scripts back), so it copied the wrong height (44px beside 38px fields). Measure once
+    // more when the page has finished loading, on a hidden copy of the input in its old place (the input itself is restyled).
+    if (doc.readyState !== "complete" && global.addEventListener) {
+      var pageType = input.getAttribute("type");
+      global.addEventListener("load", function () { remeasureSiblingMetrics(wrap, input, pageType); }, { once: true });
+    }
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(btn); wrap.appendChild(input); wrap.appendChild(pop);
     input.classList.add("hp-num");

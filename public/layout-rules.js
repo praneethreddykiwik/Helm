@@ -305,7 +305,10 @@
       var pvText = el("p", "lrx-pv-text"); pvText.setAttribute("aria-live", "polite");
       pvBox.appendChild(pvTop); pvBox.appendChild(pvText);
       function pv() { pvText.textContent = preview(d, r.event_type, sample); }
-      sIn.addEventListener("input", function () { var n = parseInt(sIn.value, 10); sample = n >= 0 && n <= 20000 ? n : 0; pv(); });
+      // R324: the preview follows the studio's Max guests (Settings > Floor plan prices & limits), not a fixed 20,000 - and says why
+      sIn.addEventListener("input", function () { var n = parseInt(sIn.value, 10), L = global.BPStore && global.BPStore.limits, top = L ? L.safe().guests : 20000;
+        if (n > top) { sample = 0; pvText.textContent = L ? L.msg("guests", top) : "Guests can be at most " + top + "."; return; }
+        sample = n >= 0 ? n : 0; pv(); });
 
       function group(name, kind) {
         var g = el("fieldset", "lrx-grp"); g.appendChild(el("legend", null, name));

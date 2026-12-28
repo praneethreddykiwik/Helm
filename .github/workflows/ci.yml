@@ -66,6 +66,13 @@ jobs:
           node scripts/bump-changed-assets.mjs --check --base "origin/${BASE_REF}"
       - name: CSP inline-script hashes current (no 'unsafe-inline')
         run: node scripts/gen-csp.mjs --check
+      # E2E-1226 (UNIT-01): the headless-browser parts of npm test were skipped here (no Playwright, no Chromium) and passed
+      # silently, so two went stale unseen. Same install as smoke.yml (pinned @playwright/test from the lockfile, no
+      # lifecycle scripts, chromium only). With CI set, a test that cannot start the browser now FAILS (test/_need-browser.mjs).
+      - name: Install Playwright + Chromium for the headless checks in npm test
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
       - name: Regression tests (source characterization, no DB)
         run: npm test
       - name: Local dev preserved (server.js /api/health 200)
@@ -100,7 +107,8 @@ jobs:
       - name: Fetch locked test dependencies (frozen deno.lock)
         run: deno cache --lock=deno.lock --frozen --import-map=tests/edge/import_map.json tests/edge/*.test.ts supabase/functions/_shared/smtp_test.ts
       - name: Edge-function tests (tests/edge) - no network permission, cached dependencies only
+        # E2E-1226: --allow-run=deno only for functions-parse.test.ts (`deno lint` parses every supabase/functions file)
         working-directory: tests/edge
-        run: deno test --lock=../../deno.lock --frozen --cached-only --allow-env --allow-read --no-check --import-map=import_map.json
+        run: deno test --lock=../../deno.lock --frozen --cached-only --allow-env --allow-read --allow-run=deno --no-check --import-map=import_map.json
       - name: SMTP client test (fake server on 127.0.0.1 only)
         run: deno test --lock=deno.lock --frozen --cached-only --allow-net=127.0.0.1 --allow-env --allow-read --no-check supabase/functions/_shared/smtp_test.ts

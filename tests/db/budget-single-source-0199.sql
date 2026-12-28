@@ -66,7 +66,10 @@ do $$ declare l public.leads; begin
   update public.quotes set client = client || '{"budget":null,"guests":""}'::jsonb where id = 'a0000000-0000-4000-8000-0000000199a1';
   select * into l from public.leads where quote_id = 'a0000000-0000-4000-8000-0000000199a1';
   perform pg_temp.t('cleared budget: lead keeps its value', l.budget = 777 and l.guest_count = 77, l.budget::text);
-  update public.quotes set client = client || '{"budget":"abc","guests":"-5"}'::jsonb where id = 'a0000000-0000-4000-8000-0000000199a1';
+  update public.quotes set client = client || '{"budget":"abc"}'::jsonb where id = 'a0000000-0000-4000-8000-0000000199a1';
+  -- e2e-0499: a junk guest count ("-5") is now refused by the quote itself (22023 r499_plain_number); the lead keeps its value either way
+  begin update public.quotes set client = client || '{"guests":"-5"}'::jsonb where id = 'a0000000-0000-4000-8000-0000000199a1';
+  exception when sqlstate '22023' then null; end;
   select * into l from public.leads where quote_id = 'a0000000-0000-4000-8000-0000000199a1';
   perform pg_temp.t('junk budget: lead keeps its value', l.budget = 777 and l.guest_count = 77, l.budget::text);
 end $$;

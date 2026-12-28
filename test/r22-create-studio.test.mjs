@@ -111,7 +111,8 @@ t('login step 1: Terms checkbox required (e-mail and Google), the account carrie
   assert.match(LOGIN, /if\(mode==="signup" && !J\(\)\)\{ if\(!agreeOk\(\)\) return; if\(window\.BPSignupFlow\) BPSignupFlow\.stashTerms\("google", \$\("#adult"\)\.checked\); \}/);   // R238: + the 18+ tick
   assert.match(LOGIN, /termsAgreed:true, adultConfirmed:\$\("#adult"\)\.checked===true, plan:want\.plan, mode:want\.mode\}\);/);
   assert.match(API, /if \(opts && opts\.termsAgreed === true\) so\.data = Object\.assign\(\{\}, so\.data \|\| \{\}, \{ helm_terms_agreed_at: new Date\(\)\.toISOString\(\) \}\);/);
-  assert.match(LOGIN, /const ids = mode==="signup" \? \["fullname","email","pw"\] : \["email","pw"\];/);
+  // E2E-1226 AUTH-01: a new studio account has no password on step 1 (created after the confirm link); an invitee still types one
+  assert.match(LOGIN, /const ids = mode==="signup" \? \(ownerSu \? \["fullname","email"\] : \["fullname","email","pw"\]\) : \["email","pw"\];/);
   assert.match(LOGIN, /\$\("#studioField"\)\.hidden = true;/);
 });
 t('login: a confirm link never creates a studio by itself (auditor #1) - steps 3 + 4 decide paid / trial', () => {

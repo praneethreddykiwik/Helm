@@ -126,11 +126,11 @@
   .eglist .rl{margin-left:auto;color:var(--ink-3);font-size:12px;text-transform:capitalize}
   .eglist .egav{width:28px;height:28px;border-radius:50%;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;position:relative;overflow:hidden}
 </style>
-<link rel="stylesheet" href="quotes-polish.css?v=11"><link rel="stylesheet" href="pager.css?v=1"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="event-group-picker.css?v=3">
+<link rel="stylesheet" href="quotes-polish.css?v=12"><link rel="stylesheet" href="pager.css?v=1"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="event-group-picker.css?v=3">
 <link rel="stylesheet" href="link-views.css?v=2">
 <link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=149" id="shellProto"></script>
+<script src="/shell-proto.js?v=153" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -203,8 +203,8 @@
 
     <div class="seclabel"><span id="pricingHead">Pricing (₹ INR)</span> <span class="muted s-4496197" id="rateNote"></span></div>
     <div class="grid three">
-      <div class="fld"><label for="p_chairs">Chairs (count)</label><input id="p_chairs" type="number" min="0" max="100000" step="1" aria-describedby="p_chairs_err"><small class="cm-ferr" id="p_chairs_err" role="alert" hidden></small></div>
-      <div class="fld"><label for="p_guests">Guests / plates</label><input id="p_guests" type="number" min="0" max="100000" step="1" aria-describedby="p_guests_err"><small class="cm-ferr" id="p_guests_err" role="alert" hidden></small></div>
+      <div class="fld"><label for="p_chairs">Chairs (count)</label><input id="p_chairs" type="number" min="0" max="100000" step="1" data-no-clamp aria-describedby="p_chairs_err"><small class="cm-ferr" id="p_chairs_err" role="alert" hidden></small></div>
+      <div class="fld"><label for="p_guests">Guests / plates</label><input id="p_guests" type="number" min="0" max="100000" step="1" data-no-clamp aria-describedby="p_guests_err"><small class="cm-ferr" id="p_guests_err" role="alert" hidden></small></div>
       <div class="fld" id="posFld"><label for="p_pos">Place of supply</label>
         <select id="p_pos"><option value="intra">Intra-state (CGST + SGST)</option><option value="inter">Inter-state (IGST)</option></select></div>
       <div class="fld"><label for="p_taxExempt"><input type="checkbox" id="p_taxExempt"> Tax-exempt client (no tax charged)</label></div>
@@ -223,7 +223,7 @@
     <div class="grid three s-d2c171b">
       <div class="fld"><label for="p_coupon">Coupon</label><select id="p_coupon" aria-describedby="p_coupon_err"><option value="">— none —</option></select><small class="cm-ferr" id="p_coupon_err" role="alert" hidden></small></div>
       <div class="fld"><label for="p_discount">Discount ₹</label><input id="p_discount" type="number" min="0" step="1" value="0" aria-describedby="p_discount_err"><small class="cm-ferr" id="p_discount_err" role="alert" hidden></small></div>
-      <div class="fld"><label for="p_discountPct">Discount %</label><input id="p_discountPct" type="number" min="0" max="100" step="0.5" value="0" aria-describedby="p_discountPct_err"><small class="cm-ferr" id="p_discountPct_err" role="alert" hidden></small></div>
+      <div class="fld"><label for="p_discountPct">Discount %</label><input id="p_discountPct" type="number" min="0" max="100" step="0.5" value="0" data-no-clamp aria-describedby="p_discountPct_err"><small class="cm-ferr" id="p_discountPct_err" role="alert" hidden></small></div>
     </div>
     <!-- rates come from Settings; kept as hidden inputs so the calculator stays unchanged -->
     <input type="hidden" id="p_chairPrice"><input type="hidden" id="p_platePrice"><input type="hidden" id="p_gst">
@@ -279,14 +279,14 @@
 </div>
 
 <script src="/console-warning.js?v=1"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
-<script src="phone-input.js?v=9"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
+<script src="phone-input.js?v=10"></script>
 <script src="event-name.js?v=9"></script>
-<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="flow-resume.js?v=12" data-mount></script><script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script><script src="quote-rates.js?v=4"></script><script src="venue-suggest.js?v=4"></script>
+<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=449"></script><script src="flow-resume.js?v=12" data-mount></script><script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script><script src="quote-rates.js?v=4"></script><script src="venue-suggest.js?v=4"></script>
 <script src="event-sizing.js?v=5"></script><script src="quote-smart-filter.js?v=2"></script><script src="pager.js?v=1"></script><script src="approval-watch.js?v=2"></script><script src="event-group-picker.js?v=8"></script><script src="link-views.js?v=8"></script><script src="quote-doc.js?v=1"></script>
-<script src="page-tours.js?v=100"></script>
-<script src="tour.js?v=116"></script>
+<script src="page-tours.js?v=101"></script>
+<script src="tour.js?v=118"></script>
 <script>
   const $ = (s)=>document.querySelector(s);
   const esc = (s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -932,8 +932,13 @@
     // R9: the quote's ONE chairs value (typed, else 70% of guests) — the layout count only when nothing else exists
     $("#p_chairs").value = pr.chairs!=null?HelmSizing.quoteChairs(cl,pr,pr.chairs):(HelmSizing.quoteChairs(cl,pr,seats)??seats);
     cmChairsSeed = String($("#p_chairs").value);
-    // guests: last-priced value → layout seats → the count carried over from the lead
-    $("#p_guests").value = pr.guests!=null?pr.guests:(pr.chairs!=null?pr.chairs:(seats||(cl.guests!=null?cl.guests:"")));
+    // guests: last-priced plates → the event's guest count → layout seats (R324 / SM-06: R9's plates = guests, never the chairs)
+    $("#p_guests").value = pr.guests!=null?pr.guests:(cl.guests!=null?cl.guests:(seats||""));
+    // R324: the studio's Max chairs / Max plates (Settings > Floor plan prices & limits); the numbers this quote opened with are kept
+    cmLim=cfgR?BPStore.limits.from(cfgR):BPStore.limits.safe();   // a failed settings read never refuses by a default
+    BPStore.limits.apply($("#p_chairs"),"chairs",{ keep:$("#p_chairs").value, lim:cmLim }); BPStore.limits.apply($("#p_guests"),"plates",{ keep:$("#p_guests").value, lim:cmLim });
+    // R324 (SM-13): the Décor / setup worked out here from the layout is the automatic value - never "set by hand"
+    cmOtherAuto=(pr.other==null||pr.other==="")?(objectsCost+(+cfg.layoutBase||0)):null;
     // rates from Settings, but plate price follows the applied menu package when there is one
     $("#p_chairPrice").value = cmRates.chairPrice;
     $("#p_platePrice").value = cmRates.platePrice;
@@ -970,6 +975,7 @@
   function closeConfirm(){ $("#confirmModal").hidden=true; cmDirty.clean(); }
   async function requestCloseConfirm(){ if($("#confirmModal").hidden) return; if(!(await BPUI.confirmDiscard(cmDirty))) return; closeConfirm(); }
   let cmKeep=false;
+  let cmLim=null, cmOtherAuto=null, cmShownTotal=null;   // R324: the studio's Max chairs / Max plates for the open quote (BPStore.limits); SM-13 the automatic Décor
   let cmPkgName="";   // applied menu package (its per-plate price overrides the studio default)
   let cmRates=null, cmRatesIn=null;   // qmodal-1018: HelmQuoteRates.effective() for the open quote (rate + where it comes from)
   // the header shows the EFFECTIVE rates this quote is priced at (package plate price, kept chair price), not the studio defaults,
@@ -1021,27 +1027,34 @@
     const v=cmVenueSug&&cmVenueSug.match();
     return v ? { venueId:v.id, venueName:v.name } : { venueId:null, venueName:null };
   }
-  // inline checks on the counts + discount %: whole numbers 0–100,000 / a percent 0–100.
-  // While any is invalid "Confirm & lock" stays disabled (Save pricing re-checks on click).
+  // inline checks on the counts + discount %: whole numbers 0 or more - R324: chairs / plates also within the studio's Max chairs /
+  // Max plates (BPStore.limits; the number the quote opened with is kept, with a note) - / a percent 0–100.
+  // While any is invalid "Confirm & lock" AND "Save pricing" stay disabled (R324 / SM-05: a click never saves a number nobody saw).
   $("#c_trn").addEventListener("input",()=>{ const el=$("#c_trn"), v=el.value.replace(/\D+/g,"").slice(0,15); if(v!==el.value) el.value=v; });
   let cmSaving=false;   // one save / confirm in flight (incl. while its confirm prompt is open)
-  const CM_CHECKS=[["p_chairs","Chairs","count"],["p_guests","Guests / plates","count"],["p_camount","Extra catering charge","money"],["p_discount","Discount","money"],["p_discountPct","Discount %","pct"]];
-  function cmFieldError(raw, label, kind){
+  const CM_CHECKS=[["p_chairs","Chairs","count","chairs"],["p_guests","Guests / plates","count","plates"],["p_camount","Extra catering charge","money"],["p_discount","Discount","money"],["p_discountPct","Discount %","pct"]];
+  function cmFieldError(raw, label, kind, lk, inp){
     const v=String(raw==null?"":raw).trim(); if(v==="") return "";
     const n=Number(v); if(!Number.isFinite(n)) return label+" must be a number.";
-    if(kind==="count"){ if(!Number.isInteger(n)) return label+" must be a whole number."; if(n<0||n>100000) return label+" must be between 0 and 100,000."; }
+    if(kind==="count"){ if(!Number.isInteger(n)) return label+" must be a whole number."; if(n<0) return label+" can't be negative.";
+      if(lk){ const r=BPStore.limits.check(lk, n, { input:inp, lim:cmLim||undefined }); if(!r.ok) return r.error; } else if(n>100000) return label+" must be between 0 and 100,000."; }
     else if(kind==="money"){ if(n<0) return label+" can't be negative."; }
     else if(n<0||n>100) return label+" must be between 0 and 100.";
     return "";
   }
+  // R324 (zero data loss): the note beside a number the quote opened with that is over a limit lowered later - not an error
+  function cmKeptNote(inp, lk){ const v=String(inp.value).trim(); if(!lk||v===""||!Number.isFinite(Number(v))) return ""; const r=BPStore.limits.check(lk, Number(v), { input:inp, lim:cmLim||undefined }); return r.ok&&r.kept?r.note:""; }
   function cmValidate(){
     let ok=true;
-    CM_CHECKS.forEach(([id,label,kind])=>{ const inp=document.getElementById(id), er=document.getElementById(id+"_err"); if(!inp) return;
+    CM_CHECKS.forEach(([id,label,kind,lk])=>{ const inp=document.getElementById(id), er=document.getElementById(id+"_err"); if(!inp) return;
       // a non-numeric entry in a number box reads as "" — badInput still flags it
-      const msg=(inp.validity&&inp.validity.badInput)?label+" must be a number.":cmFieldError(inp.value,label,kind);
-      if(er){ er.textContent=msg; er.hidden=!msg; }
+      const msg=(inp.validity&&inp.validity.badInput)?label+" must be a number.":cmFieldError(inp.value,label,kind,lk,inp), note=msg?"":cmKeptNote(inp,lk);
+      if(er){ er.textContent=msg||note; er.hidden=!(msg||note); er.classList.toggle("cm-fkept",!msg&&!!note); }
       if(msg){ ok=false; inp.setAttribute("aria-invalid","true"); } else inp.removeAttribute("aria-invalid"); });
+    // R324 (SM-12): a pasted negative discount the guard cleared is refused, not saved as "no discount"
+    { const rj=window.HelmDiscount&&HelmDiscount.rejectedError?HelmDiscount.rejectedError([$("#p_discount"),$("#p_discountPct")]):""; if(rj){ ok=false; const er=$("#p_discount_err"); if(er){ er.textContent=rj; er.hidden=false; er.classList.remove("cm-fkept"); } } }
     const b=$("#cm_confirm"); if(b && !cmSaving) b.disabled=!ok;
+    const sp=$("#cm_savePricing"); if(sp && !cmSaving) sp.disabled=!ok;   // R324 (SM-05)
     return ok;
   }
   // confirm-1018 #1: the coupon + discount rule (HelmPriceLines) - a saved coupon that is no longer active, a ₹ discount
@@ -1059,6 +1072,7 @@
     const msg=pb.message+(pb.field==="amount"&&t?" (subtotal "+inr(t.subtotal)+")":"");
     if(er){ er.textContent=msg; er.hidden=false; } if(inp) inp.setAttribute("aria-invalid","true");
     const cb=$("#cm_confirm"); if(cb && !cmSaving) cb.disabled=true;
+    const sb=$("#cm_savePricing"); if(sb && !cmSaving) sb.disabled=true;   // R324: both buttons behave the same
     return false;
   }
   function recalc(){
@@ -1069,7 +1083,11 @@
     if(valid && !cmPaintDiscountProblem(cmDiscountProblem(p, t), t)) valid=false;
     else if(!valid) cmPaintDiscountProblem(null);
     paintRateNote(p);
+    // R324: a chairs / plates number the studio's limit refuses is never priced - the panel says what to fix instead
+    if(["p_chairs","p_guests"].some(id=>{ const el=document.getElementById(id); return el&&el.getAttribute("aria-invalid")==="true"; })){
+      $("#totals").innerHTML=`<div class="msg warn" role="status">Fix the highlighted number to see the price.</div><div class="r grand"><span>Grand total</span><span class="amt">—</span></div>`; return; }
     // an invalid count / discount → no total is shown (never a number the quote can't be saved at)
+    cmShownTotal=valid?t.total:null;   // R324 (SM-05): the total on screen - a save never writes a different one
     const saved=cmSavedTotal(), changes=valid && saved!=null && Math.abs(Math.round(saved)-Math.round(t.total))>=1;
     const taxRows = BPStore.tax.rows(t, p, BPStore.tax.resolve(p)).map(r=>`<div class="r"><span>${esc(r.label)}</span><span class="amt">${r.text?esc(r.text):inr(r.amount)}</span></div>`).join("");   // R246 Q-07: India parts at 2 decimals + Round-off
     // confirm-1018 #1: every part on its own line, in the order it is worked out - subtotal, then the coupon and the
@@ -1094,7 +1112,14 @@
     const btn = confirmIt?$("#cm_confirm"):$("#cm_savePricing");
     const other = confirmIt?$("#cm_savePricing"):$("#cm_confirm");
     if(cmSaving) return;   // a save / confirm is already in flight
-    if(!cmValidate()){ const bad=document.querySelector('#confirmModal [aria-invalid="true"]'); if(bad) bad.focus(); return; }
+    // R324 (SM-05): the boxes are read again first (a number changed by the click that left its box), and a total other than the
+    // one on screen is never saved - the new one is shown and the person presses Save again
+    { const shown=cmShownTotal; recalc();
+      if(!cmValidate()){ const bad=document.querySelector('#confirmModal [aria-invalid="true"]'); if(bad) bad.focus(); return; }
+      // a discount problem is said as itself (it is why no total is on screen), never as "the total changed"
+      { const p0=gatherPricing(), t0=calcPricing(p0), pb=cmDiscountProblem(p0, t0); if(pb){ (pb.field==="coupon"?$("#p_coupon"):$("#p_discount")).focus(); return; } }
+      const tn=calcPricing(gatherPricing()).total;
+      if(shown==null || Math.abs(tn-shown)>0.5){ const er=$("#cm_err"); if(er){ er.textContent="The total changed to "+inr(tn)+" — check it, then save again."; er.hidden=false; } return; } }
     { const p0=gatherPricing(), t0=calcPricing(p0), pb=cmDiscountProblem(p0, t0); if(pb){ recalc(); (pb.field==="coupon"?$("#p_coupon"):$("#p_discount")).focus(); return; } }
     // validate the raw inputs (no negative money, fractional counts, bad %, bad email) before saving
     const V=BPStore.validate, errEl=$("#cm_err");
@@ -1141,6 +1166,10 @@
         const dup=rows.find(x=>x.id!==cmId && String(x.eventDate||"").slice(0,10)===dd && String((x.client&&x.client.name)||x.clientName||"").trim().toLowerCase()===dn);
         if(dup && !(await BPUI.confirm(`Another quote (${dup.code||"existing"}) already exists for ${$("#c_name").value.trim()} on ${dd}. Save this one anyway?`,{title:"Possible duplicate",okLabel:"Save anyway"}))) { unlock(); return; }
       } }catch(_){}
+    // R324 (SM-05): a quote with priced lines is never saved at nothing by accident (a 100% discount must be meant)
+    if(!confirmIt){ const p0=gatherPricing(), t0=calcPricing(p0), gross=(p0.chairs>0?p0.chairs*p0.chairPrice:0)+(p0.guests>0?p0.guests*p0.platePrice:0)+(+p0.other||0);
+      if(gross>0 && !(t0.total>0)){ let ok=false; try{ ok=await BPUI.confirm("The total is "+inr(0)+" (the discounts take off everything). Save this quote at "+inr(0)+"?",{title:"Save at "+inr(0)+"?",okLabel:"Save at "+inr(0),danger:true}); }catch(_){ ok=false; }
+        if(!ok){ unlock(); return; } } }
     if(confirmIt){ const tt=calcPricing(gatherPricing()); const code=(detailCache[cmId]&&detailCache[cmId].code)||"this quote";
       const sv=cmSavedTotal(), chg=sv!=null && Math.abs(Math.round(sv)-Math.round(tt.total))>=1 ? `Total changes from ${inr(sv)} to ${inr(tt.total)}. ` : "";
       let ok=false; try{ ok=await BPUI.confirm(`${chg}Confirm ${code} at ${inr(tt.total)}? This locks a priced snapshot for the client.`,{title:"Confirm & lock quote?",okLabel:"Confirm & lock"}); }catch(_){ ok=false; }
@@ -1157,7 +1186,11 @@
     const chairsManual = String($("#p_chairs").value)!==cmChairsSeed ? true : HelmSizing.isChairsManual(client, prevPr);
     client=HelmSizing.merge(client, chairsManual ? { chairs:p.chairs, chairsManual:true } : { chairsManual:false });
     // C3: keep the quote's own tax snapshot unless "Switch" was clicked in this modal
-    const pricing = { ...p, computed:t, total:t.total, client, chairsManual, otherAuto: prevPr.otherAuto, supplier: prevPr.supplier };
+    // R324 (SM-13): Décor worked out here from the layout is the automatic value; (PA-12) the package name and the other
+    // display-only keys of the quote stay (the PDF lost the package name)
+    const otherAuto = prevPr.otherAuto!=null ? prevPr.otherAuto : (cmOtherAuto!=null && +p.other===cmOtherAuto ? cmOtherAuto : undefined);
+    const pricing = { ...p, computed:t, total:t.total, client, chairsManual, otherAuto, supplier: prevPr.supplier,
+      platesManual: prevPr.platesManual, _packageName: cmPkgName || (cmRates && cmRates.plateSrc==="locked" ? prevPr._packageName : undefined) || undefined, _objectsCost: prevPr._objectsCost, priceDisplay: prevPr.priceDisplay };
     { const keep = BPStore.tax.preserveSnapshot(prevPr, pricing, { switch: cmTaxSwitched });
       Object.keys(pricing).forEach((k) => { if (!(k in keep)) delete pricing[k]; }); Object.assign(pricing, keep); }
     // R305: the stored total is worked out from the object that is stored; never lock a total other than the one shown
@@ -1386,11 +1419,11 @@
   // qmodal-1018: a page restored by Back / Forward keeps its old in-memory quotes - drop the cached details and re-read the list
   window.addEventListener("pageshow",e=>{ if(!e.persisted) return; Object.keys(detailCache).forEach(k=>{ delete detailCache[k]; }); try{ Promise.resolve(load()).catch(()=>{}); }catch(_){ } });
   HelmDiscount.wireExclusive($("#p_discount"), $("#p_discountPct"));   // PP1028 #5: ₹ and % never add up
-  $("#confirmModal").addEventListener("input",e=>{ if(e.target.closest(".grid,.totals")||/^p_/.test(e.target.id)) recalc(); });
-  // plates auto-follow chairs until the user edits plates
-  $("#p_guests").addEventListener("input",()=>{ platesEdited=true; });
+  // R324 (C1-07): 'change' too - a box corrected without typing re-checks and re-prices (the totals never lag the boxes)
+  ["input","change"].forEach(ty=>$("#confirmModal").addEventListener(ty,e=>{ if(e.target.closest(".grid,.totals")||/^p_/.test(e.target.id)) recalc(); }));
+  $("#p_guests").addEventListener("input",(e)=>{ if(e.isTrusted) platesEdited=true; });
   $("#c_state").addEventListener("input",()=>{ const r=BPStore.tax.placeOfSupply(studioState,$("#c_state").value); if(r){ $("#p_pos").value=r; recalc(); } });
-  $("#p_chairs").addEventListener("input",()=>{ if(!platesEdited) $("#p_guests").value=$("#p_chairs").value; recalc(); });
+  // R324 (SM-06): plates are the guest count (R9), never a copy of the chairs (70% of guests)
   // vendor dropdown: "add new" → create + sync to DB
   $("#p_vendor").addEventListener("change",async e=>{
     if(e.target.value!=="__new") return;
@@ -1465,6 +1498,6 @@
   window.addEventListener("pageshow",(e)=>{ if(e&&e.persisted&&pager) reloadQuiet(); });
 </script>
 <script src="saved-filters.js?v=6"></script>
-<script src="capacity-shortage.js?v=9"></script>
+<script src="capacity-shortage.js?v=10"></script>
 </body>
 </html>

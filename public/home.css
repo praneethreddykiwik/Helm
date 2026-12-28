@@ -1356,7 +1356,7 @@ video.mimg{background:#1a231e}
 #film,#morph,#solutions{scroll-margin-top:calc(-1 * var(--navh) - 18px)}
 .cv-folds,.snap-dots{display:none}
 
-/* events film strip (hidden until /landing/events/events.json lists photos; built by home.js) */
+/* events film strip (hidden until /landing/photos/events.json lists photos; built by home.js) */
 .gallery{padding-bottom:clamp(64px,8vw,110px)}
 .gallery .head-split{margin-bottom:32px}
 .reel{--fh:clamp(140px,17vw,250px);--fg:12px;display:grid;gap:10px;padding:12px 0;background:#0d110f;width:100%;overflow:hidden;overflow:clip}

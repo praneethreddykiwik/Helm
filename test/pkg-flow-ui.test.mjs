@@ -121,7 +121,11 @@ await t('guest limits clamp to min/max; estimate = per_person × guests', () => 
   assert.equal(B.clampGuests('abc', PKG[0]), 50);
   assert.equal(B.estimate(PKG[0], 100), 120000);
   assert.equal(B.estimate({ per_person: null }, 10), null);
-  assert.deepEqual(J(B.limits({})), { min: 1, max: 5000 });
+  // R324 (CP-03): no package max and no studio limit known = Helm's 1,00,000 (was a fixed 5,000); the studio's limit caps every package
+  assert.deepEqual(J(B.limits({})), { min: 1, max: 100000, ok: true });
+  assert.deepEqual(J(B.limits({ min_guests: 50, max_guests: 300 }, 250)), { min: 50, max: 250, ok: true });
+  assert.equal(B.limits({ min_guests: 500 }, 300).ok, false);
+  assert.equal(B.errText({ hint: 'guests', message: 'guests must be between 50 and 250' }), 'Guests: a number from 50 to 250.');
 });
 await t('safeUrl: https or same-site path only', () => {
   assert.equal(B.safeUrl('https://helm.events/approve?t=1'), 'https://helm.events/approve?t=1');
@@ -276,7 +280,7 @@ await t('pages: CSP-clean markup, panels + settings card + scripts wired', () =>
     const h = read(f); const added = h.match(/<(section|div)[^>]*(data-pkg-review|data-pkg-settings|id="packages"|id="pkModal")[^>]*>/g) || [];
     added.forEach((tag) => assert.doesNotMatch(tag, /\sstyle=|\son[a-z]+=/i, f));
   }
-  assert.match(read('public/booklet.html'), /booklet-pkg\.js\?v=6/); assert.match(read('public/booklet.html'), /booklet-pkg\.css\?v=1/);
+  assert.match(read('public/booklet.html'), /booklet-pkg\.js\?v=7/); assert.match(read('public/booklet.html'), /booklet-pkg\.css\?v=1/);
   assert.match(read('public/booklet.html'), /id="pkModal" role="dialog" aria-modal="true"/);
   assert.match(read('public/booklet.html'), /id="pkLive" role="status" aria-live="polite"/);
   assert.match(read('public/event.html'), /id="pkg-selections" class="card" data-pkg-review data-quote-from-url/);

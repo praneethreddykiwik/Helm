@@ -111,3 +111,8 @@ body.fs-on .viewport.is3d .stage3d,.viewport.is3d:fullscreen .stage3d{left:0;top
   .fs-bar{top:max(8px,env(safe-area-inset-top));max-width:calc(100% - 16px)}
   .fs-b{padding:0 9px;font-size:12px}
 }
+/* R317: busy cursor while layout-wizard.js loads on the first Create layout click (builder.js lazyWizard) */
+html.lw-loading,html.lw-loading *{cursor:progress!important}
+/* R324: the studio-limit note under Expected guests / Seats needed */
+.lw-capnote{display:block;color:var(--danger,#c0362c);font-size:11px;font-weight:600;margin-top:3px}
+.lw-capnote[hidden]{display:none}

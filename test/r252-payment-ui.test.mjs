@@ -142,7 +142,7 @@ test('inventory: the items show on their own answer, counts and lists follow, no
 test('store + settings: every 0435 call is feature-detected; the % is saved through the pricing settings', () => {
   for (const r of ['payment_schedule_apply_custom', 'advance_get', 'advance_override_set', 'advance_override_clear', 'quote_approval_basis']) { assert.ok(API.includes('rpc("' + r + '"'), r); assert.ok(SQL.includes('function public.' + r + '('), r); }
   for (const r of ['payment_schedule_apply_custom', 'advance_get', 'quote_approval_basis']) assert.match(API, new RegExp('rpc\\("' + r + '"[^;]*?rpcMissing\\(e\\)\\) return null'));
-  assert.match(SET, /HelmPricingCfg\.save\(\{ advancePct: ac\.pct \}\)/); assert.match(SET, /if \(fx && mayFix\(\) && fx\.checked !== S\.advance_fixed\) patch\.advance_fixed = fx\.checked;/); assert.match(CC, /const next=Object\.assign\(\{\}, pricingCfg, patch\); await BPStore\.config\.setPricing\(next\); pricingCfg=next;/); assert.match(CC, /id="pst_fixrow" hidden/);
+  assert.match(SET, /HelmPricingCfg\.save\(\{ advancePct: ac\.pct \}\)/); assert.match(SET, /if \(fx && mayFix\(\) && fx\.checked !== S\.advance_fixed\) patch\.advance_fixed = fx\.checked;/); assert.match(CC, /pricingCfg=await BPStore\.config\.patchPricing\(patch, pricingCfg\); \} \};/);   // R324: only its own key, on the server's copy assert.match(CC, /id="pst_fixrow" hidden/);
   const c = { setTimeout() {}, document: { readyState: 'x', getElementById: () => null } }; vm.createContext(c); vm.runInContext(SET, c); const k = c.HelmPayScheduleSettings.advCheck;
   assert.deepEqual([k('30', 30).changed, k('35', 30).changed, k('', null).ok, k('', 30).ok, k('101', 30).ok, k('-1', 30).ok, k('12.5', null).pct], [false, true, true, false, false, false, 12.5]);
 });

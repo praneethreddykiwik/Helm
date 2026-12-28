@@ -31,7 +31,7 @@ function runHead(url, store = {}) {
   const cls = new Set();
   const storage = { getItem: (k) => (k in store ? store[k] : null) };
   vm.runInNewContext(headInline[0], {
-    location: { pathname: u.pathname, search: u.search, hash: u.hash }, URLSearchParams,
+    location: { pathname: u.pathname, search: u.search, hash: u.hash, hostname: u.hostname }, URLSearchParams,
     sessionStorage: storage, localStorage: storage,
     document: { documentElement: { classList: { add: (...c) => c.forEach((x) => cls.add(x)) } } },
   });
@@ -41,6 +41,9 @@ function runHead(url, store = {}) {
 t('1a head script: sign-up links paint in sign-up mode; sign-in, invites, auth returns and notices do not', () => {
   assert.equal(runHead('/signup'), 'is-signup');
   assert.equal(runHead('/signup/'), 'is-signup');
+  // R320: on staging / previews (not helm.events) the sign-up asks the password once from the first paint
+  assert.equal(runHead('https://helm-v01.vercel.app/signup'), 'is-signup su-pw1');
+  assert.equal(runHead('https://helm.events/signup'), 'is-signup');
   assert.equal(runHead('/signup?mode=trial'), 'is-signup is-su-trial');
   assert.equal(runHead('/signup?trial=1'), 'is-signup is-su-trial');
   assert.equal(runHead('/signup?plan=studio&mode=paid'), 'is-signup');

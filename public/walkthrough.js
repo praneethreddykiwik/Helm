@@ -1057,6 +1057,7 @@
 
   async function ensure3D() {
     if (H3() && H3().isActive()) return true;
+    if (G.__load3D) await G.__load3D({ busy: true });   // R317: builder.html loads the 3D bundle on first use
     const b = doc.querySelector('#viewSeg [data-v="3d"]'); if (!b) return false;
     b.click();
     for (let i = 0; i < 100; i++) { await new Promise((r) => setTimeout(r, 100)); if (H3() && H3().isActive()) return true; }
@@ -1093,7 +1094,10 @@
 
   // ---- walkaround state ----
   let W = null;   // { stops, i, saved, from2D, auto, exploring, dwell, labels, entry, returnFocus }
-  const ov = el('div', 'wt-overlay'); ov.hidden = true; ov.setAttribute('role', 'region'); ov.setAttribute('aria-label', 'Venue walkaround');
+  // R317: builder.html loads walkthrough-boot.js instead, which already built + mounted the overlay shell, the Explore
+  // field and the floating button (window.__wtBoot) and loads this file on first use: reuse them, build + mount nothing twice
+  const B = G.__wtBoot || null;
+  const ov = B ? B.ov : el('div', 'wt-overlay'); if (!B) { ov.hidden = true; ov.setAttribute('role', 'region'); ov.setAttribute('aria-label', 'Venue walkaround'); }
   const card = el('div', 'wt-card');
   const head = el('div', 'wt-head'), kicker = el('div', 'wt-kicker'), status = el('div', 'wt-status');
   head.append(kicker, status);
@@ -1240,7 +1244,7 @@
 
   async function start() {
     if (W) return;
-    const returnFocus = doc.activeElement;
+    const returnFocus = (B && B.focus) || doc.activeElement; if (B) B.focus = null;   // R317: focus as it was at the click, before the lazy load
     const from2D = !(H3() && H3().isActive());
     if (!(await ensure3D())) return;
     if (W) return;
@@ -1352,6 +1356,8 @@
       return { aspect: (v0 && v0.aspect) || sr.width / sr.height, fovDeg: OVERVIEW_FOV, top: cover('tools3d', 'top'), bottom: cover('hint3d', 'bottom'), side: 0.02 };
     } catch (_) { return null; }
   }
+  let bEve = B ? B.bEve : null;
+  if (!B) {   // R317: without walkthrough-boot.js (try.html, tests) this file builds + mounts the Explore controls itself
   let lastLabels = 'names', labelsOn = false;
   function toggleLabels() {
     const cur = doc.querySelector('#labels3d [aria-pressed="true"]');
@@ -1369,7 +1375,7 @@
   bWalk.id = 'wtStart';
   mk('↗ Overview', 'Three-quarter overview of the whole venue (3D)', () => preset('overview'));
   mk('▧ Floor plan', 'Top-down floor plan in 3D', () => preset('top'));
-  const bEve = mk('☾ Evening', 'Evening lighting: darker room, warm lights on the stage and tables', () => preset('evening'));
+  bEve = mk('☾ Evening', 'Evening lighting: darker room, warm lights on the stage and tables', () => preset('evening'));
   bEve.setAttribute('aria-pressed', 'false');
   const bLab = mk('Labels off', 'Show or hide labels in 3D', toggleLabels);
   field.append(lbl, seg);
@@ -1393,5 +1399,6 @@
     labelsOn = !!(cur && cur.dataset.l !== 'none'); bLab.textContent = labelsOn ? 'Labels on' : 'Labels off'; bLab.setAttribute('aria-pressed', String(labelsOn));
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
+  }
   API._ui = { start, exit, preset, state: () => W, layoutChanged, viewFor, explore, setAuto, go, rebuild };
 })(typeof window !== 'undefined' ? window : globalThis);

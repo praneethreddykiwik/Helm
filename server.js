@@ -111,7 +111,7 @@ const MIME = {
    scripts/csp-hashes.cjs (path-scoped; CDNs are builder-only). */
 // Inline-script hashes, recomputed only when a page under public/ changes.
 const { computeHashes, computeStyleHashes, htmlFiles, withHashes, SCRIPT_SRC_BASE, SCRIPT_SRC_BUILDER, TT_DIRECTIVES,
-  cspReportUri, sentryIngestOrigin, withReporting, reportingEndpoints, GIS_SCRIPT, GIS_ORIGIN_PATH, GIS_STYLE, AUTH_COOP } = require('./scripts/csp-hashes.cjs');
+  cspReportUri, sentryIngestOrigin, withReporting, reportingEndpoints, GIS_SCRIPT, GIS_ORIGIN_PATH, GIS_STYLE, AUTH_COOP, isAssetPath } = require('./scripts/csp-hashes.cjs');
 let hashCache = { sig: null, hashes: [], styles: [] };
 function inlineScriptHashes() {
   let sig = '';
@@ -282,6 +282,9 @@ function securityHeadersFor(req, filePath) {
   // Trusted Types report-only pass on a local run (same header the staging site sends):
   //   HELM_TRUSTED_TYPES=report node server.js
   if (process.env.HELM_TRUSTED_TYPES === 'report') h['Content-Security-Policy-Report-Only'] = TT_DIRECTIVES.join('; ');
+  // R323 (same as vercel.json's DOC_SOURCE rule): the policy only on documents - a browser ignores it on a script, style,
+  // font, image or media file, where it only cost ~7.5 KB per response. SVG keeps it (an SVG opened on its own is a document).
+  if (rel && isAssetPath(rel)) { delete h['Content-Security-Policy']; delete h['Reporting-Endpoints']; delete h['Content-Security-Policy-Report-Only']; }
   return h;
 }
 

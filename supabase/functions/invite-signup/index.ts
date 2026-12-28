@@ -19,6 +19,8 @@
 //   * the invitation has no e-mail bound to it
 //   * R32 AUTH-1: the request has no / a wrong mail key (k): only the e-mailed link carries it
 //     (invite-mailer mints it, the DB keeps its SHA-256 in invitations.mail_key_hash, 0282)
+//     E2E-1226 EDGE-02: the key is derived per invitation (deriveMailKey), so { email_send } re-sends the SAME
+//     key and the link in an earlier invitation e-mail keeps working
 // { token, peek: true }   → { email, account?, studio, inviter, role, role_label } of a valid
 //                           invitation, so EVERY path of the join page reads "Join <studio> on Helm -
 //                           <inviter> invited you as <role>" with the invited e-mail locked.

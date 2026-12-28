@@ -32,9 +32,11 @@ function loadTel(cfg, loc, store) {
   const doc = { head: { appendChild: (s) => { captured.script = s; } }, createElement: () => ({}) };
   const ss = store || new Map();
   const w = { HELM_TELEMETRY: cfg, addEventListener(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); }, document: doc,
-    sessionStorage: { getItem: (k) => (ss.has(k) ? ss.get(k) : null), setItem: (k, v) => ss.set(k, String(v)) } };
+    sessionStorage: { getItem: (k) => (ss.has(k) ? ss.get(k) : null), setItem: (k, v) => ss.set(k, String(v)) },
+    requestIdleCallback: (fn) => fn() };   // R316: the SDK loads when the browser is idle after load
   vm.runInNewContext(TEL, { window: w, document: doc, location: Object.assign({ pathname: "/", search: "", hostname: "", reload() {} }, loc || {}),
     navigator: {}, console, setTimeout: (fn) => { timers.push(fn); return timers.length; } });
+  (handlers.load || []).forEach((f) => f());
   let opts = null;
   w.Sentry = { init: (o) => { opts = o; }, captureException() {} };
   if (captured.script) captured.script.onload();

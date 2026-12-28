@@ -70,7 +70,7 @@ test('@logo stage screen logo: upload -> storage -> 2D + 3D -> export -> save ->
     expect(hasAlpha(bytes), 'uploaded logo keeps an alpha channel').toBe(true);
     // 4) 2D: an SVG <image> with the signed link; 3D: the screen texture renders without a tainted canvas
     expect(await page.evaluate(() => [...document.querySelectorAll('image.scr-logo')].map((n) => n.getAttribute('href').slice(0, 60)))).not.toHaveLength(0);
-    const shot3d = await page.evaluate(async () => { const b = await window.__capture3D(800, { labels: 'none' }); return b ? b.size : 0; });
+    const shot3d = await page.evaluate(async () => { if (window.__load3D) await window.__load3D(); const b = await window.__capture3D(800, { labels: 'none' }); return b ? b.size : 0; });
     expect(shot3d, '3D capture with the logo texture').toBeGreaterThan(1000);
     // 5) exported 2D plan picture keeps the logo pixels (R154) and never the signed link
     const plan = await page.evaluate(async () => { const b = await window.__helmPhotoCtx().planBlob({ clean: true, maxW: 1200 }); return b ? b.size : 0; });

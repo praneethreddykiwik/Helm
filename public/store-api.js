@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=149"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=153"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -10,7 +10,7 @@
   if (!d.classList.contains("helm-trial")) { d.classList.add("helm-trial"); d.classList.add("helm-trial-early"); }
   if (!document.getElementById("trialLockCss")) { var l = document.createElement("link"); l.id = "trialLockCss"; l.rel = "stylesheet"; l.href = "/trial-lock.css?v=9"; document.head.appendChild(l); } } } catch (e) {} })();
 (function () { try { if (/^\/(hq|hq-referrals)(\.html)?\/?$/.test(location.pathname || "")) return; if (!document.getElementById("trialLock")) {
-  var s = document.createElement("script"); s.id = "trialLock"; s.src = "/trial-lock.js?v=11"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "trialLock"; s.src = "/trial-lock.js?v=12"; document.head.appendChild(s); } } catch (e) {} })();
 /* =========================================================================
    BPStore — shared persistence for the landing page + builder.
    Tiered backend, chosen once at init(), with graceful fallback:
@@ -259,6 +259,12 @@ window.HelmUrl = HelmUrl;
      (sign-in / sign-out / account or org switch / revoked) drops them all, and so does any write from this tab that
      could change them (coalescedFetch). It is a display cache: RLS and the server still decide every read and write. */
   const SWR_PREFIX = "bp_swr:", SWR_MAX = 5 * 60000, SWR_REVAL = 20000;
+  // R324: config.setPricing stamps the time of every pricing save in localStorage (BPStore.limits.saved). A copy of the
+  // pricing settings ANY tab of this browser cached before that stamp is never used again: its next read asks the server,
+  // so new limits / prices reach every screen at the next page load instead of up to 5 minutes later.
+  const PRICING_SAVED_KEY = "helm.pricingSavedAt";
+  // a stamp more than a minute ahead (a clock moved back) is ignored - it would make every page read pricing again until then
+  function pricingSavedAt() { let t = 0; try { t = Number(localStorage.getItem(PRICING_SAVED_KEY)) || 0; } catch (e) {} return t > Date.now() + 60000 ? 0 : t; }
   const swrBusy = {};
   // cc-general-billing: a read that STARTED before a write must not refill the cache after it
   // (it would bring back the pre-save row - e.g. billing details "empty again" after a reload)
@@ -268,17 +274,18 @@ window.HelmUrl = HelmUrl;
   function swr(name, fetcher) {
     if (!supa || !currentUser || mode !== "supabase") return fetcher();
     const uid = currentUser.id, oid = swrOrg(uid), key = SWR_PREFIX + name, gen = swrGen;
-    const store = (v) => { const o2 = swrOrg(uid);
-      if (o2 && gen === swrGen && currentUser && currentUser.id === uid) { try { sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), uid: uid, oid: o2, val: v === undefined ? null : v })); } catch (e) {} }
+    // R324: an entry is stamped with the time its read STARTED - a read in flight during another tab's pricing save is older than it
+    const store = (started) => (v) => { const o2 = swrOrg(uid);
+      if (o2 && gen === swrGen && currentUser && currentUser.id === uid) { try { sessionStorage.setItem(key, JSON.stringify({ ts: started, uid: uid, oid: o2, val: v === undefined ? null : v })); } catch (e) {} }
       return v; };
     let hit = null;
     try { const o = JSON.parse(sessionStorage.getItem(key) || "null");
-      if (o && oid && o.uid === uid && o.oid === oid) { const age = Date.now() - o.ts; if (age >= 0 && age < SWR_MAX) hit = { val: o.val, age: age }; } } catch (e) {}
+      if (o && oid && o.uid === uid && o.oid === oid && !(name === "pricing" && o.ts < pricingSavedAt())) { const age = Date.now() - o.ts; if (age >= 0 && age < SWR_MAX) hit = { val: o.val, age: age }; } } catch (e) {}
     if (hit) {
-      if (hit.age > SWR_REVAL && !swrBusy[name]) { swrBusy[name] = 1; Promise.resolve().then(fetcher).then(store, () => {}).then(() => { swrBusy[name] = 0; }); }
+      if (hit.age > SWR_REVAL && !swrBusy[name]) { swrBusy[name] = 1; const t0 = Date.now(); Promise.resolve().then(fetcher).then(store(t0), () => {}).then(() => { swrBusy[name] = 0; }); }
       return Promise.resolve(hit.val);
     }
-    return fetcher().then(store);
+    const t0 = Date.now(); return fetcher().then(store(t0));
   }
   // anon-42501 (prod logs: "permission denied for function my_trial_status / my_trial_org"): both RPCs are granted to
   // authenticated only (0180 / 0183 / 0204), so a signed-out page (login, public pages) never calls them - it gets
@@ -1219,8 +1226,9 @@ window.HelmUrl = HelmUrl;
     // R219: the gate answers are fresh, but the trial strip / demo card / pricing / rate cards would each be asked again
     // (missing, or old enough for swr to re-check them in the background): one page_bootstrap answers all of them
     let oid = null; try { const o = JSON.parse(ss.getItem("bp_sess_org")); oid = o && o.val; } catch (e) {}
+    // R324: a pricing copy older than the last pricing save of this browser (any tab) is stale: page_bootstrap reads it fresh
     return BOOT_SWR.some((n) => { try { const o = JSON.parse(ss.getItem(SWR_PREFIX + n) || "null"); const age = o ? Date.now() - o.ts : -1;
-      return !(o && o.uid === uid && o.oid === oid && age >= 0 && age <= SWR_REVAL); } catch (e) { return true; } });
+      return !(o && o.uid === uid && o.oid === oid && age >= 0 && age <= SWR_REVAL && !(n === "pricing" && o.ts < pricingSavedAt())); } catch (e) { return true; } });
   }
   const BOOT_SWR = ["trialorg", "trial", "demo", "pricing", "rates"];
   // pure (exported for tests): a page_bootstrap() answer -> its parts, or null when it can't be used
@@ -1250,6 +1258,7 @@ window.HelmUrl = HelmUrl;
     let timer = null;
     try {
       const late = new Promise((res) => { timer = setTimeout(() => res({ data: null, error: { code: "boot_timeout" } }), BOOT_TIMEOUT_MS); });
+      const bootStarted = Date.now();   // R324: the shared copies are stamped with when this read started
       const { data, error } = await Promise.race([Promise.resolve().then(() => supa.rpc(BOOT_RPC)), late]);
       if (error) {
         if (isMissingFn(error) || Number(error.status) === 404) { try { sessionStorage.setItem(BOOT_MISSING_KEY, String(Date.now())); } catch (e) {} }
@@ -1262,7 +1271,7 @@ window.HelmUrl = HelmUrl;
         const had = sessEntry("bp_sess_org", uid);
         if (had && had.val && had.val !== parts.current_org_id) sessClear();
       }
-      bootAns = { uid: uid, parts: parts };
+      bootAns = { uid: uid, parts: parts, started: bootStarted };
       if (bootHas("current_org_id")) bootOrg(uid);   // R219: the studio id is fresh for anyone who asks next (same rule as init)
       bootFillShared(uid);
       return bootAns;
@@ -1293,7 +1302,7 @@ window.HelmUrl = HelmUrl;
   function bootFillShared(uid) {
     const oid = bootVal("current_org_id");
     if (!oid) return;   // swr keeps nothing without a studio (as before)
-    const now = Date.now();
+    const now = (bootAns && +bootAns.started) || Date.now();   // R324: when the read started (see swr)
     [["my_trial_org", "trialorg"], ["my_trial_status", "trial"], ["my_demo_status", "demo"], ["get_pricing_config", "pricing"], ["get_item_rate_cards", "rates"]].forEach((x) => {
       if (!bootHas(x[0])) return;
       const v = bootVal(x[0]);
@@ -1504,6 +1513,48 @@ window.HelmUrl = HelmUrl;
   // boots (trial / upgrade status, seat use, prefs, shelf list, mentions, PIN status). Before, each one was
   // treated as a write and dropped every shared read of the page, so the page's own reads ran again.
   const READ_RPCS = /\/rest\/v1\/rpc\/(page_bootstrap|current_org_id|my_profile|my_profile_status|get_pricing_config|get_item_rate_cards|my_demo_status|my_trial_status|my_subscription|my_auth_info|my_dashboard_prefs|my_getting_started|is_platform_admin|is_platform_operator|chat_directory|dashboard_money|dashboard_due_today|bell_feed|my_pending|admin_get_role_access|my_trial_welcome_pending|my_trial_terms_status|my_trial_org|my_upgrade_status|my_trial_limits|my_trial_access|my_seat_usage|my_test_studio|my_notification_prefs|my_notification_mutes|my_studio_route|my_tasks|list_quote_shelf|chat_my_mentions|inbox_feed|inbox_my_settings|admin_get_inbox_settings|privacy_pin_status|my_unfinished_quotes|my_open_quotes|audit_actor_names|crew_unavailable_conflicts|dashboard_money_for|event_group_index|event_reminder_settings_get|link_views_summary|live_events_today|presence_list|quote_validity_list|recent_list|quotes_page)(\?|$)/;
+  /* R316 (speed): every function below is STABLE in the database (PostgREST runs it in a READ ONLY transaction, so it
+     cannot change data), yet it was not in READ_RPCS: each call counted as a WRITE and dropped every shared read and the
+     per-page memo, so pages asked for the same rows again (dashboard ~60 calls, event page ~120). They are now shared like
+     every other read. tests/db/r316-read-rpcs.sh fails if a name here is not STABLE / IMMUTABLE in a migrated database. */
+  const READ_RPCS_STABLE = new Set([
+    "admin_get_link_autoexpire", "admin_get_link_expiry_shelf", "admin_get_notification_prefs", "advance_get", "approval_check_shown",
+    "automation_overview", "automation_settings_get", "booklet_current", "booklet_image_info", "booklet_send_log", "booklet_staff_image",
+    "business_pnl", "business_tax_by_month", "cantwork_requests", "cantwork_settings_get", "chat_file_retention_get",
+    "chat_file_retention_preview", "checkout_availability", "client_tds_list", "client_timeline", "close_event_blockers",
+    "comms_settings_get", "crew_attendance", "crew_availability_range", "crew_day_status", "crew_event_brief", "crew_login_off",
+    "crew_schedule", "crew_time_clashes", "delivery_history", "delivery_list", "delivery_settings_get", "design_get", "design_queue",
+    "eve_reminder_settings_get", "eve_reminder_status", "event_activity", "event_checks_get", "event_closure_review",
+    "event_cost_breakdown", "event_day_activity", "event_day_plan_get", "event_department_supervisors_get", "event_extras_list",
+    "event_floor_get", "event_group_contact", "event_link_state", "event_money_bundle", "event_money_cash", "event_money_freeze_get",
+    "event_money_header", "event_plan_lock_get", "event_pnl", "event_pnl_versions", "event_ready_settings_get", "event_reminder_upcoming",
+    "event_site_live_until", "event_site_old_links", "event_site_passcode_reveal", "event_site_passcode_state", "event_site_rsvp_list",
+    "event_site_send_log", "event_timesheet", "event_vendor_charges_get", "event_vendor_items_get", "event_wrap_records_get",
+    "get_crew_settings", "get_studio_target_margin", "helm_schema_version", "hq_me", "insights_event_costs", "insights_events",
+    "insights_events_ex_tax", "insights_overview", "insights_range", "integrations_overview", "inventory_costs", "inventory_demand",
+    "inventory_settings_get", "invitation_by_token", "invitation_preview", "layout_links", "layout_stock_needs", "layout_stock_overview",
+    "lifecycle_stage_blockers", "link_view_settings_get", "link_views_timeline", "list_event_files", "manual_read_log", "manual_status",
+    "member_profile_list", "mfa_lock_status", "money_credits_list", "money_settings_get", "money_voided_list", "my_account_terms_status",
+    "my_checkout_options", "my_checkout_preview", "my_checkout_status", "my_email_prefs", "my_integration_accounts", "my_invoice",
+    "my_mfa_reset_info", "my_needs_password", "my_signup_sales_request", "my_studio_mail", "my_suggestion_unread", "my_suggestions",
+    "my_trial_messaging", "my_wa_forward_get", "my_wa_template_setup", "nurture_due", "open_shifts_for_event", "operator_mfa_required",
+    "password_change_required", "payment_followup_get", "payment_schedule_for_quote", "payment_schedule_settings_get",
+    "payment_team_settings_get", "phone_verified_ids", "phone_verify_status", "photo_render_image", "photo_render_job",
+    "photo_render_list", "photo_render_settings_get", "pkg_selection_list", "pkg_settings_get", "public_booklet_studio",
+    "public_invite_info", "public_link_studio", "public_payment_schedule", "public_quote_ready", "public_trial_approval_mode",
+    "public_trial_payment_sim", "public_trial_sim_payments", "public_trial_simulation", "public_trial_simulation_for_proposal",
+    "quote_approval_basis", "quote_stage_list", "quote_validity_get", "quote_validity_settings_get", "quotes_expiring_soon",
+    "rating_averages", "render_cap_status", "resolve_client_ref", "resolve_event_ref", "runsheet_group_status",
+    "runsheet_reminder_targets", "runsheet_team_options", "signin_notice_settings_get", "signup_plan_options", "signup_plan_options_for",
+    "staff_departments", "staff_google_session_check", "staff_pay_fields", "stage_machine_settings", "stock_overlaps", "stock_story",
+    "stock_windows", "studio_avatars", "studio_cost_breakdown", "studio_email_settings_get", "studio_links_list", "studio_search",
+    "studio_security_events_list", "studio_slug_pick", "studio_two_step_status", "studio_whatsapp_ready", "task_escalation_settings_get",
+    "task_reminder_settings_get", "task_verify_summary", "task_wa_status", "team_account_status", "team_member_open_work",
+    "trial_sim_payments_for_quote", "trial_test_mode_for_token", "upload_scan_status", "vendor_bill_settings_get", "vendor_bills_due",
+    "vendor_bills_extra", "vendor_payables_summary", "vendor_request_history", "vendor_requests_list", "vendor_requests_summary",
+    "vendor_tds_report", "wa_proposal_state", "work_links_for_event"
+  ]);
+  function isStableRpc(u) { const m = /\/rest\/v1\/rpc\/([a-z0-9_]+)(\?|$)/.exec(u); return !!(m && READ_RPCS_STABLE.has(m[1])); }
   /* R219: the last ten names above are STABLE (read-only) functions the dashboard / quotes / calendar / event pages ask while
      they boot. They were missing here, so each one counted as a WRITE: it dropped every shared read, the per-page memo and the
      per-tab trial / pricing caches, and the page's widgets read quotes, chat, trial status etc. a second and third time.
@@ -1577,7 +1628,17 @@ window.HelmUrl = HelmUrl;
        Audit log page, opened fresh, was current). Oct 2026. */
     if (!(init && init.cache)) init = Object.assign({}, init || {}, { cache: "no-store" });
     if (init.signal) return global.fetch(input, init);
-    const isRead = method === "GET" || method === "HEAD" || (method === "POST" && READ_RPCS.test(u) && typeof (init && init.body || "") === "string");
+    const isRead = method === "GET" || method === "HEAD" || (method === "POST" && (READ_RPCS.test(u) || isStableRpc(u)) && typeof (init && init.body || "") === "string");
+    /* R316 (speed): the link-expiry housekeeping write runs on every fresh Dashboard / Quotes tab and usually finds
+       nothing to move ({ moved: 0 }). It used to drop every shared read of the page (it is a write), so the page asked
+       for its counts, tasks, profile, trial status and studio settings a second time. Now the shared reads are dropped
+       only when it moved quotes (or its answer can't be read) - exactly as before in that case. */
+    if (method === "POST" && /\/rest\/v1\/rpc\/link_expiry_shelf_tick(\?|$)/.test(u)) {
+      const tp = timedFetch(input, init);
+      const dropAll = () => { readCache.clear(); memoClear(); };
+      tp.then((r) => { if (!r.ok) return dropAll(); r.clone().json().then((j) => { if (!(j && Number(j.moved) === 0)) dropAll(); }, dropAll); }, dropAll);
+      return tp;
+    }
     const narrow = !isRead && method === "POST" ? narrowWrite(u) : null;
     if (narrow) {   // R219
       narrowDrop(narrow);
@@ -2008,7 +2069,7 @@ window.HelmUrl = HelmUrl;
     loadAuthUi();
   }
   // Account menu / two-step banner live in auth-ui.js (loaded on signed-in staff pages only).
-  const AUTH_UI_VERSION = "76";
+  const AUTH_UI_VERSION = "77";
   let authUiLoading = null;
   function loadAuthUi() {
     if (authUiLoading || typeof document === "undefined") return authUiLoading;
@@ -2024,7 +2085,7 @@ window.HelmUrl = HelmUrl;
   // 0061 universal search (top-bar trigger + Cmd/Ctrl+K palette). Studio pages only:
   // never on HQ / public client pages; studio-search.js re-checks the role (no clients).
   // verify-166: PR #166 merged four branches that each shipped a different store-api.js as v=232 (and shell-b as 114) - re-bumped so no browser keeps a stale copy
-  const STUDIO_SEARCH_VERSION = "28";
+  const STUDIO_SEARCH_VERSION = "29";
   // nav trail (breadcrumbs + Recent records). Pages may call HelmTrail.setCurrent before
   // nav-trail.js loads: this stub queues the calls; nav-trail.js replays them after boot.
   const NAV_TRAIL_VERSION = "8";
@@ -2061,7 +2122,7 @@ window.HelmUrl = HelmUrl;
   }
   // 0116 — "Demo N" free-trial strip (days left / read-only + upgrade). trial.js asks
   // my_trial_org() itself and shows nothing for a studio that isn't a start_trial() trial.
-  const TRIAL_BANNER_VERSION = "21";
+  const TRIAL_BANNER_VERSION = "22";
   let trialBannerLoading = false;
   function loadTrialBanner() {
     if (trialBannerLoading || typeof document === "undefined" || global.HelmTrial) return;
@@ -2319,6 +2380,27 @@ window.HelmUrl = HelmUrl;
   const SIGNUP_MARK_KEY = "bp_signup_email";   // 0205: e-mail of a sign-up started in this browser   // user id of an invitee who arrived by an "Invite user" link and still needs a password
   function invitePwPending() {
     try { const id = sessionStorage.getItem(INVITE_SET_PW_KEY); return !!(id && currentUser && currentUser.id === id); } catch (e) { return false; }
+  }
+  // E2E-1226 AUTH-01 (0498): a self sign-up no longer asks for the password BEFORE the e-mail is proven (a password set then
+  // could be a stranger's, and 0498 drops it at the confirm link anyway). Supabase still needs one to make the login, so the
+  // browser sends a random throwaway nobody ever sees or keeps; the person creates the real one after the confirm link.
+  // The sign-up notes (name, trial / paid choice, Terms + age ticks, referral code) are kept in THIS browser too
+  // (SIGNUP_RESTORE_KEY, no secret in it) and put back on the account after the password is created - 0498 strips them
+  // from the account at the confirm, because they were written before the proof.
+  const SIGNUP_RESTORE_KEY = "bp_signup_restore";
+  const SIGNUP_RESTORE_TTL = 2 * 24 * 3600 * 1000;
+  function throwawayPassword() {
+    const b = new Uint8Array(24); global.crypto.getRandomValues(b);
+    return "Aa9!" + Array.prototype.map.call(b, (x) => ("0" + x.toString(16)).slice(-2)).join("");   // 52 chars, every class, never shown
+  }
+  // the notes saved at sign-up, for THIS e-mail only, within 2 days; only helm_* keys + full_name (never a password)
+  function signupRestorePick(raw, email, now) {
+    let s = null; try { s = JSON.parse(String(raw || "null")); } catch (e) { s = null; }
+    const em = String(email || "").trim().toLowerCase();
+    if (!s || typeof s !== "object" || !em || s.email !== em || !isFinite(Number(s.t)) || now - Number(s.t) < 0 || now - Number(s.t) > SIGNUP_RESTORE_TTL) return null;
+    const d = s.data && typeof s.data === "object" ? s.data : {}, out = {};
+    Object.keys(d).forEach((k) => { if ((k === "full_name" || /^helm_[a-z_]{1,40}$/.test(k)) && k !== "helm_pw_after_confirm") out[k] = d[k]; });
+    return out;
   }   // { access_token, refresh_token } from a Supabase invite e-mail link (login page only)
   // Workspace tool pages (settlement, budget, …) read ?quote=<uuid>. A link may carry the
   // event NUMBER instead (/<studio>/settlement?quote=DEMO-202): resolve it (caller's org only,
@@ -2468,6 +2550,24 @@ window.HelmUrl = HelmUrl;
       return mode;
     })();
     return ready;
+  }
+
+  // E2E-1226 (login race): the sign-in page loads supabase-js lazily, so a fast "Sign in" (about 300 ms after the page opened)
+  // used to find no client yet and fail with "Supabase not configured". The sign-in / sign-up / reset / Google entry points
+  // now wait here for init() to make the client (up to AUTH_CLIENT_WAIT_MS), then go on as before. Not configured at all
+  // (local / demo mode) = the old error at once; still no client after the wait = a plain-English error, shown as written.
+  const AUTH_CLIENT_WAIT_MS = 15000;
+  async function authClientReady() {
+    if (supa) return supa;
+    if (!supaConfigured()) throw new Error("Supabase not configured");
+    let settled = false;
+    try { (ready || init()).then(() => { settled = true; }, () => { settled = true; }); } catch (e) { settled = true; }
+    const t0 = Date.now();
+    while (!supa && !settled && Date.now() - t0 < AUTH_CLIENT_WAIT_MS) await new Promise((r) => setTimeout(r, 50));
+    if (supa) return supa;
+    const e = new Error("Helm is still loading the sign-in. Check your internet connection, then try again.");
+    e.code = "auth_not_ready"; e.authMapped = true;
+    throw e;
   }
 
   const tier = () => (mode === "supabase" ? sb : mode === "server" ? server : ls);
@@ -2749,7 +2849,7 @@ window.HelmUrl = HelmUrl;
     // Always starts a FRESH session: a previous session in this browser is ended
     // first, and per-user browser state is cleared when the account changes.
     async signIn(email, password, opts) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       email = scrubEmail(email);   // r166: no control chars reach Supabase Auth
       const captchaToken = opts && opts.captchaToken;
       if (CAPTCHA && !captchaToken) {
@@ -2781,10 +2881,13 @@ window.HelmUrl = HelmUrl;
     },
     // Phase 58 — self-serve sign-up (studio created via create_studio once a session exists)
     async signUp(email, password, opts) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       email = scrubEmail(email);   // r166: no control chars reach Supabase Auth
       if (reservedEmailDomain(email) && !(await preauthorisedHqEmail(email))) throw reservedEmailError();   // r21 0248 (the server refuses it too); r27: HQ staff pass
       if (await staffGoogleOnlyFor(email)) throw staffGoogleError();   // r39 (0288): new Helm staff logins are made with Google
+      // E2E-1226 AUTH-01: deferPassword = the password is created after the confirm link (createPassword); a throwaway now
+      const deferPw = !!(opts && opts.deferPassword === true);
+      if (deferPw) password = throwawayPassword();
       const bad = passwordProblem(password); if (bad) throw new Error(bad);
       const captchaToken = opts && opts.captchaToken;
       if (CAPTCHA && !captchaToken) { const e = new Error("Please complete the security check."); e.code = "captcha_required"; throw e; }
@@ -2823,7 +2926,13 @@ window.HelmUrl = HelmUrl;
         // 0205: this browser started a sign-up for this address - /auth/confirm keeps the confirm link's
         // session only then (a link someone else made for THEIR account never signs this browser in)
         try { localStorage.setItem(SIGNUP_MARK_KEY, String(email || "").trim().toLowerCase().slice(0, 254)); } catch (e) {}
+        if (deferPw) {
+          // a project without 0498 keeps the throwaway: this note makes the page ask for the real password there too
+          so.data = Object.assign({}, so.data || {}, { helm_pw_after_confirm: true });
+          try { localStorage.setItem(SIGNUP_RESTORE_KEY, JSON.stringify({ email: String(email || "").trim().toLowerCase().slice(0, 254), t: Date.now(), data: so.data })); } catch (e) {}
+        }
         const { data, error } = await supa.auth.signUp({ email, password, options: so });
+        password = null;   // the throwaway (or the typed one) is not kept
         if (error) {
           const c = String(error.code || ""), m = String(error.message || ""), st = Number(error.status) || 0;
           if (c === "over_email_send_rate_limit") throw authError(error, "signup");   // r29: says it's the e-mails, not the clicks
@@ -2856,7 +2965,7 @@ window.HelmUrl = HelmUrl;
     // needs nor should receive a long-lived Google refresh token. PKCE flow: Google
     // returns to redirectTo with ?code=, exchanged in init() (detectSessionInUrl).
     async signInWithGoogle(redirectTo) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       const { data, error } = await supa.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -2876,7 +2985,7 @@ window.HelmUrl = HelmUrl;
     // change. The page then reloads into login.html, which finishes exactly as after the redirect flow
     // (two-step code, invitation, terms, studio set-up, routeSignedIn).
     async signInWithGoogleIdToken(token, nonce) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       token = String(token == null ? "" : token); nonce = String(nonce == null ? "" : nonce);
       // a Google ID token is a JWT (three base64url parts); the nonce is ours (base64url, 16-128 chars)
       if (token.length > 8192 || !/^[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}$/.test(token)) { const e = new Error("Google sign-in didn't finish. Please try again."); e.code = "google_token_invalid"; throw e; }
@@ -2990,7 +3099,7 @@ window.HelmUrl = HelmUrl;
     // Resolves the same way whether or not the email has an account (the caller
     // shows one generic message). Only rate-limit / network / CAPTCHA errors throw.
     async requestPasswordReset(email, opts) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       const captchaToken = opts && opts.captchaToken;
       if (CAPTCHA && !captchaToken) { const e = new Error("Please complete the security check."); e.code = "captcha_required"; throw e; }
       if (await staffGoogleOnlyFor(email)) throw staffGoogleError();   // r39 (0288): no reset link for Helm staff (the server never stores one)
@@ -3021,7 +3130,7 @@ window.HelmUrl = HelmUrl;
     // email has an account / still needs confirming (no enumeration) — the caller shows
     // GENERIC_RESEND. Only rate-limit / network / CAPTCHA errors throw.
     async resendSignup(email, opts) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       const em = String(email || "").trim().toLowerCase();
       if (!em) return true;
       const o = { emailRedirectTo: (opts && opts.emailRedirectTo) || (location.origin + "/login.html") };
@@ -3054,7 +3163,7 @@ window.HelmUrl = HelmUrl;
     // 0205 - /auth/confirm: e-mail links on Helm's own domain (token_hash + type), verified here.
     // → { user } | throws the Supabase error (otp_expired / access_denied …). Never called with a session open.
     async verifyEmailLink(tokenHash, type) {
-      if (!supa) throw new Error("Supabase not configured");
+      await authClientReady();   // E2E-1226: wait for the lazily loaded client (login race)
       if (!/^(invite|magiclink|recovery|signup|email|email_change)$/.test(String(type || ""))) { const e = new Error("bad link type"); e.code = "bad_type"; throw e; }
       localAuthOp++;
       try {
@@ -3096,6 +3205,47 @@ window.HelmUrl = HelmUrl;
       if (error) throw ((global.BPUI && global.BPUI.isNetworkError && global.BPUI.isNetworkError(error)) ? error : authError(error, "password"));   // r29
       if (data && data.user && currentUser && data.user.id === currentUser.id) currentUser = data.user;
       try { sessionStorage.removeItem(INVITE_SET_PW_KEY); } catch (e) {}
+      return true;
+    },
+    // E2E-1226 AUTH-01: must this signed-in person create their password now? true when the login has no password
+    // (0498 dropped the one set before the e-mail was proven - my_needs_password) or the sign-up sent a throwaway
+    // (helm_pw_after_confirm, a project without 0498). Google-only logins never (my_needs_password is false for them).
+    async createPasswordPending() {
+      if (!supa || !currentUser) return false;
+      let np = null;
+      try { const r = await supa.rpc("my_needs_password"); np = !r.error && typeof r.data === "boolean" ? r.data : null; } catch (e) { np = null; }   // 0205
+      if (np === true) {
+        // the confirm link's first session still carries the sign-up notes Supabase held in memory (0498 removed them from
+        // the account): read the account again, so no step after this one sees notes written before the proof
+        try { const { data } = await supa.auth.getUser(); if (data && data.user && data.user.id === currentUser.id) currentUser = data.user; } catch (e) {}
+        return true;
+      }
+      const md = currentUser.user_metadata || {};
+      return md.helm_pw_after_confirm === true && hasPasswordLogin();
+    },
+    // the name this browser typed at sign-up (pre-fills the "Create your password" step), "" when none
+    signupNameHere() {
+      if (!currentUser) return "";
+      let raw = null; try { raw = localStorage.getItem(SIGNUP_RESTORE_KEY); } catch (e) {}
+      const d = signupRestorePick(raw, currentUser.email, Date.now());
+      return d && typeof d.full_name === "string" ? d.full_name.slice(0, 80) : "";
+    },
+    // "Create your password" (after the confirm link): the password + the name, and - in the browser that started the
+    // sign-up - its notes back on the account (0498 removed them at the confirm). Clears helm_pw_after_confirm.
+    async createPassword(newPassword, fullName) {
+      if (!supa || !currentUser) { const e = new Error("Please sign in again to create your password."); e.code = "reauth_required"; throw e; }
+      const name = String(fullName || "").replace(/\s+/g, " ").trim().slice(0, 50);
+      if (!name) { const e = new Error("Enter your full name."); e.code = "name_required"; throw e; }
+      const bad = passwordProblem(newPassword); if (bad) { const e = new Error(bad); e.code = "weak_password"; throw e; }
+      let raw = null; try { raw = localStorage.getItem(SIGNUP_RESTORE_KEY); } catch (e) {}
+      const notes = signupRestorePick(raw, currentUser.email, Date.now()) || {};
+      const meta = Object.assign({}, notes, { full_name: name, helm_pw_after_confirm: null });
+      let { data, error } = await supa.auth.updateUser({ password: newPassword, data: meta });   // the password lives only in this call
+      newPassword = null;
+      if (error && /current.?password|reauthenticat/i.test(String(error.code || "") + " " + String(error.message || ""))) { const e = new Error("We couldn't save the password here. Go to the sign-in page and use \"Forgot password?\" with this e-mail address to choose one."); e.code = "reauth_required"; e.cause = error; throw e; }
+      if (error) throw ((global.BPUI && global.BPUI.isNetworkError && global.BPUI.isNetworkError(error)) ? error : authError(error, "password"));
+      if (data && data.user && data.user.id === currentUser.id) currentUser = data.user;
+      try { localStorage.removeItem(SIGNUP_RESTORE_KEY); } catch (e) {}
       return true;
     },
     isRecoverySession: () => isRecoverySession(),
@@ -4370,7 +4520,11 @@ window.HelmUrl = HelmUrl;
         try { h = rtShared("qv:" + id + (sig ? ":sig" : ":old"), sub, sig ? openSig : openOld); } catch (e) { h = null; } };
       let probe = null;
       try { probe = BPStore.schema && BPStore.schema.has ? BPStore.schema.has(427) : null; } catch (e) { probe = null; }
-      if (probe && typeof probe.then === "function") probe.then((v) => start(v === true), () => start(false));
+      // R316 (speed): "unknown" (a passing network error while the page asked which updates the database has) used to settle
+      // on the OLD channel, which streams whole floor plans, for the life of the tab. Ask once more first; still unknown or
+      // false = the old channel exactly as before, so live updates are never lost.
+      const retryOnce = () => { try { const p2 = BPStore.schema.has(427); if (p2 && typeof p2.then === "function") return p2.then((v2) => start(v2 === true), () => start(false)); } catch (e) {} start(false); };
+      if (probe && typeof probe.then === "function") probe.then((v) => { if (v === null && !stopped) setTimeout(retryOnce, 2500); else start(v === true); }, () => start(false));
       else start(false);
       return { unsubscribe() { stopped = true; try { if (h) h.unsubscribe(); } catch (e) {} h = null; } };
     },
@@ -5241,9 +5395,10 @@ window.HelmUrl = HelmUrl;
 
   /* ---------------- control center: pricing config, vendors, coupons ---------------- */
   const PRICING_DEFAULTS = { chairPrice:200, platePrice:500, gstPct:18, serviceChargePct:0, currency:"INR", conflictBufferHours:3,
-    // Capacity ceilings (editable in Settings). They keep the layout builder from
-    // being asked to render absurd counts (which froze the app), and drive the inline
-    // "Maximum is N" hints. Additive config keys — old blobs fall back to these.
+    // Capacity ceilings (editable in Settings). R324: maxGuests / maxPlates / maxChairs / maxHallFt apply on EVERY screen
+    // through BPStore.limits (guests / plates / chairs 1 .. 1,00,000, 20,000 when never saved; hall 20 .. 2,000 ft, 1,000
+    // when never saved); the rest keep the layout builder from being asked to render absurd counts (which froze the app)
+    // and drive its "Maximum is N" hints. Additive config keys — old blobs fall back to these.
     maxGuests:20000, maxChairs:20000, maxPlates:20000, maxRoundTables:2000, maxBars:200,
     maxFoodTrucks:200, maxExpoBooths:1000, maxRestrooms:200, maxExits:200, maxHallFt:1000 };
   const config = {
@@ -5252,7 +5407,26 @@ window.HelmUrl = HelmUrl;
     getPricing: () => Promise.all([mode === "supabase"
       ? afterBoot(() => swr("pricing", () => rpc("get_pricing_config")))
       : Promise.resolve(Object.assign({}, PRICING_DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem("bp_pricing_cfg") || "{}"); } catch (e) { return {}; } })())),
-      config.loadItemRates().catch(() => null)]).then((r) => { try { BPStore.rememberStudioTax && BPStore.rememberStudioTax(r[0]); } catch (e) {} return r[0]; }),
+      config.loadItemRates().catch(() => null)]).then((r) => { try { BPStore.rememberStudioTax && BPStore.rememberStudioTax(r[0]); } catch (e) {}
+        try { if (r[0] && typeof r[0] === "object") { guestLimits._now = guestLimits.from(r[0]); guestLimits._known = true; } } catch (e) {}   // R324: every pricing read keeps BPStore.limits.now() in step
+        return r[0]; }),
+    // R324 (lost update): the pricing settings exactly as the server holds them NOW - never this tab's cached copy
+    freshPricing: () => mode === "supabase"
+      ? rpc("get_pricing_config")
+      : Promise.resolve(Object.assign({}, PRICING_DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem("bp_pricing_cfg") || "{}"); } catch (e) { return {}; } })())),
+    // R324 (lost update): a Settings card saves ONLY its own keys, on top of the copy the server holds now. base = the copy
+    // the page loaded: when a key this save changes was changed by someone else since (base differs from the server), it is
+    // refused (code SETTINGS_MOVED) instead of putting the older value back. Returns the whole stored blob.
+    patchPricing: (patch, base) => config.freshPricing().then((cur) => {
+      const now = cur && typeof cur === "object" ? cur : {}, was = base && typeof base === "object" ? base : null, p = patch || {};
+      // missing, null and an empty {} / [] are the same "nothing" (the page fills an empty assetPrices {} on load)
+      const nz = (x) => (x === undefined || x === null || (typeof x === "object" && Object.keys(x).length === 0) ? null : x);
+      const same = (a, b) => JSON.stringify(nz(a)) === JSON.stringify(nz(b));
+      if (was) { const moved = Object.keys(p).filter((k) => !same(now[k], was[k]) && !same(now[k], p[k]));
+        if (moved.length) { const e = new Error("Someone else changed these settings since you opened this page. Reload Settings to see the latest, then save again."); e.code = "SETTINGS_MOVED"; e.keys = moved; throw e; } }
+      const next = Object.assign({}, now, p);
+      return config.setPricing(next).then((r) => (r && typeof r === "object" && !Array.isArray(r) ? r : next));
+    }),
     // 0086 item rate cards: { rates:{type:{...}}, canEdit, custom:[types the studio changed] }.
     // Every reader gets the merged card (studio edits over the shipped defaults).
     _itemRatesP: null,
@@ -5275,9 +5449,94 @@ window.HelmUrl = HelmUrl;
       let o = {}; try { o = JSON.parse(localStorage.getItem("bp_item_rates") || "{}") || {}; } catch (e) {}
       o[type] = rates; localStorage.setItem("bp_item_rates", JSON.stringify(o)); return done({ type, rates });
     },
-    setPricing: (p) => mode === "supabase"
+    // R324: once saved, this tab uses the new limits at once and every other tab of this browser reads pricing fresh
+    setPricing: (p) => (mode === "supabase"
       ? rpc("set_pricing_config", { p })
-      : Promise.resolve((localStorage.setItem("bp_pricing_cfg", JSON.stringify(p || {})), p)),
+      : Promise.resolve((localStorage.setItem("bp_pricing_cfg", JSON.stringify(p || {})), p)))
+      .then((r) => { try { guestLimits.saved(r && typeof r === "object" && !Array.isArray(r) ? r : p); } catch (e) {} return r; }),
+  };
+
+  /* ---------------- R324: the studio's guest / plate / chair / hall limits (Settings > Floor plan prices & limits) ----------------
+     BPStore.limits - ONE rule for every screen, the same as the server's public._studio_guest_limits (0497):
+       guests / plates / chairs: a whole number from 1 to 1,00,000 (Helm's ceiling); missing, 0, negative or not a plain
+         number = 20,000 (what Settings shows). Plates are never below guests and chairs never below 70% of guests, so the
+         numbers Helm fills in by itself (plates = guests, chairs = 70% of guests) never break a limit.
+       hall (length / breadth, ft): 20 to 2,000; missing / bad = 1,000 (what Settings shows).
+     Read from the pricing settings every staff page already has (page_bootstrap / the per-tab cache; config.getPricing keeps
+     now() up to date): no extra request. Zero data loss: a number a record already holds (keep / data-limit-keep) is accepted
+     even over a limit lowered later; only a NEW number over the limit is refused - always with the same sentence (msg). */
+  const LIMIT_CEIL = 100000, LIMIT_DEFAULT = 20000, HALL_MIN = 20, HALL_CEIL = 2000, HALL_DEFAULT = 1000;
+  const LIMIT_WHERE = "Settings \u2192 Floor plan prices & limits";
+  const LIMIT_WORD = { guests: "Guests", plates: "Plates", chairs: "Chairs", hall: "Hall length" };
+  function limitNum(v) { return typeof v === "number" ? v : (typeof v === "string" && /^\s*\d{1,12}(\.\d{1,6})?\s*$/.test(v) ? Number(v) : NaN); }
+  function limitOne(v) { const n = limitNum(v); return isFinite(n) && n >= 1 ? Math.min(LIMIT_CEIL, Math.floor(n)) : LIMIT_DEFAULT; }
+  function limitHall(v) { const n = limitNum(v); return isFinite(n) && n >= HALL_MIN ? Math.min(HALL_CEIL, Math.floor(n)) : HALL_DEFAULT; }
+  function limitKeep(v) { if (v == null || v === "") return null; const n = Number(v); return isFinite(n) && n >= 0 ? n : null; }
+  const guestLimits = {
+    CEIL: LIMIT_CEIL, DEFAULT: LIMIT_DEFAULT, HALL_MIN: HALL_MIN, HALL_CEIL: HALL_CEIL, WHERE: LIMIT_WHERE, _now: null, _known: false,
+    // pure: a pricing settings object -> { guests, plates, chairs, hall }
+    from(cfg) {
+      const c = cfg && typeof cfg === "object" ? cfg : {}, g = limitOne(c.maxGuests);
+      return { guests: g, plates: Math.max(limitOne(c.maxPlates), g), chairs: Math.max(limitOne(c.maxChairs), Math.ceil(g * 7 / 10)), hall: limitHall(c.maxHallFt) };
+    },
+    // what this tab knows now (every config.getPricing / config.setPricing refreshes it); the defaults before the first read
+    now() { return guestLimits._now || guestLimits.from(null); },
+    // true once this tab really read (or saved) the studio's settings
+    known() { return !!guestLimits._known; },
+    // the limits to CHECK against: the studio's once known - before that (the read failed / not done) Helm's own ceilings, so a
+    // number is never refused by a default the studio may have raised (and never more than the database allows)
+    safe() { return guestLimits._known && guestLimits._now ? guestLimits._now : { guests: LIMIT_CEIL, plates: LIMIT_CEIL, chairs: LIMIT_CEIL, hall: HALL_CEIL }; },
+    // the studio's limits from the (cached) pricing settings; a failed read keeps the last known ones (else Helm's ceilings) - it never blocks a page
+    get() { return config.getPricing().then(() => guestLimits.safe(), () => guestLimits.safe()); },
+    // config.setPricing calls this after a save: this tab uses the new limits at once; every other tab of this browser drops
+    // its cached pricing copy (swr / bootNeeded compare with the stamp), so its next page load reads the new numbers
+    saved(cfg) { guestLimits._now = guestLimits.from(cfg); guestLimits._known = true; try { localStorage.setItem(PRICING_SAVED_KEY, String(Date.now())); } catch (e) {} },
+    // a count in the studio's number format (India: 20,000 / 1,00,000; elsewhere 100,000)
+    fmt(n) { let loc = "en-IN"; try { loc = BPStore.studioLocale(); } catch (e) {} try { return Number(n).toLocaleString(loc, { maximumFractionDigits: 2 }); } catch (e) { return String(n); } },
+    word(kind, label) { return label || LIMIT_WORD[kind] || "Guests"; },
+    unit(kind) { return kind === "hall" ? " ft" : ""; },
+    // THE sentence every staff screen shows for a NEW number over the studio's limit (the /try planner has no studio: plain words)
+    msg(kind, max, label) { const m = max != null ? max : guestLimits.now()[kind];
+      const s = guestLimits.word(kind, label) + " can be at most " + guestLimits.fmt(m) + guestLimits.unit(kind);
+      return mode === "supabase" ? s + " \u2014 your studio's limit (" + LIMIT_WHERE + ")." : s + "."; },
+    // the gentle note beside a number a record already had that is over a limit lowered later (zero data loss)
+    keptMsg(kind, n, max, label) { const m = max != null ? max : guestLimits.now()[kind], u = guestLimits.unit(kind);
+      const what = kind === "hall" ? "ft" : guestLimits.word(kind, label).toLowerCase();
+      return "Kept as saved: " + guestLimits.fmt(n) + u + " is over your studio's limit of " + guestLimits.fmt(m) + " " + what + ". A new number must be " + guestLimits.fmt(m) + u + " or less."; },
+    // n = a number already read from a box. opts: { lim: from() / now() (default now()), keep: the record's own number, or
+    // input: a box set up by apply() (its data-limit-keep), label } -> { ok, kept, note } | { ok: false, error }
+    check(kind, n, opts) {
+      const o = opts || {}, L = o.lim || guestLimits.now(), max = L[kind], v = Number(n);
+      const keep = limitKeep(o.keep !== undefined ? o.keep : (o.input && o.input.getAttribute ? o.input.getAttribute("data-limit-keep") : null));
+      if (!(v > max)) return { ok: true, kept: false };
+      const ceil = kind === "hall" ? HALL_CEIL : LIMIT_CEIL;
+      if (keep != null && v === keep && keep <= ceil) return { ok: true, kept: true, note: guestLimits.keptMsg(kind, keep, max, o.label) };
+      return { ok: false, error: guestLimits.msg(kind, max, o.label) };
+    },
+    // an open page hears a Settings save made in ANOTHER tab of this browser (the stamp's storage event), or comes back from
+    // the browser's page cache / another tab: it reads the limits fresh and calls cb(limits) - "respectively, at once"
+    onChange(cb) {
+      if (typeof window === "undefined" || typeof cb !== "function") return;
+      let seen = pricingSavedAt();
+      const refresh = () => { const t = pricingSavedAt(); if (!(t > seen)) return; seen = t;
+        // never join a read that started before the other tab's save: this tab's shared reads and its pricing copy are dropped first
+        try { readCache.clear(); memoClear(); sessionStorage.removeItem(SWR_PREFIX + "pricing"); } catch (e) {}
+        config.getPricing().then(() => { if (guestLimits._known) { try { cb(guestLimits.now()); } catch (e) {} } }, () => {}); };
+      try { window.addEventListener("storage", (e) => { if (e && e.key === PRICING_SAVED_KEY) refresh(); }); } catch (e) {}
+      try { window.addEventListener("pageshow", (e) => { if (e && e.persisted) refresh(); }); } catch (e) {}
+      try { document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); }); } catch (e) {}
+    },
+    // a box that holds a guest / plate / chair / hall number: remembers the record's own number (data-limit-keep) and the
+    // limit (data-limit), and opts out of the number-box guard's silent cut (data-no-clamp): the page refuses a number over
+    // the limit with its sentence, and a saved number is never cut. max= stays Helm's ceiling (or the kept number if higher).
+    apply(input, kind, opts) {
+      const o = opts || {}, L = o.lim || guestLimits.now(); if (!input || !LIMIT_WORD[kind]) return L;
+      const keep = limitKeep(o.keep), ceil = kind === "hall" ? HALL_CEIL : LIMIT_CEIL;
+      input.setAttribute("data-limit-kind", kind); input.setAttribute("data-limit", String(L[kind])); input.setAttribute("data-no-clamp", "");
+      if (keep != null) input.setAttribute("data-limit-keep", String(keep)); else input.removeAttribute("data-limit-keep");
+      input.setAttribute("max", String(Math.max(ceil, keep || 0)));
+      return L;
+    },
   };
 
   /* ---------------- ONE shared pricing engine (Phase 66) ----------------
@@ -13474,7 +13733,7 @@ window.HelmUrl = HelmUrl;
     signinNotice,    // R205 (0383)
     eveReminders,    // R280 (0460)
     taskReminders,   // R130 (0338)
-    activityText, init, mode: () => mode, capacityStatus, shortageText, advanceIn, venueForQuote, auth, quotes, flowProgress, recents, approval, ops, config, vendors, coupons, chairTypes, plateTypes, dishCatalog, eventMenu, menuTemplates, quotationVersions, layoutRules, people, pricing, org, links, invitations, attendees, sites, leads, discovery, proposal, staff, inventory, resources, bookings, calendar, runsheet, budget, plan, checklist, milestones, readiness, dayops, guests, stockreq, issues, wrapRecords, vendorCharges, extras, expenses, refunds, media, templates, nurture, settlement, closure, vendorBills, moneyLedger, bell, inbox, audit, insights, dashboard, venues, layoutTemplates, portal, files, chat, presence, profile, quoteShelf, uploads, comms, paySchedule, deliveries, vendorRequests, linkViews, integrations, quoteValidity, automation,
+    activityText, init, mode: () => mode, capacityStatus, shortageText, advanceIn, venueForQuote, auth, quotes, flowProgress, recents, approval, ops, config, limits: guestLimits, vendors, coupons, chairTypes, plateTypes, dishCatalog, eventMenu, menuTemplates, quotationVersions, layoutRules, people, pricing, org, links, invitations, attendees, sites, leads, discovery, proposal, staff, inventory, resources, bookings, calendar, runsheet, budget, plan, checklist, milestones, readiness, dayops, guests, stockreq, issues, wrapRecords, vendorCharges, extras, expenses, refunds, media, templates, nurture, settlement, closure, vendorBills, moneyLedger, bell, inbox, audit, insights, dashboard, venues, layoutTemplates, portal, files, chat, presence, profile, quoteShelf, uploads, comms, paySchedule, deliveries, vendorRequests, linkViews, integrations, quoteValidity, automation,
     studioLinks,
     // User manual (migration 0031): lives in the PRIVATE storage bucket "helm-manual",
     // readable only by signed-in users. Returns { html, files: { "screenshots/x.webp": signedUrl } }
@@ -14206,11 +14465,13 @@ window.HelmUrl = HelmUrl;
       // (prefers one whose floor plan has objects, so the builder link shows a real layout) and whether
       // the studio has sent one of its OWN quotes (is_demo = false; sample quotes never count).
       async trialFacts() {
-        const out = { eventId: null, layoutQuoteId: null, ownQuoteSent: false };
+        // R318: layouts = every sample event with a floor plan (booked ones first) as {id, eventType, title}, so the
+        // welcome's "Your first 3 minutes" step can open the one that matches the studio's own event types
+        const out = { eventId: null, layoutQuoteId: null, ownQuoteSent: false, layouts: [] };
         if (!supa) return out;
         try {
-          let r = await supa.from("quotes").select("id,lifecycle_stage,event_date,deleted_at").eq("is_demo", true).is("deleted_at", null).order("event_date", { ascending: true }).limit(40);
-          if (r.error && isMissingColumn(r.error)) r = await supa.from("quotes").select("id,lifecycle_stage,event_date").eq("is_demo", true).order("event_date", { ascending: true }).limit(40);
+          let r = await supa.from("quotes").select("id,title,event_type,lifecycle_stage,event_date,deleted_at").eq("is_demo", true).is("deleted_at", null).order("event_date", { ascending: true }).limit(40);
+          if (r.error && isMissingColumn(r.error)) r = await supa.from("quotes").select("id,title,event_type,lifecycle_stage,event_date").eq("is_demo", true).order("event_date", { ascending: true }).limit(40);
           const demo = (!r.error && Array.isArray(r.data)) ? r.data : [];
           if (demo.length) {
             const BOOKED = ["confirmed", "planning", "resources", "ready", "event_day"];
@@ -14223,6 +14484,8 @@ window.HelmUrl = HelmUrl;
             const ev = demo.find((q) => booked(q) && has(q)) || demo.find(booked) || demo[0];
             const lay = demo.find((q) => has(q) && booked(q)) || demo.find(has) || null;
             out.eventId = ev ? ev.id : null; out.layoutQuoteId = lay ? lay.id : null;
+            out.layouts = demo.filter(has).sort((a, b) => (booked(b) ? 1 : 0) - (booked(a) ? 1 : 0))
+              .map((q) => ({ id: q.id, eventType: q.event_type || "", title: q.title || "" }));
           }
         } catch (e) { /* links fall back to the lists */ }
         try {
@@ -16581,6 +16844,17 @@ window.HelmUrl = HelmUrl;
   var __negCss = false;
   function __helmAdoptNegCss() { if (__negCss) return; __negCss = true;
     try { __helmAdoptCss(document, ".neg-hint{display:block;font-size:12px;color:var(--danger,#b42318);margin-top:2px}.neg-hint[hidden]{display:none}"); } catch (_) {} }
+  // R324: the guard's own events. A correction is told like typing - an 'input' (marked e.helmGuard) and, when the browser
+  // is not already sending one, a 'change' - so every page re-reads the box: the live price, plates, chairs, previews and
+  // saves always follow what the box shows (C1: it used to send only 'change', and 'input' listeners kept the old number).
+  function guardTell(el, changeToo) {
+    var st = el.__helmNum; if (st) st.busy = true;
+    try {
+      var e = new Event("input", { bubbles: true }); try { e.helmGuard = true; } catch (_) {} el.dispatchEvent(e);
+      if (changeToo) { var c = new Event("change", { bubbles: true }); try { c.helmGuard = true; } catch (_) {} el.dispatchEvent(c); }
+    } finally { if (st) st.busy = false; }
+  }
+  var BAD_INPUT_HINT = "Numbers only \u2014 no commas, spaces or letters (e.g. 100000)";
   function harden(el) {
     if (el.getAttribute("data-hardened") === "1") return;
     el.setAttribute("data-hardened", "1");
@@ -16589,17 +16863,32 @@ window.HelmUrl = HelmUrl;
     var integer = el.hasAttribute("data-integer") || stepAttr === "1";
     if (!el.getAttribute("inputmode")) el.setAttribute("inputmode", integer ? "numeric" : "decimal");
     if (!allowNeg && el.getAttribute("min") == null) el.setAttribute("min", "0");
+    // R324 (C1-16): typed = a number was typed / pasted / stepped in THIS visit to the box; atFocus = the box when it was
+    // entered. Only a number the person typed is ever corrected - a number a page put there (a saved 1,20,000, a count kept
+    // over a lowered limit) is never changed by clicking in and out of the box.
+    var st = { typed: false, atFocus: null, busy: false };
+    el.__helmNum = st;
+    el.addEventListener("focus", function () { st.typed = false; st.atFocus = el.value; });
     el.addEventListener("keydown", function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "e" || e.key === "E" || e.key === "+") { e.preventDefault(); return; }
       if (e.key === "-" && !allowNeg) { e.preventDefault(); negHint(el); return; }
       if (e.key === "." && integer) { e.preventDefault(); return; }
     });
-    var fix = function () {
+    var fix = function (ev) {
+      if (!st.typed || st.busy) return;
       var v = String(el.value).trim();
-      if (v === "") return;
+      // a number the browser can't read (1,00,000 in Safari / Firefox, a letter O) reads as "" while it still shows: say so
+      if (v === "") { if (ev && ev.type === "blur" && el.validity && el.validity.badInput) negHint(el, BAD_INPUT_HINT, 6000); return; }
+      if (el.value === st.atFocus) return;
+      // R324 (C1-14 / SM-05 / SM-07): a box that says what is wrong itself (data-no-clamp: guests, plates, chairs, hall,
+      // discount %, Settings money / percent boxes) keeps the number typed - the page refuses it with its own message, and a
+      // number is never cut to the limit without a word
+      if (el.hasAttribute("data-no-clamp")) return;
       var n = Number(v);
-      if (!isFinite(n)) { el.value = ""; el.dispatchEvent(new Event("change", { bubbles: true })); return; }
+      // run from the browser's own 'change' (still on its way to the page): that event carries the corrected number
+      var changeToo = !(ev && ev.type === "change");
+      if (!isFinite(n)) { el.value = ""; guardTell(el, changeToo); return; }
       if (!allowNeg && n < 0) { n = 0; negHint(el); }
       var mn = el.getAttribute("min"), mx = el.getAttribute("max");
       if (mn !== null && mn !== "" && n < Number(mn)) n = Number(mn);
@@ -16610,17 +16899,20 @@ window.HelmUrl = HelmUrl;
       else if ((mx === null || mx === "") && n > 1e12) n = 1e12;
       if (integer) n = Math.trunc(n);
       var s = String(n);
-      if (s !== el.value) { el.value = s; el.dispatchEvent(new Event("change", { bubbles: true })); }
+      if (s !== el.value) { el.value = s; guardTell(el, changeToo); }
     };
     // Live sanitiser: keydown blocks typed junk, but PASTE and programmatic sets slip
     // through until blur — and live consumers read .value on `input` before blur ever
     // fires. Strip letters/symbols (and the sign/decimal where not allowed) on every
     // input and after a paste, so a pasted "-5", "5e3" or "12.5x" can never reach a
-    // consumer. The blur `fix` still does the final min/max clamp.
+    // consumer. The `fix` (on the browser's change, else on blur) does the final min/max clamp.
+    // R324: it runs from a document-level capture listener (boot), so it cleans the box BEFORE any page listener reads it -
+    // also on boxes a page built and wired before the guard saw them (C1-15). Returns true when it changed the box.
     var strip = function () {
       var v = String(el.value);
       // PP1028 #6: a pasted/typed negative ("-500") must be REJECTED, not silently flipped to +500
-      if (!allowNeg && /^\s*-/.test(v)) { el.value = ""; el.setAttribute("data-rejected", "negative"); negHint(el, "Negative numbers aren\u2019t allowed here \u2014 value cleared, enter a positive amount", 5000); el.dispatchEvent(new Event("change", { bubbles: true })); return; }
+      if (!allowNeg && /^\s*-/.test(v)) { el.value = ""; el.setAttribute("data-rejected", "negative"); negHint(el, "Negative numbers aren\u2019t allowed here \u2014 value cleared, enter a positive amount", 5000);
+        st.busy = true; try { el.dispatchEvent(new Event("change", { bubbles: true })); } finally { st.busy = false; } return true; }
       if (!allowNeg && v.indexOf("-") !== -1) negHint(el);
       if (v.trim() !== "") el.removeAttribute("data-rejected");
       var cleaned = v.replace(allowNeg ? /[^\d.\-]/g : /[^\d.]/g, "");
@@ -16630,11 +16922,15 @@ window.HelmUrl = HelmUrl;
       // keep only the first decimal point
       var dot = cleaned.indexOf(".");
       if (dot !== -1) cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
-      if (cleaned !== v) el.value = cleaned;
+      if (cleaned !== v) { el.value = cleaned; return true; }
+      return false;
     };
-    el.addEventListener("input", strip);
-    el.addEventListener("paste", function () { setTimeout(strip, 0); });
+    st.input = function (e) { if (st.busy) return; if (e && e.isTrusted) st.typed = true; strip(); };
+    st.change = function (e) { if (st.busy) return; fix(e); };
+    el.addEventListener("paste", function () { st.typed = true; setTimeout(function () { if (strip()) guardTell(el, true); }, 0); });
     el.addEventListener("blur", fix);
+    // R324 (CC-06): the mouse wheel over a focused number box scrolls the page - it never steps (and saves) the number
+    try { el.addEventListener("wheel", function () { if (document.activeElement === el) { try { el.blur(); } catch (_) {} } }, { passive: true }); } catch (_) {}
   }
 
   // ---- phone hardener: digits only (plus one optional leading +) --------
@@ -16685,7 +16981,7 @@ window.HelmUrl = HelmUrl;
   // Every phone field becomes the HelmPhone component (phone-input.js: flag + searchable
   // country list + as-you-type format; .value stays E.164). Pages that don't include the
   // script get it loaded on demand; if it can't load, the legacy hardener below is used.
-  var PHONE_LIB_V = "9", phoneLib = null;
+  var PHONE_LIB_V = "10", phoneLib = null;
   function loadPhoneLib() {
     if (window.HelmPhone && window.HelmPhone.attach) return Promise.resolve(true);
     if (phoneLib) return phoneLib;
@@ -16844,6 +17140,12 @@ window.HelmUrl = HelmUrl;
         + ".bpui-tel>input{flex:1 1 auto;min-width:0;border-radius:0 9px 9px 0!important}");
     } catch (e) {}
     loadDefaultCountry();
+    // R324: the number guard listens at the document in the CAPTURE phase - before every listener of the page, whatever
+    // order they were added in - so a page always reads the cleaned / corrected box (and never the raw one first)
+    try {
+      document.addEventListener("input", function (e) { var t = e.target, st = t && t.__helmNum; if (st && st.input) st.input(e); }, true);
+      document.addEventListener("change", function (e) { var t = e.target, st = t && t.__helmNum; if (st && st.change) st.change(e); }, true);
+    } catch (e) {}
     scan(document);
     try {
       var mo = new MutationObserver(function (muts) {

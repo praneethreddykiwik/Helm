@@ -249,7 +249,30 @@ function withReporting(csp, opts) {
   if (o.reportUri) out.push('report-uri ' + o.reportUri, 'report-to ' + REPORT_GROUP);
   return out.join('; ');
 }
+// R323 (speed plan round 1, 24 Dec 2026): the policy goes on DOCUMENTS only. A browser applies a Content-Security-Policy
+// only from a document response (a page, or an SVG opened on its own); on a script, style, font, image or media file the
+// header is ignored. It was sent on every file anyway: ~7.5 KB per file on the wire (HTTP/2 cannot index a 9 KB header),
+// about 40% of a first visit's bytes. These static types get no CSP; everything else (pages, pretty URLs, SVG, PDF, txt)
+// keeps it. Same list as the asset ACAO rule in vercel.json, minus svg.
+const ASSET_EXTS = ['js', 'mjs', 'css', 'map', 'json', 'webmanifest', 'woff', 'woff2', 'ttf', 'otf', 'eot', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif',
+  'ico', 'bmp', 'mp4', 'webm', 'ogg', 'mp3', 'wav', 'm4a', 'wasm'];
+// WHERE: only real static files lose the policy - top-level files (/store-api.js) and files inside the static folders
+// below (none holds a page). A page link whose last part is free text (/i/<slug>, /<studio>/quote/<token>,
+// /<studio>/work/<token>, /<studio>/events/<ref>, ...) is served by an HTML page, so it ALWAYS keeps the policy even when
+// it ends in ".js". A new folder keeps the policy until it is added here (fail-safe: only slower, never unprotected).
+const STATIC_DIRS = ['vendor', 'fonts', 'home-assets', 'brand', 'email', 'invite', 'landing', 'mk', 'og'];
+// A studio may be named like a folder ("brand", "fonts", "landing": not reserved words), so a folder path whose second
+// part is a page-link word (/brand/quote/<token>.js) is a page, not a file - it keeps the policy.
+const ROUTE_WORDS = ['invite', 'quote', 'proposal', 'portal', 'work', 'events', 'clients', 'booklet'];
+const ASSET_RE_BODY = '(?:(?:' + STATIC_DIRS.join('|') + ')/(?!(?:' + ROUTE_WORDS.join('|') + ')/).+|[^/]+)\\.(?:' + ASSET_EXTS.join('|') + ')$';
+// vercel.json source (path-to-regexp v6: one group holding a negative lookahead; nested groups are all (?: ) = every
+// path that is NOT such a static file
+const DOC_SOURCE = '/((?!' + ASSET_RE_BODY + ').*)';
+const ASSET_PATH_RE = new RegExp('^' + ASSET_RE_BODY, 'i');
+// p: a URL path or a file path relative to public/ (with or without the leading "/"; query / hash ignored)
+function isAssetPath(p) { return ASSET_PATH_RE.test(String(p == null ? '' : p).split(/[?#]/)[0].replace(/^\/+/, '')); }
 module.exports = {
+  ASSET_EXTS, STATIC_DIRS, ROUTE_WORDS, DOC_SOURCE, isAssetPath,
   CSP_REPORTS, cspReportUri, sentryIngestOrigin, withReporting, reportingEndpoints, REPORT_GROUP,
   TRUSTED_TYPES_ENFORCE, TT_DIRECTIVES, GIS_TT_POLICY,
   computeHashes, computeStyleHashes, inlineScripts, inlineStyles, htmlFiles, withHashes,

@@ -44,8 +44,14 @@
     box.append(lab, doc.createTextNode(" "), reset, warn);
     row.parentNode.insertBefore(box, row.nextSibling);
     function set(el, v) { el.value = v == null ? "" : String(v); el.dispatchEvent(new Event("input", { bubbles: true })); }
+    // R324: on the flow page the hall limit is the studio's Max hall, checked by the flow itself (HelmFlowHost.hallError: the same
+    // sentence and the kept-as-saved rule as every screen) - this line never says a different limit
+    function hostHall(field) { var hh = G.HelmFlowHost; return hh && typeof hh.hallError === "function" ? hh.hallError(field === "len" ? "g_len" : "g_wid") : null; }
     function refresh() {
-      var r = calc({ venueLen: vl.value, venueWid: vw.value, len: gl.value, wid: gw.value });
+      var own = hostHall("len") !== null;
+      var L = G.BPStore && G.BPStore.limits ? G.BPStore.limits.safe() : null;
+      var r = calc({ venueLen: vl.value, venueWid: vw.value, len: gl.value, wid: gw.value, cap: own ? 1e9 : (L ? L.hall : undefined) });
+      if (own) ["len", "wid"].forEach(function (f) { var m = hostHall(f); if (m && !r.errors.some(function (e) { return e.field === f; })) r.errors.push({ field: f, msg: m }); });
       lab.textContent = r.label; box.hidden = !r.hasVenue && !r.errors.length;
       reset.hidden = !r.hasVenue || r.full;
       var msgs = r.errors.map(function (e) { return e.msg; }).concat(r.warnings.map(function (x) { return "⚠ " + x.msg; }));

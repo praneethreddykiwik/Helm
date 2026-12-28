@@ -9,13 +9,13 @@ hidden, so nothing half-finished ever shows on the live site.
 
 1. Export each photo about **1600 px wide** (long side), as **WebP**, ideally **under 300 KB**
    (quality 70–80 is usually plenty). Optional: also export an `.avif` copy of the same photo.
-2. Drop the files into this folder, e.g. `public/landing/events/sharma-wedding.webp`.
+2. Drop the files into this folder, e.g. `public/landing/photos/sharma-wedding.webp`.
 3. Add one entry per photo to `events.json`:
 
 ```json
 [
   {
-    "src": "/landing/events/sharma-wedding.webp",
+    "src": "/landing/photos/sharma-wedding.webp",
     "alt": "Mandap with marigold canopy and fairy lights at dusk",
     "caption": "Sharma wedding · Hyderabad",
     "type": "Wedding",
@@ -23,8 +23,8 @@ hidden, so nothing half-finished ever shows on the live site.
     "height": 1067
   },
   {
-    "src": "/landing/events/tech-launch.webp",
-    "avif": "/landing/events/tech-launch.avif",
+    "src": "/landing/photos/tech-launch.webp",
+    "avif": "/landing/photos/tech-launch.avif",
     "alt": "Stage with LED wall and theatre seating for a product launch",
     "caption": "Product launch · Bengaluru",
     "type": "Corporate"
@@ -34,7 +34,7 @@ hidden, so nothing half-finished ever shows on the live site.
 
 | Field     | Required | Notes |
 |-----------|----------|-------|
-| `src`     | yes      | Path under `/landing/events/` (WebP or JPG). Other hosts are ignored. |
+| `src`     | yes      | Path under `/landing/photos/` (WebP or JPG). Other hosts are ignored. |
 | `alt`     | yes      | What the photo shows, for screen readers. Entries without `alt` are skipped. |
 | `caption` | no       | Short line on the bottom of the frame (event · city); keep it short, long ones are cut with … |
 | `type`    | no       | Small tag on the photo: Wedding, Corporate, Birthday, Festival… |

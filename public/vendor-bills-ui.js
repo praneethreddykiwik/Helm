@@ -612,7 +612,7 @@
       var vend = chk(!!c.vendor_reminders, "Also remind the vendor (off by default)"), vdays = num(c.vendor_days_before, 1, 30);
       var cash = num(c.cash_limit, 0, 99999999), gstd = num(c.gst_warn_days, 30, 179);
       var sec = inp("text", "e.g. 194C"); sec.maxLength = 8; sec.value = c.tds_section || ""; sec.disabled = !ed;
-      var pct = inp("number", "none"); pct.min = "0"; pct.max = "30"; pct.step = "0.01"; pct.value = c.tds_pct == null ? "" : String(c.tds_pct); pct.disabled = !ed;
+      var pct = inp("number", "none"); pct.min = "0"; pct.max = "30"; pct.step = "0.01"; pct.value = c.tds_pct == null ? "" : String(c.tds_pct); pct.disabled = !ed; pct.setAttribute("data-no-clamp", "");   // R324
       var late = sel([["admin", "Admins only"], ["finance", "Anyone who can edit Finance"]], c.late_who || "admin");
       [on[0], field("Who pays vendors", who), fRole, fPerson, field("Days before the due date", before), onDay[0], field("While late, every N days", every), mail[0],
        vend[0], field("Vendor reminder: days before", vdays)].concat(india() ? [field("Cash warning above (per vendor per day)", cash), field(TW("GST credit warning at (days)"), gstd),
@@ -627,6 +627,7 @@
           vendor_reminders: vend[1].checked, vendor_days_before: Math.round(Number(vdays.value)), cash_limit: Number(cash.value), gst_warn_days: Math.round(Number(gstd.value)),
           tds_section: String(sec.value || "").trim().toUpperCase() || null, tds_pct: pct.value === "" ? null : Number(pct.value), late_who: late.value };
         if (p.tds_section && !/^19[0-9][A-Z]{0,3}$/.test(p.tds_section)) { msg.textContent = "A TDS section looks like 194C or 194J."; sec.focus(); return; }
+        if (p.tds_pct != null && !(isFinite(p.tds_pct) && p.tds_pct > 0 && p.tds_pct <= 30)) { msg.textContent = "Default TDS % must be more than 0 and at most 30 (or empty)."; pct.focus(); return; }   // R324
         save.disabled = true; msg.textContent = "Saving…";
         try { var r = await B.vendorBills.saveSettings(p); msg.textContent = "Saved."; drawSettings(card, r || p); }
         catch (e) { save.disabled = false; msg.textContent = errText(e); }

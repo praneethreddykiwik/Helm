@@ -64,7 +64,8 @@ assert.equal(WT.ease(0), 0); assert.equal(WT.ease(1), 1); assert.ok(Math.abs(WT.
 assert.ok(WT.eveningLightPoints(full, hall).length <= 8);
 // capture host must not load the walkthrough; builder must
 const b = rd('public/builder.html'), c = rd('public/capture.html');
-assert.match(b, /<script src="walkthrough\.js\?v=\d+"><\/script>/); assert.match(b, /walkthrough\.css\?v=\d+/);
+assert.match(b, /<script src="walkthrough-boot\.js\?v=\d+" data-wt-src="walkthrough\.js\?v=\d+"><\/script>/, 'R317: a small stand-in, walkthrough.js on first use'); assert.match(b, /walkthrough\.css\?v=\d+/);
+assert.doesNotMatch(b, /<script src="walkthrough\.js/, 'R317: walkthrough.js is not loaded with the page');
 assert.doesNotMatch(c, /walkthrough/);
 assert.match(b, /builder-3d\.js\?v=\d+/);
 const b3 = rd('public/builder-3d.js');

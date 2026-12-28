@@ -69,12 +69,14 @@ t("R8b: pricing uses the quote's chairs on every screen; a differing layout only
 const flow = R("public/flow.html"), bjs = R("public/builder.js"), bhtml = R("public/builder.html");
 t("both pages load event-sizing.js before their code", () => {
   assert.match(flow, /<script src="event-sizing\.js\?v=\d+"><\/script>/);
-  assert.match(bhtml, /event-sizing\.js\?v=\d+[\s\S]*builder\.js\?v=105/);
+  assert.match(bhtml, /event-sizing\.js\?v=\d+[\s\S]*builder\.js\?v=107/);
 });
 t("flow: hall L×B restored on load and saved on the client; genLayout saves layout guests first", () => {
   assert.match(flow, /HelmSizing\.resolve\(cl, ev\.pricing, layoutRoom\)[^\n]*g_len/);
-  assert.match(flow, /hallLen:\$\("#g_len"\)\.value, hallWid:\$\("#g_wid"\)\.value/);
-  assert.match(flow, /R8 root cause \(b\)[\s\S]{0,300}\$\("#c_guests"\)\.value=gg[\s\S]{0,120}syncClientMem\(\);[\s\S]{0,40}if\(dirty\)/);
+  // R324: a hall size over the studio's Max hall stays on its box (the record keeps the last accepted one)
+  assert.match(flow, /hallLen:hl\?\$\("#g_len"\)\.value:cl0\.hallLen, hallWid:hw\?\$\("#g_wid"\)\.value:cl0\.hallWid/);
+  // R324 (FL-06): a waiting step-1 autosave is saved before the builder opens too
+  assert.match(flow, /R8 root cause \(b\)[\s\S]{0,300}\$\("#c_guests"\)\.value=gg[\s\S]{0,120}syncClientMem\(\);[\s\S]{0,200}if\(dirty \|\| unsaved\(\)\)/);
   assert.match(flow, /p\.set\("chairs"/);
   assert.match(flow, /id="q_chairsReset"/); assert.match(flow, /chairsManual=false; syncClientMem\(\)/);
   assert.match(flow, /\$\("#g_guests"\)\.addEventListener\("input"/);
@@ -83,8 +85,8 @@ t("builder: Custom Event prefilled from the quote, 70% chairs, recommendations a
   assert.match(bjs, /prefillCustomForm\(\); wireSizingForm\(\); renderRecommendations\(\);/);
   assert.match(bjs, /HelmSizing\.dialogSizing\(cl, pr, store\.venue/);   // R9: dialog re-reads the quote each open
   assert.match(bjs, /HelmSizing\.rankTemplates\(/);
-  assert.match(bjs, /function applyRecommendation[\s\S]{0,200}readCustomForm\(\)[\s\S]{0,400}generateVariants\(o\)/);
-  assert.match(bjs, /persistSizing\(sizingPatch\(o\)\)/);
+  assert.match(bjs, /function applyRecommendation[\s\S]{0,200}readCustomForm\(\)[\s\S]{0,700}generateVariants\(o\)/);   // R324: + capsOk and the kept numbers
+  assert.match(bjs, /persistSizing\(sizingPatch\(og\)\)/);   // R324: the quote's own numbers (a kept one stays)
   assert.match(bhtml, /id="c_recs"/); assert.match(bhtml, /id="c_chairsReset"/);
   assert.match(bjs, /const chairs = quoteChairsNow\(\);/);
   assert.match(bjs, /if\(rule\.seatsPerGuest!=null && guests && !params\.get\('chairs'\)\)/);

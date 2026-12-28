@@ -44,9 +44,9 @@ t('flow: full venue size kept on the client JSON; hall fields stay the usable ar
   const f = read('public/flow.html');
   assert.match(f, /<input type="hidden" id="v_vlen"><input type="hidden" id="v_vwid">/);
   assert.match(f, /venueLen:vfl, venueWid:vfw/);
-  assert.match(f, /hallLen:\$\("#g_len"\)\.value, hallWid:\$\("#g_wid"\)\.value/, 'hallLen/hallWid contract kept');
+  assert.match(f, /hallLen:hl\?\$\("#g_len"\)\.value:cl0\.hallLen, hallWid:hw\?\$\("#g_wid"\)\.value:cl0\.hallWid/, 'hallLen/hallWid contract kept (R324: a hall over Max hall stays on its box)');
   assert.match(f, /\$\("#v_vlen"\)\.value=\+cl\.venueLen>0/);
-  assert.match(f, /<script src="venue-picker\.js\?v=8"><\/script>\s*<script src="venue-area\.js\?v=2"><\/script>/);
+  assert.match(f, /<script src="venue-picker\.js\?v=9"><\/script>\s*<script src="venue-area\.js\?v=3"><\/script>/);
   const a = read('public/venue-area.js');
   assert.match(a, /Reset to full venue/); assert.doesNotMatch(a, /innerHTML/);
 });

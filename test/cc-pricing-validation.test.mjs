@@ -220,7 +220,7 @@ t("control.html loads the shared rules and validates per field, inline", () => {
 t("pricing save messages stay in the pricing card (no top banner)", () => {
   const s = html.indexOf('$("#savePricing").addEventListener'), e = html.indexOf('$("#saveCaps").addEventListener');
   assert.ok(s > 0 && e > s); const body = html.slice(s, e);
-  assert.doesNotMatch(body, /setMsg\(/); assert.match(body, /pfStatus\("ok","Pricing saved/); assert.match(body, /pfStatus\("err",errMsg\(e,"save pricing"\)\)/);
+  assert.doesNotMatch(body, /setMsg\(/); assert.match(body, /pfStatus\("ok","Pricing saved/); assert.match(body, /pfStatus\("err",e&&e\.code==="SETTINGS_MOVED"\?e\.message:errMsg\(e,"save pricing"\)\)/);
 });
 t("money inputs accept paise (step 0.01): a pasted 199.50 is no longer turned into 19950 by the integer hardener", () => {
   for (const id of ["p_chair", "p_plate", "p_layout", "co_val"]) assert.match(html, new RegExp('<input id="' + id + '" type="number" min="0" step="0\\.01"'), id);
@@ -240,15 +240,15 @@ t("Item prices save no longer saves the Default pricing box's unsaved chair pric
   const body = html.slice(s, e);
   assert.doesNotMatch(body, /\$\("#p_chair"\)/);
   // merged with fix/cc-ratecards-grid: the prices come from the grid (itemGrid.read())
-  assert.match(body, /const nextCfg=Object\.assign\(\{\}, pricingCfg, \{ assetPrices: res\.prices \}\);/);
-  assert.match(body, /if\(nextCfg\.chairPrice==null\) nextCfg\.chairPrice=200;/);
-  assert.match(body, /pricingCfg=nextCfg;/);
+  // R324 (CC-01): only this card's keys, on the copy the server holds now; memory follows only after the server took it
+  assert.match(body, /const ipatch=\{ assetPrices: res\.prices \}; if\(pricingCfg\.chairPrice==null\) ipatch\.chairPrice=200;/);
+  assert.match(body, /pricingCfg=await BPStore\.config\.patchPricing\(ipatch, pricingCfg\);/);
 });
 t("Capacity limits save works on a copy (a failed save leaves memory as the server has it)", () => {
   const s = html.indexOf('$("#saveCaps").addEventListener'), e = html.indexOf('$("#saveItemPrices").addEventListener');
   const body = html.slice(s, e);
   assert.doesNotMatch(body, /Object\.assign\(pricingCfg,patch\)/);
-  assert.match(body, /const nextCfg=Object\.assign\(\{\},pricingCfg,patch\);/);
+  assert.match(body, /pricingCfg=await BPStore\.config\.patchPricing\(patch, pricingCfg\);/);   // R324: patch on the server's copy
 });
 t("alignment CSS: tax tick on its own row, equal label slots, item boxes aligned", () => {
   const css = read("public/control-polish.css");

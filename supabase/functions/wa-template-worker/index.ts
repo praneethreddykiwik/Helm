@@ -20,7 +20,7 @@
 // never returned. Every Meta call has a 10 s deadline; the run stops starting new studios after 100 s.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { errTag, sentryOnce } from "../_shared/cors.ts";
-import { BodyTooLarge, readJsonCapped } from "../_shared/limits.ts";
+import { BodyTooLarge, clientIp, rateLimitAll, readJsonCapped } from "../_shared/limits.ts";
 import { fetchWithTimeout, isTimeout } from "../_shared/http.ts";
 import { logger } from "../_shared/log.ts";
 import {
@@ -197,6 +197,9 @@ Deno.serve(async (req) => {
   const report = sentryOnce(req);   // one Sentry event per run at most (function name + tag only)
   try {
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
+    // E2E-1226 EDGE-05: a cheap in-memory limit per network before the secret check (no database write)
+    const wait = await rateLimitAll([["watpl:ip:" + clientIp(req), 30, 60_000]]);
+    if (wait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(wait) } });
     const okSecret = await secretMatches(req.headers.get("x-helm-cron-secret") || "", env("HELM_WA_TEMPLATE_SECRET") || "");
     if (!okSecret) return json({ error: "unauthorized" }, 401);
     const body: Record<string, unknown> = await readJsonCapped(req).catch((e) => { if (e instanceof BodyTooLarge) throw e; return {}; });

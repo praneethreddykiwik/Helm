@@ -35,7 +35,7 @@ export function appUrl(): string {
   return "https://www.helm.events";
 }
 
-// R32 AUTH-1: `key` = the invitation's mail key (hex, minted per e-mail - mintMailKey). It rides ONLY in the
+// R32 AUTH-1: `key` = the invitation's mail key (hex, one per invitation - mintMailKey). It rides ONLY in the
 // e-mailed link (&k=), so opening the e-mail - not holding the token the studio can copy - is what lets
 // invite-signup make the login already confirmed.
 export const MAIL_KEY_RE = /^[0-9a-f]{32,128}$/;
@@ -48,15 +48,37 @@ export async function sha256Hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// a fresh mail key for one invitation e-mail: the e-mail gets the key, the database only its SHA-256
+// E2E-1226 EDGE-02: the mail key is DERIVED from the invitation token with a server-only secret
+// (HMAC-SHA256, cut to 24 bytes = 48 hex, the same shape as before). Every e-mail for the SAME invitation
+// carries the SAME key, so a re-send - the signed-out "e-mail me my invitation" (invite-signup
+// { email_send }) or the studio's Resend - no longer replaces the key in an earlier invitation e-mail.
+// Different invitations still get different keys, and the studio (which can copy the token) cannot work
+// the key out without the secret. Secret: HELM_INVITE_MAIL_KEY_SECRET if set (32+ characters), else the
+// function's own SUPABASE_SERVICE_ROLE_KEY (always present on Supabase). No usable secret -> a random key
+// per e-mail, exactly as before (an older e-mail's key then stops working; never a weaker key).
+const MAIL_KEY_LABEL = "helm-invite-mail-key:v1:";
+function mailKeySecret(): string {
+  let own = "", srk = "";
+  try { own = (Deno.env.get("HELM_INVITE_MAIL_KEY_SECRET") || "").trim(); srk = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim(); } catch (_) { /* no env access */ }
+  if (own.length >= 32) return own;
+  return srk.length >= 32 ? srk : "";
+}
+export async function deriveMailKey(token: string, secret = mailKeySecret()): Promise<string> {
+  if (!TOKEN_RE.test(token) || secret.length < 32) return "";
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(MAIL_KEY_LABEL + token.toLowerCase())));
+  return [...mac.slice(0, 24)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+// the mail key for an invitation e-mail: the e-mail gets the key, the database only its SHA-256
 // (invite_mail_key_set, 0282, service role). "" = not stored (0282 not applied / error) - the e-mail then
 // goes out without &k= and invite-signup answers { fallback: true } (normal confirm-by-e-mail sign-up).
 // deno-lint-ignore no-explicit-any
 export async function mintMailKey(admin: any, token: string): Promise<string> {
   try {
     if (!TOKEN_RE.test(token)) return "";
-    const b = crypto.getRandomValues(new Uint8Array(24));
-    const key = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    let key = await deriveMailKey(token);
+    if (!key) key = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
     const { data, error } = await admin.rpc("invite_mail_key_set", { p_token: token, p_hash: await sha256Hex(key) });
     return !error && data === true ? key : "";
   } catch (_) { return ""; }

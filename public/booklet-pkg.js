@@ -27,11 +27,20 @@
     try { return new Intl.NumberFormat(fmt.locale, { style: "currency", currency: (!fmt.fixed && cur && /^[A-Z]{3}$/.test(cur)) ? cur : fmt.currency, maximumFractionDigits: 0 }).format(v); }
     catch (e) { return String(Math.round(v)); }
   }
-  function limits(p) {
+  // R324 (CP-03): the studio's own limit for the client's guest count (Settings > Max guests), sent by public_booklet_packages as
+  // guest_limit (0497), caps every package; an older server sends none -> Helm's 1,00,000 (the server's own ceiling then). It was
+  // a fixed 5,000, so bigger events were silently set to 5,000. ok: false = the package's minimum is above that limit.
+  function capOf(v) { const n = Math.floor(Number(v)); return isFinite(n) && n >= 1 && n <= 100000 ? n : 100000; }
+  function limits(p, cap) {
+    const top = capOf(cap !== undefined ? cap : S.cap);
     const lo = Math.max(1, Math.round(num(p && p.min_guests) || 1));
-    let hi = Math.round(num(p && p.max_guests) || 0); if (!hi || hi < lo) hi = Math.max(lo, 5000);
-    return { min: lo, max: hi };
+    let hi = Math.round(num(p && p.max_guests) || 0); if (!hi || hi > top) hi = top;
+    return { min: lo, max: Math.max(lo, hi), ok: hi >= lo };
   }
+  // a guest count in the booklet's number format (India: 20,000 / 1,00,000)
+  function fmtCount(n) { const v = num(n); if (v == null) return ""; try { return v.toLocaleString(fmt.locale); } catch (e) { return String(v); } }
+  // R324: "guests must be between 50 and 300" (the server's numbers) -> "Guests: a number from 50 to 300." (one wording on public pages)
+  function guestsText(m) { const b = /between (\d+) and (\d+)/.exec(String(m || "")); return b ? "Guests: a number from " + fmtCount(b[1]) + " to " + fmtCount(b[2]) + "." : "Please choose a guest count within the package's limits."; }
   function clampGuests(n, p) { const l = limits(p); const v = Math.round(num(n) || 0); return Math.min(l.max, Math.max(l.min, v || l.min)); }
   function estimate(p, guests) { const pp = p && p.per_person != null && p.per_person !== "" ? num(p.per_person) : null; return pp == null ? null : pp * clampGuests(guests, p); }
   // https:// links, or a same-site path (never protocol-relative / javascript:)
@@ -80,17 +89,17 @@
     if (h === "otp_invalid") return "That code didn't match. Please check it and try again.";
     if (h === "otp_required") return "Please enter the code we sent you.";
     if (h === "rate_limited") return "Too many attempts — please wait a few minutes and try again.";
-    if (h === "guests") return "Please choose a guest count within the package's limits.";
+    if (h === "guests") return guestsText(m);   // R324: the server's own numbers, in the public wording
     if (h === "package") return "This package is no longer available. Please choose another.";
     if (h === "locked") { const r = (/\(([a-z_]+)\)/.exec(m) || [])[1]; return "Package choices are closed" + (LOCK_REASON[r] ? " — " + LOCK_REASON[r] : "") + ". Please contact the studio."; }
     if (/too many/i.test(m)) return "Too many attempts — please wait a few minutes and try again.";
     if (/code|otp/i.test(m)) return "That code didn't match. Please check it and try again.";
     if (/lock/i.test(m)) return "Package choices are closed for this event. Please contact the studio.";
-    if (/guest/i.test(m)) return "Please choose a guest count within the package's limits.";
+    if (/guest/i.test(m)) return guestsText(m);
     return "Something went wrong. Please try again, or contact the studio.";
   }
 
-  const S = { token: null, data: null, box: null, live: null, choosing: false, lastFocus: null };
+  const S = { token: null, data: null, box: null, live: null, choosing: false, lastFocus: null, cap: undefined };
 
   function renderStatus(d) {
     const live = clear(S.live), p = phase(d), sel = d.current_selection || {}, t = d.totals || {};
@@ -136,11 +145,17 @@
     minus.setAttribute("aria-label", "Fewer guests"); plus.setAttribute("aria-label", "More guests");
     const inp = el("input", "pk-g"); inp.id = id + "_g"; inp.type = "number"; inp.inputMode = "numeric";
     inp.min = String(l.min); inp.max = String(l.max); inp.step = "1"; inp.value = String(clampGuests(Number(global.HelmBookletGuests) || p.min_guests || l.min, p));
-    const hint = el("span", "pk-hint", l.min + "–" + l.max + " guests"); hint.id = id + "_h"; inp.setAttribute("aria-describedby", hint.id);
-    const set = (v) => { inp.value = String(clampGuests(v, p)); onChange(Number(inp.value)); };
+    const hint = el("span", "pk-hint", fmtCount(l.min) + "–" + fmtCount(l.max) + " guests"); hint.id = id + "_h"; inp.setAttribute("aria-describedby", hint.id);
+    // R324 (CP-11): a number the browser can't read (commas, letters) keeps the last good one and says so - never the minimum
+    let last = Number(inp.value);
+    const set = (v) => { if (inp.validity && inp.validity.badInput) { inp.value = String(last); hint.textContent = "Numbers only - " + fmtCount(l.min) + "–" + fmtCount(l.max) + " guests"; return; }
+      hint.textContent = fmtCount(l.min) + "–" + fmtCount(l.max) + " guests";
+      inp.value = String(clampGuests(v, p)); last = Number(inp.value); onChange(Number(inp.value)); };
     minus.addEventListener("click", () => set(Number(inp.value) - 1));
     plus.addEventListener("click", () => set(Number(inp.value) + 1));
     inp.addEventListener("change", () => set(inp.value));
+    // R324 (CP-10): the estimate follows the typing (the box itself is still put within the limits when it is left)
+    inp.addEventListener("input", () => { const v = Number(inp.value); if (v > 0) onChange(clampGuests(v, p)); });
     const row = el("div", "pk-srow"); row.appendChild(minus); row.appendChild(inp); row.appendChild(plus);
     wrap.appendChild(lab); wrap.appendChild(row); wrap.appendChild(hint);
     return { node: wrap, value: () => clampGuests(inp.value, p) };
@@ -161,6 +176,8 @@
       if (p.description) c.appendChild(el("p", "pk-desc", String(p.description).slice(0, 400)));
       const items = Array.isArray(p.items) ? p.items.map((x) => (x && typeof x === "object" ? x.name || x.label : x)).filter((x) => typeof x === "string" && x) : [];
       if (items.length) { const ul = el("ul", "pk-items"); items.slice(0, 60).forEach((x) => ul.appendChild(el("li", "", x.slice(0, 80)))); c.appendChild(ul); }
+      // R324: a package whose own minimum is above the studio's limit can't be chosen online - say so, no stepper / button
+      { const l = limits(p); if (!l.ok) { c.appendChild(el("p", "pk-fine", "This package is for at least " + fmtCount(l.min) + " guests, more than this studio takes online. Please contact the studio.")); grid.appendChild(c); return; } }
       const est = el("p", "pk-est pk-ctl"); est.setAttribute("aria-live", "polite");
       const st = stepper(p, (g) => { est.textContent = "Estimated " + money(estimate(p, g), p.currency); });
       est.textContent = "Estimated " + money(estimate(p, st.value()), p.currency);
@@ -194,7 +211,8 @@
     const body = clear(m.querySelector("#pkModalBody"));
     m.querySelector("#pkModalTitle").textContent = "Confirm your package";
     const dl = el("dl", "pk-sum");
-    [["Package", p.name], ["Guests", String(guests)], ["Estimated total", money(estimate(p, guests), p.currency)]].forEach((x) => {
+    // R324 (CP-04): the estimate is the catering (per guest x guests) - the studio's quotation adds the rest
+    [["Package", p.name], ["Guests", fmtCount(guests)], ["Catering estimate", money(estimate(p, guests), p.currency)]].forEach((x) => {
       const w = el("div"); w.appendChild(el("dt", "", x[0])); w.appendChild(el("dd", "", String(x[1]))); dl.appendChild(w); });
     body.appendChild(dl);
     body.appendChild(el("p", "pk-fine", "The studio will review your choice and send an updated quotation. Nothing is charged now."));
@@ -260,6 +278,7 @@
 
   function render(d) {
     S.data = d;
+    S.cap = d && d.guest_limit;   // R324 (0497): the studio's limit for the guest count; missing = Helm's 1,00,000
     const p = phase(d);
     S.box.hidden = p === "off";
     if (p === "off") return;

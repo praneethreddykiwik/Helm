@@ -25,10 +25,18 @@ export function captureHtml(builder) {
   s = s.replace(/<script src="\/browser-check\.js\?v=\d+" defer><\/script>/, '');   // R243: no old-browser note in the hidden host   // no product tour in the headless host
   s = s.replace(/<link rel="stylesheet" href="walkthrough\.css\?v=\d+">\n/, '');   // no walkthrough UI in the headless host
   s = s.replace(/<script src="walkthrough\.js\?v=\d+"><\/script>\n/, '');
+  s = s.replace(/<script src="walkthrough-boot\.js\?v=\d+" data-wt-src="walkthrough\.js\?v=\d+"><\/script>\n/, '');   // R317: the lazy walkthrough's stand-in
   // R11: no layout wizard / fullscreen controls in the headless host either
   s = s.replace(/<link rel="stylesheet" href="layout-wizard\.css\?v=\d+">\n/, '');
-  s = s.replace(/<script src="layout-wizard\.js\?v=\d+"><\/script>\n/, '');
+  s = s.replace(/<script (?:type="text\/plain" data-lazy-wizard )?src="layout-wizard\.js\?v=\d+"><\/script>\n/, '');   // R317: builder.html keeps it as an inert placeholder
   s = s.replace(/<script src="fullscreen\.js\?v=\d+"><\/script>\n/, '');
+  // R317: builder.html keeps capture-frame.js as an inert placeholder (loaded on first use); the headless capture host
+  // draws its pictures straight away, so it keeps the plain eager tag, as before
+  must(/<script type="text\/plain" data-lazy-capture-frame src="(capture-frame\.js\?v=\d+)"><\/script>/, '<script src="$1"></script>');
+  // R317: builder.html keeps dancers-3d.js / builder-3d.js as inert data-lazy3d placeholders (loaded on first use); the
+  // headless capture host draws 3D pictures straight away, so it keeps the plain eager tags, as before
+  must(/<script src="(dancers-3d\.js\?v=\d+)" type="text\/plain" data-lazy3d><\/script>/, '<script src="$1"></script>');
+  must(/<script src="(builder-3d\.js\?v=\d+)" type="text\/plain" data-lazy3d><\/script>/, '<script src="$1"></script>');
   // QA-B27: no "Hide amounts" privacy screen in the headless picture host (no amounts, no PIN dialog, no eye button)
   s = s.replace(/<link rel="stylesheet" href="\/shell-b-privacy\.css\?v=\d+">[^\n]*\n/, '');
   s = s.replace(/<script src="\/shell-b-privacy\.js\?v=\d+"><\/script>\n/, '');

@@ -130,3 +130,5 @@ html[data-shell="b"] .ic.confirm:hover{border-color:var(--hb-acc,#047857)}
   #rows tr.is-attention{border-left:4px solid #e5484d}
   #rows tr.is-confirmed{border-left:4px solid #12a150}
 }
+/* R324: the grey "Kept as saved" note beside a count over a limit lowered later (not an error) */
+.cm-ferr.cm-fkept{color:var(--ink-3,#5b5f66);font-weight:400}

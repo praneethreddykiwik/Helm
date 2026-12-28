@@ -21,7 +21,7 @@
 // Logs carry only counts, reasons, SQLSTATE codes and HTTP status - never an address. The answer never names the recipient.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { errTag, sentryOnce } from "../_shared/cors.ts";
-import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/limits.ts";
+import { BodyTooLarge, clientIp, durableLimits, rateLimitAll, readBodyCapped } from "../_shared/limits.ts";
 import { postalAddress, txFooter } from "../_shared/email-compliance.mjs";
 import { logger } from "../_shared/log.ts";
 import { mailConfig, sendMail } from "../_shared/mailer.ts";
@@ -50,11 +50,16 @@ Deno.serve(async (req) => {
   const report = sentryOnce(req);   // R142: one Sentry event per run at most (function name + tag only)
   try {
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-    const wait = await checkLimits([["opsalert:ip:" + clientIp(req), 30, 60_000]]);
+    // E2E-1226 EDGE-05: the cheap in-memory limit first (no database write), the shared secret next (constant-time),
+    // and the durable (rate_hit) limit only for a caller that holds the secret
+    const limits: Array<[string, number, number]> = [["opsalert:ip:" + clientIp(req), 30, 60_000]];
+    const wait = await rateLimitAll(limits);
     if (wait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(wait) } });
     await readBodyCapped(req);   // body unused; drained under the 16 KB cap (413 above it)
     const ok = await secretMatches(req.headers.get("x-helm-cron-secret") || "", Deno.env.get("HELM_OPS_ALERT_SECRET") || "");
     if (!ok) return json({ error: "unauthorized" }, 401);
+    const dWait = await durableLimits(limits);
+    if (dWait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(dWait) } });
 
     const env = (k: string) => Deno.env.get(k);
     // no e-mail provider -> do not claim (a claim would start the 10-minute lease for nothing); the alert stays due

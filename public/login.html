@@ -6,7 +6,7 @@
 <script src="/console-warning.js?v=1" defer></script>
 <script src="/auth-handoff.js?v=2"></script>
 <script src="/login-submit-guard.js?v=3"></script>
-<script>/* R224: /signup (or #signup, ?signup=1, ?mode=trial|paid|sales, ?plan=, ?trial=1, ?direct=1) shows the sign-up rows from the FIRST paint (no jump when setMode("signup") runs). Not for an invitation, an auth-link return or the sign-in notices: their page logic picks the mode. */(function(){try{var l=location,q=new URLSearchParams(l.search),h=String(l.hash||"").toLowerCase(),m=String(q.get("mode")||"").toLowerCase();var md=m==="trial"||m==="paid"||m==="sales"?m:"";if(!md&&q.get("trial")==="1")md="trial";if(!md&&q.get("direct")==="1")md="paid";var pl=/^[a-z0-9][a-z0-9_-]{1,39}$/.test(String(q.get("plan")||"").toLowerCase());var su=/^\/signup\/?$/.test(l.pathname)||h==="#signup"||q.get("signup")==="1"||!!md||pl;if(!su||q.has("invite")||q.has("code")||q.get("expired")==="1"||q.get("reason")==="signout"||!!q.get("confirmed")||q.get("reset")==="1"||/(^#|&)(access_token|refresh_token|error|error_code)=/.test(l.hash||""))return;try{if(sessionStorage.getItem("bp_pending_invite")||localStorage.getItem("bp_pending_invite"))return;}catch(e){}var c=document.documentElement.classList;c.add("is-signup");if(md==="trial")c.add("is-su-trial");}catch(e){}})();</script>
+<script>/* R224: /signup (or #signup, ?signup=1, ?mode=trial|paid|sales, ?plan=, ?trial=1, ?direct=1) shows the sign-up rows from the FIRST paint (no jump when setMode("signup") runs). Not for an invitation, an auth-link return or the sign-in notices: their page logic picks the mode. */(function(){try{var l=location,q=new URLSearchParams(l.search),h=String(l.hash||"").toLowerCase(),m=String(q.get("mode")||"").toLowerCase();var md=m==="trial"||m==="paid"||m==="sales"?m:"";if(!md&&q.get("trial")==="1")md="trial";if(!md&&q.get("direct")==="1")md="paid";var pl=/^[a-z0-9][a-z0-9_-]{1,39}$/.test(String(q.get("plan")||"").toLowerCase());var su=/^\/signup\/?$/.test(l.pathname)||h==="#signup"||q.get("signup")==="1"||!!md||pl;if(!su||q.has("invite")||q.has("code")||q.get("expired")==="1"||q.get("reason")==="signout"||!!q.get("confirmed")||q.get("reset")==="1"||/(^#|&)(access_token|refresh_token|error|error_code)=/.test(l.hash||""))return;try{if(sessionStorage.getItem("bp_pending_invite")||localStorage.getItem("bp_pending_invite"))return;}catch(e){}var c=document.documentElement.classList;c.add("is-signup");if(md==="trial")c.add("is-su-trial");if(!/^(www\.)?helm\.events$/i.test(l.hostname))c.add("su-pw1");}catch(e){}})();</script>
 <title>Sign in · Helm</title>
 <meta name="description" content="Sign in to Helm, or create your studio's private workspace to run every event from first enquiry to final bill.">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -195,6 +195,21 @@
   .agree a{color:var(--accent);font-weight:600}
   .agree.is-err{border-color:#d92d20}
   .su-step{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+  /* R320 (signupSteps): the password once (signup-flow.js copies it into the hidden confirm box), and "Your studio"
+     as 3 short screens - #onboardForm[data-page] shows only the parts marked data-sp with that number */
+  html.su-pw1 #pw2Row,html.su-pw1.is-signup #pw2Row[hidden]{display:none!important}
+  /* E2E-1226 AUTH-01: a new studio account chooses its password AFTER the confirm link ("Create your password"), never on
+     step 1 - a password typed before the e-mail is proven could be a stranger's. html.is-signup = the first paint of /signup */
+  html.su-nopw #pwLabel,html.su-nopw .pwwrap,html.su-nopw #pw_err,html.su-nopw #pwMeter,html.su-nopw #pwHint,html.su-nopw #pwRules,html.su-nopw #pw2Row,
+  html.is-signup #pwLabel,html.is-signup .pwwrap,html.is-signup #pwMeter,html.is-signup #pwHint,html.is-signup #pwRules,html.is-signup #pw2Row{display:none!important}
+  #pwLaterNote{display:none} html.su-nopw #pwLaterNote,html.is-signup #pwLaterNote{display:block}
+  #onboardForm[data-page] [data-sp="0"],#onboardForm[data-page="1"] [data-sp="2"],#onboardForm[data-page="1"] [data-sp="3"],
+  #onboardForm[data-page="2"] [data-sp="1"],#onboardForm[data-page="2"] [data-sp="3"],#onboardForm[data-page="3"] [data-sp="1"],#onboardForm[data-page="3"] [data-sp="2"]{display:none!important}
+  .sp-dots{display:flex;gap:6px;margin:0 0 14px}.sp-dots i{flex:1;height:4px;border-radius:4px;background:var(--line);transition:background .3s ease}.sp-dots i.on{background:var(--accent)}
+  .sp-row{display:flex;align-items:center;gap:14px;margin-top:6px}.sp-row .btn{flex:1}.sp-row .linkbtn{white-space:nowrap}
+  .sp-page{animation:spIn .28s ease both}@keyframes spIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.sp-page{animation:none}.sp-dots i{transition:none}}
+  .chips .chip input[type=radio]{width:16px;height:16px;margin:0;accent-color:var(--accent)}
   .su-link{margin-top:16px} .su-link a{color:var(--accent);font-weight:700;text-decoration:none} .su-link a:hover{text-decoration:underline}
   .slugline{margin:-10px 0 16px;overflow-wrap:break-word} .slugline b,#ob_slug2{word-break:break-all} .slugline b{color:var(--ink);font-family:var(--mono);font-weight:500}
   .types{border:0;padding:0;margin:0 0 16px;min-width:0}
@@ -299,6 +314,7 @@
       <input id="email" type="email" autocomplete="username" placeholder="you@studio.com" required maxlength="254" aria-describedby="email_err">
       <p class="ferr" id="email_err" hidden></p>
       <div class="info" id="staffGoogleNote" role="status" hidden>Helm staff: please use <b>Continue with Google</b>.</div>
+      <p class="hint" id="pwLaterNote">You'll create your password after you confirm your e-mail, so only the owner of this address can set it.</p>
       <label for="pw" id="pwLabel">Password <span class="req" aria-hidden="true">*</span></label>
       <div class="pwwrap">
         <input id="pw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" placeholder="••••••••" required aria-describedby="pwHint pw_err">
@@ -421,6 +437,24 @@
       <button class="btn" id="ip_submit" type="submit">Set password &amp; continue →</button>
     </form>
 
+    <!-- E2E-1226 AUTH-01 (0498): after the sign-up confirm link - the e-mail is proven, now the password is chosen -->
+    <form class="card" id="createPwForm" hidden novalidate>
+      <div class="mmk"></div>
+      <h1 id="cpTitle" tabindex="-1">Create your password</h1>
+      <p class="sub" id="cpSub">Your e-mail is confirmed. Choose the password you'll use to sign in to Helm.</p>
+      <p class="hint" id="cpWho">Password for <b id="cpEmail"></b></p>
+      <div class="err" id="cpErr" role="alert" hidden></div>
+      <input type="email" id="cp_user" autocomplete="username" hidden readonly>
+      <label for="cp_name">Your name</label>
+      <input id="cp_name" type="text" autocomplete="name" maxlength="50" placeholder="e.g. Priya Sharma" required>
+      <label for="cp_pw">Password</label>
+      <input id="cp_pw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
+      <ul id="cpRules"></ul>
+      <label for="cp_pw2">Confirm password</label>
+      <input id="cp_pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="Type the password again" required>
+      <button class="btn" id="cp_submit" type="submit">Save password &amp; continue →</button>
+    </form>
+
     <!-- 0205: the invitation already made a login WITHOUT a password and its one-time e-mail link was
          used / expired / opened elsewhere: never "sign in" (there is no password) - e-mail a new link -->
     <section class="card" id="inviteLinkCard" hidden aria-labelledby="ilTitle">
@@ -539,21 +573,21 @@
   </main>
 
 <script src="/form-validate.js?v=7"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
 <!-- R224 speed: the app scripts (store-api + supabase-js, Google sign-in, the sign-up steps) are NOT fetched during the first
      paint: they are inert type="text/plain" data-login-lazy tags, and login-submit-guard.js loads them, in this
      order, right after the first paint, then fires "helm:login-ready". The page script below runs on that event - the same
      order as before (app scripts first, then the page), and a Sign in tapped meanwhile is held and replayed by the guard.
      config.js stays a normal script (it may add config.staging.js before them). -->
 <script type="text/plain" data-login-lazy src="event-name.js?v=9"></script>
-<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=443"></script>
-<script type="text/plain" data-login-lazy src="auth-ui.js?v=76"></script>
+<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=449"></script>
+<script type="text/plain" data-login-lazy src="auth-ui.js?v=77"></script>
 <script type="text/plain" data-login-lazy src="/auth-visual.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/trial-facts.js?v=9"></script>
-<script type="text/plain" data-login-lazy src="/trial-signup.js?v=14"></script>
+<script type="text/plain" data-login-lazy src="/trial-signup.js?v=15"></script>
 <script type="text/plain" data-login-lazy src="/plan-cards.js?v=5"></script>
-<script type="text/plain" data-login-lazy src="/signup-flow.js?v=10"></script>
+<script type="text/plain" data-login-lazy src="/signup-flow.js?v=11"></script>
 <script type="text/plain" data-login-lazy src="/referral-rules.js?v=2"></script>
 <script type="text/plain" data-login-lazy src="/referral-demo-gate.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/referral-signup.js?v=5"></script>
@@ -732,6 +766,8 @@ document.addEventListener("helm:login-ready", function(){
     // r22: the studio is named AFTER the e-mail is verified (step 3, signup-flow.js) - never on this form
     const owner = !J() && m==="signup";
     $("#studioField").hidden = true; $("#studio").required = false;
+    // E2E-1226 AUTH-01: a new studio account has no password box on step 1 (it is created after the confirm link)
+    document.documentElement.classList.toggle("su-nopw", owner); $("#pw").required = !owner; if(owner){ $("#pw").value=""; $("#pw2").value=""; }
     $("#agreeRow").hidden = !owner; $("#agree_err").hidden = true; $("#agree").closest(".agree").classList.remove("is-err"); $("#adult_err").hidden = true; $("#adult").closest(".agree").classList.remove("is-err");
     $("#fullnameOpt").hidden = owner; $("#fullnameReq").hidden = !owner;
     $("#newHere").hidden = m==="signup" || J(); $("#haveAcct").hidden = !owner;
@@ -747,7 +783,7 @@ document.addEventListener("helm:login-ready", function(){
     $("#pw").setAttribute("autocomplete", m==="signup" ? "new-password" : "current-password");
     if(m==="signup") $("#pw").setAttribute("passwordrules", $("#pw2").getAttribute("passwordrules")||""); else $("#pw").removeAttribute("passwordrules");
     // new passwords must meet the policy; existing ones are checked by the server
-    if(m==="signup") $("#pw").setAttribute("minlength", String(PW_MIN)); else $("#pw").removeAttribute("minlength");
+    if(m==="signup" && !owner) $("#pw").setAttribute("minlength", String(PW_MIN)); else $("#pw").removeAttribute("minlength");
     $("#pwHint").hidden = m!=="signup";
     $("#pwRules").hidden = m!=="signup";
     $("#pw2Row").hidden = m!=="signup";
@@ -901,7 +937,7 @@ document.addEventListener("helm:login-ready", function(){
   $("#toSignin").addEventListener("click", ()=>{ setMode("signin");
     try{ history.replaceState(history.state,"",(location.pathname==="/signup"?"/login":location.pathname)+location.search); }catch(_){} setTimeout(()=>$("#email").focus(),60); });
   // ----- views: sign-in form / forgot password / two-step code -----
-  function showView(id){ hoEnd(); ["#loginForm","#forgotForm","#mfaForm","#mfaSetupForm","#onboardForm","#startCard","#salesDoneCard","#accessOffCard","#inboxCard","#invitedCard","#invitePwForm","#inviteLinkCard"].forEach(s=>{ $(s).hidden = s!==id; });
+  function showView(id){ hoEnd(); ["#loginForm","#forgotForm","#mfaForm","#mfaSetupForm","#onboardForm","#startCard","#salesDoneCard","#accessOffCard","#createPwForm","#inboxCard","#invitedCard","#invitePwForm","#inviteLinkCard"].forEach(s=>{ $(s).hidden = s!==id; });
     document.body.classList.toggle("su-wide", id==="#startCard"); }
   function openForgot(){
     showView("#forgotForm"); $("#fgErr").hidden=true; $("#fgOk").hidden=true;
@@ -1246,6 +1282,39 @@ document.addEventListener("helm:login-ready", function(){
       form.addEventListener("submit",onSubmit);
     });
   }
+  // E2E-1226 AUTH-01 (0498): a self sign-up creates its password AFTER the confirm link proved the e-mail. Shown when the
+  // login has no password (0498) or still has the sign-up's throwaway (a project without 0498). Resolves once saved; a
+  // Google login or an account that already has its password never sees it.
+  async function createPasswordIfNeeded(){
+    let need=false; try{ need=!!(BPStore.auth.createPasswordPending && await BPStore.auth.createPasswordPending()); }catch(e){ need=false; }
+    if(need) await createPasswordStep();
+  }
+  function createPasswordStep(){
+    return new Promise((resolve)=>{
+      const u=BPStore.auth.user()||{};
+      showView("#createPwForm");
+      $("#cpEmail").textContent=u.email||""; $("#cp_user").value=u.email||"";   // password managers save it against this account
+      if(!$("#cp_name").value){ const n=(BPStore.auth.signupNameHere&&BPStore.auth.signupNameHere())||""; if(n) $("#cp_name").value=n; }
+      if(BPStore.auth.passwordRule && BPStore.auth.passwordRule.attachChecklist && !$("#cpRules").dataset.on){ $("#cpRules").dataset.on="1"; BPStore.auth.passwordRule.attachChecklist($("#cp_pw"), $("#cpRules"), {confirm:document.getElementById("cp_pw2"), hints:()=>[$("#cp_name").value, (BPStore.auth.user()||{}).email||""]}); }
+      setTimeout(()=>$($("#cp_name").value?"#cp_pw":"#cp_name").focus(),60);
+      const form=$("#createPwForm");
+      const onSubmit=(e)=>{
+        e.preventDefault();
+        BPUI.guard($("#cp_submit"), async ()=>{
+          const er=$("#cpErr"); er.hidden=true;
+          const name=$("#cp_name").value.trim(), pw=$("#cp_pw").value;
+          const nb=nameProblem(name)||(!name?"Please enter your name.":null); if(nb){ showErr(er,nb); $("#cp_name").focus(); return; }
+          const bad=pwProblem(pw); if(bad){ showErr(er,"Choose a stronger password: "+bad); $("#cp_pw").focus(); return; }
+          if(String(pw).normalize("NFC")!==String($("#cp_pw2").value).normalize("NFC")){ showErr(er,"Passwords don't match. Try again."); $("#cp_pw2").focus(); return; }
+          try{ await BPStore.auth.createPassword(pw, name); $("#cp_pw").value=""; $("#cp_pw2").value=""; form.removeEventListener("submit",onSubmit);
+            if(window.BPUI && BPUI.toast) BPUI.toast("Password saved. You'll use it to sign in next time.",{type:"ok"}); resolve(true); }
+          catch(x){ showErr(er,(x&&/^(name_required|weak_password|reauth_required)$/.test(x.code||""))?x.message:BPUI.friendlyError(x,{action:"save your password"}));
+            if(x&&x.field==="pw"){ $("#cp_pw").focus(); $("#cp_pw").select(); } }
+        });
+      };
+      form.addEventListener("submit",onSubmit);
+    });
+  }
   // ----- 0205: the invitation context + the right way in, on EVERY path of the join page -----
   // One lookup per page (invite-signup peek: studio, inviter display name, human role label and the
   // invitation's OWN e-mail - only for the token holder; else the anon invitation_preview: studio + role).
@@ -1430,6 +1499,8 @@ document.addEventListener("helm:login-ready", function(){
       }
       // brand-new invitee from the e-mail link: choose a password + name first (magic-link users skip)
       if(BPStore.auth.inviteSetPasswordPending && BPStore.auth.inviteSetPasswordPending()) await inviteSetPassword();
+      // E2E-1226 AUTH-01: back from the sign-up confirm link (0498 left the login with no password): "Create your password"
+      else await createPasswordIfNeeded();
       await finishPendingStudio();
       // studio → next page · no studio → /hq (operator) or onboarding
       await routeSignedIn();
@@ -1572,7 +1643,8 @@ document.addEventListener("helm:login-ready", function(){
       // r39 (0288): Helm staff sign in with Google only (the server refuses a password anyway)
       if(staffG){ showErr($("#err"), BPStore.STAFF_GOOGLE_MESSAGE||"Helm staff sign in with Google. Use 'Continue with Google'."); return; }
       // inline field checks first (first invalid field gets focus)
-      const ids = mode==="signup" ? ["fullname","email","pw"] : ["email","pw"];   // r22: the studio is named in step 3
+      const ownerSu = mode==="signup" && !pendingInvite();   // E2E-1226 AUTH-01: no password on step 1 (created after the confirm link)
+      const ids = mode==="signup" ? (ownerSu ? ["fullname","email"] : ["fullname","email","pw"]) : ["email","pw"];   // r22: the studio is named in step 3
       let firstBad=null; ids.forEach(id=>{ const i=document.getElementById(id); if(!setFieldErr(i, fieldRule[id](i.value)) && !firstBad) firstBad=i; });
       if(firstBad){ firstBad.focus(); return; }
       const fullName=$("#fullname").value.trim();
@@ -1580,12 +1652,14 @@ document.addEventListener("helm:login-ready", function(){
       let keepCap=false;   // round 19: paused for the invitation choice - the security check is still unused
       try{
         if(mode==="signup"){
+          if(!ownerSu){
           const bad=pwProblem(pw); if(bad){ showErr($("#err"),"Choose a stronger password: "+bad); $("#pw").focus(); return; }
           if(String($("#pw2").value).normalize("NFC")!==String(pw).normalize("NFC")){ showErr($("#err"),"Passwords don't match. Try again."); $("#pw2").focus(); return; }
           // r29: warn ONCE about an easy-to-guess password before sending it (Supabase's too-common check decides);
           // submitting the same password again goes ahead
           const guess=pwGuess(pw);
           if(guess && pwWarned!==pw){ pwWarned=pw; setFieldErr($("#pw"), "This password is easy to guess. Try adding more words or characters, or press the button again to use it anyway."); $("#pw").focus(); return; }
+          }
           if(!BPStore.auth.user() && capMissing(cap)){ showErr($("#err"),"Please complete the security check."); return; }
           if(joining){
             // invitee creating an account, then accepting the invite (no studio to create)
@@ -1617,9 +1691,11 @@ document.addEventListener("helm:login-ready", function(){
           btn.textContent="Creating…";
           const want=window.BPSignupFlow? BPSignupFlow.intent() : {plan:"",mode:""};
           if(window.BPSignupFlow) BPSignupFlow.stashTerms("signup", $("#adult").checked);
-          const r=await BPStore.auth.signUp(email, pw, {captchaToken:capToken(cap), emailRedirectTo:confirmRedirect(), fullName,
+          // E2E-1226 AUTH-01: deferPassword - a random throwaway goes to Supabase now; the person creates the real password
+          // after the confirm link (0498 drops any password set before the e-mail is proven)
+          const r=await BPStore.auth.signUp(email, null, {captchaToken:capToken(cap), emailRedirectTo:confirmRedirect(), fullName, deferPassword:true,
             intent: (want.mode==="paid"||want.mode==="sales")?"direct":"trial", studioName:"", termsAgreed:true, adultConfirmed:$("#adult").checked===true, plan:want.plan, mode:want.mode});
-          if(r.session){ await routeSignedIn(); return; }   // no e-mail confirmation on this project: straight to step 3
+          if(r.session){ await createPasswordIfNeeded(); await routeSignedIn(); return; }   // no e-mail confirmation on this project: password, then step 3
           showInbox(email); return;
         }
         if(capMissing(cap)){ showErr($("#err"),"Please complete the security check."); return; }

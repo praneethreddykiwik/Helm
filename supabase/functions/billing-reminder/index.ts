@@ -38,7 +38,7 @@
 // unsent and retried next run. A run with failures (or a crash) sends ONE Sentry event (function name + tag only, only with SENTRY_DSN).
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { errTag, escHtml, sentryOnce } from "../_shared/cors.ts";
-import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/limits.ts";
+import { BodyTooLarge, clientIp, durableLimits, rateLimitAll, readBodyCapped } from "../_shared/limits.ts";
 import { isTrialKind, trialMessage } from "./trial-email.ts";
 import { studioBillingEmail } from "../_shared/billing-email.ts";
 import { postalAddress, txFooter } from "../_shared/email-compliance.mjs";
@@ -113,11 +113,16 @@ Deno.serve(async (req) => {
   try {
     if (Deno.env.get("HELM_BILLING_REMINDERS_ENABLED") !== "true") return json({ status: "dormant" });
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-    const wait = await checkLimits([["bill:ip:" + clientIp(req), 30, 60_000]]);
+    // E2E-1226 EDGE-05: the cheap in-memory limit first (no database write), the shared secret next (constant-time),
+    // and the durable (rate_hit) limit only for a caller that holds the secret
+    const limits: Array<[string, number, number]> = [["bill:ip:" + clientIp(req), 30, 60_000]];
+    const wait = await rateLimitAll(limits);
     if (wait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(wait) } });
     await readBodyCapped(req);   // body unused; drained under the 16 KB cap (413 above it)
     const ok = await secretMatches(req.headers.get("x-helm-cron-secret") || "", Deno.env.get("HELM_BILLING_CRON_SECRET") || "");
     if (!ok) return json({ error: "unauthorized" }, 401);
+    const dWait = await durableLimits(limits);
+    if (dWait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(dWait) } });
 
     // R154g: no e-mail provider (or no valid sender) -> stop here, before any row is loaded, re-checked or marked:
     // every reminder stays unsent (retryable) - nothing is marked "skipped" just because e-mail is not set up yet.

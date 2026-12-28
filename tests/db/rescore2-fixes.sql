@@ -321,6 +321,18 @@ do $$ declare v numeric; ok boolean := false; begin
   perform pg_temp.res('grants: a signed-in user cannot sum another studio''s payments (helm_total_paid)', ok, 'returned '||coalesce(v::text,'null'));
 end $$;
 
+-- DB-02 (E2E-1226): this suite runs in the shared run-all database without a rollback, and re-applying 0032 below takes anon
+-- EXECUTE off every function that is not on 0032's own (old) allowlist - e.g. public_enquiry_info / public_enquiry_submit
+-- (0269), which later suites (APPLY-0497 check 08) expect open. Remember who anon could run now; the end of this file gives
+-- exactly those back (and nothing else), so the suites after this one see the grants the migrations made.
+create temp table _r2_anon_before as
+  select p.oid::regprocedure::text as sig from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'EXECUTE');
+-- the same for the function bodies: 0032 / 0033 re-issue their OLD bodies (e.g. create_payment, request_otp before 0499's revoked
+-- link check); the end of this file puts back every body that changed, word for word (pg_get_functiondef, create or replace)
+create temp table _r2_fn_before as
+  select p.oid::regprocedure::text as sig, p.prosrc as src, pg_get_functiondef(p.oid) as def from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prokind = 'f';
 -- ================= 2) grant drift healed (re-creates prod drift, re-applies 0032) ==
 do $$ declare f record; begin
   perform pg_temp.su();
@@ -390,6 +402,17 @@ do $$ declare k text; begin
   delete from public.app_config where org_id = pg_temp.id('orgA') and key = 'channels';
   update public.organizations set location = null where id = pg_temp.id('orgA');
   delete from public.role_access where role = 'sales' and area in ('settlement','closure','inventory') and org_id = pg_temp.id('orgA');
+end $$;
+-- DB-02: give anon back exactly the EXECUTE it had before the 0032 re-apply, and every function its body (checks above already ran)
+do $$ declare f record; begin
+  perform pg_temp.su();
+  for f in select x.sig from _r2_anon_before x where to_regprocedure(x.sig) is not null
+             and not has_function_privilege('anon', to_regprocedure(x.sig), 'EXECUTE') loop
+    execute 'grant execute on function ' || f.sig || ' to anon';
+  end loop;
+  for f in select x.def from _r2_fn_before x join pg_proc p on p.oid = to_regprocedure(x.sig) where p.prosrc is distinct from x.src loop
+    execute f.def;
+  end loop;
 end $$;
 select name, result from _r2 order by name;
 select case when count(*) filter (where result like 'FAIL%') = 0 and count(*) = 33 then 'RESCORE2-FIXES: ALL PASS (33/33)'

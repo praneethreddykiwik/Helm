@@ -100,13 +100,20 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
   // modules through public/three-boot.js, which hands back an r128-shaped namespace (THREE.OrbitControls,
   // THREE.BufferGeometryUtils, ...). Same-origin, so CSP script-src 'self' covers it - no CDN, no SRI drift.
   const THREE_BOOT='/three-boot.js?v=1';
+  // R317: capture-frame.js (badges, heights, legend - every build() reads it) loads on first use beside three-boot
+  const CFL=()=>window.HelmLazyCaptureFrame || null;
   function ensure3DLibs(){
-    if(libsReady || typeof THREE!=='undefined'){ libsReady=true; return Promise.resolve(true); }
+    if(libsReady || (typeof THREE!=='undefined' && (!CFL() || CFL().ready()))){ libsReady=true; return Promise.resolve(true); }
     // memoise: concurrent activations (e.g. 3D then Render before the modules finish) share ONE load
     if(libsPromise) return libsPromise;
     libsPromise = (async()=>{
       try{
+        const cf = CFL() ? CFL().ensure().catch(()=>false) : null;   // R317: capture-frame.js starts loading beside three-boot
+        // R317: the layout wizard (its event rules decide flowers on stages, floralOK) loads on first use; start it beside three-boot
+        const wz = window.HelmLazyWizard ? window.HelmLazyWizard.ensure().catch(()=>false) : null;
         const mod = await import(THREE_BOOT);
+        if(wz) await wz;
+        if(cf && !(await cf)) throw new Error('capture-frame.js did not load');
         window.THREE = mod.default;
         libsReady=true; return true;
       }catch(e){ console.warn('[3D] library load failed', e && e.message); libsPromise=null; return false; }  // allow a retry after failure
@@ -2455,7 +2462,9 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
   // R99: every mutating walkthrough hook (setView, setFlying, setHighlight, ...) changes the picture -> redraw
   Object.keys(H.out.__helm3D).forEach(k=>{ const f=H.out.__helm3D[k];
     if(typeof f==='function' && /^set/.test(k)) H.out.__helm3D[k]=function(){ try{ return f.apply(this,arguments); } finally{ invalidate(); } }; });
-  H.out.__capture3D=async function(maxW,opts){ const ev=!!evening; if(ev) setEvening(false);
+  H.out.__capture3D=async function(maxW,opts){
+    if(!libsReady && !(await ensure3DLibs())) throw new Error('The 3D library couldn’t load');   // R317: capture3D reads capture-frame.js first
+    const ev=!!evening; if(ev) setEvening(false);
     try{ return await capture3D(maxW,opts); } finally{ if(ev) setEvening(true); } };
 
   // public hooks

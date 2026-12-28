@@ -53,6 +53,7 @@ function loadTel(cfg, loc) {
   const beacons = [];
   vm.runInNewContext(r("public/telemetry.js"), { window: w, document: doc, location: loc || { pathname: "/", reload() {} },
     navigator: { sendBeacon: (u, b) => { beacons.push([u, b]); return true; } }, console });
+  (handlers.load || []).forEach((f) => f());   // R316: the SDK loads after the page's load event
   return { T: w.HelmTelemetry, w, captured, handlers, beacons };
 }
 const DSN = "https://k9@o1.ingest.sentry.io/2";

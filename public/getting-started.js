@@ -9,7 +9,7 @@
      when every required step is done.
    • A one-time tour hint points at the card (reuses tour.js).
    • FREE TRIAL (Oct 2026): a short, different list (trialData): explore a sample
-     event, open the 2D/3D builder on a sample layout, send a quote (e-mail works in the trial),
+     event, open the 2D/3D builder on a sample layout, send a quote (a preview only - nothing leaves a trial),
      invite a teammate (you + 2), choose a plan. Nothing the trial hides (studio
      set-up, branding, import, notifications...) is ever listed. Opening an event
      page / the builder ticks itself (trial-lock.js -> auth.markTrialStep); the
@@ -101,6 +101,99 @@
     data.steps.forEach((s) => { if (s && Object.prototype.hasOwnProperty.call(map, s.key) && typeof map[s.key] === "boolean") s.done = map[s.key]; });
     return data;
   }
+  // R318 (trialV2, pure, unit-tested): show the dashboard "invite your team" nudge? Only to a trial admin, while the
+  // trial runs, from the trial's 2nd day on (days left <= DAYS - 1: day 1 = DAYS left in my_trial_status), while nobody is invited yet (the checklist's
+  // "Invite a teammate" step is not done) and not hidden today ("Not now" hides it until the next day on this browser).
+  function inviteNudgeOn(m, t, days, hiddenToday) {
+    if (!m || m.trial !== true || m.admin !== true || hiddenToday === true) return false;
+    const team = (m.steps || []).find((s) => s && s.key === "t_team");
+    if (!team || team.done === true) return false;
+    if (!t || typeof t !== "object" || t.state !== "trial") return false;
+    const left = Number(t.days_left), total = Number(days) > 0 ? Number(days) : 8;
+    return isFinite(left) && left >= 0 && left <= total - 1;
+  }
+  const NUDGE_KEY = "bp_trial_invite_nudge";
+  // R321 (inviteIcons): the card was shown on this browser last time -> keep its space from the first paint (no jump)
+  const NUDGE_SLOT = "bp_trial_invite_slot";
+  function iconsOn() { return !!(global.HELM_FEATURES && global.HELM_FEATURES.inviteIcons === true); }
+  // R321: the checklist's line icon per step (the shared set in shell-b.js, window.HelmIcons); no shell -> the emoji stay
+  const GS_ICO = { profile: "user", studio: "building", pricing: "tag", lead: "leads", floor_plan: "plan", quote: "send", team: "userPlus",
+    whatsapp: "chat", my_templates: "templates", mfa: "lock", t_event: "calendar", t_builder: "plan", t_quote: "send", t_team: "userPlus", t_plan: "star" };
+  function lineIcon(name, cls) {
+    const I = global.HelmIcons;
+    if (!iconsOn() || !I || typeof I.el !== "function") return null;
+    try { return I.el(name, cls); } catch (e) { return null; }
+  }
+  function iconize(card) {
+    if (!iconsOn() || !global.HelmIcons) return;
+    card.querySelectorAll(".gs-item[data-k] > .gs-ico").forEach((ic) => {
+      const li = ic.parentNode, name = li.classList.contains("done") ? "check" : GS_ICO[li.getAttribute("data-k")];
+      const svg = name ? lineIcon(name, "gs-svg") : null;
+      if (!svg) return;
+      ic.textContent = ""; ic.appendChild(svg); ic.classList.add("gs-ico-l");
+    });
+  }
+  function dayKey() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  // the dashboard (shell-b-dash.js) lays its cards out in #hdDash (a masonry grid that sizes every direct child it
+  // sees): the nudge goes in there as a full-width prompt, above the other prompts (studio set-up / sample data);
+  // no #hdDash after ~9 s (an older page) -> just above the checklist card
+  function placeNudge(box, card, tries) {
+    const doc = global.document, dash = doc.getElementById("hdDash");
+    if (!box.isConnected && tries > 0 && doc.getElementById("gsInvite")) return;   // a newer nudge took over
+    if (dash) {
+      box.classList.add("hd-s-full", "hd-prompt");
+      let ref = null;
+      for (let n = dash.firstElementChild; n; n = n.nextElementSibling) { if (n !== box && n.classList.contains("hd-prompt")) { ref = n; break; } }
+      if (!ref) { const k = dash.querySelector(":scope > .hd-kpis"); ref = k ? k.nextElementSibling : null; }
+      dash.insertBefore(box, ref);
+      return;
+    }
+    if (tries < 30) { setTimeout(() => placeNudge(box, card, tries + 1), 300); return; }
+    if (card.parentNode) card.parentNode.insertBefore(box, card);
+  }
+  // R321: before the trial check comes back (~1 s), hold the card's space when it was showing last time on this browser
+  function holdInviteSlot(card) {
+    const doc = global.document;
+    if (!iconsOn() || !(global.HELM_FEATURES && global.HELM_FEATURES.trialV2 === true)) return;
+    if (lsGet(NUDGE_SLOT) !== "1" || lsGet(NUDGE_KEY) === dayKey() || doc.getElementById("gsInvite")) return;
+    css();
+    const box = doc.createElement("aside"); box.id = "gsInvite"; box.className = "gs-inv gs-inv-wait"; box.setAttribute("aria-hidden", "true");
+    placeNudge(box, card, 0);
+  }
+  // the held space is not needed after all: fold it away (no motion when the person asked for less motion)
+  function dropInviteSlot() {
+    const doc = global.document, w = doc.getElementById("gsInvite");
+    if (!w || !w.classList.contains("gs-inv-wait")) return;
+    lsSet(NUDGE_SLOT, null);
+    const reduce = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { w.remove(); return; }
+    w.classList.add("gs-inv-out"); setTimeout(() => { if (w.classList.contains("gs-inv-out")) w.remove(); }, 260);
+  }
+  function renderInviteNudge(card, m, t) {
+    const doc = global.document, old = doc.getElementById("gsInvite");
+    const F = global.HelmTrialFacts, on = !!(global.HELM_FEATURES && global.HELM_FEATURES.trialV2 === true);
+    const show = on && inviteNudgeOn(m, t, F && F.DAYS, lsGet(NUDGE_KEY) === dayKey());
+    if (iconsOn()) lsSet(NUDGE_SLOT, show ? "1" : null);
+    if (!show) { if (old && old.classList.contains("gs-inv-wait")) dropInviteSlot(); else if (old) old.remove(); return false; }
+    const held = old && old.classList.contains("gs-inv-wait") && old.isConnected ? old : null;
+    if (old && !held) old.remove();
+    const box = held || doc.createElement("aside");
+    if (held) { box.textContent = ""; box.classList.remove("gs-inv-wait"); box.removeAttribute("aria-hidden"); box.classList.add("gs-inv-fill"); }
+    else { box.id = "gsInvite"; box.className = "gs-inv" + (iconsOn() ? " gs-inv-in" : ""); }
+    box.setAttribute("aria-label", "Invite your team");
+    const art = lineIcon("userPlus", "gs-inv-svg");
+    if (art) { const ia = doc.createElement("span"); ia.className = "gs-inv-ic"; ia.setAttribute("aria-hidden", "true"); ia.appendChild(art); box.appendChild(ia); }
+    const txt = doc.createElement("p");
+    const b = doc.createElement("b"); b.textContent = "Helm works best with your team. ";
+    txt.appendChild(b); txt.appendChild(doc.createTextNode("Invite up to 2 people to explore your trial studio with you - they get an e-mail with a join link."));
+    const go = doc.createElement("a"); go.className = "gs-go"; go.href = "control.html#users"; go.textContent = "Invite now";
+    const later = doc.createElement("button"); later.type = "button"; later.className = "gs-dismiss"; later.textContent = "Not now";
+    later.addEventListener("click", () => { lsSet(NUDGE_KEY, dayKey()); lsSet(NUDGE_SLOT, null); box.remove(); });
+    const goIc = lineIcon("userPlus", "gs-go-svg"); if (goIc) go.insertBefore(goIc, go.firstChild);
+    box.appendChild(txt); box.appendChild(go); box.appendChild(later);
+    if (!held) placeNudge(box, card, 0);
+    return true;
+  }
   // stroke-dashoffset for the ring (number only — goes into an SVG attribute)
   const ringOffset = (pct) => +(RING_C * (1 - Math.max(0, Math.min(100, Number(pct) || 0)) / 100)).toFixed(2);
 
@@ -111,10 +204,10 @@
       + ` stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="${ringOffset(m.pct)}"></circle>`
       + `<text x="26" y="30" text-anchor="middle" class="gs-ring-txt">${Number(m.done)}/${Number(m.total)}</text></svg>`;
     const head = m.complete
-      ? (m.trial ? `<h3 id="gsTitle">🎉 You've tried the main parts of Helm</h3><p class="gs-sub">${Number(m.done)} of ${Number(m.total)} done. Keep exploring the sample data.</p>`
-        : `<h3 id="gsTitle">🎉 You're all set up</h3><p class="gs-sub">${Number(m.done)} of ${Number(m.total)} done. Your studio is ready for its first event.</p>`)
+      ? (m.trial ? `<h3 id="gsTitle">${iconsOn() ? "" : "🎉 "}You've tried the main parts of Helm</h3><p class="gs-sub">${Number(m.done)} of ${Number(m.total)} done. Keep exploring the sample data.</p>`
+        : `<h3 id="gsTitle">${iconsOn() ? "" : "🎉 "}You're all set up</h3><p class="gs-sub">${Number(m.done)} of ${Number(m.total)} done. Your studio is ready for its first event.</p>`)
       : `<h3 id="gsTitle">${m.trial ? "Try Helm in a few steps" : "Getting started"}</h3><p class="gs-sub"><b>${Number(m.done)} of ${Number(m.total)} done</b>${m.next ? " · Next: " + esc(m.next.title) : ""}</p>`;
-    const items = m.steps.map((s) => `<li class="gs-item${s.done ? " done" : ""}">`
+    const items = m.steps.map((s) => `<li class="gs-item${s.done ? " done" : ""}" data-k="${esc(s.key)}">`
       + `<span class="gs-ico" aria-hidden="true">${s.done ? "✓" : esc(s.icon)}</span>`
       + `<span class="gs-txt"><span class="gs-t">${esc(s.title)}${s.optional ? ' <span class="gs-opt">Optional</span>' : ""}</span>`
       + `<span class="gs-why">${esc(s.why)}</span></span>`
@@ -154,6 +247,7 @@
     ".gs-opt{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3,#6b6577);border:1px solid var(--line,#e8e3db);border-radius:6px;padding:0 5px;margin-left:4px;text-decoration:none;display:inline-block}",
     ".gs-go{flex:0 0 auto;font:600 12.5px var(--font,system-ui);padding:7px 13px;border-radius:9px;border:0;cursor:pointer;color:#fff;background:linear-gradient(120deg,var(--accent,#047857),var(--accent-2,#036b4d));text-decoration:none;white-space:nowrap}",
     "html[data-theme=dark] .gs-go{background:linear-gradient(120deg,#047857,#047857)}",
+    "#gsCard .gs-go,#gsCard a.gs-go:visited,#gsCard .gs-go:hover{color:#fff}",   // R321: the dashboard's link colour must not win (dark text on green)
     ".gs-done{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--safe-text,#0f7a43)}",
     ".gs-foot{display:flex;justify-content:flex-end;margin-top:10px}",
     ".gs-dismiss{background:none;border:0;padding:6px 4px;font:500 12.5px var(--font,system-ui);color:var(--ink-3,#6b6577);text-decoration:underline;text-underline-offset:3px;cursor:pointer}",
@@ -168,6 +262,26 @@
     "@keyframes gsFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(90px) rotate(260deg)}}",
     "@media (prefers-reduced-motion:reduce){.gs-confetti{display:none}.gs-ring-fg{transition:none}}",
     "@media (max-width:720px){.gs-list{grid-template-columns:1fr}}",
+    // R318: the "invite your team" nudge above the trial checklist
+    ".gs-inv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 16px;padding:12px 16px;border-radius:14px;border:1px solid var(--line,#e8e3db);background:var(--accent-soft,#e3f4ed);color:var(--ink,#1b1930)}",
+    ".gs-inv p{flex:1 1 260px;margin:0;font-size:13.5px;line-height:1.45}",
+    "#gsInvite a.gs-go,#gsInvite a.gs-go:visited,#gsInvite a.gs-go:hover{color:#fff}",   // the dashboard's link colour must not win
+    // R321 (inviteIcons): line icons + the card holds its space / opens smoothly instead of pushing the page down
+    // owner 2026-12-23: black line icons on white - no colour, no emoji
+    "#gsCard .gs-ico-l{color:var(--ink,#1b1930);background:#fff;border:1px solid var(--line,#e8e3db)}#gsCard .gs-item.done .gs-ico-l{background:var(--ink,#1b1930);border-color:var(--ink,#1b1930);color:#fff}html body .gs-ico-l .gs-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+    ".gs-item.done .gs-ico-l{color:#fff}html body .gs-item.done .gs-ico-l .gs-svg{stroke-width:2.4}",
+    ".gs-inv-ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;border:1px solid var(--line,#e8e3db);color:var(--ink,#1b1930)}",
+    "html body .gs-inv-svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+    "#gsInvite a.gs-go{display:inline-flex;align-items:center;gap:6px}html body .gs-go-svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}",
+    ".gs-inv-wait{min-height:66px;background:linear-gradient(90deg,var(--accent-soft,#e3f4ed) 0%,#eef8f3 50%,var(--accent-soft,#e3f4ed) 100%);background-size:200% 100%;animation:gsWait 1.4s ease-in-out infinite}",
+    "@keyframes gsWait{0%{background-position:100% 0}100%{background-position:-100% 0}}",
+    ".gs-inv-out{animation:gsInvOut .25s ease-in forwards;overflow:hidden}",
+    "@keyframes gsInvOut{to{opacity:0;max-height:0;min-height:0;padding-top:0;padding-bottom:0;margin-bottom:0;border-width:0}}",
+    ".gs-inv-in{animation:gsInvIn .38s cubic-bezier(.2,.8,.2,1) backwards}",   // backwards: after it ends the card has its natural height (never clipped)
+    "@keyframes gsInvIn{from{opacity:0;max-height:0;overflow:hidden;padding-top:0;padding-bottom:0;margin-bottom:0;border-width:0}to{opacity:1;max-height:400px;overflow:hidden}}",
+    ".gs-inv-fill > *{animation:gsInvFade .3s ease-out both}@keyframes gsInvFade{from{opacity:0;transform:translateY(3px)}}",
+    ".gs-inv-ic svg{animation:gsInvPop .5s cubic-bezier(.3,1.6,.5,1) .15s both}@keyframes gsInvPop{from{transform:scale(.6);opacity:0}}",
+    "@media (prefers-reduced-motion:reduce){.gs-inv-wait,.gs-inv-in,.gs-inv-out,.gs-inv-fill > *,.gs-inv-ic svg{animation:none}}",
     "@media (max-width:420px){.gs{padding:14px 12px;border-radius:14px}.gs-head{gap:10px}.gs-item{padding:9px 10px;gap:9px}.gs-why{font-size:11.5px}}",
   ].join("\n");
   let cssDone = false;
@@ -256,6 +370,10 @@
     const card = doc.getElementById(o.id || "gsCard");
     const store = global.BPStore;
     if (!card || !store || !store.gettingStarted) return null;
+    try { holdInviteSlot(card); } catch (e) {}   // R321
+    try { return await mountInner(o, doc, card, store); } finally { try { dropInviteSlot(); } catch (e) {} }
+  }
+  async function mountInner(o, doc, card, store) {
     let data;
     try { data = await store.gettingStarted.get(); } catch (e) { card.hidden = true; return null; }
     if (!data || !Array.isArray(data.steps)) { card.hidden = true; return null; }
@@ -278,7 +396,9 @@
     css();
     let collapsed = lsGet(COLLAPSE_KEY) === "1";
     card.innerHTML = gsMarkup(m, collapsed);
+    try { iconize(card); } catch (e) {}   // R321
     card.hidden = false;
+    try { if (ts.trial) renderInviteNudge(card, m, ts.t); } catch (e) {}   // R318 (trialV2)
     card.setAttribute("aria-labelledby", "gsTitle");
     // read by the dashboard "Setup" chip (shell-b-dash.js)
     card.setAttribute("data-gs-mode", m.trial ? "trial" : "setup");
@@ -342,7 +462,7 @@
     if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", auto); else auto();
   }
 
-  const api = { mount, auto, model, trialData, applyOwnFacts, accountOpts, trialState, _setDismissed: setDismissed, addTemplatesStep, addWhatsappStep, render: gsMarkup, ringOffset, STEPS, SAFE_HREF, esc, _css: CSS };
+  const api = { inviteNudgeOn, mount, auto, model, trialData, applyOwnFacts, accountOpts, trialState, _setDismissed: setDismissed, addTemplatesStep, addWhatsappStep, render: gsMarkup, ringOffset, STEPS, SAFE_HREF, esc, _css: CSS };
   global.HelmGettingStarted = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

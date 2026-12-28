@@ -426,7 +426,7 @@
       if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) return Promise.resolve(window.SUPABASE_CONFIG);
       if (cfgP) return cfgP;
       cfgP = new Promise(function (res) {
-        var s = document.createElement('script'); s.src = '/config.js?v=118';
+        var s = document.createElement('script'); s.src = '/config.js?v=123';
         s.onload = function () { res(window.SUPABASE_CONFIG || {}); }; s.onerror = function () { cfgP = null; res({}); };
         document.head.appendChild(s);
       });
@@ -955,14 +955,14 @@
     cel.style.setProperty('--cn', String(slides.length));
     var bgs = [], dots = [], cur = -1;
     var evMan = Promise.resolve(window.DEMO9_MANIFEST || {});
-    /* r21 landing photos: owner-supplied photos in /landing/events/ (1600w + 800w WebP).
+    /* r21 landing photos: owner-supplied photos in /landing/photos/ (1600w + 800w WebP).
        Data Saver / Save-Data or a 2G-class connection keeps the gradient only (no photo requests). */
     var CEL_PHOTOS = { wedding: 'wedding', corporate: 'product-launch', birthday: 'birthday', concert: 'sangeet-2', gala: 'corporate-gala-2', cultural: 'mehendi-2' };
     var celNet = navigator.connection || {};
     var celLite = !!celNet.saveData || /(^|-)2g$/.test(String(celNet.effectiveType || ''));
     var celLoad = function (bg) {   /* sets the src only when the slide is shown (or next), so later photos never load early */
       if (!bg || !bg._im || bg._im.getAttribute('src')) return;
-      var f = '/landing/events/' + bg._ph;
+      var f = '/landing/photos/' + bg._ph;
       bg._im.srcset = f + '-800.webp 800w, ' + f + '.webp 1600w';
       bg._im.setAttribute('src', f + '.webp');
     };
@@ -1383,8 +1383,8 @@
 })();
 
 /* ================= r21 landing photos: "Event ideas" film strip (was a photo grid) =================
-   Photos live in /landing/events/ and are listed in /landing/events/events.json
-   ([{ src, alt, caption, type, small?, avif?, width?, height? }] — see public/landing/events/README.md).
+   Photos live in /landing/photos/ and are listed in /landing/photos/events.json
+   ([{ src, alt, caption, type, small?, avif?, width?, height? }] — see public/landing/photos/README.md).
    Shown as a full-width film strip: one row (fewer than 6 photos) or two rows running in opposite
    directions. Each row = the photos once (focusable, read by screen readers) + copies that only fill
    the band and make the loop seamless (aria-hidden, not focusable). Motion = one transform per row per
@@ -1399,7 +1399,7 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var net = navigator.connection || {};
   var lite = !!net.saveData || /(^|-)2g$/.test(String(net.effectiveType || ''));
-  var LOCAL = /^\/landing\/events\/[A-Za-z0-9._-]+\.(webp|avif|jpe?g|png)$/i;   // own folder only
+  var LOCAL = /^\/landing\/photos\/[A-Za-z0-9._-]+\.(webp|avif|jpe?g|png)$/i;   // own folder only
   var str = function (v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; };
   var num = function (v) { v = Number(v); return v > 0 && v < 10000 ? Math.round(v) : 0; };
 
@@ -1409,7 +1409,7 @@
   var start = function () { idle(loadStrip, { timeout: 2000 }); };
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
   function loadStrip() {
-  fetch('/landing/events/events.json', { cache: 'no-cache', credentials: 'same-origin' })
+  fetch('/landing/photos/events.json', { cache: 'no-cache', credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (list) {
       if (!Array.isArray(list)) return;

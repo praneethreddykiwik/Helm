@@ -415,6 +415,7 @@
       return;
     }
     $("#coSalesForm").hidden = true; $("#sdDone").hidden = false;
+    try { if (window.HelmUpgradeSheet) window.HelmUpgradeSheet.noteRequest(st.org, plan ? plan.name : ""); } catch (e) {}   // R322
     try { $("#sdDone").focus(); } catch (e) {}
     showErr(SALES_OK + ".", "ok");
     // r22: never a fake "paid" - the studio stays payment pending until HQ confirms the payment and activates the plan
@@ -547,6 +548,9 @@
     st.next = S.checkout.next();
     wire();
     var acct = {};
+    // R322: the trial counts for "Before you choose", asked in parallel (never blocks the page; any error = no counts)
+    var limP = (window.HelmUpgradeSheet && window.HelmUpgradeSheet.on() && S.subscription && S.subscription.limits)
+      ? Promise.resolve().then(function () { return S.subscription.limits(); }).catch(function () { return null; }) : Promise.resolve(null);
     try {
       var both = await Promise.all([S.checkout.options(), S.subscription.account().catch(function () { return null; })]);
       st.opts = both[0] || {}; acct = both[1] || {};
@@ -616,6 +620,22 @@
     if (pick.interval === "yearly" && list.some(function (p) { return p.yearly != null; })) {
       st.interval = "yearly"; var yr = document.querySelector('input[name="interval"][value="yearly"]'); if (yr) yr.checked = true;
       $("#ivMonthlyL").classList.remove("on"); $("#ivYearlyL").classList.add("on");
+    }
+    // R322 (upgradeSheet): a trial studio sees "Before you choose" (what you keep, a suggested plan, its request status).
+    // Run after the billing period is known: only a plan on offer for it is suggested; a plan picked on the pricing page wins.
+    st.org = acct.org_id || null;
+    if (st.upgrade && window.HelmUpgradeSheet && window.HelmUpgradeSheet.on()) {
+      var lim = null; try { lim = await limP; } catch (e) { lim = null; }
+      var names = {}; list.forEach(function (p) { names[p.code] = p.name; });
+      var sug = window.HelmUpgradeSheet.render({ lim: lim, band: acct.team_size_band, org: st.org, names: names,
+        codes: list.filter(function (p) { return offered(p); }).map(function (p) { return p.code; }),
+        onPick: function (code) { var p = planBy(code); if (!p) return;
+          if (!offered(p)) setInterval_("monthly");   /* "Show Starter" while Yearly is on and Starter is monthly-only */
+          selectPlan(p);
+          var c = document.querySelector('#coPlans input[value="' + code.replace(/[^a-z0-9_-]/g, "") + '"]');
+          try { (c ? c.closest(".plan") : $("#coPlans")).scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+          try { if (c) c.focus({ preventScroll: true }); } catch (e) {} } });
+      if (sug && !pick.plan) st.plan = sug;
     }
     $("#coPendingNote").hidden = !st.pending;
     if (st.pending && !payOn()) $("#coPendingNote").textContent = "Your studio is waiting for its plan. Choose Contact sales on a plan and our team sets it up with you - nothing is charged here. Or try Helm first:";

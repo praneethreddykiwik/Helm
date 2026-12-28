@@ -1591,12 +1591,13 @@
   // m (R252): how far, when the caller knows it ("Move the later tasks by 40 min"); else the suggestion
   function openMove(ts, m) {
     var withTime = ts.filter(function (t) { return t.planned_start && t.status !== "completed"; }), sug = m > 0 ? Math.min(720, m) : suggestShift(withTime, Date.now());
-    var val = sug, inp = h("input", { type: "number", cls: "tc-inp", id: "tcMoveMin", min: "-720", max: "720", step: "5", inputmode: "numeric", "aria-describedby": "tcMoveHint" });
+    // R324 (C1-12): minus = earlier, so the number box allows a minus sign (the shared number guard refused it and turned -30 into 0)
+    var val = sug, inp = h("input", { type: "number", cls: "tc-inp", id: "tcMoveMin", min: "-720", max: "720", step: "5", inputmode: "numeric", "data-allow-negative": "", "aria-describedby": "tcMoveHint" });
     inp.value = String(sug);
     var opts = h("div", { cls: "tc-moveby", role: "group", "aria-label": "Move by" });
     [-60, -30, -15, 15, 30, 60, 120].forEach(function (m) { opts.appendChild(h("button", { type: "button", cls: "tc-opt", "aria-pressed": String(m === sug), text: (m > 0 ? "+" : "−") + Math.abs(m) + " min", on: { click: function () { inp.value = String(m); sync(); } } })); });
     function sync() { val = Math.round(Number(inp.value)); Array.prototype.forEach.call(opts.children, function (b, i) { b.setAttribute("aria-pressed", String([-60, -30, -15, 15, 30, 60, 120][i] === val)); }); go.textContent = isFinite(val) && val ? "Move " + withTime.length + " task" + (withTime.length === 1 ? "" : "s") + " " + (val > 0 ? "later" : "earlier") + " by " + dur(Math.abs(val)) : "Pick how far"; go.disabled = !isFinite(val) || !val || !withTime.length; }
-    inp.addEventListener("input", sync);
+    inp.addEventListener("input", sync); inp.addEventListener("change", sync);   // R324: a corrected box re-syncs the Move button too
     var go = h("button", { type: "button", cls: "tc-btn tc-primary push", "data-key": "mv:go" });
     go.addEventListener("click", function () { applyMove(withTime, val, go); });
     var body = [h("p", { cls: "tc-hint", id: "tcMoveHint", text: "Every ticked task keeps its own time and moves by the same amount (reminders at an exact clock time move too). Suggested: " + (sug > 0 ? "+" : "") + sug + " min." }), opts,

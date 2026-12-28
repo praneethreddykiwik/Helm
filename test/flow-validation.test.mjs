@@ -175,7 +175,9 @@ t('flow.html: requirement duplicates blocked inline, note saved', () => {
 });
 t('flow.html: venue save refreshes the lock base and never swallows the client write', () => {
   const sv = flow.slice(flow.indexOf('async function saveVenue(quiet){'), flow.indexOf('async function saveMenuNotes'));
-  assert.match(sv, /row=await BPStore\.quotes\.updateMeta\(id,\{ client \}, ev\.updatedAt\);[^\n]*\n[^\n]*CONFLICT[^\n]*\n\s*ev\.client=client; if\(row&&row\.updated_at\) ev\.updatedAt=row\.updated_at;/);
+  // R324 (FL-03/04): the venue keys only, on the server's copy; the page's own copy and the lock base follow
+  assert.match(sv, /row=await BPStore\.quotes\.updateMeta\(id,\{ client \}, ev\.updatedAt\);[^\n]*\n[^\n]*CONFLICT[^\n]*\n\s*persistedClient=client; ev\.client=Object\.assign\(\{\}, ev\.client\|\|\{\}, vkeys\); if\(row&&row\.updated_at\) ev\.updatedAt=row\.updated_at;/);
+  assert.match(sv, /const cur=persistedClient\|\|\(ev&&ev\.client\)\|\|\{\};/);
   assert.doesNotMatch(sv, /catch\{\}/);
 });
 t('flow.html: quotation save - bound engine, inline checks, never silent', () => {
@@ -186,7 +188,8 @@ t('flow.html: quotation save - bound engine, inline checks, never silent', () =>
 t('flow.html: package with no price is a visible warning, never a fallback rate', () => {
   assert.match(flow, /const platePrice = pkgNoPrice\(\) \? 0 :/);
   assert.match(flow, /has no price set — set it in Settings › Menus\. Catering is not priced until then\./);
-  assert.match(flow, /chairsManual\?"\(set by hand\)":\(\$\("#c_guests"\)\.value!==""\?"\(70% of guests\)":""\)/);
+  // R324: "(70% of guests)" only while the guest count is one the studio's limit accepts
+  assert.match(flow, /chairsManual\?"\(set by hand\)":\(guestsVerdict\(boxVal\("c_guests"\)\)\.value!=null\?"\(70% of guests\)":""\)/);
 });
 t('live price rail sticks below the app header; phones get a bottom summary bar', () => {
   assert.match(css, /\.rail\{position:sticky;top:calc\(var\(--hb-top,0px\) \+ 16px\)/);
@@ -231,7 +234,7 @@ t('new quotes elsewhere: lead Convert + quote modal refuse a past event date (st
   assert.match(Q, /if\(\(dv && dv<today && dv!==sv\) \|\| \(!dv && de\.getAttribute\("data-date-rejected"\)==="past"\)\)\{ errEl\.textContent="Event date can't be in the past\.";/);
 });
 t('pins', () => {
-  assert.match(flow, /flow-validate\.js\?v=8/); assert.match(flow, /flow-resume\.js\?v=([7-9]|\d{2,})/);
+  assert.match(flow, /flow-validate\.js\?v=9/); assert.match(flow, /flow-resume\.js\?v=([7-9]|\d{2,})/);
   assert.match(flow, /flow-autosave\.js\?v=5/); assert.match(flow, /flow-polish\.css\?v=14/);
 });
 console.log(`flow-validation: ${n} passed`);

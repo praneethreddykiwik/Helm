@@ -30,8 +30,10 @@ test('step 9 says when the client is asked again, and shows the state after a pr
 test('a new date never puts saved plates back to the guest count', () => {
   const a = FLOW.indexOf('  function syncClientMem(){'), body = FLOW.slice(a, FLOW.indexOf('\n  }\n', a) + 4);
   const run = (over, was, now, plates) => { const v = { c_guests: now, q_guests: plates, g_guests: '', q_guestsRo: '' }, el = new Proxy({}, { get: (t, k) => t[k] || (t[k] = { get value() { return v[k] ?? ''; }, set value(x) { v[k] = String(x); } }) });
-    const f = new Function('$', 'ev', 'qGuestsOverridden', 'budgetTouched', 'budgetFromRange', 'HelmSizing', 'chairsManual', 'chairsPriced', 'autoChairs', 'syncChairsUi', body + ';syncClientMem();return ev;');
-    f((s) => el[s.slice(1)], { client: { guests: was } }, over, false, () => ({ v: null }), { merge: (c) => c }, true, true, () => null, () => {}); return v.q_guests; };
+    // R324: syncClientMem asks the studio's limits (guestsVerdict / hallVerdict / chairsVerdict) and reads boxes through boxVal
+    const f = new Function('$', 'ev', 'qGuestsOverridden', 'budgetTouched', 'budgetFromRange', 'HelmSizing', 'chairsManual', 'chairsPriced', 'autoChairs', 'syncChairsUi', 'guestsVerdict', 'hallVerdict', 'chairsVerdict', 'boxVal', body + ';syncClientMem();return ev;');
+    f((s) => el[s.slice(1)], { client: { guests: was } }, over, false, () => ({ v: null }), { merge: (c) => c }, true, true, () => null, () => {},
+      (x) => ({ ok: true, value: x === '' ? null : +x }), () => ({ ok: true }), () => ({ ok: true }), (k) => v[k] ?? ''); return v.q_guests; };
   assert.equal(run(false, 200, '200', '180'), '180', 'only the date moved'); assert.equal(run(false, 200, '250', '180'), '250', 'the guest count moved: plates follow, as before');
   assert.equal(run(true, 200, '250', '180'), '180', 'typed by hand'); assert.equal(run(false, 200, '200', ''), '200', 'empty = the guest count');
 });

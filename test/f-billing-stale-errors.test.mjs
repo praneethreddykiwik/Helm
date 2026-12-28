@@ -8,6 +8,7 @@
 // Pure helpers run in Node; the real onboarding.js + control.html markup run in headless Chromium
 // with a stub store when Playwright is installed (skipped, not failed, otherwise).
 import { readFileSync } from 'node:fs';
+import { skipBrowser } from './_need-browser.mjs';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import path from 'node:path';
@@ -74,16 +75,19 @@ window.BPStore = { init: async () => {}, mode: () => 'supabase',
 
 async function browser() {
   let pw = null; try { pw = await import('playwright'); } catch (e) {}
-  if (!pw) { console.log('  - headless checks skipped (playwright not installed)'); return; }
+  if (!pw) { skipBrowser('f-billing-stale-errors', 'headless checks skipped (playwright not installed)'); return; }
   const CTL = read('public/control.html');
-  const card = CTL.slice(CTL.indexOf('<h3>Organization / studio</h3>'), CTL.indexOf('<div class="s-e3ae377" id="slugBox"'));
+  // E2E-1226 (UNIT-01): R308 renamed the card heading; a marker that is not found must fail, never cut out an empty card
+  const c0 = CTL.indexOf('<h3>Studio profile</h3>'), c1 = CTL.indexOf('<div class="s-e3ae377" id="slugBox"');
+  assert.notEqual(c0, -1, 'control.html: the "Studio profile" card heading moved - update the marker'); assert.notEqual(c1, -1, 'control.html: slugBox moved'); assert.ok(c1 > c0);
+  const card = CTL.slice(c0, c1); assert.match(card, /id="o_state"/);
   const onb = `<!doctype html><html><head><meta charset="utf-8"><style>[hidden]{display:none!important}</style></head><body>
 <div id="boot"></div><div id="app" hidden><div id="obLive" role="status"></div><div id="obRoot"></div></div><div id="obPark"></div>${STUB}
 <script src="/country-profile.js"></script><script src="/onboarding-core.js"></script><script src="/onboarding-wizard.js"></script><script src="/onboarding.js"></script></body></html>`;
   const ctl = `<!doctype html><html><head><meta charset="utf-8"><style>[hidden]{display:none!important}</style></head><body><div class="card">${card}</div>
 <script src="/phone-input.js"></script><script src="/country-profile.js"></script><script src="/onboarding-core.js"></script><script src="/studio-billing-form.js"></script></body></html>`;
   const srv = serve({ '/onb.html': onb, '/ctl.html': ctl });
-  let br; try { br = await pw.chromium.launch(); } catch (e) { srv.close(); console.log('  - headless checks skipped (no browser)'); return; }
+  let br; try { br = await pw.chromium.launch(); } catch (e) { srv.close(); skipBrowser('f-billing-stale-errors', 'headless checks skipped (no browser)'); return; }
   const base = `http://127.0.0.1:${srv.address().port}`;
   try {
     // 1) studio setup, phone-sized screen: Save empty -> errors; fill -> every error goes; location follows City

@@ -57,5 +57,5 @@ assert.match(ih, /d=Object\.assign\(\{vendors:\[\],taskSlips:\[\]\},d\)/);
 const ch = readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
 // cc-pricing-validation: the blank-rate rule now lives in pricing-form-core.js (message under the field)
 assert.match(readFileSync(new URL('../public/pricing-form-core.js', import.meta.url), 'utf8'), /gstPct: +\{ id: "p_gst", +kind: "pct", required: true/);
-assert.match(ch, /setPricing\(nextCfg\); pricingCfg=nextCfg;/);
+assert.match(ch, /pricingCfg=await BPStore\.config\.patchPricing\(patch, pricingCfg\);/);   // R324: only the card's own keys, on the server's copy
 console.log('r9d-pages static: ok');

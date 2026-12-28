@@ -27,8 +27,12 @@
 //     durable across isolates (public.rate_hit), checked before a code is minted:
 //       - a confirmed e-mail (or phone) on the account is required (farmed sign-ups that
 //         never confirmed cannot send),
-//       - Helm-wide per day           PHONE_CODE_GLOBAL_PER_DAY        (default 2000)
+//       - E2E-1226 EDGE-01, checked FIRST so a refused request never uses up the shared budget:
+//         per account per day         PHONE_CODE_USER_PER_DAY          (default 10)
+//         per network (IP) per day    PHONE_CODE_IP_PER_DAY            (default 30)
+//         accounts with no studio, all together, per day PHONE_CODE_NO_STUDIO_PER_DAY (default 200)
 //       - per studio per day          PHONE_CODE_ORG_PER_DAY           (default 50)
+//       - Helm-wide per day           PHONE_CODE_GLOBAL_PER_DAY        (default 2000) - checked last
 //       - per destination country/day PHONE_CODE_COUNTRY_PER_DAY       (default 100) for
 //         countries outside PHONE_CODE_HOME_CC (default "91,971": India, UAE), which get
 //         PHONE_CODE_HOME_COUNTRY_PER_DAY (default 1500),
@@ -60,6 +64,19 @@ function envInt(k: string, dflt: number): number {
 }
 function ccList(k: string, dflt: string): string[] {
   return (Deno.env.get(k) ?? dflt).split(",").map((x) => x.trim().replace(/^\+/, "")).filter((x) => /^[0-9]{1,3}$/.test(x));
+}
+
+// E2E-1226 EDGE-01: the daily spend caps in the order they are checked (narrowest first, the Helm-wide budget last)
+export function spendCaps(o: { uid: string; ip: string; org?: unknown; cc: string; home: boolean }): Array<[string, number, number]> {
+  const org = typeof o.org === "string" && o.org ? o.org : "";
+  return [
+    ["pv:userday:" + o.uid, envInt("PHONE_CODE_USER_PER_DAY", 10), DAY_MS],          // one account (the DB also allows 10 a day)
+    ["pv:ipday:" + o.ip, envInt("PHONE_CODE_IP_PER_DAY", 30), DAY_MS],               // one network (many sign-ups from one place)
+    org ? ["pv:org:" + org, envInt("PHONE_CODE_ORG_PER_DAY", 50), DAY_MS]            // one studio
+        : ["pv:nostudio:all", envInt("PHONE_CODE_NO_STUDIO_PER_DAY", 200), DAY_MS], // every account without a studio, together
+    ["pv:cc:" + o.cc, o.home ? envInt("PHONE_CODE_HOME_COUNTRY_PER_DAY", 1500) : envInt("PHONE_CODE_COUNTRY_PER_DAY", 100), DAY_MS],
+    ["pv:global:all", envInt("PHONE_CODE_GLOBAL_PER_DAY", 2000), DAY_MS],             // Helm-wide, last
+  ];
 }
 
 const SENDER = senderConfig((k: string) => Deno.env.get(k));
@@ -130,13 +147,13 @@ Deno.serve(async (req) => {
       }
       if ((tms as any)?.status === "deactivated") return json({ error: "sign in first" }, 401);
     }
-    const orgKey = String((prof as any)?.org_id || "none:" + user.id);
     const home = ccList("PHONE_CODE_HOME_CC", "91,971").includes(cc);
-    const capWait = await checkLimits([
-      ["pv:global:all", envInt("PHONE_CODE_GLOBAL_PER_DAY", 2000), DAY_MS],
-      ["pv:cc:" + cc, home ? envInt("PHONE_CODE_HOME_COUNTRY_PER_DAY", 1500) : envInt("PHONE_CODE_COUNTRY_PER_DAY", 100), DAY_MS],
-      ["pv:org:" + orgKey, envInt("PHONE_CODE_ORG_PER_DAY", 50), DAY_MS],
-    ]);
+    // E2E-1226 EDGE-01: the caps run from the narrowest to the widest - this account, this network, this studio, then the
+    // destination country and LAST the Helm-wide budget - so a request one of the narrow caps refuses never uses up the
+    // shared budget (checkLimits stops at the first refusal; nothing after it is counted). Every new free account had its
+    // own "studio" bucket before; accounts with no studio now share ONE pool, so many sign-ups can't add up to the
+    // Helm-wide budget. Still fail-closed: a database error in the durable limiter refuses (checkLimits, _shared/limits.ts).
+    const capWait = await checkLimits(spendCaps({ uid: user.id, ip: clientIp(req), org: (prof as any)?.org_id, cc, home }));
     if (capWait) {
       const r = json({ error: "too many codes requested — try again later", retry_after: capWait }, 429);
       r.headers.set("Retry-After", String(capWait));

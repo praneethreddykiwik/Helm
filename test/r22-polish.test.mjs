@@ -62,9 +62,10 @@ await t('3 CSP report-to + Reporting-Endpoints on production policies only; verc
     const staging = rule.has && rule.has[0].value === 'helm-v01.vercel.app';
     assert.equal(/; report-to csp-endpoint(;|$)/.test(h.value), !staging, rule.source + (staging ? ' (staging)' : ''));
   }
-  const all = VJ.headers.find((r) => r.source === '/(.*)' && !r.has);
+  // R323: the base CSP + Reporting-Endpoints sit on the documents-only rule (DOC_SOURCE), not the asset-wide catch-all
+  const all = VJ.headers.find((r) => !r.has && r.source.startsWith('/((?!') && r.headers.some((h) => h.key === 'Content-Security-Policy'));
   const re = all.headers.find((h) => h.key === 'Reporting-Endpoints');
-  assert.ok(re, 'catch-all has Reporting-Endpoints');
+  assert.ok(re, 'documents rule has Reporting-Endpoints');
   assert.equal(re.value, 'csp-endpoint="' + URI + '"');
   const HDR = read('public/_headers');
   assert.equal((HDR.match(/^\s+Reporting-Endpoints: /gm) || []).length, 1);

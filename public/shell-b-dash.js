@@ -194,7 +194,8 @@
   /* LA-29: listName - an untitled quote reads "Untitled event" instead of repeating its code beside the code chip */
   function qName(q) { try { var H = window.HelmEventName; if (H && H.listName) return H.listName(q); if (H && H.displayName) { var x = H.displayName(q); if (x) return x; } } catch (e) {} var c = q.client || {}; return q.title || c.name || q.code || "Untitled"; }
   var crewLinks = false;   // R305: a crew login can't open the event page - its run-sheet instead
-  function evHref(id) { return (crewLinks ? "runsheet.html?id=" : "event.html?id=") + encodeURIComponent(id); }
+  var crewRunsheet = true; // E2E-1226: ... and a worker (or a crew role with Run-sheet switched off) can't open that either
+  function evHref(id) { if (crewLinks && !crewRunsheet) return "#mytasksSection"; return (crewLinks ? "runsheet.html?id=" : "event.html?id=") + encodeURIComponent(id); }
   /* la-1018: shared lead rules (the sidebar badge in shell-b.js uses the same HelmLeadRules.uncontacted).
      uncontacted = still in "New" and not turned into a quote; converted = linked to a quote, or marked won / converted. */
   function uncontacted(l) { try { var R = window.HelmLeadRules; if (R && typeof R.uncontacted === "function") return R.uncontacted(l); } catch (e) {}
@@ -896,6 +897,7 @@
     var MONEY = ["admin", "manager", "planner", "sales"], TASK = ["crew", "worker", "supervisor", "operations", "quality"];
     var isMoney = !authOn() || MONEY.indexOf(role) >= 0, isTask = TASK.indexOf(role) >= 0;
     var isCrew = role === "crew" || role === "worker"; crewLinks = isCrew;
+    if (isCrew) crewRunsheet = await canView("runsheet");   // E2E-1226: links go to their own task list when it is false
     var perms = await Promise.all([canView("quotes"), canView("leads"), canEdit("leads"), canEdit("quotes"),
       (role === "admin" || role === "manager" || !authOn()) ? canView("audit") : Promise.resolve(false), canView("calendar")]);
     var vQuotes = perms[0] && !signedOut, vLeads = perms[1] && !signedOut, eLeads = perms[2] && !signedOut, eQuotes = perms[3], vAudit = perms[4] && !signedOut && authOn();
@@ -1310,7 +1312,10 @@
       if (nextT) m.appendChild(el("p", "hd-shift-task", "Next task: " + (nextT.title || "Task") + (nextT.status ? " (" + nextT.status + ")" : "")));
       tk.appendChild(m);
       var id = nextEv ? nextEv.id : nextT.quote_id;
-      if (id) { var go = link("runsheet.html?id=" + encodeURIComponent(id), "hd-btn hd-primary hd-sm", "Open");   /* crew-1020: crew can't open event.html */ go.appendChild(icon(IC.arrow)); tk.appendChild(go); }
+      /* crew-1020: crew can't open event.html; E2E-1226: a worker can't open the run-sheet either ("No access") - their own
+         task list on this page instead, and no button at all when there is no task to show there */
+      if (id && crewRunsheet) { var go = link("runsheet.html?id=" + encodeURIComponent(id), "hd-btn hd-primary hd-sm", "Open"); go.appendChild(icon(IC.arrow)); tk.appendChild(go); }
+      else if (nextT) { var mine = link("#mytasksSection", "hd-btn hd-primary hd-sm", "My tasks"); mine.appendChild(icon(IC.arrow)); tk.appendChild(mine); }
       b.appendChild(tk);
       var stats = el("div", "hd-mini");
       [["Today", tc.today], ["Overdue", tc.overdue], ["Blocked", tc.blocked], ["Done", tc.completed]].forEach(function (x) {

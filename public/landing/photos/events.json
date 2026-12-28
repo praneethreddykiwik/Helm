@@ -1,7 +1,7 @@
 [
   {
-    "src": "/landing/events/wedding.webp",
-    "small": "/landing/events/wedding-800.webp",
+    "src": "/landing/photos/wedding.webp",
+    "small": "/landing/photos/wedding-800.webp",
     "alt": "Outdoor wedding at sunset: a marigold and white-rose mandap with draped curtains, string lights overhead and guests at candlelit round tables on the lawn",
     "caption": "Sunset mandap on the lawn",
     "type": "Wedding",
@@ -9,8 +9,8 @@
     "height": 1067
   },
   {
-    "src": "/landing/events/engagement.webp",
-    "small": "/landing/events/engagement-800.webp",
+    "src": "/landing/photos/engagement.webp",
+    "small": "/landing/photos/engagement-800.webp",
     "alt": "Engagement stage in a ballroom: the couple on a cream sofa under a white orchid arch, crystal chandeliers and guests seated among candles",
     "caption": "Ring ceremony stage",
     "type": "Engagement",
@@ -18,8 +18,8 @@
     "height": 1067
   },
   {
-    "src": "/landing/events/mehendi-2.webp",
-    "small": "/landing/events/mehendi-2-800.webp",
+    "src": "/landing/photos/mehendi-2.webp",
+    "small": "/landing/photos/mehendi-2-800.webp",
     "alt": "Daytime mehendi garden with marigold strings, pastel parasols, floor cushions and artists applying henna to guests in yellow and green outfits",
     "caption": "Marigold mehendi garden",
     "type": "Mehendi",
@@ -27,8 +27,8 @@
     "height": 1067
   },
   {
-    "src": "/landing/events/sangeet-2.webp",
-    "small": "/landing/events/sangeet-2-800.webp",
+    "src": "/landing/photos/sangeet-2.webp",
+    "small": "/landing/photos/sangeet-2-800.webp",
     "alt": "Sangeet night under white and green drapes: guests dancing in front of a stage with a live band and emerald LED panels, lounge seating with white florals",
     "caption": "Sangeet dance night",
     "type": "Sangeet",
@@ -36,8 +36,8 @@
     "height": 1067
   },
   {
-    "src": "/landing/events/product-launch.webp",
-    "small": "/landing/events/product-launch-800.webp",
+    "src": "/landing/photos/product-launch.webp",
+    "small": "/landing/photos/product-launch-800.webp",
     "alt": "Product launch: a product on a white plinth under spotlights in front of a wide green-and-white LED wall, with an audience in rows",
     "caption": "Product launch stage",
     "type": "Corporate",
@@ -45,8 +45,8 @@
     "height": 901
   },
   {
-    "src": "/landing/events/corporate-gala-2.webp",
-    "small": "/landing/events/corporate-gala-2-800.webp",
+    "src": "/landing/photos/corporate-gala-2.webp",
+    "small": "/landing/photos/corporate-gala-2-800.webp",
     "alt": "Corporate gala in a chandeliered ballroom: round tables with white florals and green napkins facing a stage with an emerald LED screen and a lectern",
     "caption": "Awards gala dinner",
     "type": "Gala",
@@ -54,8 +54,8 @@
     "height": 1067
   },
   {
-    "src": "/landing/events/birthday.webp",
-    "small": "/landing/events/birthday-800.webp",
+    "src": "/landing/photos/birthday.webp",
+    "small": "/landing/photos/birthday-800.webp",
     "alt": "Kids' birthday party in pastel mint and peach: a balloon arch, giraffe and elephant figures, a tiered cake and children playing between tables",
     "caption": "Jungle-theme first birthday",
     "type": "Birthday",
@@ -63,8 +63,8 @@
     "height": 1067
   },
   {
-    "src": "/landing/events/event-setup.webp",
-    "small": "/landing/events/event-setup-800.webp",
+    "src": "/landing/photos/event-setup.webp",
+    "small": "/landing/photos/event-setup-800.webp",
     "alt": "Event setup in progress: a planner checks the seating plan on a tablet while crew arrange gold chairs, florals and stage lighting",
     "caption": "Setup day with the crew",
     "type": "Behind the scenes",

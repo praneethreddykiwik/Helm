@@ -125,7 +125,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { errTag, sentryOnce } from "../_shared/cors.ts";
 import { isDocument } from "../_shared/email-from-text.mjs";
-import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/limits.ts";
+import { BodyTooLarge, clientIp, durableLimits, rateLimitAll, readBodyCapped } from "../_shared/limits.ts";
 import { absoluteLink } from "./deeplink.js";
 import { FOLLOWUP_KINDS, FOLLOWUP_REASON, FOLLOWUP_REPLY_TO, placeFooter, trialReminderEmail, trialRetentionEmail, RETENTION_NOTICE_KINDS, RETENTION_TX_REASON } from "./trial-reminders.mjs";
 import { inviteSiteMessage } from "./invite-site.mjs";
@@ -428,11 +428,16 @@ Deno.serve(async (req) => {
       return json({ status: "dormant" });
     }
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-    const wait = await checkLimits([["comms:ip:" + clientIp(req), 30, 60_000]]);
+    // E2E-1226 EDGE-05: the cheap in-memory limit first (no database write), the shared secret next (constant-time),
+    // and the durable (rate_hit) limit only for a caller that holds the secret
+    const limits: Array<[string, number, number]> = [["comms:ip:" + clientIp(req), 30, 60_000]];
+    const wait = await rateLimitAll(limits);
     if (wait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(wait) } });
     await readBodyCapped(req);
     const ok = await secretMatches(req.headers.get("x-helm-cron-secret") || "", Deno.env.get("HELM_COMMS_SECRET") || "");
     if (!ok) return json({ error: "unauthorized" }, 401);
+    const dWait = await durableLimits(limits);
+    if (dWait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(dWait) } });
 
     const batch = Math.min(100, Math.max(1, Number(Deno.env.get("COMMS_BATCH")) || 25));
     // R168: overall soft time budget (100 s, matching wa-template-worker). Checked BETWEEN messages (each lane's

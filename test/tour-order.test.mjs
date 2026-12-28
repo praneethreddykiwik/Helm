@@ -84,7 +84,7 @@ t('the generic shell tour (pages without their own steps) also goes sidebar firs
   const blk = SHELL.slice(SHELL.indexOf('var SHELL_TOUR = ['), SHELL.indexOf('];', SHELL.indexOf('var SHELL_TOUR = [')));
   const ks = [...blk.matchAll(/sel: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ks, ["[data-tour='pin']", '#hbRail .hb-group:not(.hb-fav)', '.hb-recent .htr-btn', "[data-tour='theme']", "[data-tour='account']",
-    "[data-tour='search']", "[data-tour='tour-top']", "[data-tour='bell']", "[data-tour='new']"]);   // R154e: the "?" (help + Suggestion box) sits between search and the bell
+    "[data-tour='search']", "[data-tour='tour-top']", "[data-tour='bell']", "[data-tour='invite']", "[data-tour='new']"]);   // R154e: the "?" (help + Suggestion box) sits between search and the bell
 });
 
 t('per-page steps follow each toolbar left to right, then the content below', () => {
@@ -223,7 +223,7 @@ t('an off-screen target is scrolled into view and the card stays hidden until it
   assert.equal(far.scrolled, 1, 'scrollIntoView before highlighting');
   assert.match(SRC, /root\.classList\.toggle\("htour-moving", moving\)/);
   assert.match(SRC, /\.htour\.htour-moving \.tip,\.htour\.htour-moving \.arrow\{opacity:0;pointer-events:none\}/);
-  assert.match(SRC, /const reveal = \(\) => \{ if \(!root \|\| seq !== placeSeq\) return; position\(\); root\.classList\.remove\("htour-moving"\); \};/);
+  assert.match(SRC, /const reveal = \(\) => \{\s*if \(!root \|\| seq !== placeSeq\) return; position\(\);[\s\S]{0,320}?root\.classList\.remove\("htour-moving"\);\s*\};/);
 });
 
 /* ---- popover never covers its target, stays on screen ---- */

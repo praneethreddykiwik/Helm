@@ -144,8 +144,13 @@ t('login: a link-derived session is dropped on any refusal and on already:true',
 // ---- edge/send-phone-code + edge/send-whatsapp -----------------------------------------
 t('send-phone-code: global / per-country / per-studio daily caps + confirmed account', () => {
   const s = r('supabase/functions/send-phone-code/index.ts');
-  for (const k of ['"pv:global:all"', '"pv:cc:" + cc', '"pv:org:" + orgKey', 'PHONE_CODE_ALLOWED_CC', 'email_confirmed_at']) assert.ok(s.includes(k), k);
-  assert.ok(s.indexOf('"pv:global:all"') < s.indexOf('admin.rpc("phone_verify_request"'), 'caps before a code is minted');
+  // E2E-1226 EDGE-01: + per account / per network / no-studio pool, narrowest first and the Helm-wide budget LAST (spendCaps)
+  for (const k of ['"pv:global:all"', '"pv:cc:" + o.cc', '"pv:org:" + org', '"pv:userday:" + o.uid', '"pv:ipday:" + o.ip', '"pv:nostudio:all"', 'PHONE_CODE_ALLOWED_CC', 'email_confirmed_at']) assert.ok(s.includes(k), k);
+  const caps = s.slice(s.indexOf('export function spendCaps('), s.indexOf('const SENDER = senderConfig('));
+  const at = (k) => caps.indexOf(k);
+  assert.ok(at('"pv:userday:"') > 0 && at('"pv:userday:"') < at('"pv:ipday:"') && at('"pv:ipday:"') < at('"pv:org:"')
+    && at('"pv:org:"') < at('"pv:cc:"') && at('"pv:cc:"') < at('"pv:global:all"'), 'narrowest cap first, Helm-wide last');
+  assert.ok(s.indexOf('await checkLimits(spendCaps(') > 0 && s.indexOf('await checkLimits(spendCaps(') < s.indexOf('admin.rpc("phone_verify_request"'), 'caps before a code is minted');
 });
 t('send-whatsapp: opt-out, unpaid opt-in, distinct-recipient caps, plain-text params', () => {
   const s = r('supabase/functions/send-whatsapp/index.ts');

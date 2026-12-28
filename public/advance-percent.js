@@ -60,7 +60,8 @@
     function form() {
       var f = el("form", "adv-form"); f.setAttribute("novalidate", "");
       function fld(cls, label, input, id) { var w = el("div", "psch-fld " + cls), l = el("label", "psch-sel-lbl", label); input.id = id; l.htmlFor = id; w.appendChild(l); w.appendChild(input); f.appendChild(w); return input; }
-      var p = el("input", "psch-in"); p.type = "number"; p.min = "0"; p.max = "100"; p.step = "0.01"; p.inputMode = "decimal"; p.value = String(words(data).pct); fld("adv-n", "New advance %", p, "adv_new_pct");
+      // R324: a typed 150 is refused with its message - never saved as 100 (the number guard leaves this box to the form check)
+      var p = el("input", "psch-in"); p.type = "number"; p.min = "0"; p.max = "100"; p.step = "0.01"; p.inputMode = "decimal"; p.setAttribute("data-no-clamp", ""); p.value = String(words(data).pct); fld("adv-n", "New advance %", p, "adv_new_pct");
       var r = el("input", "psch-in"); r.type = "text"; r.maxLength = 300; r.placeholder = "e.g. Agreed with the client on the phone"; fld("", "Reason", r, "adv_reason");
       var s = el("button", "btn primary", "Save"); s.type = "submit"; var c = el("button", "btn", "Cancel"); c.type = "button";
       var err = el("p", "psch-err"); err.setAttribute("role", "alert"); err.hidden = true;

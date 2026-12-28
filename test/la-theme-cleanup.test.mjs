@@ -5,6 +5,7 @@
 //  28 stageLabel()/sourceLabel() everywhere · 29 "Untitled event" when the title is the code · 34 CRM full history
 //  9-11 currency labels follow the studio / quote currency
 import assert from 'node:assert/strict';
+import { skipBrowser } from './_need-browser.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
@@ -205,7 +206,7 @@ await t('privacy: masking swaps the text for •••• (kept in memory) and r
 });
 let pw = null; try { pw = await import('playwright'); } catch (e) {}
 let br = null; if (pw) { try { br = await pw.chromium.launch(); } catch (e) { br = null; } }
-if (!br) console.log('  - headless privacy check skipped (no playwright browser)');
+if (!br) skipBrowser('la-theme-cleanup', 'headless privacy check skipped (no playwright browser)');
 else await t('privacy (headless): hidden amounts are not in the page text; a re-render while hidden is kept; show restores', async () => {
   const pg = await br.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
   await pg.setContent('<html><body><div id="a">Total ₹1,20,000</div><p id="b">The quote is worth ₹50,000 and due soon</p><span id="c" data-money><b>AED 4,000</b></span><div><input id="amt" type="number" value="500"></div><div id="e">Guests 120</div><div id="f">₹9,000</div></body></html>');

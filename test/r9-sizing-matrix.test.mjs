@@ -158,11 +158,12 @@ assert.match(flow, /HelmSizing\.quoteChairs\(cl, pr, null\)/);
 assert.match(flow, /chairsManual=HelmSizing\.isChairsManual\(cl,pr\)/);
 assert.match(quotes, /event-sizing\.js\?v=5/);
 assert.match(quotes, /HelmSizing\.quoteChairs\(cl,pr,seats\)/);
-assert.match(quotes, /pricing = \{ \.\.\.p, computed:t, total:t\.total, client, chairsManual, otherAuto: prevPr\.otherAuto, supplier: prevPr\.supplier \}/);
+assert.match(quotes, /pricing = \{ \.\.\.p, computed:t, total:t\.total, client, chairsManual, otherAuto, supplier: prevPr\.supplier,/);
 // builder: Custom Event dialog re-reads the quote on every open; writes chairs back; ?gen never beats saved guests
 assert.match(bjs, /if\(!wasOpen\) _ceFresh=true;/);
 assert.match(bjs, /if\(currentQuoteId && !none\) fill\('c_chairs', quoteChairsNow\(\)\)/);
-assert.match(bjs, /\$\('#c_chairs'\)\.addEventListener\('change',\(\)=>\{ const v=\$\('#c_chairs'\)\.value; if\(v!=='' && \+v>=1 && currentQuoteId && !RO && !quoteHasNoChairs\(\)\) setQuoteChairs\(v\); \}\);/);
+  // R324: only a number a person typed (never one filled in from the guests, nor a correction) and never one over Max chairs
+  assert.match(bjs, /\$\('#c_chairs'\)\.addEventListener\('change',\(e\)=>\{ const v=\$\('#c_chairs'\)\.value; if\(!\(e && e\.isTrusted\) \|\| !ceChairsManual\) return; if\(v!=='' && \+v>=1 && !\(\+v>CAPS\.chairs\) && currentQuoteId && !RO && !quoteHasNoChairs\(\)\) setQuoteChairs\(v\); \}\);/);
 assert.match(bjs, /ceAutoFill\(\); if\(!quoteHasNoChairs\(\)\) resetQuoteChairs\(\);/);
 assert.match(bjs, /if\(guests && PRICING\.guests==null\)\{ PRICING\.guests=guests;/);
 assert.match(bjs, /renderPrice\(\); syncChairsPanel\(\); \}catch\(e\)\{\}   \/\/ R9/);

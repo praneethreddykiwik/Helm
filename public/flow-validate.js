@@ -9,6 +9,9 @@
    paint(doc, result, shown) puts the messages UNDER the fields (createElement +
    textContent only, no innerHTML). `shown` = ids the user has left / tried to
    save, so a field is never flagged red before the user reached it.
+   R324: guests / plates / chairs / hall take the studio's limits (Settings > Floor plan prices & limits, through
+   BPStore.limits and flow.html limRule): o.max = the studio's limit, o.over = its sentence, o.keep = the number the
+   quote already holds (kept even over a limit lowered later). With no limit passed, Helm's own ceilings as before.
    ========================================================================= */
 (function (root) {
   "use strict";
@@ -79,8 +82,12 @@
   }
 
   // ---- numbers: plain digits only (no e-notation / letters); integer counts or 2-dp money
+  // R324 (CC-02): flow.html vals() hands a number box the browser can't read (1,00,000 typed in Safari / Firefox, a letter
+  // O) over as BAD - never as an empty box, which an optional field would quietly save as "nothing"
+  var BAD = "#bad";
   function num(raw, o) {
     o = o || {}; var L = o.label || "Value";
+    if (raw === BAD) return { ok: false, error: L + " must be a plain number \u2014 no commas, spaces or letters (e.g. 1000)." };
     var s = str(raw).trim().replace(/[,\s]/g, "");
     if (!s) return o.required ? { ok: false, error: L + " is required." } : { ok: true, value: null };
     if (/^-/.test(s)) return { ok: false, error: L + " can't be negative." };
@@ -93,9 +100,23 @@
     if (o.max != null && n > o.max) return { ok: false, error: L + " can be at most " + fmt(o.max) + "." };
     return { ok: true, value: n };
   }
-  function count(raw, o) { o = o || {}; return num(raw, { label: o.label, required: o.required, integer: true, min: o.min == null ? 0 : o.min, max: o.max == null ? GUESTS_MAX : o.max }); }
+  // R324: o.max = the studio's limit for this box (never above Helm's GUESTS_MAX), o.over = the sentence for a NEW number
+  // over it, o.keep = the number this quote already had: accepted even over a limit lowered later (zero data loss; never
+  // above GUESTS_MAX) -> { ok: true, value, kept: true }. No o.max = Helm's own 1,00,000, as before.
+  function capped(r, o, ceil) {
+    if (!r.ok || r.value == null) return r;
+    var m = Math.floor(Number(o.max)), lim = o.max == null || !(m >= 1) ? ceil : Math.min(ceil, m);
+    if (r.value <= lim) return r;
+    // o.keep: one number or a list (flow.html: the box's own saved number + what Helm works out from a kept guest count)
+    var ks = Array.isArray(o.keep) ? o.keep : [o.keep];
+    if (r.value <= ceil && ks.some(function (k) { return k != null && String(k).trim() !== "" && r.value === Number(k); })) return { ok: true, value: r.value, kept: true };
+    return { ok: false, error: o.over || ((o.label || "Value") + " can be at most " + fmt(lim) + (o.unit || "") + ".") };
+  }
+  function count(raw, o) { o = o || {}; return capped(num(raw, { label: o.label, required: o.required, integer: true, min: o.min == null ? 0 : o.min }), o, GUESTS_MAX); }
   function money(raw, o) { o = o || {}; return num(raw, { label: o.label || "Amount", required: o.required, dp: 2, min: 0, max: o.max == null ? MONEY_MAX : o.max }); }
-  function guests(raw) { return count(raw, { label: "Guests", min: 1, max: GUESTS_MAX }); }
+  function guests(raw, o) { o = o || {}; return count(raw, { label: "Guests", min: 1, max: o.max, keep: o.keep, over: o.over }); }
+  // R324: a hall length / breadth within the studio's Max hall (20 .. 2,000 ft; o.max / o.keep / o.over as count())
+  function hall(raw, o) { o = o || {}; return capped(num(raw, { label: o.label, dp: 1, min: HALL_MIN }), { label: o.label, max: o.max, keep: o.keep, over: o.over, unit: " ft" }, HALL_MAX); }
 
   // R305: the currency of the quote on screen (flow.html syncCurLabels). Lakh / crore words and grouping are for rupees only.
   var CUR = { code: "INR", symbol: "₹", locale: "en-IN" };
@@ -183,7 +204,8 @@
     put(r, "c_type", eventType(v.c_type));
     put(r, "c_date", eventDate(v.c_date, { today: ctx.today, original: ctx.originalDate, rejected: ctx.rejectedDate }));
     put(r, "c_city", text(v.c_city, { label: "City", max: 60, letters: true, noEmoji: true }));
-    var g = put(r, "c_guests", guests(v.c_guests));
+    var g = put(r, "c_guests", guests(v.c_guests, ctx.guests));
+    if (g.kept && ctx.guests && ctx.guests.kept) r.warnings.c_guests = ctx.guests.kept;   // R324: kept as saved - a note, never an error
     var b = put(r, "d_bmax", budget(v.d_bmax));
     if (b.ok && g.ok) { var w = budgetWarning(b.value, g.value); if (w) r.warnings.d_bmax = w; }
     return done(r);
@@ -237,19 +259,26 @@
     else if (rep) r.errors.pr_scope = "“" + rep + "” is listed twice.";
     return done(r);
   }
-  // ---- step 7 Layout: hall size, both or neither
-  function layout(v) {
-    var r = blank();
-    var a = put(r, "g_len", num(v.g_len, { label: "Hall length", dp: 1, min: HALL_MIN, max: HALL_MAX }));
-    var b = put(r, "g_wid", num(v.g_wid, { label: "Hall breadth", dp: 1, min: HALL_MIN, max: HALL_MAX }));
+  // ---- step 7 Layout: hall size, both or neither. R324: ctx.len / ctx.wid = { max, keep, over, kept } - the studio's Max hall
+  function layout(v, ctx) {
+    ctx = ctx || {}; var r = blank();
+    var lr = function (o, rule) { if (rule) { o.max = rule.max; o.keep = rule.keep; o.over = rule.over; } return o; };
+    var a = put(r, "g_len", hall(v.g_len, lr({ label: "Hall length" }, ctx.len)));
+    var b = put(r, "g_wid", hall(v.g_wid, lr({ label: "Hall breadth" }, ctx.wid)));
+    if (a.kept && ctx.len && ctx.len.kept) r.warnings.g_len = ctx.len.kept;
+    if (b.kept && ctx.wid && ctx.wid.kept) r.warnings.g_wid = ctx.wid.kept;
     if (a.ok && b.ok && (a.value == null) !== (b.value == null)) r.errors[a.value == null ? "g_len" : "g_wid"] = "Enter both the hall length and breadth (or leave both empty).";
     return done(r);
   }
   // ---- step 8 Quotation quantities / amounts (discount has its own checks on the page)
   function quote(v, ctx) {
     ctx = ctx || {}; var r = blank();
-    put(r, "q_chairs", count(v.q_chairs, { label: "Chairs", min: 0 }));
-    put(r, "q_guests", count(v.q_guests, { label: "Plates", min: 0 }));
+    // R324: ctx.chairs / ctx.plates = { max, keep, over, kept } - the studio's Max chairs / Max plates (flow.html limRule)
+    var lim = function (o, rule) { if (rule) { o.max = rule.max; o.keep = rule.keep; o.over = rule.over; } return o; };
+    var c = put(r, "q_chairs", count(v.q_chairs, lim({ label: "Chairs", min: 0 }, ctx.chairs)));
+    var p = put(r, "q_guests", count(v.q_guests, lim({ label: "Plates", min: 0 }, ctx.plates)));
+    if (c.kept && ctx.chairs && ctx.chairs.kept) r.warnings.q_chairs = ctx.chairs.kept;
+    if (p.kept && ctx.plates && ctx.plates.kept) r.warnings.q_guests = ctx.plates.kept;
     put(r, "q_other", money(v.q_other, { label: "Décor / setup" }));
     put(r, "q_coupon", text(v.q_coupon, { label: "Coupon code", max: 40 }));
     if (ctx.pkgNoPrice) r.errors.q_platePrice = "“" + ctx.pkgNoPrice + "” has no price set — set it in Settings › Menus.";
@@ -308,7 +337,7 @@
   var api = {
     GUESTS_MAX: GUESTS_MAX, BUDGET_MAX: BUDGET_MAX, HALL_MIN: HALL_MIN, HALL_MAX: HALL_MAX, CONTENT: CONTENT,
     clean: clean, norm: norm, tzFor: tzFor, todayIn: todayIn, addYears: addYears, realDay: realDay, prettyDay: prettyDay,
-    text: text, notes: notes, clientName: clientName, eventType: eventType, email: email, num: num, count: count, money: money, guests: guests,
+    text: text, notes: notes, clientName: clientName, eventType: eventType, email: email, num: num, count: count, money: money, guests: guests, hall: hall, BAD: BAD,
     parseAmount: parseAmount, setCurrency: setCurrency, budgetExample: budgetExample, cash: cash, fmt: fmt, words: words, budget: budget, budgetWarning: budgetWarning, eventDate: eventDate, meetingDate: meetingDate,
     client: client, discovery: discovery, requirement: requirement, venue: venue, menu: menu, proposal: proposal, scopeLines: scopeLines,
     layout: layout, quote: quote, hasContent: hasContent, setMsg: setMsg, paint: paint, first: first,
