@@ -38,7 +38,8 @@ t('gen-csp --check fails on an inline event handler', () => {
   mkdirSync(join(tmp, 'scripts')); mkdirSync(join(tmp, 'public'));
   cpSync(join(ROOT, 'scripts', 'gen-csp.mjs'), join(tmp, 'scripts', 'gen-csp.mjs'));
   cpSync(join(ROOT, 'scripts', 'csp-hashes.cjs'), join(tmp, 'scripts', 'csp-hashes.cjs'));
-  writeFileSync(join(tmp, 'vercel.json'), JSON.stringify({ headers: [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: "script-src 'self'" }] }] }));
+  // R323: the base policy lives on the documents-only rule (a /(.*) CSP is refused by gen-csp now)
+  writeFileSync(join(tmp, 'vercel.json'), JSON.stringify({ headers: [{ source: require(join(ROOT, 'scripts', 'csp-hashes.cjs')).DOC_SOURCE, headers: [{ key: 'Content-Security-Policy', value: "script-src 'self'" }] }] }));
   writeFileSync(join(tmp, 'public', '_headers'), "/*\n  Content-Security-Policy: script-src 'self'\n");
   writeFileSync(join(tmp, 'public', 'a.html'), '<button onclick="x()">x</button><script>ok()</script>');
   let failed = false;

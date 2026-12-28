@@ -162,6 +162,8 @@ async function openBuilder(viewport, opts) {
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push(e.message)); page.on('dialog', (d) => d.dismiss().catch(() => {}));
   await page.goto(BASE + '/builder.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof applyLayout === 'function' && typeof renderAll === 'function' && typeof window.__load3D === 'function', null, { timeout: 30000 });
+  await page.evaluate(() => window.__load3D());   // R317: builder.html loads the 3D bundle on first use
   await page.waitForFunction(() => typeof applyLayout === 'function' && typeof renderAll === 'function' && window.HelmWalkthrough && window.HelmWalkthrough._ui && window.__helm3D, null, { timeout: 30000 });
   await page.waitForTimeout(1200);
   if (!/builder/.test(page.url())) throw new Error('not on the builder: ' + page.url());

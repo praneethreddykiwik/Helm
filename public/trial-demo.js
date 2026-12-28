@@ -402,6 +402,34 @@
     if (bad.length) out += (out ? " " : "") + (bad.length === 1 ? "1 invite could not be sent:" : bad.length + " invites could not be sent:");
     return out;
   }
+  // R318 (trialV2): the new free-trial helpers are on (config.js: staging / previews / localhost; off on helm.events)
+  function v2() { return !!(global.HELM_FEATURES && global.HELM_FEATURES.trialV2 === true); }
+  // R318 (pure, unit-tested): which sample floor plan the "Your first 3 minutes" step opens. layouts = trialFacts().layouts
+  // ([{id, eventType, title}], booked events first); types = the event types the owner ticked at sign-up
+  // (studio_account.event_types: wedding, reception, engagement, birthday, corporate, product_launch, conference,
+  // political, concert, festival, other). The first sample whose event type matches the first ticked type that has a
+  // sample wins; nothing matches / nothing ticked -> the first sample; no samples -> null (the step offers the dashboard).
+  const SAMPLE_KEY = { wedding: "wedding", reception: "wedding", engagement: "engagement", birthday: "birthday", corporate: "corporate",
+    product_launch: "corporate", conference: "corporate", political: "political", concert: "concert", festival: "festival" };
+  function pickSample(layouts, types) {
+    const list = (Array.isArray(layouts) ? layouts : []).filter((l) => l && typeof l.id === "string" && l.id);
+    if (!list.length) return null;
+    const keys = (Array.isArray(types) ? types : []).map((t) => SAMPLE_KEY[String(t || "").toLowerCase()]).filter(Boolean);
+    for (let i = 0; i < keys.length; i++) {
+      const hit = list.find((l) => String(l.eventType || "").toLowerCase().indexOf(keys[i]) >= 0);
+      if (hit) return { id: hit.id, eventType: hit.eventType || "", title: hit.title || "", matched: true };
+    }
+    return { id: list[0].id, eventType: list[0].eventType || "", title: list[0].title || "", matched: false };
+  }
+  // R318 (pure): the builder link for a sample floor plan, opened straight in 3D (builder.js ?mode=3d)
+  function sampleHref(id) { return id && /^[0-9a-f-]{36}$/i.test(String(id)) ? "builder.html?quote=" + encodeURIComponent(id) + "&mode=3d" : null; }
+  // R318 (pure): the primary button's words - "Open the sample wedding in 3D" (a known type) / "Open a sample event in 3D"
+  function sampleLabel(p) {
+    const t = p && String(p.eventType || "").trim().toLowerCase();
+    if (!(t && /^[a-z][a-z \-]{1,30}$/.test(t))) return "Open a sample event in 3D";
+    // a kind of event that is not a noun on its own ("corporate") reads as "the sample corporate event"
+    return "Open the sample " + t + (/(wedding|engagement|birthday|sangeet|reception|party|launch|conference|concert|festival|rally|gala|housewarming|event)$/.test(t) ? "" : " event") + " in 3D";
+  }
   // hold the tour back until the welcome is done (dashboard awaits welcomeDecision() before its tour)
   const onDash = /(^|\/)dashboard(\.html)?$/.test((global.location && global.location.pathname) || "");
   let welcomeOn = false, welcomeT = null, decided = null, plan = null;
@@ -696,12 +724,30 @@
       try { fc.input.focus(); } catch (e) {}
       return fc.input;
     }
+    // R321 (inviteIcons): a round person-plus badge at the top of the invite step (the shared shell icon set; none -> nothing)
+    function inviteBadge() {
+      const I = window.HelmIcons;
+      if (!(window.HELM_FEATURES && window.HELM_FEATURES.inviteIcons === true) || !I || typeof I.el !== "function") return null;
+      const svg = I.el("userPlus", "td-ib-svg"); if (!svg) return null;
+      if (!inviteBadge.css && typeof window.__helmAdoptCss === "function") {
+        inviteBadge.css = true;
+        window.__helmAdoptCss(document, ".td-ib{width:52px;height:52px;margin:0 0 10px;border-radius:16px;display:grid;place-items:center;"
+          + "background:#fff;border:1px solid var(--line,#e8e3db);color:var(--ink,#1b1930);animation:tdIbPop .5s cubic-bezier(.3,1.6,.5,1) both}"
+          + "html body .td-ib .td-ib-svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}"
+          + "@keyframes tdIbPop{from{transform:scale(.6);opacity:0}}@media (prefers-reduced-motion:reduce){.td-ib{animation:none}}");
+      }
+      const b = el("div", "td-ib"); b.setAttribute("aria-hidden", "true"); b.appendChild(svg); return b;
+    }
     // prefill: [{ email, role }] - "Try again" brings back only the invites that failed
     function step2(prefill) {
-      step.textContent = "Step " + total + " of " + total + " (optional)"; h.textContent = "Invite your team (up to 2)";
+      step.textContent = "Step " + total + " of " + total + " (optional)";
+      h.textContent = v2() ? "Invite up to 2 people to explore with you" : "Invite your team (up to 2)";
       s.empty(body); s.empty(row);
       showErr("");
-      body.appendChild(el("p", null, "Your free trial includes you + 2 people. They get an email with a join link. You can also do this later in Settings → Users & invites."));
+      try { const bd = inviteBadge(); if (bd) body.appendChild(bd); } catch (e) {}   // R321 (inviteIcons): person-plus line icon
+      body.appendChild(el("p", null, v2()
+        ? "Helm works best with your team. Your free trial includes you + 2 people: each gets an e-mail with a join link (open invitations count toward the 2). You can also do this later in Settings → Users & invites."
+        : "Your free trial includes you + 2 people. They get an email with a join link. You can also do this later in Settings → Users & invites."));
       const roles = (st.auth && st.auth.admin && st.auth.admin.roles) ? st.auth.admin.roles().filter((r) => r !== "client") : ["manager", "planner", "sales"];
       const lines = [];
       for (let n = 1; n <= 2; n++) {
@@ -715,7 +761,7 @@
         if (pre && pre.email) { e.input.value = pre.email; if (roles.indexOf(pre.role) >= 0) sel.value = pre.role; }
         lines.push({ e: e.input, r: sel });
       }
-      const skip = btn("Skip", "btn", () => finishWelcome(dlg));
+      const skip = btn(v2() ? "I’ll do it later" : "Skip", "btn", () => afterInvite());
       row.appendChild(skip);
       // round 19: visible progress per e-mail, then a clear result list ("Invites sent to …" / per-e-mail errors)
       const prog = el("p", "td-prog"); prog.setAttribute("role", "status"); prog.setAttribute("aria-live", "polite"); prog.hidden = true;
@@ -758,11 +804,46 @@
         body.appendChild(ul);
         if (okRows.length && !mailed) body.appendChild(el("p", "td-hint", "The invitations are saved, but we couldn't confirm their e-mails were sent. If they don't arrive in 10 minutes, re-send them or copy each link in Settings → Users & invites."));
         if (bad.length) row.appendChild(btn("Try again", "btn", () => step2(bad.map((r) => ({ email: r.email, role: r.roleKey })))));
-        const fin = btn(okRows.length ? "Continue to your studio" : "Skip for now", "btn primary", () => finishWelcome(dlg));
+        const fin = btn(okRows.length ? (v2() ? "Continue" : "Continue to your studio") : "Skip for now", "btn primary", () => afterInvite());
         row.appendChild(fin);
         if (okRows.length) toast(mailed ? (okRows.length === 1 ? "Invite sent." : "Invites sent.") : "Invites saved.");
         try { fin.focus(); } catch (e) {}
       }
+    }
+    // R318 (trialV2): after the invite step, one more screen - "Your first 3 minutes" - before the dashboard
+    function afterInvite() { if (v2()) stepFirstWin(); else finishWelcome(dlg); }
+    // R318: the quickest "first win" - open a sample floor plan (the studio's own kind of event when it has one) in 3D.
+    // The welcome is marked finished on the server as this screen opens (closing the tab here does not show the welcome
+    // again). Opening / moving things in a sample uses none of the trial's 2 new quotes. Nothing is sent anywhere.
+    function stepFirstWin() {
+      s.empty(s.extra); s.empty(body); s.empty(row); showErr("");
+      step.textContent = "Last step"; h.textContent = "Your first 3 minutes";
+      body.appendChild(el("p", null, "Your sample studio is ready. The quickest way to see what Helm does: open a sample event’s floor plan and turn it around in 3D."));
+      body.appendChild(el("p", "td-hint", "Looking around and moving things in the sample events is free - it does not use your 2 new quotes."));
+      // saved before any navigation (the 3D button waits for it, at most 4 s - like finishWelcome does)
+      let doneP = Promise.resolve();
+      try { if (st.trialOrg && st.trialOrg.welcomeDone) doneP = Promise.resolve(st.trialOrg.welcomeDone()).catch(() => {}); } catch (e) {}
+      const later = btn("Show me the dashboard first", "btn", () => finishWelcome(dlg));
+      const go = btn("Finding a sample event…", "btn primary", () => {
+        const href = go.getAttribute("data-href");
+        if (!href) { finishWelcome(dlg); return; }
+        go.disabled = true; later.disabled = true; go.setAttribute("aria-busy", "true");
+        lsSet(WKEY, null); lsSet("bp_tour_autorun", null); lsSet("bp_force_tour", "1");   // the dashboard tour runs when they come back
+        try { const A = st.auth; if (A && A.markTrialStep) A.markTrialStep("builder").catch(() => {}); } catch (e) {}
+        Promise.race([doneP, new Promise((r) => setTimeout(r, 4000))]).then(() => { finishDlg(dlg); global.location.assign(href); });
+      });
+      go.disabled = true;
+      row.appendChild(later); row.appendChild(go);
+      const facts = st.gettingStarted && st.gettingStarted.trialFacts ? Promise.resolve(st.gettingStarted.trialFacts()).catch(() => null) : Promise.resolve(null);
+      const acct = st.subscription && st.subscription.account ? Promise.resolve(st.subscription.account()).catch(() => null) : Promise.resolve(null);
+      Promise.all([facts, acct]).then((r) => {
+        const p = pickSample(r[0] && r[0].layouts, r[1] && r[1].event_types), href = p ? sampleHref(p.id) : null;
+        if (!go.isConnected) return;
+        if (!href) { go.textContent = "Go to my dashboard"; go.removeAttribute("data-href"); go.disabled = false; later.hidden = true; try { go.focus(); } catch (e) {} return; }
+        go.setAttribute("data-href", href); go.textContent = sampleLabel(p); go.disabled = false;
+        try { go.focus(); } catch (e) {}
+      });
+      try { later.focus(); } catch (e) {}
     }
     keepOpen(dlg);   // finish or skip, never lost by Esc
     const first = withTerms ? stepTerms() : null;
@@ -770,7 +851,7 @@
     if (!withTerms) stepName();
   }
 
-  global.HelmTrialDemo = { inviteProgress: inviteProgress, inviteMailOk: inviteMailOk, inviteSummary: inviteSummary, welcomeDue: welcomeDue, welcomeShow: welcomeShow, welcomeDecision: welcomeDecision, termsPlan: termsPlan, termsGate: termsGate, inviteRows: inviteRows, view: view, trialOn: trialOn, openSwitch: openSwitch, startFresh: startFresh, countLines: countLines, nextAfterFresh: nextAfterFresh, mount: mount,
+  global.HelmTrialDemo = { pickSample: pickSample, sampleHref: sampleHref, sampleLabel: sampleLabel, inviteProgress: inviteProgress, inviteMailOk: inviteMailOk, inviteSummary: inviteSummary, welcomeDue: welcomeDue, welcomeShow: welcomeShow, welcomeDecision: welcomeDecision, termsPlan: termsPlan, termsGate: termsGate, inviteRows: inviteRows, view: view, trialOn: trialOn, openSwitch: openSwitch, startFresh: startFresh, countLines: countLines, nextAfterFresh: nextAfterFresh, mount: mount,
     get welcomeOn() { return welcomeOn; } };
   if (doc) { if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", mount); else mount(); }
 })(typeof window !== "undefined" ? window : globalThis);

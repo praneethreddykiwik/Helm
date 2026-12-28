@@ -99,6 +99,13 @@
   .alert{border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin:0 0 16px;border:1px solid}
   .alert.err{background:#fdecec;color:#b42318;border-color:#f5c6c6}
   .alert.info{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}
+  /* R322: "Before you choose" (upgrade-sheet.js) */
+  .uk{margin:0 0 18px}.uk h2{margin:0 0 10px}
+  .uk-row{display:grid;grid-template-columns:150px 1fr;gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
+  .uk-row b{font-size:13.5px}.uk-row p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+  .uk-pick{font-weight:600}
+  .uk-status{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--accent-soft,#e3f4ed);color:var(--ink);font-size:14px;font-weight:600}
+  @media (max-width:600px){.uk-row{grid-template-columns:1fr}}
   .alert.ok{background:#e7f6ee;color:#0f7a43;border-color:#b6e3ca}
   html[data-theme="dark"] .alert.err{background:#3a1414;color:#fecaca;border-color:#7f1d1d}
   html[data-theme="dark"] .alert.info{background:#2a2110;color:#fde68a;border-color:#6b4f12}
@@ -139,6 +146,8 @@
       <p id="coLead">Pick the plan that fits your studio. You'll see exactly what you pay — tax included — before anything is charged. You can change plans later.</p>
     </div>
     <div class="alert err" id="coErr" role="alert" hidden></div>
+    <!-- R322 (upgradeSheet): a free-trial studio's "Before you choose" - what you keep, a suggested plan, its request status -->
+    <section class="card uk" id="coKeep" aria-labelledby="ukH" hidden></section>
     <!-- r22: a studio made with "Pay now" / "Contact sales" opens after its first payment (0159) - said plainly -->
     <div class="alert info" id="coPendingNote" role="status" hidden>Your studio is ready and waiting for its first payment. Choose <b>Pay now</b> on a plan to pay online, or by UPI / bank transfer &mdash; your studio opens as soon as the payment is confirmed.</div>
     <form id="coForm" novalidate>
@@ -264,13 +273,14 @@
     </div>
   </dialog>
 <script src="/console-warning.js?v=1"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=449"></script>
 <script src="captcha.js?v=2"></script>
+<script src="upgrade-sheet.js?v=1"></script>
 <script src="/plan-cards.js?v=5"></script>
 <script src="trial-upgrade.js?v=4"></script>
-<script src="checkout.js?v=17"></script>
+<script src="checkout.js?v=18"></script>
 </body>
 </html>

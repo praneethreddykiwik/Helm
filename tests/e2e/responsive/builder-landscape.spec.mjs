@@ -159,6 +159,8 @@ test.describe('@responsive builder on a phone held sideways (local, no sign-in)'
           await page.screenshot({ path: join(dir, `${name}-${shot}.png`) });
         };
         await page.evaluate(() => document.getElementById('customBtn').click());
+        // R317: layout-wizard.js loads on this first click (builder.js lazyWizard), so wait for its dialog before the check
+        await page.waitForFunction(() => !!document.querySelector('.lw-modal:not([hidden])'), null, { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(400);
         const customSel = await page.evaluate(() => { const lw = document.querySelector('.lw-modal:not([hidden])'); if (lw) return '.lw-modal:not([hidden])'; return '#customModal'; });
         await checkDialog(customSel, 'dialog-create-layout');
@@ -169,6 +171,8 @@ test.describe('@responsive builder on a phone held sideways (local, no sign-in)'
         await checkDialog('#loadModal', 'dialog-open');
         await page.evaluate(() => { document.getElementById('loadModal').hidden = true; });
         await page.evaluate(() => document.querySelector('#viewSeg [data-v="render"]').click());   // opens the dialog only - "Create photo" is never pressed
+        // R317: the photo files load on this first click (photo-render-boot.js), so wait for them before the check
+        await page.waitForFunction(() => !!window.HelmPhotoRenderUI, null, { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(600);
         if (await page.locator('#photoModal').isVisible()) {
           await checkDialog('#photoModal', 'dialog-photo-render');

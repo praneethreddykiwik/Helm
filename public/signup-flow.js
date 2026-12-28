@@ -153,7 +153,14 @@
     return pay ? "Prices are before GST. Pay now shows the exact amount, tax included, before anything is charged. While online payment is being switched on you pay by UPI or bank transfer and your studio opens as soon as our team confirms the payment."
       : "Prices are before GST. Our team confirms the exact amount, tax included, before anything is charged. Nothing is paid on this page.";
   }
-  var api = { currencyNote: currencyNote, KEY: KEY, step1Copy: step1Copy, payGate: payGate, payOn: payOn, planName: planName, TERMS_KEY: TERMS_KEY, EVENT_TYPES: EVENT_TYPES, TEAM_SIZES: TEAM_SIZES, intentFrom: intentFrom, slugify: slugify,
+  // R320 (pure, unit-tested): which of the 3 short "Your studio" screens an error belongs to (0 = none)
+  function spPageOf(errors) {
+    var e = errors && typeof errors === "object" ? errors : {};
+    if (e.name) return 1;
+    if (e.country || e.state || e.city) return 2;
+    return 0;
+  }
+  var api = { spPageOf: spPageOf, currencyNote: currencyNote, KEY: KEY, step1Copy: step1Copy, payGate: payGate, payOn: payOn, planName: planName, TERMS_KEY: TERMS_KEY, EVENT_TYPES: EVENT_TYPES, TEAM_SIZES: TEAM_SIZES, intentFrom: intentFrom, slugify: slugify,
     detailsCheck: detailsCheck, agreedEarlier: agreedEarlier, adultEarlier: adultEarlier, onSignupPath: onSignupPath, firstRun: firstRun, checkoutHref: checkoutHref, startError: startError, mode: mode };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (!global || !global.document) return;
@@ -286,10 +293,100 @@
       teamSize: ($("#ob_team") || {}).value || "", eventTypes: types };
     ssSet(DETAILS_KEY, JSON.stringify(Object.assign({}, prev || {}, d, extra || {})));
   }
+  // ---- R320 (HELM_FEATURES.signupSteps): "Your studio" as 3 short screens - 1 the name, 2 where you work, 3 your
+  // events + team size (Skip). The same fields, checks and save as before: the screens only show part of the form at a
+  // time (login.html CSS: #onboardForm[data-page] + data-sp), and Continue on the 3rd screen is the old Continue.
+  function shortOn() { return !!(global.HELM_FEATURES && global.HELM_FEATURES.signupSteps === true); }
+  var SP = { on: false, page: 1, built: false, orig: null };
+  var SP_COPY = { 1: ["Name your studio", null], 2: ["Where do you work?", "Used for tax (GST needs your state). We fill it in for you later - you won't be asked again."],
+    3: ["Tell us about your events", "We use this to choose your first sample event. Both are optional - change them any time."] };
+  function spBuild() {
+    var f = $("#onboardForm"); if (!f || SP.built) return;
+    SP.built = true; SP.on = true;
+    SP.orig = { step: ($("#onboardForm .su-step") || {}).textContent || "", title: ($("#obTitle") || {}).textContent || "", sub: ($("#obSub") || {}).textContent || "" };
+    var mark = function (n, v) { if (n) n.setAttribute("data-sp", String(v)); };
+    mark($("#obHint"), 1); mark(doc.querySelector('label[for="ob_name"]'), 1); mark($("#ob_name"), 1); mark($("#ob_name_err"), 1); mark($("#ob_slug_l"), 1);
+    mark(f.querySelector(".ob-loc"), 2); var le = $("#ob_loc_err"); mark(le, 2);
+    if (le && le.nextElementSibling && le.nextElementSibling.classList.contains("hint")) mark(le.nextElementSibling, 0);   // said in the screen's own line
+    var types = f.querySelector("fieldset.types"); mark(types, 3); mark($("#obTermsRow"), 3);
+    // team size: tap-to-pick chips that set the (now hidden) dropdown, so everything else reads it as before
+    var sel = $("#ob_team"); mark(doc.querySelector('label[for="ob_team"]'), 0); mark(sel, 0);
+    var fs = el("fieldset", "types sp-team"); fs.setAttribute("data-sp", "3");
+    var lg = el("legend", null, "Team size "); lg.appendChild(el("span", "opt", "(optional)")); fs.appendChild(lg);
+    var box = el("div", "chips"); box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", "Team size");
+    [["", "Not sure"]].concat(TEAM_SIZES).forEach(function (t) {   // "Not sure" = no team size (the old "Choose (optional)")
+      var lab = el("label", "chip"), r = el("input"); r.type = "radio"; r.name = "sp_team"; r.value = t[0];
+      r.addEventListener("change", function () { if (!r.checked || !sel) return; sel.value = t[0]; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+      lab.appendChild(r); lab.appendChild(el("span", null, t[1])); box.appendChild(lab);
+    });
+    fs.appendChild(box);
+    if (types) types.parentNode.insertBefore(fs, types.nextSibling);
+    var stepP = $("#onboardForm .su-step");
+    if (stepP) { var dots = el("div", "sp-dots"); dots.setAttribute("aria-hidden", "true"); for (var k = 0; k < 3; k++) dots.appendChild(el("i")); stepP.parentNode.insertBefore(dots, stepP.nextSibling); }
+    var sub = $("#ob_submit");
+    if (sub) {
+      var row = el("div", "sp-row"); sub.parentNode.insertBefore(row, sub);
+      var back = el("button", "linkbtn", "\u2190 Back"); back.type = "button"; back.id = "sp_back";
+      back.addEventListener("click", function () { spGo(SP.page - 1); });
+      var skip = el("button", "linkbtn", "Skip for now"); skip.type = "button"; skip.id = "sp_skip";
+      skip.addEventListener("click", function () { if (f.requestSubmit) f.requestSubmit(sub); else sub.click(); });
+      row.appendChild(back); row.appendChild(sub); row.appendChild(skip);
+    }
+  }
+  function spGo(n, focusEl) {
+    var f = $("#onboardForm"); if (!f || !SP.on) return;
+    n = Math.max(1, Math.min(3, Number(n) || 1)); SP.page = n;
+    f.setAttribute("data-page", String(n));
+    var stepP = $("#onboardForm .su-step"); if (stepP) stepP.textContent = SP.orig.step + " \u00b7 " + n + " of 3";
+    var c = SP_COPY[n], t = $("#obTitle"), s = $("#obSub");
+    if (t) t.textContent = c && c[0] ? c[0] : SP.orig.title;
+    if (s) s.textContent = c && c[1] ? c[1] : SP.orig.sub;
+    Array.prototype.forEach.call(doc.querySelectorAll("#onboardForm .sp-dots i"), function (d, i) { d.classList.toggle("on", i < n); });
+    var sub = $("#ob_submit"); if (sub) sub.textContent = n < 3 ? "Next \u2192" : "Continue \u2192";
+    var back = $("#sp_back"); if (back) back.hidden = n === 1;
+    var skip = $("#sp_skip"); if (skip) skip.hidden = n !== 3;
+    if (n === 3) { var v = ($("#ob_team") || {}).value || ""; Array.prototype.forEach.call(doc.querySelectorAll('#onboardForm input[name="sp_team"]'), function (r) { r.checked = r.value === v; }); }
+    f.classList.remove("sp-page"); void f.offsetWidth; f.classList.add("sp-page");
+    setTimeout(function () {
+      var first = focusEl || null;
+      if (first) { try { first.focus(); } catch (e) {} return; }
+      if (n === 1) first = $("#ob_name");
+      else if (n === 2) { var cc = ($("#ob_country") || {}).value || "IN"; var stEl = cc === "IN" ? $("#ob_state") : $("#ob_state_t"); first = stEl && !stEl.value ? stEl : !($("#ob_city") || {}).value ? $("#ob_city") : $("#ob_country"); }
+      else first = doc.querySelector('#onboardForm input[name="sp_team"]:checked') || doc.querySelector('#onboardForm input[name="sp_team"]');
+      try { if (first) first.focus(); } catch (e) {}
+    }, 40);
+  }
+  // Next on screens 1 and 2: check only that screen's answers (the full check runs on the last screen, as before)
+  function spNext() {
+    var v = readDetails(), e = v.errors;
+    if (SP.page === 1) {
+      var ferr = $("#ob_name_err"); if (ferr) { ferr.textContent = e.name || ""; ferr.hidden = !e.name; }
+      if (e.name) { var nm = $("#ob_name"); if (nm) nm.focus(); return; }
+    } else {
+      var lerr = $("#ob_loc_err"), lmsg = e.country || e.state || e.city || "";
+      if (lerr) { lerr.textContent = lmsg; lerr.hidden = !lmsg; }
+      if (lmsg) { var fo = e.country ? $("#ob_country") : e.state ? (($("#ob_country") || {}).value === "IN" ? $("#ob_state") : $("#ob_state_t")) : $("#ob_city"); if (fo) fo.focus(); return; }
+    }
+    spGo(SP.page + 1);
+  }
+  // R320: the password is typed once - the hidden "Confirm password" box always holds the same password, so every
+  // existing check (strength, match, the server's) runs exactly as before
+  function pwOnce() {
+    // the head script already marks /signup on staging (su-pw1, so the box never flashes); the switch decides
+    if (!shortOn()) { doc.documentElement.classList.remove("su-pw1"); return; }
+    doc.documentElement.classList.add("su-pw1");
+    var pw = $("#pw"), pw2 = $("#pw2"); if (!pw || !pw2) return;
+    var row = $("#pw2Row");
+    var sync = function () { if (row && row.hidden) return;   // sign-up only: sign-in never fills the new-password box
+      if (pw2.value !== pw.value) { pw2.value = pw.value; try { pw2.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} } };
+    pw.addEventListener("input", sync); pw.addEventListener("change", sync);
+    var lf = $("#loginForm"); if (lf) lf.addEventListener("submit", sync, true);
+  }
   var draftWired = false;
   // called by login.html showOnboarding()
   async function showStudio() {
     fillStudioForm(); restoreDetails(); slugSoon();
+    if (shortOn()) { spBuild(); spGo(1); }
     var f = $("#onboardForm");
     if (f && !draftWired) { draftWired = true; f.addEventListener("input", function () { draftSave({ at4: false }); }); f.addEventListener("change", function () { draftSave({ at4: false }); }); }
     await termsCheck();
@@ -301,12 +398,15 @@
   }
   async function submitStudio() {
     var B = S(), err = $("#obErr"); err.hidden = true;
+    if (SP.on && SP.page < 3) { spNext(); return; }   // R320: screens 1 and 2 of "Your studio"
     var v = readDetails();
+    var spBack = SP.on && !v.ok ? (spPageOf(v.errors) || 3) : 0;   // R320: an answer left on an earlier screen - go back to it
     var ferr = $("#ob_name_err"); if (ferr) { ferr.textContent = v.errors.name || ""; ferr.hidden = !v.errors.name; }
     var lerr = $("#ob_loc_err"), lmsg = v.errors.country || v.errors.state || v.errors.city || "";
     if (lerr) { lerr.textContent = lmsg; lerr.hidden = !lmsg; }
     if (!v.ok) {
       var f = v.errors.name ? $("#ob_name") : v.errors.country ? $("#ob_country") : v.errors.state ? ($("#ob_country").value === "IN" ? $("#ob_state") : $("#ob_state_t")) : $("#ob_city");
+      if (spBack) { spGo(spBack, f); return; }
       if (f) f.focus(); return;
     }
     if (!st.termsOk) {
@@ -494,7 +594,9 @@
     var sdt = $("#sdTrial"); if (sdt) sdt.addEventListener("click", function () { go("trial", currentPlan(), sdt); });
     var sds = $("#sdSetup"); if (sds) sds.setAttribute("data-label", sds.textContent);
     var sds = $("#sdSetup"); if (sds) sds.addEventListener("click", function () { go("setup", currentPlan(), sds); });
+    pwOnce();
     var back = $("#stBack"); if (back) back.addEventListener("click", function () { doc.body.classList.remove("su-wide"); ctx.showView("#onboardForm");
+      if (SP.on) spGo(3);   // R320: back from "How to start" lands on the last studio screen
       try { var d0 = JSON.parse(ssGet(DETAILS_KEY) || "null"); if (d0) { d0.at4 = false; ssSet(DETAILS_KEY, JSON.stringify(d0)); } } catch (e) {} });
   }
 

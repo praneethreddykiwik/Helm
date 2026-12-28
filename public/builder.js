@@ -33,6 +33,15 @@ const WORLD = { w: 200, h: 140 };            // floor size in feet
 // Capacity ceilings, loaded from Settings (config.getPricing). Defaults keep the
 // builder from being asked to render absurd counts (which used to freeze the app).
 let CAPS = { guests:20000, chairs:20000, plates:20000, tables:2000, bars:200, trucks:200, booths:1000, rest:200, exits:200, hall:1000 };
+// R324 (D4, zero data loss): the guest / plate / chair / hall numbers the open quote holds. Over a limit lowered later such a
+// number is KEPT (accepted, never cut or refused); only a NEW number over the studio's limit is refused or capped.
+let QUOTE_KEPT = {};
+function keptOk(kind, n){ const k=QUOTE_KEPT&&QUOTE_KEPT[kind], top=(kind==='hallLen'||kind==='hallWid')?2000:100000;
+  return k!=null && k!=='' && isFinite(+n) && +n===+k && +n<=top; }
+// what the quote holds NOW: read again after every save / re-read, so a number the quote no longer holds is never "kept"
+function refreshQuoteKept(){ const cl=currentClient||{}, num=(v)=>(v==null||v===''||!isFinite(+v))?null:+v;
+  QUOTE_KEPT={ guests:num(cl.guests), plates:PRICING.guests!=null?+PRICING.guests:null, chairs:(()=>{ try{ return num(HelmSizing.quoteChairs(cl, currentPricing, null)); }catch(e){ return null; } })(),
+    hallLen:num(cl.hallLen), hallWid:num(cl.hallWid) }; }
 const FT_PER_M = 3.280839895;
 
 /* ---- category palette (reads live CSS vars so themes stay in sync) ---- */
@@ -439,9 +448,12 @@ function arrivalSeats(){
   let u=null; try{ u=new URLSearchParams(location.search); }catch(e){}
   // R10 hotfix: arriving from the flow, the URL carries the flow's current seats — fresher than a
   // half-loaded quote record — so it wins; otherwise the saved quote seats, then 70% of guests.
+  // R324 (CC-04): never more seats than the studio's Max chairs - the floor drawn on arrival; nothing is saved by it (a bigger
+  // saved number stays on the quote and the panel offers "Use layout count")
+  const cap=+CAPS.chairs||0, top=(n)=>cap>0&&n>cap?cap:n;
   const fromFlow = u && u.get('from')==='flow' && u.get('chairs');
-  if(fromFlow) return genTargetSeats(u.get('chairs'), null, u.get('guests')) || quoteChairsNow();
-  return genTargetSeats(saved, u&&u.get('chairs'), u&&u.get('guests')) || quoteChairsNow();
+  if(fromFlow) return top(genTargetSeats(u.get('chairs'), null, u.get('guests')) || quoteChairsNow());
+  return top(genTargetSeats(saved, u&&u.get('chairs'), u&&u.get('guests')) || quoteChairsNow());
 }
 function quoteChairsNow(){
   const lay=layoutChairCount();
@@ -451,7 +463,10 @@ function quoteChairsNow(){
   return c==null ? lay : c;
 }
 function syncChairsPanel(){
-  const inp=$('#bChairs'); if(inp && document.activeElement!==inp) inp.value=quoteChairsNow();
+  // R324: a chairs number the quote holds over a lowered Max chairs is kept (its tooltip says so); a NEW one over it is capped
+  // with the one sentence (typedCap) - the box opts out of the number-box guard's silent cut (data-no-clamp)
+  const inp=$('#bChairs'); if(inp && document.activeElement!==inp){ inp.value=quoteChairsNow();
+    let tt=''; if(+inp.value>+CAPS.chairs){ try{ tt=BPStore.limits.keptMsg('chairs', +inp.value, +CAPS.chairs); }catch(e){} } inp.title=tt; }
   const box=$('#bChairsNote'); if(!box || !window.HelmSizing) return;
   const n=HelmSizing.layoutChairsNote(quoteChairsNow(), layoutChairCount());
   box.hidden=!n || RO; if(n){ $('#bChairsNoteTxt').textContent=n.text; box.dataset.n=String(n.n); }
@@ -464,11 +479,15 @@ async function resetQuoteChairs(){
   renderPrice(); syncChairsPanel(); syncQuotePricing();
 }
 // R305: a number TYPED in the right panel keeps the same studio limit as the Create layout windows (Settings > limits)
-function typedCap(n, max){ if(!(max>0) || !(n>max)) return n; toast('Maximum is '+Number(max).toLocaleString('en-IN')+'.'); return max; }
+// R324: kind = guests / plates / chairs -> the one sentence every screen shows (BPStore.limits.msg); object limits keep "Maximum is N."
+function typedCap(n, max, kind){ if(!(max>0) || !(n>max)) return n;
+  let m='Maximum is '+Number(max).toLocaleString('en-IN')+'.'; if(kind){ try{ m=BPStore.limits.msg(kind, max); }catch(e){} }
+  toast(m); return max; }
 async function setQuoteChairs(n, fromLayout){
   if(RO) return;
   n=Math.round(+n);
-  if(!fromLayout) n=typedCap(n, CAPS.chairs);      // a typed number only: the layout's own count is always allowed
+  if(!fromLayout && !keptOk('chairs', n)){ n=typedCap(n, CAPS.chairs, 'chairs');      // a typed number only (a kept one stays): the layout's own count is checked by its button
+    const ci=$('#bChairs'); if(ci && n>=0 && +ci.value!==n) ci.value=n; }               // the box shows the number that is saved (Enter keeps focus here)
   if(!(n>=0)){ toast('Enter the number of chairs, or 0 when the venue gives them.'); try{ syncChairsPanel(); const ci=$('#bChairs'); if(ci) ci.value=quoteChairsNow(); }catch(e){} return; }
   currentPricing=Object.assign({}, currentPricing||{}, { chairs:n, chairsManual:true });
   await persistSizing({ chairs:n, chairsManual:true }, true);
@@ -494,18 +513,27 @@ function buildMenuControls(){
     pkgs.map(p=>`<option value="${esc(p.id)}" ${p.id===PRICING.appliedPkgId?'selected':''}>${esc(p.name)}${hideAmt?'':' · '+inr(p.price_per_plate)+'/plate'}</option>`)).join('');
   box.innerHTML =
     `<label class="pfield">Menu package<select id="bPkg" ${CAN_CREATE && !RO?'':'disabled'}>${opts}</select></label>`+
-    `<label class="pfield">Guests / plates <input id="bGuests" type="number" min="0" value="${PRICING.guests!=null?PRICING.guests:''}" max="${+CAPS.guests||''}" ${RO?'disabled':''}></label>`+
-    `<label class="pfield">Chairs (priced) <input id="bChairs" type="number" min="0" max="${+CAPS.chairs||''}" ${RO?'disabled':''}></label>`+
+    `<label class="pfield">Guests / plates <input id="bGuests" type="number" min="0" value="${PRICING.guests!=null?PRICING.guests:''}" data-no-clamp max="${Math.max(+CAPS.guests||0, +PRICING.guests||0)||''}" ${RO?'disabled':''}></label>`+
+    `<label class="pfield">Chairs (priced) <input id="bChairs" type="number" min="0" data-no-clamp max="${Math.max(+CAPS.chairs||0, quoteChairsNow()||0)||''}" ${RO?'disabled':''}></label>`+
     `<p class="delta" id="bChairsNote" hidden><span id="bChairsNoteTxt"></span> <button type="button" class="tbtn" id="bChairsUse" ${RO?'disabled':''}>Use layout count</button></p>`+
     `<div class="delta" id="pkgDelta"></div>`;
   const bc=$('#bChairs'); if(bc) bc.addEventListener('change',()=>{ if(bc.value!=='') setQuoteChairs(bc.value); });
-  const bu=$('#bChairsUse'); if(bu) bu.addEventListener('click',()=>{ const n=+($('#bChairsNote').dataset.n||0); if(n) setQuoteChairs(n, true); });
+  // R324: the layout's own count is never saved as the quote's chairs over the studio's Max chairs (the layout itself stays as drawn)
+  const bu=$('#bChairsUse'); if(bu) bu.addEventListener('click',()=>{ const n=+($('#bChairsNote').dataset.n||0); if(!n) return;
+    if(n>+CAPS.chairs && !keptOk('chairs', n)){ let m='Maximum is '+Number(CAPS.chairs).toLocaleString('en-IN')+'.'; try{ m=BPStore.limits.msg('chairs', CAPS.chairs); }catch(e){} toast(m); return; }
+    setQuoteChairs(n, true); });
   syncChairsPanel();
   const sel=$('#bPkg'); if(sel) sel.addEventListener('change',onPickPackage);
   const g=$('#bGuests'); if(g){
-    g.addEventListener('input',()=>{ if(RO) return; PRICING.guests = g.value===''?null:Math.max(0,parseInt(g.value,10)||0); if(PRICING.guests>CAPS.guests) PRICING.guests=CAPS.guests; renderPrice(); });
+    // R324: this box sets the event's guest count AND the plates (persistGuests), so it follows the stricter Max guests (plates are
+    // never below guests). A number the quote holds over a lowered limit is kept (tooltip); a NEW number over it is capped with the
+    // one sentence (typedCap)
+    if(+PRICING.guests>+CAPS.guests){ try{ g.title=BPStore.limits.keptMsg('guests', +PRICING.guests, +CAPS.guests); }catch(e){} }
+    const setPlates=()=>{ PRICING.guests = g.value===''?null:Math.max(0,parseInt(g.value,10)||0); if(PRICING.guests>CAPS.guests && !keptOk('plates', PRICING.guests)) PRICING.guests=CAPS.guests; };
+    g.addEventListener('input',()=>{ if(RO) return; setPlates(); renderPrice(); });
     // persist on blur so the guest count isn't lost (kept on the quote's client, where the quote screen reads it)
-    g.addEventListener('change', ()=>{ const v=parseInt(g.value,10); if(v>0){ const c=typedCap(v, CAPS.guests); if(c!==v) g.value=c; } persistGuests(); });
+    // R324 (SM-04): the number saved is the one the box shows (it was the last typed one before a correction)
+    g.addEventListener('change', ()=>{ if(RO) return; const v=parseInt(g.value,10); if(v>0 && !keptOk('plates', v)){ const c=typedCap(v, CAPS.guests, 'guests'); if(c!==v) g.value=c; } setPlates(); g.title=''; persistGuests(); });
   }
 }
 // QA-B27 review: re-label the package options when "Hide amounts" is switched (shell-b-privacy.js toggles html.hb-priv-on)
@@ -552,7 +580,7 @@ async function persistSizing(patch, typed){
   if(!typed && patch && quoteHasNoChairs()){ patch=Object.assign({}, patch); delete patch.chairs; delete patch.chairsManual; }
   noteSizingBefore(patch);
   try{ currentClient = HelmSizing.merge(currentClient, patch);
-    await saveClientFields(c => HelmSizing.merge(c, patch)); }
+    await saveClientFields(c => HelmSizing.merge(c, patch)); refreshQuoteKept(); }
   catch(e){ /* non-fatal */ }
 }
 // R147 (R79 lost-update lock): the builder's client writes (guests / chairs / tables / hall size / venue) no longer write the
@@ -604,10 +632,12 @@ window.HelmBuilderVenue = {
 };
 async function persistGuests(){
   if(RO || !currentQuoteId || PRICING.guests==null) return;
+  // R324 (SM-02): 0 plates never makes the event's guest count 0 (and its chairs 0) - the plates price as 0 on their own
+  if(!(+PRICING.guests>=1)){ try{ renderPrice(); syncChairsPanel(); }catch(e){} syncQuotePricing(); return; }
   const gp = { guests: PRICING.guests };
   noteSizingBefore(gp);
   try{ currentClient = window.HelmSizing ? HelmSizing.merge(currentClient, gp) : Object.assign({}, currentClient, gp);
-    await saveClientFields(c => window.HelmSizing ? HelmSizing.merge(c, gp) : Object.assign(c, gp)); }
+    await saveClientFields(c => window.HelmSizing ? HelmSizing.merge(c, gp) : Object.assign(c, gp)); refreshQuoteKept(); }
   catch(e){ /* non-fatal */ }
   try{ renderPrice(); syncChairsPanel(); }catch(e){}   // R9: chairs follow guests only while not hand-set
   syncQuotePricing();
@@ -677,6 +707,7 @@ async function takeQuotePrice(latest){
     const pk=pkgFromQuoteName(PRICING.packages, name); PRICING.menuPackageName=pk?pk.name:name; PRICING.appliedPkgId=pk?pk.id:'';
     buildMenuControls(); }catch(_){ /* the package name is only shown; the price comes from the quote */ }
   await keepQuoteSizing(currentPricing);
+  refreshQuoteKept();   // R324: a teammate's numbers are the quote's own now
 }
 async function syncQuotePricingNow(opts){
   if(RO || !currentQuoteId) return false;
@@ -3692,7 +3723,11 @@ function runCustomGenerate(){
   const o=readCustomForm();
   // Enforce Settings capacity ceilings so generation stays fast and honest
   // even if a field wasn't blurred (the blur clamp hadn't run yet).
-  o.guests=clampCap(o.guests,CAPS.guests); o.chairs=clampCap(o.chairs,CAPS.chairs); o.tables=clampCap(o.tables,CAPS.tables);
+  if(!capsOk(o)) return;   // R324: guests / chairs / hall over the studio's limit -> said, nothing built (never lowered silently)
+  // R324 (D4): a number the quote already holds over the limit is KEPT on the quote (og); the floor is drawn within the limit
+  const og=Object.assign({}, o); o.guests=clampCap(o.guests,CAPS.guests); o.chairs=clampCap(o.chairs,CAPS.chairs);
+  if(o.guests!==og.guests || o.chairs!==og.chairs) toast('Seats are drawn within your studio\'s limit; the quote keeps its own numbers.');
+  o.tables=clampCap(o.tables,CAPS.tables);
   if(!chairsOk(o.chairs)) return;   // R9: 0 chairs is rejected (min 1), never a silent "natural seats" layout
   o.bars=clampCap(o.bars,CAPS.bars); o.trucks=clampCap(o.trucks,CAPS.trucks); o.booths=clampCap(o.booths,CAPS.booths);
   o.rest=clampCap(o.rest,CAPS.rest); o.exits=clampCap(o.exits,CAPS.exits);
@@ -3724,29 +3759,48 @@ function runCustomGenerate(){
     _ceHall=null;                                        // chosen: the new hall stays
     loadItems(v.items, 'Custom · '+v.name);
     // one headcount: the "Expected guests" from the generator also becomes the plates/guests for pricing
-    if(o.guests!=null){ PRICING.guests=o.guests; const g=$('#bGuests'); if(g) g.value=o.guests; }
-    persistSizing(sizingPatch(o)).then(()=>{ if(o.guests!=null) persistGuests(); });
+    if(og.guests!=null){ PRICING.guests=og.guests; const g=$('#bGuests'); if(g) g.value=og.guests; }
+    persistSizing(sizingPatch(og)).then(()=>{ if(og.guests!=null) persistGuests(); });   // R324: the quote's own numbers (a kept one stays)
     closeCustomModal();
     renderPrice();
     toast(v.name+' · '+v.counts.chairs+' chairs, '+v.counts.objects+' objects');
   }));
 }
 const clampCap=(v,max)=> (v==null?null:Math.min(v, max));
-// Show a live red "Maximum is N" note under each capped field, set its max to the
-// Settings value, and resize the floor the moment the hall size is typed.
+// R324: Generate / "Use with my numbers" refuse guests, chairs or a hall size over the studio's limit with the one sentence every
+// screen shows (they used to be lowered without a word, and "Use this layout" then saved the smaller head count on the quote)
+function capsOk(o){ const over=(v,cap,kind)=>v!=null && v>cap && !keptOk(kind, v);
+  const k=over(o.guests,CAPS.guests,'guests') ? 'guests' : (over(o.chairs,CAPS.chairs,'chairs') ? 'chairs'
+    : (over(o.len,CAPS.hall,'hallLen') ? 'len' : (over(o.wid,CAPS.hall,'hallWid') ? 'wid' : '')));
+  if(!k) return true;
+  try{ applyCapHints(); }catch(e){}
+  const kind=(k==='len'||k==='wid')?'hall':k, lb=k==='len'?'Hall length':k==='wid'?'Hall breadth':undefined;
+  let m='Maximum is '+Number(CAPS[kind]).toLocaleString('en-IN')+'.'; try{ m=BPStore.limits.msg(kind, CAPS[kind], lb); }catch(e){}
+  toast(m); const el=$('#c_'+k); if(el) try{ el.focus(); }catch(e){}
+  return false; }
+// Show a live red note under each capped field, set its max, and resize the floor the moment the hall size is typed.
+// R324: safe to run on every open of the window (listeners once; each check reads CAPS when it runs). Guests, chairs and the hall
+// say the one sentence every screen shows and are never cut by the number-box guard (data-no-clamp): a number over the studio's
+// limit is REFUSED (Generate says so). The other counts as before.
 function applyCapHints(){
   const map=[['c_guests','guests'],['c_chairs','chairs'],['c_tables','tables'],['c_bars','bars'],
     ['c_trucks','trucks'],['c_booths','booths'],['c_rest','rest'],['c_exits','exits'],['c_len','hall'],['c_wid','hall']];
-  map.forEach(([id,key])=>{ const el=$('#'+id); if(!el) return; const max=CAPS[key];
+  const LB={ c_len:'Hall length', c_wid:'Hall breadth' };
+  map.forEach(([id,key])=>{ const el=$('#'+id); if(!el) return; const max=CAPS[key], lim=key==='guests'||key==='chairs'||key==='hall';
     if(max!=null&&isFinite(max)) el.setAttribute('max', String(max));
+    if(lim) el.setAttribute('data-no-clamp','');
     let hint=el.parentNode&&el.parentNode.querySelector('.caphint');
     if(!hint && el.parentNode){ hint=document.createElement('small'); hint.className='caphint'; hint.hidden=true;
       hint.style.cssText='display:block;color:var(--danger,#c0362c);font-size:11px;font-weight:600;margin-top:3px';
       el.parentNode.appendChild(hint); }
-    const check=()=>{ if(!hint) return; const n=parseFloat(el.value);
-      const over=el.value!=='' && isFinite(n) && max!=null && n>max;
-      hint.hidden=!over; if(over) hint.textContent='Maximum is '+Number(max).toLocaleString('en-IN')+'.'; };
-    el.addEventListener('input',check); check();
+    const keptKind=key==='hall'?(id==='c_len'?'hallLen':'hallWid'):key;
+    const check=()=>{ if(!hint) return; const n=parseFloat(el.value), m=CAPS[key];
+      const over=el.value!=='' && isFinite(n) && m!=null && n>m && !(lim && keptOk(keptKind, n));
+      hint.hidden=!over; if(!over) return;
+      let t='Maximum is '+Number(m).toLocaleString('en-IN')+'.'; if(lim){ try{ t=BPStore.limits.msg(key, m, LB[id]); }catch(e){} } hint.textContent=t; };
+    el.__capCheck=check;
+    if(!el.dataset.capWired){ el.dataset.capWired='1'; el.addEventListener('input',()=>el.__capCheck&&el.__capCheck()); el.addEventListener('change',()=>el.__capCheck&&el.__capCheck()); }
+    check();
   });
   // Entering the hall length/breadth opens/resizes the floor immediately (on blur/Enter),
   // so the canvas reflects the dimensions before any layout is generated or chosen.
@@ -3758,8 +3812,10 @@ let _ceHall=null;
 const hallOnTrial=()=>!!_ceHall && (_ceHall.w!==WORLD.w || _ceHall.h!==WORLD.h);   // the classic dialog is open and its hall size is not chosen yet
 function openCustomModal(){ const wasOpen=!$('#customModal').hidden; $('#customModal').hidden=false;
   if(!wasOpen){ _ceHall={ w:WORLD.w, h:WORLD.h, venue:JSON.stringify(store.venue||{}) }; }   // R305: put back on close when no layout was chosen
-  if(!wasOpen) _ceFresh=true;   // R9: re-read the quote's sizing each time it opens (never mid-edit) $('#c_results').innerHTML=''; try{ applyCapHints(); }catch(e){}
+  if(!wasOpen) _ceFresh=true;   // R9: re-read the quote's sizing each time it opens (never mid-edit)
+  if(!wasOpen) $('#c_results').innerHTML='';   // R324 (SM-10): an earlier run's "Use this layout" cards (with that run's numbers) never come back
   try{ prefillCustomForm(); wireSizingForm(); renderRecommendations(); }catch(e){}
+  try{ applyCapHints(); }catch(e){}   // R324: after the prefill - a quote number over the studio's limit shows its red note at once
   // QA-B27: the venue picker re-reads the quote's venue on every open (the wizard's "Classic" button opens this
   // dialog without the #customBtn click the picker listens to, so the linked venue was never pre-selected)
   try{ if(!wasOpen && window.HelmVenuePicker && HelmVenuePicker.where==='builder') HelmVenuePicker.sync(); }catch(e){} }
@@ -3791,16 +3847,17 @@ function ceAutoFill(){
   const g=$('#c_guests').value===''?null:+$('#c_guests').value;
   if(!ceChairsManual){ const c=HelmSizing.defaultChairs(g); $('#c_chairs').value=c==null?'':c; }
   if(!ceTablesManual){ const tb=HelmSizing.defaultTables($('#c_chairs').value===''?null:+$('#c_chairs').value, +$('#c_spt').value||null); $('#c_tables').value=tb==null?'':tb; }
-  syncCeChairsUi(); renderRecommendations();
+  syncCeChairsUi(); renderRecommendations(); try{ applyCapHints(); }catch(e){}   // R324: the filled-in chairs get their note too
 }
 function wireSizingForm(){
   const m=$('#customModal'); if(!m || m.dataset.sizingWired) return; m.dataset.sizingWired='1';
-  $('#c_guests').addEventListener('input',ceAutoFill);
-  $('#c_spt').addEventListener('input',ceAutoFill);
-  $('#c_chairs').addEventListener('input',()=>{ ceChairsManual=$('#c_chairs').value!==''; ceAutoFill(); });
+  // R324 (SM-03 / C1-10): 'change' too - chairs and tables follow a guest count corrected without typing
+  ['input','change'].forEach(t=>{ $('#c_guests').addEventListener(t,ceAutoFill); $('#c_spt').addEventListener(t,ceAutoFill); });
+  $('#c_chairs').addEventListener('input',(e)=>{ if(e && e.isTrusted && !e.helmGuard) ceChairsManual=$('#c_chairs').value!==''; ceAutoFill(); });
   // R9: a chairs value typed here is the quote's chairs — write it back (quote + right panel #bChairs)
-  $('#c_chairs').addEventListener('change',()=>{ const v=$('#c_chairs').value; if(v!=='' && +v>=1 && currentQuoteId && !RO && !quoteHasNoChairs()) setQuoteChairs(v); });   // R10: 0 is rejected at generate time, never saved
-  $('#c_tables').addEventListener('input',()=>{ ceTablesManual=$('#c_tables').value!==''; renderRecommendations(); });
+  // R324: only a number a person typed (never one filled in from the guests, nor a correction) and never one over Max chairs
+  $('#c_chairs').addEventListener('change',(e)=>{ const v=$('#c_chairs').value; if(!(e && e.isTrusted) || !ceChairsManual) return; if(v!=='' && +v>=1 && !(+v>CAPS.chairs) && currentQuoteId && !RO && !quoteHasNoChairs()) setQuoteChairs(v); });   // R10: 0 is rejected at generate time, never saved
+  $('#c_tables').addEventListener('input',(e)=>{ if(e && e.isTrusted && !e.helmGuard) ceTablesManual=$('#c_tables').value!==''; renderRecommendations(); });
   ['c_len','c_wid'].forEach(id=>$('#'+id).addEventListener('input',renderRecommendations));
   $('#c_type').addEventListener('change',()=>{ $('#c_type').dataset.touched='1'; renderRecommendations(); });
   $('#c_chairsReset').addEventListener('click',e=>{ e.preventDefault(); ceChairsManual=false; ceAutoFill(); if(!quoteHasNoChairs()) resetQuoteChairs(); });
@@ -3828,7 +3885,8 @@ function renderRecommendations(){
 function applyRecommendation(rec){
   if(!rec) return;
   const o=Object.assign(readCustomForm(), rec.opts||{});
-  o.guests=clampCap(o.guests,CAPS.guests); o.chairs=clampCap(o.chairs,CAPS.chairs); o.tables=clampCap(o.tables,CAPS.tables);
+  if(!capsOk(o)) return;   // R324: refused with its note, never lowered
+  const og=Object.assign({}, o); o.guests=clampCap(o.guests,CAPS.guests); o.chairs=clampCap(o.chairs,CAPS.chairs); o.tables=clampCap(o.tables,CAPS.tables);   // R324 (D4): drawn within the limit, the quote keeps its own
   if(!chairsOk(o.chairs)) return;   // R9: 0 chairs is rejected (min 1), never a silent "natural seats" layout
   if(applyRoomFromForm(o)===false) return;
   sizeCanvas();
@@ -3837,8 +3895,8 @@ function applyRecommendation(rec){
   _ceHall=null;                                          // chosen: the new hall stays
   loadItems(v.items, 'Template · '+rec.label);
   { const w=seatFitWarning(o.chairs!=null?o.chairs:o.guests, v.counts.natural, v.counts.free, PRICING.eventType||o.type); if(w) BPUI.toast('⚠ '+w+' — all seats placed, packed tight.',{type:'err'}); }
-  if(o.guests!=null){ PRICING.guests=o.guests; const g=$('#bGuests'); if(g) g.value=o.guests; }
-  persistSizing(sizingPatch(o)).then(()=>{ if(o.guests!=null) persistGuests(); });
+  if(og.guests!=null){ PRICING.guests=og.guests; const g=$('#bGuests'); if(g) g.value=og.guests; }
+  persistSizing(sizingPatch(og)).then(()=>{ if(og.guests!=null) persistGuests(); });   // R324: the quote's own numbers (a kept one stays)
   closeCustomModal(); renderAll(); fitView(); renderPrice();
   toast(rec.label+' · '+v.counts.chairs+' chairs');
 }
@@ -4341,6 +4399,73 @@ const in3D=()=>!!(window.__helm3D && window.__helm3D.isActive && window.__helm3D
 $('#zoomIn').addEventListener('click',()=>{ if(in3D()) window.__zoom3D(1/1.25); else setZoom(store.view.zoom*1.2); });
 $('#zoomOut').addEventListener('click',()=>{ if(in3D()) window.__zoom3D(1.25); else setZoom(store.view.zoom/1.2); });
 $('#zoomFit').addEventListener('click',()=>{ if(in3D()) window.__zoom3D('fit'); else fitView(); });
+/* R317 (builder speed): the 3D bundle (dancers-3d.js + builder-3d.js, ~240 KB) loads on first use. builder.html keeps
+   their tags as inert <script ... type="text/plain" data-lazy3d> placeholders (never fetched). Until builder-3d.js has
+   run, a capture-phase click listener stands in for its #viewSeg listeners: a 3D / Render click lights its button at
+   once (busy cursor + the usual "Loading 3D…" toast), loads the bundle once and then replays the click, so builder-3d,
+   the photo dialog, fullscreen and the phone menu each see it exactly once. A 2D click (or Measure) during the
+   download puts the highlight back on 2D and drops the replay. A failed load shows the error toast, goes back to 2D and
+   the next click tries again. window.__load3D() loads it silently (client images, walkthrough, photo render). The 3D
+   Labels buttons are painted from the saved mode and __set3DLabels saves a choice until builder-3d.js takes over.
+   Pages without the placeholders (capture.html loads the bundle itself, try.html has its own lazy loader) get nothing new. */
+(function lazy3D(){
+  const pendingTags=()=>[...document.querySelectorAll('script[data-lazy3d]:not([data-done])')];
+  const root=document.documentElement;
+  let p=null, pending=null;
+  function ensure(o){
+    if(window.__helm3D) return Promise.resolve(true);
+    if(!p){
+      const tags=pendingTags();
+      if(!tags.length) return Promise.resolve(!!window.__helm3D);   // capture.html / try.html: loaded by the page itself
+      p=Promise.all(tags.map(t=>new Promise(res=>{
+        const s=document.createElement('script');
+        s.async=false;   // keeps dancers-3d -> builder-3d order
+        s.onload=()=>{ t.setAttribute('data-done',''); res(true); };
+        s.onerror=()=>{ s.remove(); res(false); };
+        s.src=(function(u){return /^(https?:)?\/\//.test(u)||u.charAt(0)==='/'?u:'/'+u;})(t.getAttribute('src'));
+        (document.head||root).appendChild(s);
+      }))).then(()=>{ const ok=!!window.__helm3D; if(!ok) p=null; return ok; });   // a failed load allows a retry
+      p.then(()=>root.classList.remove('b3d-loading'));
+    }
+    if(o && o.busy) root.classList.add('b3d-loading');
+    return p;
+  }
+  window.__load3D=ensure;
+  document.addEventListener('click',e=>{
+    if(window.__helm3D || !e.target || !e.target.closest) return;
+    const b=e.target.closest('#viewSeg [data-v]'); if(!b || !pendingTags().length) return;
+    const seg=b.closest('#viewSeg');
+    if(b.dataset.v==='2d'){
+      pending=null;
+      if(p){ seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); seg.querySelectorAll('[aria-busy]').forEach(x=>x.removeAttribute('aria-busy')); root.classList.remove('b3d-loading'); }
+      return;
+    }
+    e.preventDefault(); e.stopImmediatePropagation();
+    seg.querySelectorAll('button').forEach(x=>{ x.classList.toggle('on',x===b); x.removeAttribute('aria-busy'); });
+    b.setAttribute('aria-busy','true');
+    pending=b;
+    toast('Loading 3D…');   // same text builder-3d.js shows while three.js loads
+    ensure({ busy:true }).then(ok=>{
+      b.removeAttribute('aria-busy');
+      const t=pending; pending=null;
+      if(ok){ if(t) setTimeout(()=>t.click(),0); return; }
+      if(t){ seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==='2d'));
+        BPUI.toast('The 3D view couldn’t load (the 3D library is unreachable). Check your connection and try again — the 2D plan still works.',{type:'err'}); }
+    });
+  },true);
+  // The 3D Labels buttons (inside the hidden 3D stage) ship unpressed; builder-3d.js used to press the saved mode while
+  // the page loaded and walkthrough-boot.js reads that to word its "Labels on/off" button. Do the same before it mounts.
+  function labelsBeforeLoad(){
+    if(window.__helm3D || !pendingTags().length) return;
+    const paint=m=>document.querySelectorAll('#labels3d [data-l]').forEach(x=>{ const on=x.dataset.l===m; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false'); });
+    let m='names'; try{ const v=localStorage.getItem('bps.labels3d'); if(v==='none'||v==='numbers'||v==='names') m=v; }catch(_){}
+    try{ localStorage.setItem('bps.labels3d',m); }catch(_){}
+    paint(m);
+    if(!window.__set3DLabels) window.__set3DLabels=function(v){   // replaced by builder-3d.js's own when it loads
+      const k=window.HelmCaptureFrame.labelMode(v); try{ localStorage.setItem('bps.labels3d',k); }catch(_){} paint(k); };
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',labelsBeforeLoad); else labelsBeforeLoad();
+})();
 scrollEl.addEventListener('scroll',renderRulers,{passive:true});
 scrollEl.addEventListener('wheel',e=>{
   if(!(e.ctrlKey||e.metaKey))return;
@@ -4625,6 +4750,78 @@ function openTemplatePicker(){
   $('#tplModal').hidden=false;
 }
 function closeTemplatePicker(){ const m=$('#tplModal'); if(m) m.hidden=true; }
+/* R317 (builder speed): layout-wizard.js loads on first use. builder.html keeps its tag as an inert
+   <script type="text/plain" data-lazy-wizard> placeholder (never fetched). Until the wizard is mounted, this capture
+   listener stands in for the wizard's own one: it blocks the other #customBtn / #es_custom handlers exactly as the
+   wizard does, loads the file once (busy cursor meanwhile) and opens the wizard. A failed load opens the classic dialog
+   and the next click tries again. Pages without the placeholder (capture.html, try.html) get nothing new. */
+(function lazyWizard(){
+  // R317: looked up on first use - builder.js runs before the browser has read the placeholder further down builder.html
+  const tagOf=()=>document.querySelector('script[data-lazy-wizard]');
+  let p=null, busy=false;
+  const ready=()=>!!(window.HelmWizard && window.HelmWizard._ui && document.getElementById('wizModal'));
+  function ensure(){
+    if(window.HelmWizard && window.HelmWizard._ui) return Promise.resolve(true);
+    const tag=tagOf(); if(!tag) return Promise.resolve(!!window.HelmWizard);   // a page that loads the wizard itself
+    if(p) return p;
+    p=new Promise(res=>{
+      const s=document.createElement('script');
+      s.async=false;
+      s.onload=()=>res(!!(window.HelmWizard && window.HelmWizard._ui));
+      s.onerror=()=>{ s.remove(); p=null; res(false); };   // allow a retry
+      s.src=(function(u){return /^(https?:)?\/\//.test(u)||u.charAt(0)==='/'?u:'/'+u;})(tag.getAttribute('src'));
+      (document.head||document.documentElement).appendChild(s);
+    });
+    return p;
+  }
+  window.HelmLazyWizard={ ensure };
+  ['customBtn','es_custom'].forEach(id=>{
+    const b=document.getElementById(id); if(!b) return;
+    b.addEventListener('click',e=>{
+      if(ready() || !tagOf()) return;     // mounted, or a page that loads the wizard itself: the wizard's own listener handles it
+      e.stopImmediatePropagation();       // same blocking the wizard's listener does
+      if(busy) return; busy=true;
+      const root=document.documentElement; root.classList.add('lw-loading');
+      ensure().then(ok=>{
+        busy=false; root.classList.remove('lw-loading');
+        if(!ok){ if(typeof openCustomModal==='function') openCustomModal(); return; }
+        const go=()=>window.HelmWizard._ui.open({ currentTarget:b });
+        if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go,{ once:true }); else go();
+      });
+    },true);
+  });
+})();
+/* R317 (builder speed): capture-frame.js (3D badges / heights / legend, client-picture framing) loads on first use.
+   builder.html keeps its tag as an inert <script type="text/plain" data-lazy-capture-frame> placeholder (never fetched).
+   Until it runs, a stub answers labelMode only (builder-3d.js reads it once at load for the Labels buttons); every other
+   caller waits for the real file first: ensure3DLibs (every 3D build), window.__capture3D, clean planBlob exports and
+   the client-image capture. A failed load resolves false and the next call tries again. Pages without the placeholder
+   (capture.html, try.html) load the file themselves and get nothing new. */
+(function lazyCaptureFrame(){
+  // The placeholder sits AFTER builder.js in builder.html, so it is not parsed yet while this runs: install the stub
+  // whenever the real file has not run yet (capture.html / try.html load it after builder.js and it replaces the stub)
+  // and look the placeholder up on first use.
+  if(!window.HelmCaptureFrame) window.HelmCaptureFrame={ __stub:true,
+    labelMode(v){ v=String(v==null?'':v).toLowerCase(); return ['none','numbers','names'].indexOf(v)>=0 ? v : 'numbers'; } };   // = capture-frame.js labelMode
+  const ready=()=>!!(window.HelmCaptureFrame && !window.HelmCaptureFrame.__stub);
+  let p=null;
+  function ensure(){
+    if(ready()) return Promise.resolve(true);
+    if(p) return p;
+    const tag=document.querySelector('script[data-lazy-capture-frame]');
+    if(!tag) return Promise.resolve(false);   // pages that load capture-frame.js themselves (capture.html, try.html's 3D bundle)
+    p=new Promise(res=>{
+      const s=document.createElement('script');
+      s.async=false;
+      s.onload=()=>{ if(!ready()) p=null; res(ready()); };
+      s.onerror=()=>{ s.remove(); p=null; res(false); };   // allow a retry
+      s.src=(function(u){return /^(https?:)?\/\//.test(u)||u.charAt(0)==='/'?u:'/'+u;})(tag.getAttribute('src'));
+      (document.head||document.documentElement).appendChild(s);
+    });
+    return p;
+  }
+  window.HelmLazyCaptureFrame={ ready, ensure };
+})();
 (function wireEmptyState(){
   const t=$('#es_template'), c=$('#es_custom'), b=$('#es_blank');
   if(t) t.addEventListener('click',openTemplatePicker);
@@ -5185,7 +5382,10 @@ function exportJSON(){
    value from getComputedStyle so the standalone raster matches the screen. */
 /* render the plan SVG to a PNG blob. o.clean (client images): no grid, margins, measurements or
    selection — only the hall and its objects; o.maxW caps the raster width. State is restored. */
-function planBlob(o){ o=o||{}; return new Promise(resolve=>{
+function planBlob(o){ o=o||{};
+  // R317: client pictures draw the badges + legend from capture-frame.js, which loads on first use
+  if(o.clean && !HelmLazyCaptureFrame.ready()) return HelmLazyCaptureFrame.ensure().then(ok=>{ if(!ok) throw new Error('The picture labels couldn’t load'); return planBlob(o); });
+  return new Promise(resolve=>{
   const wasSel=store.selectedIds.slice(), wasGrid=store.grid.show, wasMeasure=showMeasure;
   setSelection([]); if(o.clean){ store.grid.show=false; showMeasure=!!o.measure; } renderAll();  // hide handles (0095: o.measure keeps the measurement overlay)
   const live=svg, clone=live.cloneNode(true);
@@ -5332,12 +5532,14 @@ async function captureClientImagesRun(silent){
   const res={}, p2={}, p3={};   // R8: per-picture result: true | reason
   try{
     await screenLogosReady();   // R154: a logo still loading would be baked as the brand letter
+    if(!(await HelmLazyCaptureFrame.ensure())) throw new Error('The picture labels couldn’t load');   // R317: loads on first use
     say('Capturing 2D…');
     for(const [v,m] of CLIENT_IMG_STYLES){
       try{ const b=await planBlob({clean:true, maxW:1600, labels:m}); if(b) p2[v]=b; else res['2d_'+v]='couldn’t draw the floor plan'; }
       catch(e){ res['2d_'+v]=why(e); }
     }
     try{ if(captureProgressHook) captureProgressHook('2d'); }catch(e){}
+    await window.__load3D();   // R317: the 3D bundle loads on first use (no-op once loaded / where the page loads it)
     say('Capturing 3D…');
     for(const [v,m] of CLIENT_IMG_STYLES){
       // R8: capture3D initialises the 3D scene offscreen when the 3D view was never opened; one retry
@@ -5589,10 +5791,16 @@ async function init(){
       if(pc.layoutBase!=null) PRICING.layoutBase=+pc.layoutBase;
       if(pc.serviceChargePct!=null) PRICING.serviceChargePct=+pc.serviceChargePct;
       if(pc.assetPrices)      PRICING.assetPrices=pc.assetPrices;
-      CAPS = { guests:+pc.maxGuests||CAPS.guests, chairs:+pc.maxChairs||CAPS.chairs, plates:+pc.maxPlates||CAPS.plates,
+      // R324: guests / chairs / plates / hall = the studio's limits by the SAME rule as every other screen (BPStore.limits: 1 to
+      // 1,00,000, 20,000 when never saved, plates never below guests, chairs never below 70% of guests; hall 20 to 2,000 ft)
+      const LIM=(BPStore.limits && BPStore.limits.from(pc)) || { guests:+pc.maxGuests||CAPS.guests, chairs:+pc.maxChairs||CAPS.chairs, plates:+pc.maxPlates||CAPS.plates, hall:+pc.maxHallFt||CAPS.hall };
+      CAPS = { guests:LIM.guests, chairs:LIM.chairs, plates:LIM.plates,
         tables:+pc.maxRoundTables||CAPS.tables, bars:(pc.maxBars!=null?+pc.maxBars:CAPS.bars), trucks:(pc.maxFoodTrucks!=null?+pc.maxFoodTrucks:CAPS.trucks),
         booths:(pc.maxExpoBooths!=null?+pc.maxExpoBooths:CAPS.booths), rest:(pc.maxRestrooms!=null?+pc.maxRestrooms:CAPS.rest),
-        exits:(pc.maxExits!=null?+pc.maxExits:CAPS.exits), hall:+pc.maxHallFt||CAPS.hall };
+        exits:(pc.maxExits!=null?+pc.maxExits:CAPS.exits), hall:LIM.hall||CAPS.hall };
+      // R324: Settings saved in another tab -> this builder uses the new guest / chair / hall limits at once
+      try{ if(BPStore.limits && BPStore.limits.onChange) BPStore.limits.onChange((L)=>{ CAPS=Object.assign({}, CAPS, { guests:L.guests, chairs:L.chairs, plates:L.plates, hall:L.hall });
+        try{ applyCapHints(); syncChairsPanel(); }catch(e){} }); }catch(e){}
     }
   }catch{}
   try{ applyCapHints(); }catch(e){}
@@ -5642,6 +5850,10 @@ async function init(){
       { const pl = window.HelmRepriceGuard ? HelmRepriceGuard.platesFor(q.client, currentPricing)
           : (currentPricing.guests!=null ? +currentPricing.guests : (q.client && q.client.guests!=null ? +q.client.guests : null));
         if(pl!=null) PRICING.guests = +pl; }
+      // R324 (D4): the numbers this quote holds - kept even over a limit lowered later
+      { const cl=q.client||{}, num=(v)=>(v==null||v===''||!isFinite(+v))?null:+v;
+        QUOTE_KEPT={ guests:num(cl.guests), plates:PRICING.guests!=null?+PRICING.guests:null, chairs:(()=>{ try{ return num(HelmSizing.quoteChairs(cl, currentPricing, null)); }catch(e){ return null; } })(),
+          hallLen:num(cl.hallLen), hallWid:num(cl.hallWid) }; }
       try{
         const plan = await planP;
         if(plan){
@@ -5751,7 +5963,8 @@ async function init(){
     const setV=(id,v)=>{ const el=$('#'+id); if(el&&v!=null&&v!=='') el.value=v; };
     const setChk=(id,v)=>{ const el=$('#'+id); if(el) el.checked=!!v; };
     const sel=$('#c_type'); if(sel && [...sel.options].some(o=>o.value===ct)) sel.value=ct;
-    const guests=+params.get('guests')||0;
+    // R324: a URL guest count over the studio's limit is never priced (the classic window shows it with its red note; Generate refuses)
+    const gUrl=+params.get('guests')||0, guests=gUrl>0 && (gUrl<=CAPS.guests || keptOk('guests', gUrl)) ? gUrl : 0;
     setV('c_guests', params.get('guests')); setV('c_len', params.get('len')); setV('c_wid', params.get('wid'));
     if(params.get('chairs')){ setV('c_chairs', params.get('chairs')); }   // R8: the quote's chairs (70% default or hand-set) drive the generator
     if(guests && PRICING.guests==null){ PRICING.guests=guests; const g=$('#bGuests'); if(g) g.value=guests; }   // R9: a saved guest count beats the URL

@@ -23,7 +23,7 @@
 // Logs carry only counts, SQLSTATE codes and HTTP status — never an address or a name.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { errTag, sentryOnce } from "../_shared/cors.ts";
-import { BodyTooLarge, clientIp, checkLimits, readBodyCapped } from "../_shared/limits.ts";
+import { BodyTooLarge, clientIp, durableLimits, rateLimitAll, readBodyCapped } from "../_shared/limits.ts";
 import { runWelcomeBatch } from "./send.ts";
 import { logger } from "../_shared/log.ts";
 
@@ -50,11 +50,16 @@ Deno.serve(async (req) => {
   try {
     if (Deno.env.get("HELM_WELCOME_EMAILS_ENABLED") !== "true") return json({ status: "dormant" });
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-    const wait = await checkLimits([["welcome:ip:" + clientIp(req), 30, 60_000]]);
+    // E2E-1226 EDGE-05: the cheap in-memory limit first (no database write), the shared secret next (constant-time),
+    // and the durable (rate_hit) limit only for a caller that holds the secret
+    const limits: Array<[string, number, number]> = [["welcome:ip:" + clientIp(req), 30, 60_000]];
+    const wait = await rateLimitAll(limits);
     if (wait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(wait) } });
     await readBodyCapped(req);   // body unused; drained under the 16 KB cap (413 above it)
     const ok = await secretMatches(req.headers.get("x-helm-cron-secret") || "", Deno.env.get("HELM_WELCOME_EMAIL_SECRET") || "");
     if (!ok) return json({ error: "unauthorized" }, 401);
+    const dWait = await durableLimits(limits);
+    if (dWait) return new Response(JSON.stringify({ error: "too many requests" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(dWait) } });
 
     const batch = Math.min(100, Math.max(1, Number(Deno.env.get("WELCOME_EMAIL_BATCH")) || 25));
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });

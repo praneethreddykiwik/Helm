@@ -256,7 +256,7 @@ await t("5b csp-report logic: redacted one-line summaries for both report format
   const s = L.summarize({ "csp-report": { "violated-directive": "script-src-elem 'self'", "blocked-uri": "eval", "document-uri": "https://www.helm.events/i/our-wedding-1234567890abcdef" } })[0];
   assert.equal(L.logLine(s), "csp-violation enforce script-src-elem blocked=eval page=https://www.helm.events/i/:id");
 });
-await t("5c telemetry: DSN read lazily (config.js loads after telemetry.js) - a DSN set later arms Sentry at DOMContentLoaded; empty = off", () => {
+await t("5c telemetry: DSN read lazily (config.js loads after telemetry.js) - a DSN set later arms Sentry after the page's load event (R316: when idle); empty = off", () => {
   const src = r("public/telemetry.js");
   const captured = {}; const handlers = {};
   const doc = { head: { appendChild: (s) => { captured.script = s; } }, createElement: () => ({}) };
@@ -264,7 +264,7 @@ await t("5c telemetry: DSN read lazily (config.js loads after telemetry.js) - a 
   vm.runInNewContext(src, { window: w, document: doc, location: { pathname: "/", reload() {} }, navigator: {}, console });
   assert.equal(captured.script, undefined, "no DSN yet -> nothing loaded");
   w.HELM_TELEMETRY = { dsn: "https://k9@o1.ingest.sentry.io/2", env: "production" };   // what config.js does next
-  handlers.DOMContentLoaded.forEach((f) => f());
+  handlers.DOMContentLoaded.forEach((f) => f()); handlers.load.forEach((f) => f());
   assert.ok(captured.script && /\/vendor\/sentry-10\.78\.0\.bundle\.min\.js/.test(captured.script.src), "armed after config.js");
   assert.equal(w.HelmTelemetry.enabled, true);
   assert.match(CFG, /window\.HELM_TELEMETRY = Object\.assign\(\{\n  dsn: "https:\/\/1dc17f49258bac56dd0eb8e778842d7e@o4512062490738688\.ingest\.us\.sentry\.io\/4512328815542272",/, "R45: DSN set");

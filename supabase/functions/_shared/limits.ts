@@ -228,6 +228,17 @@ export async function checkLimits(keys: Array<[string, number, number]>): Promis
   return 0;
 }
 
+// E2E-1226 EDGE-05: the durable (DB) layer alone. Cron / webhook functions run the cheap in-memory limiter
+// (rateLimitAll) BEFORE their shared-secret check and this one only AFTER it, so a request without the
+// secret never costs a database write (rate_hit). Same fail-closed rule as checkLimits.
+export async function durableLimits(keys: Array<[string, number, number]>): Promise<number> {
+  for (const [key, limit, windowMs] of keys) {
+    const r = await durableHit(key, limit, windowMs);
+    if (r) return r;
+  }
+  return 0;
+}
+
 // 429 through the function's own CORS-aware json() responder, with Retry-After.
 export function tooMany(json: (b: unknown, s?: number) => Response, retryAfter: number): Response {
   const r = json({ error: "too many requests — please try again later" }, 429);

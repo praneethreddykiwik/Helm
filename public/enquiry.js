@@ -1,6 +1,6 @@
 /* enquiry.js - /<studio>/enquiry (0269). Anyone can send an enquiry to a studio without signing in; the studio gets a
    new lead (source "Enquiry form") and, when it switched it on, an instant thank-you e-mail goes to the client.
-   Talks only to the public RPCs public_enquiry_info (the studio's NAME, nothing else) and public_enquiry_submit
+   Talks only to the public RPCs public_enquiry_info (the studio's NAME and its Max guests, nothing else - R324) and public_enquiry_submit
    (answers ok or a plain-words reason; nothing is ever read back). The hidden "website" field is a bot trap.
    r26: when config.js has a Turnstile site key, a security check shows above the button; its one-use pass (captcha.js ->
    captcha-verify) goes in the "captcha" field. No key = the form works exactly as before.
@@ -15,6 +15,7 @@
   var slug = (m ? m[1] : String(new URLSearchParams(location.search).get("studio") || "")).trim().toLowerCase();
   var studio = "";
   var cap = null;   // r26: the security check (null = off), mounted once the form opens
+  var maxGuests = 100000, maxText = "";   // R324: the studio's Max guests (public_enquiry_info, 0497); none (an older server, the trial preview) = Helm's 1,00,000
 
   function rpc(fn, body) {
     if (!base || !cfg.anonKey) return Promise.resolve({ ok: false, error: "config" });
@@ -63,6 +64,10 @@
       $("eq-msg").textContent = "Tell us about your event and we will get back to you.";
       $("eq-consent-t").textContent = "I agree that " + (studio || "this studio") + " may contact me about my enquiry.";
       $("eq-date").min = today();
+      // R324: the studio's own Max guests (Settings) and the way the studio writes it ("20,000"); the server checks the same number
+      { var mg = Math.floor(Number(d.max_guests)), mt = String(d.max_guests_text == null ? "" : d.max_guests_text);
+        if (mg >= 1 && mg <= 100000) { maxGuests = mg; maxText = /^[0-9][0-9,]{0,10}$/.test(mt) ? mt : ""; }
+        $("eq-guests").max = String(maxGuests); }
       $("eq-form").hidden = false;
       if (!cap && window.HelmCaptcha) cap = window.HelmCaptcha.guard($("eq-captcha"), "enquiry");
     });
@@ -75,8 +80,10 @@
     if (!phone && !email) return err("Please give a phone number or an e-mail so the studio can reply.", "phone");
     if (phone && !/^\+?[0-9\s().-]{10,20}$/.test(phone)) return err("Please enter a valid phone number (10 digits).", "phone");
     if (email && !/^[^\s@<>"',;:\\]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/.test(email)) return err("Please enter a valid e-mail address.", "email");
+    // R324 (CP-11): a number the browser can't read (1,00,000 typed with commas, letters) is said - never sent as "no guests"
+    if ($("eq-guests").validity && $("eq-guests").validity.badInput) return err("Guests: numbers only, without commas (e.g. 500).", "guests");
     var g = $("eq-guests").value.trim();
-    if (g && !(/^[0-9]{1,6}$/.test(g) && +g >= 1 && +g <= 100000)) return err("Guests: a number from 1 to 100000.", "guests");
+    if (g && !(/^[0-9]{1,6}$/.test(g) && +g >= 1 && +g <= maxGuests)) return err("Guests: a number from 1 to " + (maxText || maxGuests.toLocaleString("en-IN")) + ".", "guests");
     if (!$("eq-consent").checked) return err("Please tick the box so the studio may contact you.", "consent");
     err("");
     var body = { name: name, phone: phone || null, email: email || null, event_type: $("eq-type").value.trim() || null,

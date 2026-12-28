@@ -29,9 +29,24 @@
     var l = document.createElement("link"); l.id = "trialLockCss"; l.rel = "stylesheet"; l.href = "/trial-lock.css?v=9";
     (document.head || document.documentElement).appendChild(l);
   }
+  // R318 (trialV2): a studio admin also gets "See plans" on the notice (teammates: who upgrades is said instead)
+  function plansHref() {
+    try { var U = window.HelmUrl; if (U && U.route && U.route()) return "/checkout?next=" + encodeURIComponent(U.here().split("#")[0]); } catch (e) {}
+    var pg = "dashboard";
+    try { pg = (location.pathname.split("/").pop() || "dashboard").replace(/\.html$/, "") || "dashboard"; } catch (e) {}
+    return "/checkout?next=" + encodeURIComponent(pg + ".html");
+  }
+  function noteOpts() {
+    var o = { type: "info", timeout: 4000 };
+    if (!(window.HELM_FEATURES && window.HELM_FEATURES.trialV2 === true)) return o;
+    var role = null;
+    try { role = window.BPStore && BPStore.auth && BPStore.auth.cachedRole ? BPStore.auth.cachedRole() : null; } catch (e) { role = null; }
+    if (role === "admin") { o.href = plansHref(); o.linkLabel = "See plans"; o.timeout = 8000; }
+    return o;
+  }
   function note(msg) {
     msg = msg || MSG;
-    try { if (window.BPUI && BPUI.toast) { BPUI.toast(msg, { type: "info", timeout: 4000 }); return; } } catch (e) {}
+    try { if (window.BPUI && BPUI.toast) { BPUI.toast(msg, noteOpts()); return; } } catch (e) {}
     try { window.alert(msg); } catch (e) {}
   }
   function cover(title, text) {

@@ -19,10 +19,11 @@ allok() { local out="$1" min="$2"; if [ "$(grep -cE '^[0-9]{2} [^|]*\|t(\||$)' <
 dropdb --if-exists "$DB" >/dev/null 2>&1; createdb "$DB" || { echo "R239-ORDER-PROD-0404: FAIL (createdb)"; exit 1; }
 PGDATABASE=$DB psql -q -v ON_ERROR_STOP=1 -f supabase/test-harness/00-supabase-shim.sql >/dev/null 2>&1
 q "create table if not exists public.helm_schema_migrations(filename text primary key, sha256 text not null, applied_at timestamptz not null default now())" >/dev/null
+# E2E-1226: 0499 (vendor bookings follow the money freeze) needs 0404, so it is left out with it here (pasted after it in real life)
 n=0; bad=""
 while read -r scope path _; do
   [ -z "${scope:-}" ] && continue; case "$scope" in \#*) continue;; esac
-  case "$path" in *0401_r235_db_load.sql|*0404_r239_money_safety.sql|*0435_r252_*|*0437_r254_*|*0438_r254_*|*0445_r258_*|*0450_r261_*|*0455_r271_*|*0456_r274_*|*0457_r274_*|*0458_r274_*|*_r305_*|*_r307_*) continue;; esac   # R305 (0478-0485) is built on everything before it;   # 0438 + 0445 need 0401, 0435 + 0450 need 0404, 0437 needs 0435, 0455 needs 0450, 0456 needs 0455, 0457 needs 0404 + 0435, 0458 needs 0457 (later in real life)
+  case "$path" in *0401_r235_db_load.sql|*0404_r239_money_safety.sql|*0435_r252_*|*0437_r254_*|*0438_r254_*|*0445_r258_*|*0450_r261_*|*0455_r271_*|*0456_r274_*|*0457_r274_*|*0458_r274_*|*_r305_*|*_r307_*|*0499_e2e_data_integrity.sql) continue;; esac   # R305 (0478-0485) is built on everything before it;   # 0438 + 0445 need 0401, 0435 + 0450 need 0404, 0437 needs 0435, 0455 needs 0450, 0456 needs 0455, 0457 needs 0404 + 0435, 0458 needs 0457 (later in real life)
   PGDATABASE=$DB PGOPTIONS="$HARNESS_OPTS" psql -X -q -v ON_ERROR_STOP=1 -1 -f "$path" >/dev/null 2>&1 || { bad="$path"; break; }
   n=$((n+1))
 done < supabase/migrations/MANIFEST

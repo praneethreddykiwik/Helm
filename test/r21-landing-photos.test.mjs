@@ -5,14 +5,14 @@ const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const size = (p) => fs.statSync(new URL('../' + p, import.meta.url)).size;
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('  ok', name); };
 const html = read('public/index.html'), css = read('public/home.css'), js = read('public/home.js');
-const list = JSON.parse(read('public/landing/events/events.json'));
+const list = JSON.parse(read('public/landing/photos/events.json'));
 // R43 (landing version C): Mehendi, Sangeet and Corporate gala use the owner's newer "-2" photos.
 const NAMES = ['wedding', 'engagement', 'mehendi-2', 'sangeet-2', 'product-launch', 'corporate-gala-2', 'birthday', 'event-setup'];
 
 t('every gallery image ships as 1600w + 800w WebP, within the weight budget', () => {
   let total = 0;
   for (const nm of NAMES) {
-    const big = size(`public/landing/events/${nm}.webp`), small = size(`public/landing/events/${nm}-800.webp`);
+    const big = size(`public/landing/photos/${nm}.webp`), small = size(`public/landing/photos/${nm}-800.webp`);
     assert.ok(big < 320 * 1024, nm + ' 1600w too heavy: ' + big);
     assert.ok(small < 130 * 1024, nm + ' 800w too heavy: ' + small);
     total += big + small;
@@ -22,10 +22,10 @@ t('every gallery image ships as 1600w + 800w WebP, within the weight budget', ()
 
 t('events.json lists all 8 with alt text, caption, type tag, local src + small copy', () => {
   assert.equal(list.length, 8);
-  const LOCAL = /^\/landing\/events\/[A-Za-z0-9._-]+\.(webp|avif|jpe?g|png)$/i;
+  const LOCAL = /^\/landing\/photos\/[A-Za-z0-9._-]+\.(webp|avif|jpe?g|png)$/i;
   list.forEach((p, i) => {
-    assert.equal(p.src, `/landing/events/${NAMES[i]}.webp`);
-    assert.equal(p.small, `/landing/events/${NAMES[i]}-800.webp`);
+    assert.equal(p.src, `/landing/photos/${NAMES[i]}.webp`);
+    assert.equal(p.small, `/landing/photos/${NAMES[i]}-800.webp`);
     assert.ok(LOCAL.test(p.src) && LOCAL.test(p.small));
     assert.ok(p.alt.length > 40 && p.alt.length <= 200, p.src);
     assert.ok(p.caption && p.caption.length <= 120 && p.type && p.type.length <= 30);
@@ -42,7 +42,7 @@ t('gallery does not claim real client work: "Event ideas" heading', () => {
   assert.match(js, /bimg\.src = lite \? \(it\.small \|\| it\.src\) : \(\/\\\.avif\$\/i\.test\(shown\) \? shown : it\.src\)/);   // lightbox: full size, 800px only on Save-Data
   const evHtml = html.slice(html.indexOf('<!-- EVENTS FILM STRIP'), html.indexOf('<!-- VOICES'));
   const evJs = js.slice(js.indexOf('"Event ideas" film strip'));
-  for (const [name, txt] of [['html', evHtml], ['js', evJs], ['README', read('public/landing/events/README.md')]]) assert.doesNotMatch(txt, /illustrat|\bAI\b/i, name);
+  for (const [name, txt] of [['html', evHtml], ['js', evJs], ['README', read('public/landing/photos/README.md')]]) assert.doesNotMatch(txt, /illustrat|\bAI\b/i, name);
 });
 
 t('film strip: full-width band, equal frames, seamless loop, pause, drag, keyboard, reduced motion, Save-Data', () => {

@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
     if (!key) return json({ ok: true, setup: "key", metrics: summarize({}, db) });
     if (!cache || Date.now() - cache.at > CACHE_MS) {
       const m = await readMetrics(url, key);
-      if (!m.ok) { log.error("metrics read failed", { code: m.code }); return json({ ok: true, setup: "error", code: m.code, metrics: summarize({}, db) }); }
+      // E2E-1226 (EDGE-04): log the code as a string (an object was logged as "?")
+      if (!m.ok) { log.error("metrics read failed", String(m.code || "unknown")); return json({ ok: true, setup: "error", code: m.code, metrics: summarize({}, db) }); }
       cache = { at: Date.now(), metrics: m.parsed };
     }
     // deno-lint-ignore no-explicit-any

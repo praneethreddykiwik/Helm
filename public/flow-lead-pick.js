@@ -23,7 +23,11 @@
       else v.c_date = d;
     }
     var g = Number(l.guest_count);
-    if (t(l.guest_count) && isFinite(g) && g >= 1) { if (g <= 100000) v.c_guests = String(Math.round(g)); else notes.push("The lead's guest count is over 100,000, so type it again."); }
+    // R324: the studio's Max guests (o.maxGuests from the flow, never above Helm's 1,00,000): a bigger count is left empty and
+    // explained with the sentence every screen uses (o.overMsg); without it, Helm's 1,00,000 as before
+    var gmax = o.maxGuests >= 1 ? Math.min(Math.floor(o.maxGuests), 100000) : 100000;
+    if (t(l.guest_count) && isFinite(g) && g >= 1) { if (g <= gmax) v.c_guests = String(Math.round(g));
+      else notes.push(o.overMsg && g <= 100000 ? "The lead's guest count is " + (o.fmtCount ? o.fmtCount(g) : String(g)) + ". " + o.overMsg : "The lead's guest count is over 100,000, so type it again."); }
     var b = Number(l.budget);
     if (t(l.budget) && isFinite(b) && b > 0) v.d_bmax = o.fmtMoney ? o.fmtMoney(b) : String(b);
     return { values: v, notes: notes };
@@ -34,7 +38,8 @@
     if (l.guest_count) p.push(l.guest_count + " guests"); if (l.phone) p.push(l.phone); return p.join(" · ");
   }
 
-  // opts: { host, quoteId, search(term) -> Promise<{rows, hasMore}>, today, canonType, fmtDate, fmtMoney, onPick()? }
+  // opts: { host, quoteId, search(term) -> Promise<{rows, hasMore}>, today, canonType, fmtDate, fmtMoney, onPick()?,
+  //         maxGuests, overMsg, fmtCount (R324: the studio's Max guests and its sentence) }
   function create(opts) {
     var doc = opts.doc || root.document, host = opts.host, store = opts.storage;
     if (store === undefined) { try { store = root.sessionStorage; } catch (e) { store = null; } }

@@ -13,6 +13,8 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const { DOC_SOURCE } = createRequire(import.meta.url)('./csp-hashes.cjs');   // R323: the staging CSP rule covers documents only
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let errors = 0;
@@ -77,7 +79,7 @@ console.log('Env-safety: production hosts never receive the staging project:');
     // Every CSP is staging-free EXCEPT the one generated rule per staging-site host
     // (helm-v01.vercel.app, conditioned on that exact host). No other per-host CSP rules.
     const STG_SITE = ['helm-v01.vercel.app'];
-    const isStgRule = (r) => r.source === '/(.*)' && (r.has || []).length === 1 && r.has[0].type === 'host' &&
+    const isStgRule = (r) => (r.source === DOC_SOURCE || r.source === '/(.*)') && (r.has || []).length === 1 && r.has[0].type === 'host' &&
       STG_SITE.includes(r.has[0].value) && (r.headers || []).length >= 1 && r.headers[0].key === 'Content-Security-Policy' &&
       // + optional X-Frame-Options SAMEORIGIN (legacy) or the Trusted Types report-only header
       // (audit run-3: staging-only TT rollout; the union no longer carries frame-ancestors)

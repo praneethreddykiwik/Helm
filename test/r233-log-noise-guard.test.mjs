@@ -254,6 +254,7 @@ await t('7. telemetry: a plain Supabase error object reaches Sentry as a real Er
   const w = { HELM_TELEMETRY: { dsn: 'https://k9@o1.ingest.sentry.io/2', env: 'production' }, addEventListener(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); }, document: doc };
   const ctx = vm.createContext({ window: w, document: doc, location: { pathname: '/', reload() {} }, navigator: {}, console });
   vm.runInContext(read('public/telemetry.js'), ctx);
+  (handlers.load || []).forEach((f) => f());   // R316: the SDK loads after the page's load event
   const sent = []; w.Sentry = { init() {}, captureException: (e, x) => sent.push([e, x]) };
   w.HelmTelemetry.report('rpc', { code: '57014', details: null, hint: null, message: 'canceling statement due to statement timeout for a@b.com' });
   captured.script.onload();

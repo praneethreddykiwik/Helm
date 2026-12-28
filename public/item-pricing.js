@@ -26,6 +26,7 @@
   function msg(box, t, kind) { clear(box); if (!t) return; var p = el("div", "msg " + (kind || "ok"), t); if (kind === "err") p.setAttribute("role", "alert"); box.appendChild(p); }
   function numInput(id, v, ro) {
     var i = el("input"); i.type = "number"; i.min = "0"; i.max = "10000000"; i.step = "any"; i.id = id; i.value = String(v); i.disabled = !!ro; i.setAttribute("data-ip", "1");
+    i.setAttribute("data-no-clamp", "");   // R324: a rate over the limit is refused with its message, never saved as the max
     return i;
   }
   function field(grid, id, label, v, ro) {

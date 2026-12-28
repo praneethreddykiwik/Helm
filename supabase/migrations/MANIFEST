@@ -828,3 +828,19 @@ forward  supabase/migrations/0491_r311_mail_reminders.sql
 forward  supabase/migrations/0492_r312_last_open.sql
 # 0493 (R313): photo renders limited by the studio plan (Starter 30, Studio 100, Enterprise 300 by default), HQ extra pictures for this month and per-studio override, studio may only lower, Get more pictures request to HQ. No studio row changed. tests/db/r313-render-allowance.sql
 forward  supabase/migrations/0493_r313_render_allowance.sql
+# 0494 (R314): photo_render_topups + photo_render_hq_limits (0493) are on the free-trial clean-up KEEP list. No row changed. tests/db/trial-retention-0184.sql
+forward  supabase/migrations/0494_r314_trial_list_renders.sql
+# 0495 (R315): hq_switches + hq_system_db_stats are VOLATILE - the HQ gate records the session; as STABLE the API refused that write (25006). No row changed. tests/db/r315-hq-reads-0495.sql
+forward  supabase/migrations/0495_r315_hq_reads_record_session.sql
+# 0496 (R315): signed-in staff may UPDATE quotes.event_end_date (0424) - the Quotes page saves it after Save pricing; it was refused (42501). No row changed. tests/db/r315-end-date-0496.sql
+forward  supabase/migrations/0496_r315_event_end_date_grant.sql
+# 0497 (R324): the studio's Max guests (Settings) is checked by the public enquiry form and the client booklet's package choice on the server too (private _studio_guest_limits; 4 inner bodies edited in place with _a156_patch), and a quote never takes a NEW guest / plate / chair count above 1,00,000 (trigger ab_r324_count_ceiling). No row changed. tests/db/r324-guest-limits-0497.sql
+forward  supabase/migrations/0497_r324_guest_limits.sql
+# 0498 (E2E-1226 AUTH-01): pre-account takeover - when a self sign-up's e-mail is confirmed, the password and sign-up notes written before the proof are dropped (triggers a498_unproven_signup_reset + a498_unproven_meta_again on auth.users); the sign-in page then asks "Create your password". Google / Helm- or HQ-made logins, e-mail changes and confirmed logins untouched. No row changed. tests/db/e2e-preaccount-0498.sql
+forward  supabase/migrations/0498_e2e_preaccount_takeover.sql
+# 0499 (E2E-1226 LINKS-01 / LINKS-06 / DB-03 / DB-04): quote counts and prices must be plain numbers when new or changed (trigger ab_quote_numbers_plain - "1e9", "+5", "0x.." no longer pass the 1,00,000 ceiling); vendor bookings follow the closed-event freeze and the money freeze (trigger aa_r499_resources_freeze); a revoked client link answers like an unknown one (_r125_uuid, approval_check_shown); set_my_display_name refused before 2FA / on a temporary password / when deactivated. No row changed. tests/db/e2e-data-integrity-0499.sql
+forward  supabase/migrations/0499_e2e_data_integrity.sql
+# 0500 (E2E-1226 PP-01 / TEN-01): the activity log no longer shows a non-admin the day rate or pay of a team member who signs in (RESTRICTIVE policy r500_audit_staff_pay, the staff_pay_fields rule, old rows included); the item rate card is read only by admins and price roles - quotes / finance / templates / layouts / design / item pricing (RESTRICTIVE policy r500_rate_cards_price_roles; get_item_rate_cards answers the shipped default card, hidden, to everyone else); member_profiles rows with pay (the admin's Team profile edit) hidden from non-admins the same way; DB-04 follow-up: update_my_profile / complete_my_profile refused before the 2FA code, on a temporary password and for a deactivated member
+forward  supabase/migrations/0500_e2e_privacy.sql
+# 0501 (E2E-1226 LINKS-03): _lv261_req (invitation RSVP limit per network via _r34_ip_hash, and link-view records) takes the caller's IP from _r57_trusted_ip (cf-connecting-ip, else the LAST non-internal x-forwarded-for hop) instead of the FIRST x-forwarded-for entry the caller can type. One function body re-issued; no row changed. tests/db/e2e-link-ip-0501.sql
+forward  supabase/migrations/0501_e2e_link_ip.sql

@@ -927,3 +927,8 @@ header #clientImgBtn.trial-off,html.helm-trial header #clientImgBtn{display:none
 .scr-set{margin:10px 0 2px}
 .isec.screen select{max-width:100%}
 .tool-preset span{font-weight:600}
+/* R317: busy cursor while the 3D bundle (builder-3d.js) loads on the first 3D / Render / walkthrough use */
+html.b3d-loading,html.b3d-loading *{cursor:progress!important}
+
+/* R321 (inviteIcons): line icons swapped in for the top-bar emoji by shell-b-style.js - black strokes, no fill */
+header .sb-ico { width: 1em; height: 1em; vertical-align: -.14em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

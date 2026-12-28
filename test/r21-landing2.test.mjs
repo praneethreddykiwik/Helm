@@ -39,16 +39,16 @@ t('client stories placeholder is hidden by one flag and not linked', () => {
   assert.doesNotMatch(html, /href="#voices"/);
 });
 
-t('events gallery: hidden by default, filled only from /landing/events/events.json (own folder, alt required)', () => {
+t('events gallery: hidden by default, filled only from /landing/photos/events.json (own folder, alt required)', () => {
   assert.match(html, /<section class="sec gallery" id="events" aria-labelledby="ev-h" hidden>/);
-  assert.match(js, /fetch\('\/landing\/events\/events\.json'/);
-  assert.match(js, /var LOCAL = \/\^\\\/landing\\\/events\\\//);
+  assert.match(js, /fetch\('\/landing\/photos\/events\.json'/);
+  assert.match(js, /var LOCAL = \/\^\\\/landing\\\/photos\\\//);
   assert.match(js, /if \(!LOCAL\.test\(src\) \|\| !alt\) return null;/);
   assert.match(js, /img\.loading = 'lazy'/);
   assert.match(js, /sec\.hidden = false;/);
   assert.doesNotMatch(js.slice(js.indexOf('"Event ideas" film strip')), /innerHTML|insertAdjacentHTML/);
-  assert.match(read('public/landing/events/README.md'), /1600 px wide/);
-  assert.ok(read('.vercelignore').split('\n').includes('public/landing/events/README.md'));
+  assert.match(read('public/landing/photos/README.md'), /1600 px wide/);
+  assert.ok(read('.vercelignore').split('\n').includes('public/landing/photos/README.md'));
 });
 
 console.log(`r21-landing2: ${n} passed`);

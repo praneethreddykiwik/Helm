@@ -430,6 +430,11 @@
  ],
  "sites": [
   {
+   "file": "public/tour.js",
+   "expr": "artHtml(artKind(step, C.first, C.last))",
+   "why": "R319 tour cards: artHtml() returns fixed markup from a switch over a closed list of picture names (ARTS); no step text, user data or URL ever goes into it (test/r319-tour-cards.test.mjs checks every picture)."
+  },
+  {
    "file": "public/approve.html",
    "expr": "kind",
    "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"

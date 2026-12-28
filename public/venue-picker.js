@@ -74,7 +74,9 @@
     if (!v) return;
     var g = $(ctx.guests), t = $(ctx.type);
     var lay = ctx.layout ? ctx.layout() : null;   // builder: generator / DJ / seats in the current layout
-    V.warnings(v, { guests: g ? g.value : null, eventType: t ? t.value : null, items: lay ? lay.items : null, seats: lay ? lay.seats : null }).forEach(function (w) {
+    // R324: on the flow page, the guest count the studio's limit accepts (a refused number typed in step 1 is never compared)
+    var hh = window.HelmFlowHost, gv = hh && typeof hh.guests === "function" && ctx.where === "flow" ? hh.guests() : (g ? g.value : null);
+    V.warnings(v, { guests: gv, eventType: t ? t.value : null, items: lay ? lay.items : null, seats: lay ? lay.seats : null }).forEach(function (w) {
       warn.appendChild(h("li", { cls: "vp-" + w.level, text: (w.level === "warn" ? "⚠ " : "ℹ ") + w.msg }));
     });
   }

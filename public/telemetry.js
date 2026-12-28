@@ -42,6 +42,16 @@
   // r26: money - an amount with its currency (Rs / INR / USD / AED / symbols) never leaves the browser
   var MONEY = /(?:\u20b9|\bRs\.?|\bINR|\bUSD|\bAED|\bUS\$|\$|\u20ac|\u00a3)\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s?(?:INR|USD|AED|rupees)\b/gi;
   var UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+  // E2E-1226 (PP-05): Indian tax ids, street addresses and people's names. Kept CONSERVATIVE so error text stays readable:
+  //   GSTIN (15) before PAN (10, the GSTIN's middle); an address only when a house number is followed by a street word
+  //   (Road / Street / Nagar / Colony ...) - with the town words and a 6-digit PIN after it; a name only after a person
+  //   word (Client / Guest / Bride / Mr / Dear ...) as 2-4 Capitalised words, or as the value of a name / address field.
+  var GSTIN = /\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g;
+  var PAN = /\b[A-Z]{5}\d{4}[A-Z]\b/g;
+  var STREET = /\b\d{1,5}[A-Za-z]?(?:[\/-]\d{1,5}[A-Za-z]?)*,?\s+(?:[A-Za-z0-9.]+\s+){0,4}(?:Road|Rd|Street|St|Lane|Ln|Marg|Nagar|Colony|Avenue|Ave|Layout|Cross|Main|Block|Sector|Hills|Enclave|Vihar|Society|Apartments?|Towers?|Residency|Circle|road|street|lane|marg|nagar|colony|layout)\b\.?(?:,?\s+[A-Z][A-Za-z]+){0,3}(?:,?\s+\d{6}\b)?/g;
+  var PERSON = /\b((?:[Cc]lient|[Cc]ustomer|[Gg]uest|[Bb]ride|[Gg]room|[Hh]ost|[Cc]ontact|[Dd]ear)\s*:?\s+)[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3}\b/g;
+  var HONORIFIC = /\b((?:Mr|Mrs|Ms|Miss|Dr|Smt|Shri|Sri)\.?\s+)[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3}\b/g;
+  var PII_FIELD = /\b((?:client|full|first|last|contact|guest|host|bride|groom|couple|display)_?names?|address(?:_?line\d?)?|street|venue_?address|pan|gstin)\b(["']?\s*[:=]\s*["']?)(?!\[)[^"'\n&;}\]]{1,120}/gi;
   function redact(s) {
     if (s == null) return s;
     try {
@@ -58,6 +68,12 @@
         .replace(/\b\d{6}\b(?=.*\botp\b)/gi, '[OTP_REDACTED]')
         .replace(/(\botp\b[\s"':=]{1,3})\d{4,8}\b/gi, '$1[OTP_REDACTED]')   // R140: "otp=123456" / "OTP: 123456" (code AFTER the word)
         .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL_REDACTED]')
+        .replace(PII_FIELD, function (m, k, sep) { return k + sep + '[REDACTED]'; })   // E2E-1226 (PP-05): name / address / PAN / GSTIN fields
+        .replace(GSTIN, '[GSTIN_REDACTED]')
+        .replace(PAN, '[PAN_REDACTED]')
+        .replace(STREET, '[ADDRESS_REDACTED]')
+        .replace(PERSON, '$1[NAME_REDACTED]')
+        .replace(HONORIFIC, '$1[NAME_REDACTED]')
         .replace(MONEY, '[AMOUNT_REDACTED]')
         .replace(/\b(?:\+?\d[ -]?){9,13}\d\b/g, '[PHONE_REDACTED]');
     } catch (e) { return '[unredactable]'; }
@@ -74,6 +90,8 @@
     return redact(m[1]) + q;
   }
   var URL_KEYS = /^(url|from|to|href)$/i;
+  // E2E-1226 (PP-05): a logged object's name / address / PAN / GSTIN field loses its whole value
+  var PII_KEYS = /^(?:(?:client|full|first|last|contact|guest|host|bride|groom|couple|display)_?)?names?$|address|^street$|^pan$|^gstin$/i;
   // R140: console breadcrumbs keep what was logged in crumb.data.arguments (an ARRAY), and extra can hold
   // arrays / objects - so every string INSIDE them is scrubbed too (bounded: 3 levels, 20 items, 50 keys).
   function scrub(v, depth) {
@@ -84,7 +102,7 @@
     if (Array.isArray(v)) return v.slice(0, 20).map(function (x) { return scrub(x, depth + 1); });
     var o = {};
     Object.keys(v).slice(0, 50).forEach(function (k) {
-      o[redact(k)] = (typeof v[k] === 'string' && URL_KEYS.test(k)) ? stripUrl(v[k]) : scrub(v[k], depth + 1);
+      o[redact(k)] = (typeof v[k] === 'string' && URL_KEYS.test(k)) ? stripUrl(v[k]) : (typeof v[k] === 'string' && v[k] && PII_KEYS.test(k)) ? '[REDACTED]' : scrub(v[k], depth + 1);
     });
     return o;
   }
@@ -94,6 +112,9 @@
     try {
       if (!crumb) return crumb;
       if (crumb.message) crumb.message = redact(crumb.message);
+      // E2E-1226 (PP-05): a ui.click / ui.input crumb is a CSS selector - its attribute values (aria-label, title, placeholder,
+      // alt, value, name ...) carry what is on screen ("Delete Priya Sharma"); only the attribute names are kept
+      if (typeof crumb.message === 'string' && /^ui\./.test(String(crumb.category || ''))) crumb.message = crumb.message.replace(/\[([\w:-]+)\s*[~|^$*]?=\s*(?:"[^"]*"|'[^']*'|[^\]]*)\]/g, '[$1]');
       if (crumb.data && typeof crumb.data === 'object') crumb.data = scrub(crumb.data, 0);   // R140: arrays / objects too
     } catch (e) {}
     return crumb;
@@ -206,6 +227,7 @@
         // r26: the SDK is still loading - keep the first few and send them once it is ready (never a
         // hand-made beacon to the DSN: that is not Sentry's format and would carry no redaction hooks)
         pending.push([kind, payload, safe]);
+        loadSentry();   // R316: an error before the idle load - load the SDK now so it is sent promptly
       }
     } catch (e) { /* telemetry must never break the app */ }
   }
@@ -329,7 +351,11 @@
     });
     window.HelmTelemetry = { report: report, redact: redact, stripUrl: stripUrl, redactEvent: redactEvent, redactBreadcrumb: redactBreadcrumb, enabled: ENABLED,
       isEnabled: function () { return refresh(); } };
-    loadSentry();
-    window.addEventListener('DOMContentLoaded', function () { loadSentry(); try { window.HelmTelemetry.enabled = ENABLED; } catch (e) {} });
+    // R316 (speed): the ~90 KB SDK used to load the moment this file ran, competing with the page's own scripts and data
+    // while the page opened. It now loads once the page has finished loading and the browser is idle (at most 4 s later),
+    // or at once if an error happens first (report() below) - errors before that are kept in 'pending' and sent, as before.
+    var whenIdle = function () { try { if (window.requestIdleCallback) window.requestIdleCallback(loadSentry, { timeout: 4000 }); else setTimeout(loadSentry, 1500); } catch (e) { loadSentry(); } };
+    if (document.readyState === 'complete') whenIdle(); else window.addEventListener('load', whenIdle);
+    window.addEventListener('DOMContentLoaded', function () { try { refresh(); window.HelmTelemetry.enabled = ENABLED; } catch (e) {} });   // the DSN from config.js, read at the same moment as before
   }
 })();

@@ -205,7 +205,30 @@
   // R121: the old 0126 "trial ended - ask the owner to subscribe" full-page screen for teammates is gone: since 0183
   // nobody is locked out (an ended trial is read-only for everyone, teammates included), so it could never show.
 
-  var api = { RETENTION_PROMISE: RETENTION_PROMISE, talkHref: talkHref, askResultText: askResultText, subscriptionStrip: subscriptionStrip, staffNoteSpec: staffNoteSpec, bannerSpec: bannerSpec, planHref: planHref, nextDemoNumber: nextDemoNumber, reminderMilestone: reminderMilestone,
+  // R318 (trialV2, pure, unit-tested): the trial meter that opens from the strip. lim = my_trial_limits()
+  // ({trial, cap, used: {quotes, leads, inventory_items, vendors, crew_members, venues}}), endText = "27 Oct 2026" or "".
+  // -> [{k, label, value, full}] (the used count never shows above the cap; a missing count is left out)
+  var METER = [["quotes", "New quotes (events)"], ["leads", "New leads"], ["inventory_items", "New inventory items"],
+    ["vendors", "New vendors"], ["crew_members", "New staff"], ["venues", "New venues"]];
+  // isAdmin === false (an invited teammate): the team row names the admin, not "You"
+  function meterRows(lim, endText, isAdmin) {
+    var rows = [];
+    if (endText) rows.push({ k: "end", label: "Last trial day", value: String(endText), full: false });
+    if (lim && typeof lim === "object" && lim.trial === true && lim.used && typeof lim.used === "object") {
+      var cap = Number(lim.cap) > 0 ? Math.floor(Number(lim.cap)) : 2;
+      METER.forEach(function (m) {
+        var u = Number(lim.used[m[0]]);
+        if (!isFinite(u)) return;
+        u = Math.max(0, Math.floor(u));
+        rows.push({ k: m[0], label: m[1], value: Math.min(u, cap) + " of " + cap + " used", full: u >= cap });
+      });
+    }
+    rows.push({ k: "team", label: "Team", value: isAdmin === false ? "The studio admin + up to 2 teammates" : "You + up to 2 teammates", full: false });
+    return rows;
+  }
+  function v2On() { return !!(global && global.HELM_FEATURES && global.HELM_FEATURES.trialV2 === true); }
+
+  var api = { meterRows: meterRows, RETENTION_PROMISE: RETENTION_PROMISE, talkHref: talkHref, askResultText: askResultText, subscriptionStrip: subscriptionStrip, staffNoteSpec: staffNoteSpec, bannerSpec: bannerSpec, planHref: planHref, nextDemoNumber: nextDemoNumber, reminderMilestone: reminderMilestone,
               reminderSpec: reminderSpec, endsLabel: endsLabel, ymdIn: ymdIn, REMINDER_TITLES: REMINDER_TITLES,
               endDay: endDay, daysLeft: daysLeft, endDayText: endDayText };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
@@ -227,6 +250,15 @@
     ".htr button.htr-ask:disabled{opacity:.6;cursor:default}.htr button.htr-ask:focus-visible{outline:2px solid var(--ink,#1b1930);outline-offset:2px}",
     ".htr span.htr-askmsg:empty{display:none}.htr span.htr-askmsg{font-weight:600}",
     ".htr span.htr-keep{flex-basis:100%;text-align:center;font-size:12.5px}",
+    // R318 (trialV2): the strip title opens the trial meter (what is used, the last day, what happens after)
+    ".htr button.htr-mt{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:4px 2px;cursor:pointer;min-height:28px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}",
+    ".htr button.htr-mt:focus-visible{outline:2px solid var(--ink,#1b1930);outline-offset:2px}",
+    ".htr-mp{display:flex;justify-content:center;padding:0 16px 10px;background:var(--accent-soft,#e3f4ed);border-bottom:1px solid var(--line,#e8e3db);font-size:13.5px;line-height:1.4;color:var(--ink,#1b1930)}",
+    ".htr-mpi{width:100%;max-width:520px;margin:2px 0 4px;padding:12px 14px;border-radius:12px;background:var(--panel,#fff);border:1px solid var(--line,#e8e3db);text-align:left}",
+    ".htr-mp ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr auto;gap:4px 16px}",
+    ".htr-mp li{display:contents}.htr-mp span{color:var(--ink-2,#4b475f)}.htr-mp b{font-weight:600;text-align:right}",
+    ".htr-mp b.full{color:var(--danger-text,#b42318)}.htr-mp p{margin:8px 0 0;font-size:12.5px;color:var(--ink-2,#4b475f)}",
+    "@media (max-width:480px){.htr-mp ul{gap:4px 10px;font-size:13px}}",
     ".htrm{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,16,40,.45)}",
     ".htrm-c{max-width:440px;width:100%;background:var(--card,#fff);color:var(--ink,#1b1930);border-radius:16px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-size:14.5px;line-height:1.5}",
     ".htrm-c .k{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent,#047857);margin-bottom:6px}",
@@ -246,7 +278,43 @@
   // r22: where "Choose a plan" returns to - the pretty path on /<slug>/... pages, else the page name
   function hereRef() { try { var U = global.HelmUrl; if (U && U.route && U.route()) return U.here().split("#")[0]; } catch (e) {} return page(); }
 
-  var lastT = null;
+  var lastT = null, escKey = null;
+  // R318: open / close the trial meter under the strip (counts are read when it opens: my_trial_limits)
+  function toggleMeter(bar, btn) {
+    var open = doc.getElementById("helmTrialMeter");
+    if (open) {
+      open.parentNode.removeChild(open); btn.setAttribute("aria-expanded", "false"); btn.removeAttribute("aria-controls");
+      if (escKey) { doc.removeEventListener("keydown", escKey, true); escKey = null; }
+      return;
+    }
+    var box = doc.createElement("div"); box.id = "helmTrialMeter"; box.className = "htr-mp";
+    box.setAttribute("role", "region"); box.setAttribute("aria-label", "Your free trial");
+    var inner = doc.createElement("div"); inner.className = "htr-mpi"; box.appendChild(inner);
+    var wait = doc.createElement("p"); wait.textContent = "Loading…"; inner.appendChild(wait);
+    // a sibling right under the strip (not inside it: the strip is a live "status" region, and the meter is not news)
+    bar.parentNode.insertBefore(box, bar.nextSibling);
+    btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-controls", "helmTrialMeter");
+    escKey = function (e) { if (e.key === "Escape" && doc.getElementById("helmTrialMeter")) { e.preventDefault(); toggleMeter(bar, btn); try { btn.focus(); } catch (x) {} } };
+    doc.addEventListener("keydown", escKey, true);
+    var endText = "";
+    try { if (lastT && lastT.ends_at) endText = endDayText(lastT.ends_at, lastT.timezone || null); } catch (e) { endText = ""; }
+    var st = global.BPStore, ask = st && st.subscription && typeof st.subscription.limits === "function"
+      ? Promise.resolve().then(function () { return st.subscription.limits(); }).catch(function () { return null; }) : Promise.resolve(null);
+    ask.then(function (lim) {
+      if (!box.parentNode) return;
+      while (inner.firstChild) inner.removeChild(inner.firstChild);
+      var ul = doc.createElement("ul");
+      meterRows(lim, endText, lastT && typeof lastT.is_admin === "boolean" ? lastT.is_admin : undefined).forEach(function (r) {
+        var li = doc.createElement("li"), l = doc.createElement("span"), v = doc.createElement("b");
+        l.textContent = r.label; v.textContent = r.value; if (r.full) v.className = "full";
+        li.appendChild(l); li.appendChild(v); ul.appendChild(li);
+      });
+      inner.appendChild(ul);
+      var p = doc.createElement("p");
+      p.textContent = "Sample records are free to use and never count. " + RETENTION_PROMISE.replace("Your data is kept", "After the trial your studio turns read-only: your data is kept");
+      inner.appendChild(p);
+    });
+  }
   function render(spec) {
     if (!spec || doc.getElementById("helmTrialStrip")) return;
     if (typeof global.__helmAdoptCss === "function") global.__helmAdoptCss(doc, CSS);
@@ -254,7 +322,14 @@
     bar.id = "helmTrialStrip";
     bar.className = "htr" + (spec.tone ? " " + spec.tone : "");
     bar.setAttribute("role", spec.locked ? "alert" : "status");
-    var b = doc.createElement("b"); b.textContent = spec.title; bar.appendChild(b);
+    var b;
+    if (!spec.locked && v2On()) {   // R318: "Free trial · N days left ▾" opens the meter
+      b = doc.createElement("button"); b.type = "button"; b.className = "htr-mt";
+      b.setAttribute("aria-expanded", "false");
+      b.textContent = spec.title + " \u25be"; b.title = "See what your free trial includes";
+      b.addEventListener("click", function () { toggleMeter(bar, b); });
+    } else { b = doc.createElement("b"); b.textContent = spec.title; }
+    bar.appendChild(b);
     if (spec.body) { var s = doc.createElement("span"); s.textContent = spec.body; bar.appendChild(s); }
     if (spec.cta) {
       var a = doc.createElement("a");
@@ -330,7 +405,9 @@
       if (!(t && t.is_trial_org === true) && st.subscription && typeof st.subscription.trial === "function") {
         Promise.resolve(st.subscription.trial()).then(function (s) {
           var tz; try { tz = typeof st.studioTimezone === "function" ? st.studioTimezone() : undefined; } catch (e) { tz = undefined; }
-          render(bannerSpec(subscriptionStrip(s, t, Date.now(), tz)));
+          var sub = subscriptionStrip(s, t, Date.now(), tz);
+          if (sub) lastT = { is_trial_org: true, ends_at: s.ends_at_exact || s.ends_at, timezone: sub.timezone, is_admin: sub.is_admin };   // R318: the meter's last day
+          render(bannerSpec(sub));
         }).catch(function () {});
       }
     }).catch(function () {});

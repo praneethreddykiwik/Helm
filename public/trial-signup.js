@@ -3,7 +3,8 @@
    -------------------------------------------------------------------------
    Every new studio (Create-studio tab, ?trial=1 links, Google sign-up) gets the
    same 8-day free trial, no card:
-     1. account created (studio name OPTIONAL — empty → the database names it "Demo N")
+     1. account created (r23 / 0257: the studio name is REQUIRED on the sign-up form - at least 2 characters;
+        only an old caller that sends none still gets "Demo N" from the database)
      2. 0180: no "demo or own data" question any more - every trial starts WITH the sample
         studio (every row "Demo ·"); the server ignores any other mode.
      3. start_self_serve_trial(name, Asia/Kolkata, INR, "demo") creates the studio + the

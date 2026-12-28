@@ -515,7 +515,8 @@
         ww.appendChild(wh);
         if (DAYS.test(x.when)) {
           var dy = aria(el("input", "psch-in psch-e-days"), "number of days"); dy.type = "number"; dy.min = "1"; dy.max = "365"; dy.inputMode = "numeric"; dy.value = String(x.days == null ? "" : x.days);
-          dy.addEventListener("input", function () { x.days = dy.value; touched(false); });
+          // R324 (C1-11): 'change' too - a box corrected when it is left (500 -> 365) never leaves the plan on the old number
+          var onDays = function () { x.days = dy.value; touched(false); }; dy.addEventListener("input", onDays); dy.addEventListener("change", onDays);
           var dw = el("span", "psch-e-dw"); dw.appendChild(dy); dw.appendChild(el("span", "psch-e-du", "days")); ww.appendChild(dw);   // R255: "15" read as 15% - it is days
         } else if (x.when === "date") {
           var dt = aria(el("input", "psch-in psch-e-date"), "date"); dt.type = "date"; dt.min = today; dt.value = x.date || "";

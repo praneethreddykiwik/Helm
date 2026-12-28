@@ -83,7 +83,7 @@ test('quote flow: the plan has one place above step 9 (R255), step 9 says if it 
   assert.match(FL, /onNone:\(\)=>\{ planState\(null\); advanceFrom\(null\); \}, onFail:\(\)=>planState\("fail"\)/);
 });
 test('R257: a saved plan\'s first payment is the suggested amount (no button to press); without a plan the advance %; recording is as it was', () => {
-  assert.match(FL, /const tot=quoteTotal\(\), nx=payNext\(Math\.round\(tot\*pct\/100\)\)/); assert.doesNotMatch(FL, /ADV_PLAN|usePlanFirst|pay_plan1b/);
+  assert.match(FL, /const tot=payTotal\(\), nx=payNext\(Math\.round\(tot\*pct\/100\)\)/); assert.match(FL, /function payTotal\(\)\{ return \(typeof qtyBad==="function" && qtyBad\(\)\) \? savedTotal\(\) : quoteTotal\(\); \}/); assert.doesNotMatch(FL, /ADV_PLAN|usePlanFirst|pay_plan1b/);
   assert.match(FL, /ADV_TYPED=false; updateAdvance\(\); \}\);/);
   assert.match(FL, /BPStore\.milestones\.record\(id, amount, method,/);
   assert.doesNotMatch(JS, /innerHTML/);

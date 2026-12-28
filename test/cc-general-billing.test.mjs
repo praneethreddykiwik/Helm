@@ -3,6 +3,7 @@
 // Pure helpers + store-api org/swr slices run in a VM with a stub client; a headless-Chromium
 // check of the DOM helpers runs when Playwright is installed (skipped, not failed, otherwise).
 import { readFileSync } from 'node:fs';
+import { skipBrowser } from './_need-browser.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import http from 'node:http';
@@ -156,9 +157,12 @@ t('swr: a read that started before a write never refills the cache after it', as
 // ---- headless Chromium: the real markup + helpers ----
 async function browser() {
   let pw = null; try { pw = await import('playwright'); } catch (e) {}
-  if (!pw) { console.log('  - headless DOM check skipped (playwright not installed)'); return; }
+  if (!pw) { skipBrowser('cc-general-billing', 'headless DOM check skipped (playwright not installed)'); return; }
   const dir = path.resolve(new URL('public/', root).pathname);
-  const card = CTL.slice(CTL.indexOf('<h3>Organization / studio</h3>'), CTL.indexOf('<div class="s-e3ae377" id="slugBox"'));
+  // E2E-1226 (UNIT-01): R308 renamed the card heading; a marker that is not found must fail, never cut out an empty card
+  const c0 = CTL.indexOf('<h3>Studio profile</h3>'), c1 = CTL.indexOf('<div class="s-e3ae377" id="slugBox"');
+  assert.notEqual(c0, -1, 'control.html: the "Studio profile" card heading moved - update the marker'); assert.notEqual(c1, -1, 'control.html: slugBox moved'); assert.ok(c1 > c0);
+  const card = CTL.slice(c0, c1); assert.match(card, /id="o_state"/); assert.match(card, /id="o_location"/);
   const style = CTL.match(/<style>\n  :root\{[\s\S]*?<\/style>/)[0];
   const page = `<!doctype html><html><head><meta charset="utf-8">${style}<link rel="stylesheet" href="/theme.css"></head><body><div class="card">${card}</div>
 <script src="/phone-input.js"></script><script src="/country-profile.js"></script><script src="/onboarding-core.js"></script><script src="/studio-billing-form.js"></script></body></html>`;
@@ -169,7 +173,7 @@ async function browser() {
     try { const b = readFileSync(f); r.writeHead(200, { 'content-type': /\.css$/.test(f) ? 'text/css' : 'application/javascript' }); r.end(b); } catch (e) { r.writeHead(404); r.end(); }
   }).listen(0);
   let br;
-  try { br = await pw.chromium.launch(); } catch (e) { srv.close(); console.log('  - headless DOM check skipped (no browser)'); return; }
+  try { br = await pw.chromium.launch(); } catch (e) { srv.close(); skipBrowser('cc-general-billing', 'headless DOM check skipped (no browser)'); return; }
   try {
     const pg = await br.newPage({ viewport: { width: 1280, height: 900 } });
     await pg.goto(`http://127.0.0.1:${srv.address().port}/h.html`);

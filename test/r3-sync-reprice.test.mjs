@@ -32,7 +32,7 @@ t('flow: re-price banner is manual, goes through saveQuotation, stale-approval c
   const body = flow.slice(flow.indexOf('async function applyReprice'), flow.indexOf('async function renderQuoteVersions'));
   assert.match(body, /moneyAsk\("confirm",/);   /* R252: BPUI.confirm, with "Show amount" while amounts are hidden */ assert.match(body, /approval will go stale/); assert.match(body, /await saveQuotation\(\)/);
   assert.doesNotMatch(flow.slice(flow.indexOf('function renderReprice'), flow.indexOf('async function applyReprice')), /saveQuotation|quotationVersions\.save/);
-  assert.match(flow, /_ratesAt:ratesSnapshot\(\)/);
+  assert.match(flow, /const snap=ratesSnapshot\(\);/); assert.match(flow, /_ratesAt:snap \}\);/);   // R324 (PA-03): the snapshot records the rates the price really uses
 });
 t('nav-trail: server merge (newest wins, unsafe links dropped)', () => {
   const g = globalThis; g.window = undefined;

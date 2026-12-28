@@ -49,7 +49,8 @@ t('every page that loads store-api.js preloads supabase-js with the same URL + i
 });
 t('the preconnected origin is allowed by the CSP connect-src (no new origin introduced)', () => {
   const v = JSON.parse(read('vercel.json'));
-  const csp = v.headers.find((h) => h.source === '/(.*)').headers.find((x) => x.key === 'Content-Security-Policy').value;
+  const csp = v.headers.find((h) => !h.has && h.source.startsWith('/((?!') && h.headers.some((x) => x.key === 'Content-Security-Policy'))   // R323: documents-only rule
+    .headers.find((x) => x.key === 'Content-Security-Policy').value;
   const cs = /connect-src ([^;]+)/.exec(csp)[1].split(/\s+/);
   assert.ok(cs.includes(PROD));
 });

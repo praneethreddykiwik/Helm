@@ -126,7 +126,7 @@
 <link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="stage-history.css?v=1"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="payment-schedule.css?v=8">
 <link rel="stylesheet" href="/trial-sim.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=149" id="shellProto"></script>
+<script src="/shell-proto.js?v=153" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -296,7 +296,7 @@
           <div class="grid">
             <div class="fld"><label for="q_chairs">Chairs <small id="q_chairsHint">(70% of guests — drives chairs pricing; type 0 if the venue gives them)</small> <a href="#" id="q_chairsReset" hidden>reset to 70%</a></label><input id="q_chairs" type="number" min="0" max="100000" step="1"><p class="hint" id="q_chairsLayout" hidden><span id="q_chairsLayoutTxt"></span> <button type="button" class="btn ghost" id="q_chairsUseLayout">Use layout count</button></p><p class="hint qty-diff" id="q_chairsDiff" hidden></p></div>
             <div class="fld"><label for="q_guestsRo">Guests <a href="#sec-client" class="edit-step1">edit in step 1</a></label><input class="s-10bfcec" id="q_guestsRo" type="number" readonly title="Guests are set once in step 1"></div>
-            <div class="fld"><label for="q_guests">Plates <small>(catering quantity — drives plate pricing)</small></label><input id="q_guests" type="number" min="0" max="100000" step="1"><p class="hint qty-diff" id="q_platesDiff" hidden></p></div>
+            <div class="fld"><label for="q_guests">Plates <small>(catering quantity — drives plate pricing)</small> <a href="#" id="q_platesReset" hidden>match guests</a></label><input id="q_guests" type="number" min="0" max="100000" step="1"><p class="hint qty-diff" id="q_platesDiff" hidden></p></div>
             <div class="fld"><label for="q_chairPrice">Chair rate (<span class="cur-sym">₹</span>) <span class="s-c78b388">· set in Settings</span></label><input class="s-10bfcec" id="q_chairPrice" type="number" min="0" readonly title="Fixed — change it in Settings → Pricing"></div>
             <div class="fld"><label for="q_platePrice">Plate price (<span class="cur-sym">₹</span>) <span class="s-c78b388">· from package / Settings</span></label><input class="s-10bfcec" id="q_platePrice" type="number" min="0" readonly title="Fixed — set by the menu package or Settings → Pricing"></div>
             <div class="fld"><label for="q_other">Décor / equipment &amp; setup (<span class="cur-sym">₹</span>)</label><input id="q_other" type="number" min="0"><p class="hint" id="q_otherHelp">Everything in the floor layout except chairs and plates (stage, lights, sound, furniture, decoration), plus the setup charge from Settings.</p><details class="q-in" id="q_otherItems" hidden><summary>See what is in it</summary><ul id="q_otherList"></ul></details><p class="hint" id="q_otherLayout" role="status" hidden><span id="q_otherLayoutTxt"></span> <button type="button" class="btn ghost" id="q_otherUseLayout">Use it</button></p></div>
@@ -503,31 +503,31 @@
 </div>
 
 <script src="/console-warning.js?v=1"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
-<script src="phone-input.js?v=9"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
+<script src="phone-input.js?v=10"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script><script src="/trial-sim.js?v=3"></script>
-<script src="page-tours.js?v=100"></script>
-<script src="tour.js?v=116"></script>
-<script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=10"></script><script src="/advance-percent.js?v=1"></script>
-<script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=5"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=449"></script><script src="/trial-sim.js?v=3"></script>
+<script src="page-tours.js?v=101"></script>
+<script src="tour.js?v=118"></script>
+<script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=11"></script><script src="/advance-percent.js?v=2"></script>
+<script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=6"></script>
 <script src="booklet.js?v=42"></script>
 <script src="share-checklist.js?v=17"></script>
 <script src="flow-layout-sync.js?v=6"></script>
 <script src="reprice-guard.js?v=2"></script>
 <script src="event-sizing.js?v=5"></script>
 <script src="flow-autosave.js?v=5"></script>
-<script src="flow-leave-guard.js?v=1"></script><script src="flow-lead-pick.js?v=2"></script><script src="quote-doc.js?v=1"></script>
+<script src="flow-leave-guard.js?v=1"></script><script src="flow-lead-pick.js?v=3"></script><script src="quote-doc.js?v=1"></script>
 <script src="flow-done.js?v=2"></script>
-<script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=15"></script><script src="flow-after.js?v=2"></script>
-<script src="flow-validate.js?v=8"></script>
+<script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=16"></script><script src="flow-after.js?v=2"></script>
+<script src="flow-validate.js?v=9"></script>
 <script src="flow-resume.js?v=12"></script>
 <script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script>
 <script src="flow-dish-editor.js?v=3"></script>
 <script src="venues-core.js?v=11"></script>
-<script src="venue-picker.js?v=8"></script>
-<script src="venue-area.js?v=2"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=10"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=8"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=8"></script>
+<script src="venue-picker.js?v=9"></script>
+<script src="venue-area.js?v=3"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=10"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=8"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=8"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   // owner 2026-10 (flow validation): every field rule lives in flow-validate.js. Event dates follow the
@@ -592,6 +592,59 @@
   let ev=null, rates={chairPrice:200,platePrice:500,gstPct:18,layoutBase:0,serviceChargePct:0,assetPrices:null};
   let packages=[], plan=null, appliedPkg=null, layoutItems=[], canEdit=false;
   let qGuestsOverridden=false;
+  // R324: the studio's guest / plate / chair / hall limits (Settings > Floor plan prices & limits) through BPStore.limits - the
+  // one rule and the one sentence of every screen; LIMS is set with the rates (loadRates). keepQty() (on open) puts the numbers
+  // this quote holds on their boxes (data-limit-keep): they stay accepted even over a limit lowered later (zero data loss).
+  // Only a NEW number over a limit is refused - and a refused number is never copied on (plates, chairs, copies), priced,
+  // put in the name, sent to the builder or saved.
+  // until the studio's settings are read, Helm's own ceilings (never a refusal by a default the studio may have raised)
+  let LIMS=(window.BPStore&&BPStore.limits)?BPStore.limits.safe():{ guests:100000, plates:100000, chairs:100000, hall:2000 };
+  let persistedClient=null;   // R324 (FL-03/04/13): the client record as the server holds it (never half-typed step 1)
+  let hallKept={ len:null, wid:null };   // R324: the hall size this quote opened with (kept even over a lowered Max hall)
+  let repricing=false;   // R324 (FL-09): true only while "Review & re-price" saves - the one way a priced quote takes today's rates
+  const LIM_KIND={ c_guests:"guests", q_guests:"plates", q_chairs:"chairs", g_len:"hall", g_wid:"hall" };
+  const LIM_LABEL={ g_len:"Hall length", g_wid:"Hall breadth" };
+  // keep = the number(s) the box may hold over the limit: its own saved number, and for plates / chairs also what Helm works out
+  // from a KEPT guest count (plates = guests, chairs = 70%) - a number Helm fills in by itself never breaks the limit
+  function limRule(fid){ const L=BPStore.limits, kind=LIM_KIND[fid], el=$("#"+fid), own=el?el.getAttribute("data-limit-keep"):null, max=LIMS[kind], lb=LIM_LABEL[fid];
+    const ks=[]; if(own!=null&&own!=="") ks.push(own);
+    if(kind==="plates"||kind==="chairs"){ const gk=$("#c_guests")?$("#c_guests").getAttribute("data-limit-keep"):null;
+      if(gk!=null&&gk!==""&&+gk>LIMS.guests){ const d=kind==="plates"?+gk:HelmSizing.defaultChairs(+gk); if(d!=null) ks.push(String(d)); } }
+    const v=el?el.value:"", kept=v!==""&&+v>max&&ks.some(k=>+k===+v)?L.keptMsg(kind,+v,max,lb):"";
+    return { max, keep:ks, over:L.msg(kind,max,lb), kept }; }
+  // a number box the browser can't read (1,00,000 typed in Safari / Firefox, a letter O) is FV.BAD - never "empty"
+  const boxVal=(fid)=>{ const el=$("#"+fid); return !el?"":(el.validity&&el.validity.badInput)?FV.BAD:el.value; };
+  function guestsVerdict(raw){ return FV.guests(raw, limRule("c_guests")); }
+  function chairsVerdict(raw){ return FV.count(raw, Object.assign({ label:"Chairs", min:0 }, limRule("q_chairs"))); }
+  function platesVerdict(raw){ return FV.count(raw, Object.assign({ label:"Plates", min:0 }, limRule("q_guests"))); }
+  function hallVerdict(fid){ return FV.hall(boxVal(fid), Object.assign({ label:LIM_LABEL[fid] }, limRule(fid))); }
+  // the first guest / chair / plate number (+ hall size when withHall) that is refused, or null
+  function qtyBad(withHall){
+    for(const [fid,fn] of [["c_guests",guestsVerdict],["q_chairs",chairsVerdict],["q_guests",platesVerdict]]){
+      if(!$("#"+fid)) continue; const r=fn(boxVal(fid)); if(!r.ok) return { id:fid, msg:r.error }; }
+    if(withHall) for(const fid of ["g_len","g_wid"]){ if(!$("#"+fid)) continue; const r=hallVerdict(fid); if(!r.ok) return { id:fid, msg:r.error }; }
+    return null; }
+  // D5: while one is refused the live price shows no money at all - only what to fix (the phone bar shows "—")
+  function paintPriceFix(bad){
+    $("#priceRows").replaceChildren(); const row=document.createElement("div"); row.className="prow warnrow"; row.setAttribute("role","status"); row.dataset.line="fix";
+    const sp=document.createElement("span"); sp.textContent="Fix this to see the price: "+bad.msg; row.appendChild(sp); $("#priceRows").appendChild(row);
+    { const mt=$("#mPriceTotal"); if(mt) mt.textContent="—"; }
+    try{ paintUnsaved(null); }catch(_){} try{ updateAdvance(); }catch(_){} }
+  // on open, right after seedQuote(): each box remembers the number the quote holds; a kept one over its limit gets a note
+  // fromSaved: the boxes may hold unsaved typing (dirty page) - the keeps then come from the saved pricing, never the boxes
+  function keepQty(fromSaved){ const L=BPStore.limits, cl=(ev&&ev.client)||{}, pr=(ev&&ev.pricing)||{};
+    L.apply($("#c_guests"),"guests",{ keep:cl.guests, lim:LIMS });
+    L.apply($("#q_chairs"),"chairs",{ keep:fromSaved?pr.chairs:$("#q_chairs").value, lim:LIMS });
+    L.apply($("#q_guests"),"plates",{ keep:fromSaved?pr.guests:$("#q_guests").value, lim:LIMS });
+    L.apply($("#g_len"),"hall",{ keep:hallKept.len, lim:LIMS }); L.apply($("#g_wid"),"hall",{ keep:hallKept.wid, lim:LIMS });
+    paintKept(); }
+  function paintKept(){ const vf={ c_guests:()=>guestsVerdict(boxVal("c_guests")), q_chairs:()=>chairsVerdict(boxVal("q_chairs")), q_guests:()=>platesVerdict(boxVal("q_guests")), g_len:()=>hallVerdict("g_len"), g_wid:()=>hallVerdict("g_wid") };
+    Object.keys(vf).forEach(fid=>{ if(!$("#"+fid)) return; const r=vf[fid](); if(r.ok&&r.kept) FV.setMsg(document,fid,limRule(fid).kept,"warn"); }); }
+  // never leave for the floor builder with a refused number (it would travel in the link, or be swapped for the last good one)
+  function qtyGate(){ const b=qtyBad(true); if(!b) return true; shown.add(b.id); const s=secOfField(b.id); if(s) check(s);
+    const el=$("#"+b.id); if(el){ try{ el.scrollIntoView({block:"center"}); }catch(_){} el.focus(); } BPUI.toast("Fix this first: "+b.msg,{type:"err"}); return false; }
+  // R324 (FL-09): the quote was saved with a price - it keeps its own GST / service charge until "Review & re-price"
+  const quoteHasPrice=()=>!!(ev && ev.pricing && +ev.pricing.total>0 && ev.pricing.gstPct!=null && ev.pricing.gstPct!=="");
   let canMon=false, canPlan=false;   // R255
   let chairsManual=false, layoutRoom=null;   // R8: one sizing source — chairs typed by hand stay put until "reset to 70%"   // H-02: true once the user edits the Quotation guest count directly
   const REMIND_KEY = "bp_flow_remind_"+id;
@@ -624,7 +677,7 @@
     menu:["p_menu"], proposal:["pr_concept","pr_theme","pr_scope"], layout:["g_len","g_wid"],
     quote:["q_chairs","q_guests","q_other","q_coupon","q_platePrice"], reqs:["rq_title","rq_note"] };
   function secOfField(fid){ for(const k in IDS) if(IDS[k].indexOf(fid)>=0) return k; return null; }
-  const vals=(ids)=>{ const o={}; ids.forEach(k=>{ const el=$("#"+k); o[k]=el?el.value:""; }); return o; };
+  const vals=(ids)=>{ const o={}; ids.forEach(k=>{ o[k]=boxVal(k); }); return o; };   // R324 (CC-02): an unreadable number is FV.BAD, never ""
   function phoneCheck(){ const el=$("#c_phone");
     try{ if(el&&el.helmPhone) return el.helmPhone.validate({required:true}); if(window.HelmPhone) return HelmPhone.validate(el.value,{required:true}); }catch(_){ }
     return BPStore.validate.phone(el.value); }
@@ -640,13 +693,13 @@
   // validate one section; `all` = show every error now (a save was tried), else only fields already left
   function check(sec, all){
     let r;
-    if(sec==="client") r=FV.client(vals(IDS.client),{ today:studioToday(), originalDate:origDate, rejectedDate:$("#c_date").getAttribute("data-date-rejected"), phone:phoneCheck });
+    if(sec==="client") r=FV.client(vals(IDS.client),{ today:studioToday(), originalDate:origDate, rejectedDate:$("#c_date").getAttribute("data-date-rejected"), phone:phoneCheck, guests:limRule("c_guests") });
     else if(sec==="discovery") r=FV.discovery(vals(IDS.discovery),{ today:studioToday(), originalMeet:discRow&&discRow.meet_date, eventDate:$("#c_date").value });
     else if(sec==="venue") r=FV.venue(vals(IDS.venue));
     else if(sec==="menu") r=FV.menu(vals(IDS.menu));
     else if(sec==="proposal") r=FV.proposal(vals(IDS.proposal));
-    else if(sec==="layout") r=FV.layout(vals(IDS.layout));
-    else if(sec==="quote") r=FV.quote(vals(IDS.quote),{ pkgNoPrice: !clientCaters() && (+$("#q_guests").value>0 || $("#q_guests").value==="") ? pkgNoPrice() : "" });
+    else if(sec==="layout") r=FV.layout(vals(IDS.layout),{ len:limRule("g_len"), wid:limRule("g_wid") });   // R324: the studio's Max hall
+    else if(sec==="quote") r=FV.quote(vals(IDS.quote),{ pkgNoPrice: !clientCaters() && (+$("#q_guests").value>0 || $("#q_guests").value==="") ? pkgNoPrice() : "", chairs:limRule("q_chairs"), plates:limRule("q_guests") });
     else return { ok:true, errors:{}, warnings:{} };
     if(all) IDS[sec].forEach(k=>shown.add(k));
     FV.paint(document, r, IDS[sec], shown);
@@ -671,6 +724,8 @@
     if(loading) return;
     try{ const o={};
       edited.forEach(s=>{ (IDS[s]||[]).forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); if(s==="client") ["g_len","g_wid","q_chairs"].forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); });
+      // R324 (FL-07 / FL-11): whether chairs / plates were set by hand comes back with them - automatic chairs stay automatic
+      if("q_chairs" in o) o.__chairsManual=chairsManual?"1":""; if("q_guests" in o) o.__platesManual=qGuestsOverridden?"1":"";
       if(Object.keys(o).length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ at:Date.now(), u:userId, b:discBase(), v:o })); else sessionStorage.removeItem(DRAFT_KEY);
     }catch(_){ }
   }
@@ -684,7 +739,12 @@
     // never put an older draft over a newer server copy (someone else saved since)
     const srv=Date.parse(ev&&ev.updatedAt||""); if(isFinite(srv) && +d.at && srv>+d.at+1000){ draftClear(); return; }
     let n=0; const secs=new Set();
-    Object.keys(d.v).forEach(k=>{ const el=$("#"+k), v=String(d.v[k]==null?"":d.v[k]);
+    // R324 (FL-07): chairs come back only when they were set by hand (else step 1's guests re-derive 70%); an older draft without
+    // the flag keeps the old rule
+    const handChairs=!("__chairsManual" in d.v) || d.v.__chairsManual==="1";
+    if("__platesManual" in d.v){ qGuestsOverridden=d.v.__platesManual==="1"; try{ syncPlatesUi(); }catch(_){} }   // R324: both ways, and the "match guests" link follows
+    Object.keys(d.v).forEach(k=>{ if(k.indexOf("__")===0) return; if(k==="q_chairs" && !handChairs) return;
+      const el=$("#"+k), v=String(d.v[k]==null?"":d.v[k]);
       if(!el || el.disabled || el.readOnly || el.value===v) return;
       el.value=v; n++; const s=(k==="g_len"||k==="g_wid"||k==="q_chairs")?"client":secOfField(k); if(s) secs.add(s); shown.add(k);
       if(k==="d_bmax") budgetTouched=true; if(k==="q_chairs"){ chairsManual=true; chairsPriced=false; } });
@@ -816,15 +876,22 @@
   function currentInputs(){
     const oi = BPStore.pricing.fromItems(layoutItems, rates.assetPrices);
     const chairs = nn($("#q_chairs").value!==""?(+$("#q_chairs").value||0):(autoChairs()||0));   // R8b: the quote's chairs, never the layout's
-    const guests = nn($("#q_guests").value!==""?(+$("#q_guests").value||0):chairs);
+    // R324 (FL-08): an empty Plates box = the accepted guest count - never the chairs number
+    const guests = nn($("#q_guests").value!==""?(+$("#q_guests").value||0):(guestsVerdict(boxVal("c_guests")).value||0));
     // owner: a chosen package with NO price set is shown as a warning and priced at 0 - never at a fallback rate
     const platePrice = pkgNoPrice() ? 0 : nn($("#q_platePrice").value!==""?(+$("#q_platePrice").value||0):(appliedPkg?appliedPkg.price_per_plate:rates.platePrice));
     const other = nn($("#q_other").value!==""?(+$("#q_other").value||0):(oi.objectsCost+(+rates.layoutBase||0)));
     // a configured 0% GST must stay 0 (same as quotes.html / builder breakdown); default 18 only when unset/invalid
-    const kp=quoteKeep&&ev&&ev.pricing?ev.pricing:null, rg=kp&&kp.gstPct!=null?kp.gstPct:rates.gstPct;
+    // R324 (FL-09): a priced quote keeps ITS OWN GST and service charge until "Review & re-price" (as the banner says) - today's
+    // Settings never change it by themselves (a quote in another currency kept them already: quoteKeep)
+    const pr0=(ev&&ev.pricing)||{}, keepRates=quoteKeep || (quoteHasPrice() && !taxSwitched && !repricing);
+    const rg=keepRates&&pr0.gstPct!=null&&pr0.gstPct!==""?pr0.gstPct:rates.gstPct;
     const gstPct = (rg==null||rg===""||!isFinite(+rg)) ? 18 : +rg;
-    return { chairs, guests, chairPrice:nn(+$("#q_chairPrice").value||rates.chairPrice), platePrice,
-      other, gstPct, serviceChargePct:+rates.serviceChargePct||0,
+    const svc = keepRates && !quoteKeep ? (+pr0.serviceChargePct||0) : (+rates.serviceChargePct||0);
+    // R324 (PA-04): a saved chair rate of 0 stays 0 (it fell back to the Settings rate)
+    const cpRaw=$("#q_chairPrice").value, chairPrice=cpRaw!==""&&isFinite(+cpRaw)?nn(+cpRaw):nn(rates.chairPrice);
+    return { chairs, guests, chairPrice, platePrice,
+      other, gstPct, serviceChargePct:svc,
       // PP1028 #3/#5: ₹ and % are mutually exclusive - whichever the user typed is stored, the other is 0,
       // so a % discount stays a % when the quote is re-priced (and the two never add up)
       ...HelmDiscount.pick($("#q_discount").value, $("#q_discountPct")?$("#q_discountPct").value:(ev&&ev.pricing&&ev.pricing.discountPct)),
@@ -832,15 +899,16 @@
       couponCode:appliedCoupon?appliedCouponCode:normCoupon($("#q_coupon")?$("#q_coupon").value:""), coupon:appliedCoupon,
       placeOfSupply:flowPos(), currency:"INR", taxCountry:undefined, taxName:undefined, taxInclusive:undefined, taxRegion:undefined, ...BPStore.tax.snapshot(fTax()),   // R4: undefined clears a stale snapshot key on re-save
       taxExempt: exemptOn() ? true : undefined,
-      chairsManual,
+      chairsManual, platesManual:qGuestsOverridden||undefined,   // R324 (FL-11): plates typed by hand stay so after a reload
       // R9: remember the auto Décor / setup value beside `other` so every screen can tell a hand edit apart
       otherAuto:(ev.pricing&&ev.pricing.otherAuto!=null)?+ev.pricing.otherAuto:(oi.objectsCost+(+rates.layoutBase||0)),
       _objectsCost:oi.objectsCost, _packageName:appliedPkg?appliedPkg.name:null };
   }
   // guest-budget: chairs / plates are pricing quantities, editable on their own — say so when they differ from guests
-  function syncQtyHints(){ const g=$("#c_guests").value===""?null:+$("#c_guests").value;
+  function syncQtyHints(){ const gr=typeof guestsVerdict==="function"?guestsVerdict(boxVal("c_guests")):{ ok:true, value:$("#c_guests").value===""?null:+$("#c_guests").value }, g=gr.ok&&gr.value!=null?gr.value:null;   // R324: a refused guest count is never compared
+    const cf=(n)=>typeof FV!=="undefined"?FV.fmt(n):String(n);
     const one=(inp,box,what)=>{ const b=$(box), i=$(inp); if(!b||!i) return; const v=i.value===""?null:+i.value;
-      const diff=g!=null && v!=null && v!==g; b.hidden=!diff; b.textContent=diff?(what+" ("+v+") differ from guests ("+g+") — that's fine, only "+what.toLowerCase()+" are priced."):""; };
+      const diff=g!=null && v!=null && v!==g; b.hidden=!diff; b.textContent=diff?(what+" ("+cf(v)+") differ from guests ("+cf(g)+") — that's fine, only "+what.toLowerCase()+" are priced."):""; };
     one("#q_chairs","#q_chairsDiff","Chairs"); one("#q_guests","#q_platesDiff","Plates"); try{ warnPlates(g); }catch(_){} }
   // R305: the client already has a price for N plates and the guest count moved since - say it plainly; nothing is re-priced by itself
   function warnPlates(g){ const b=$("#q_platesDiff"), i=$("#q_guests"), pr=ev&&ev.pricing; b.classList.remove("qty-warn");
@@ -867,11 +935,13 @@
     $("#q_sampleRatesTxt").textContent=(base?"The chair and plate prices here are":"The item prices behind Décor / setup are")+" Helm's sample prices in Indian rupee amounts, not real "+sT.currency+" prices. Set your own before you send this quotation."; }
   function renderPrice(){ syncQtyHints(); syncCurLabels(); try{ paintSampleRates(); }catch(_){} try{ if(_qVers&&_qVers.length) paintQuoteVersions(); }catch(_){} try{ syncOtherLayoutNote(); }catch(_){}
     const p=currentInputs(), t=BPStore.pricing.quoteTotal(p);
+    // R324 (D5): a refused guest / chair / plate number is never priced - the card says what to fix (callers still get the sums, marked)
+    { const bad=qtyBad(); if(bad){ paintPriceFix(bad); t._refused=true; try{ $("#layoutSummary").textContent=BPStore.pricing.fromItems(layoutItems, rates.assetPrices).chairs+" chairs · "+(layoutItems.length)+" objects"; }catch(_){} return t; } }
     showDiscountError(p);
     let rows="";
     const cnt=(n)=>FV.fmt(n);
     // owner: chairs default to 70% of guests - say which rule priced them (the count stays editable in step 8)
-    const chairRule=chairsPriced&&p.chairs===Number(ev&&ev.pricing&&ev.pricing.chairs)?"(as in the saved quotation)":chairsManual?"(set by hand)":($("#c_guests").value!==""?"(70% of guests)":"");
+    const chairRule=chairsPriced&&p.chairs===Number(ev&&ev.pricing&&ev.pricing.chairs)?"(as in the saved quotation)":chairsManual?"(set by hand)":(guestsVerdict(boxVal("c_guests")).value!=null?"(70% of guests)":"");
     if(p.chairs>0) rows+=`<div class="prow"><span>Chairs${chairRule?' <span class="q">'+chairRule+'</span>':''} <span class="q">${cnt(p.chairs)} × <span data-money>${inrU(p.chairPrice)}</span></span></span><span class="amt" data-money>${inr(p.chairs*p.chairPrice)}</span></div>`;
     const np=pkgNoPrice();
     if(p.catering.mode==="client") rows+=`<div class="prow"><span>Catering</span><span class="amt">Client-provided</span></div>`;   // R305: set on the Quotes page - no plate charge
@@ -918,11 +988,12 @@
   // and every problem is marked at once instead of one per click.
   // flow-validation (owner): step 1 is checked as a whole - name (2-80, letters), phone (shared validator),
   // email required + format (r19), event type + date required (date never in the past unless it is the saved one), guests
-  // 1-100,000, budget >= 0 (Indian format ok) - plus the hall size (7) and chairs (8) that ride on the same record.
+  // 1 to the studio's Max guests (R324, never above 1,00,000), budget >= 0 (Indian format ok) - plus the hall size (7, the
+  // studio's Max hall) and chairs (8, the studio's Max chairs) that ride on the same record.
   function step1Problems(all){
     const r=check("client",all), lr=check("layout",all);
-    const cr=FV.count($("#q_chairs").value,{label:"Chairs",min:0});
-    if(all || shown.has("q_chairs")) FV.setMsg(document,"q_chairs",cr.ok?"":cr.error);
+    const cr=FV.count(boxVal("q_chairs"),Object.assign({label:"Chairs",min:0},limRule("q_chairs")));   // R324: within the studio's Max chairs (the saved number is kept)
+    if(all || shown.has("q_chairs") || cr.kept) FV.setMsg(document,"q_chairs",cr.ok?(cr.kept?limRule("q_chairs").kept:""):cr.error,cr.ok&&cr.kept?"warn":undefined);
     // qa-quote-flow B20: each problem names the step it belongs to (hall size = step 7, chairs = step 8)
     const out=[]; const add=(res,sec)=>{ (IDS[sec]||[]).forEach(k=>{ if(res.errors[k]) out.push({id:k,msg:res.errors[k],sec}); }); };
     add(r,"client"); add(lr,"layout"); if(!cr.ok) out.push({id:"q_chairs",msg:cr.error,sec:"quote"});
@@ -937,7 +1008,7 @@
     const errs=step1Problems(true);
     if(!errs.length) return true;
     const el=$("#"+errs[0].id); if(el){ el.scrollIntoView({block:"center"}); el.focus(); }
-    BPUI.toast("Fix step 1 before saving: "+errs.map(e=>e.msg).join(" "),{type:"err"}); return false;
+    BPUI.toast("Fix step "+(STEP_NO[errs[0].sec]||1)+" before saving: "+errs.map(e=>e.msg).join(" "),{type:"err"}); return false;
   }
   const GUESTS_MAX=100000;
   // fields of the persisted discovery row (location is edited on the Discovery page - always carried over)
@@ -958,6 +1029,7 @@
   }
   async function saveClient(quiet){
     let lp0=null, undoLead=null;   // R303: the lead this save links; R309: lets it go again when the save fails
+    syncClientMem();   // R324 (C1-02 / FL-13): the record is rebuilt from the boxes as they are NOW (hall, chairs, guests)
     // quiet (autosave): mark the fields already left + say why in the badge - no toast per keystroke
     const errs=step1Problems(!quiet);
     if(errs.length){
@@ -968,9 +1040,12 @@
       const el=$("#"+e0.id); if(el) el.focus(); toastOnce("Step "+(STEP_NO[sec]||1)+" not saved: "+e0.msg,{type:"err"}); return false;
     }
     const emailRaw=$("#c_email").value.trim(), phoneRaw=$("#c_phone").value.trim();
-    const guestsN=FV.guests($("#c_guests").value).value;
+    const guestsN=FV.guests(boxVal("c_guests"), limRule("c_guests")).value;
     let budgetN=(ev.client||{}).budget!=null?(ev.client||{}).budget:null;   // untouched range: keep the stored budget as-is
     if(budgetTouched){ const bv=budgetFromRange(); budgetN=bv.v; }
+    // R324 (FL-13): the budget flag is taken NOW - a budget typed while this save is on its way sets it again for the next save
+    const bt=budgetTouched, btMax=bt?FV.budget($("#d_bmax").value).value:null; budgetTouched=false;
+    const before=ev.client;   // R324 (FL-13): what typing changes while this save is on its way is kept (never put back)
     const client=Object.assign({}, ev.client||{}, {
       name:FV.clean($("#c_name").value), company:FV.clean($("#c_company").value), email:emailRaw,
       phone:phoneRaw,
@@ -982,7 +1057,7 @@
       const lp=LEADP&&LEADP.chosen(), lpOld=LEADP&&LEADP.linked(); lp0=lp||null;
       if(lp && !(lpOld&&lpOld.id===lp.id&&!lpOld.maybe)){ undoLead=()=>letLeadGo(lp, lpOld&&lpOld.id!==lp.id?lpOld:null, client); LEADP.tied(Object.assign({},lp,{maybe:true}));
         try{ await BPStore.leads.linkQuote(lp.id, id); }
-        catch(e){ if(!e||e.code!=="LEAD_TAKEN") throw e; LEADP.tied(lpOld&&lpOld.id!==lp.id?lpOld:null); if(quiet) return { invalid:e.message }; toastOnce(e.message,{type:"err"}); return false; }
+        catch(e){ if(!e||e.code!=="LEAD_TAKEN") throw e; LEADP.tied(lpOld&&lpOld.id!==lp.id?lpOld:null); if(bt) budgetTouched=true; if(quiet) return { invalid:e.message }; toastOnce(e.message,{type:"err"}); return false; }
         client.source=lp.source||null; }
       if(lpOld && !(lp&&lp.id===lpOld.id)){ await BPStore.leads.unlinkQuote(lpOld.id, id, lpOld.status); if(!lp) client.source=null; }   // another lead was picked / cleared
       $("#c_type").value=canonType($("#c_type").value);   // save the canonical list spelling ("wedding" -> "Wedding")
@@ -990,20 +1065,27 @@
       if(tmNew!==origTime) patch.eventTime=tmNew||null;   // R261: only when it was changed here - the event page edits the same field
       const row=await BPStore.quotes.updateMeta(id, patch, ev.updatedAt);
       if("eventTime" in patch){ ev.eventTime=patch.eventTime; origTime=tmNew; paintTimeHint(); }
-      ev.client=client; if(row&&row.updated_at) ev.updatedAt=row.updated_at;   // refresh optimistic-lock base
+      // R324 (FL-13): typing that landed while the save was on its way stays (the next autosave writes it) - only the keys it changed
+      { const now=ev.client||{}, was=before||{}, moved={}; if(now!==was) Object.keys(now).forEach(k=>{ if(JSON.stringify(now[k])!==JSON.stringify(was[k])) moved[k]=now[k]; });
+        ev.client=Object.assign({}, client, moved); }
+      persistedClient=Object.assign({}, client);
+      if(row&&row.updated_at) ev.updatedAt=row.updated_at;   // refresh optimistic-lock base
       ev.eventType=$("#c_type").value.trim()||null; if(row&&row.title!=null) ev.title=row.title; renderName();
     }catch(e){
       if(undoLead) await undoLead();
+      if(bt) budgetTouched=true;   // R324: not saved - the budget still waits for the next save
       if(e&&e.code==="CONFLICT"){ draftSave(); await BPUI.alert(e.message+" Your unsaved typing is kept and comes back after the reload.",{title:"This quote was changed elsewhere"}); leaving=true; location.reload(); return false; }
       throw e;
     }
     // the budget is stored on the discovery row: write ONLY the budget there (the persisted meeting fields ride along unchanged)
-    if(budgetTouched && !failed.discovery){
-      const bmax=FV.budget($("#d_bmax").value).value; let bmin=discRow&&discRow.budget_min!=null?discRow.budget_min:null;
+    if(bt && !failed.discovery){
+      const bmax=btMax; let bmin=discRow&&discRow.budget_min!=null?discRow.budget_min:null;
       // R305: the notes are read again first - the Discovery page (or a colleague) may have saved newer ones since this page opened
-      const fresh=discFields(await BPStore.discovery.get(id)); if(fresh.budget_min!=null) bmin=fresh.budget_min;
-      await BPStore.discovery.save(id, Object.assign(fresh, { budget_min:bmin, budget_max:bmax }));
-      discRow=Object.assign({}, discRow||{}, { budget_min:bmin, budget_max:bmax }); budgetTouched=false;
+      try{
+        const fresh=discFields(await BPStore.discovery.get(id)); if(fresh.budget_min!=null) bmin=fresh.budget_min;
+        await BPStore.discovery.save(id, Object.assign(fresh, { budget_min:bmin, budget_max:bmax }));
+      }catch(e){ budgetTouched=true; throw e; }   // R324: the budget was not saved - it still waits for the next save
+      discRow=Object.assign({}, discRow||{}, { budget_min:bmin, budget_max:bmax });
     }
     if(origDate && client.eventDate && origDate!==client.eventDate && window.HelmDateMove) HelmDateMove.ask({ quoteId:id, from:origDate, to:client.eventDate });   // R252: task times follow the date (asks first)
     origDate=client.eventDate||"";
@@ -1011,6 +1093,11 @@
     vocabAdd("event_types",$("#c_type").value); fillVocab();   // remember a custom event type
     // guests is entered once here and mirrored into the fields that read it (quotation/pricing)
     if($("#q_guests").value==="" && client.guests!=null){ $("#q_guests").value=client.guests; }
+    // R324: what was just saved is the quote's own now (a kept number lowered and saved is no longer "kept")
+    { const gi=$("#c_guests"); if(gi){ if(client.guests!=null) gi.setAttribute("data-limit-keep", String(client.guests)); else gi.removeAttribute("data-limit-keep"); } }
+    // the hall keep comes from what this save SENT (a refused size typed during the save is never made "kept")
+    hallKept={ len:+client.hallLen>0?+client.hallLen:null, wid:+client.hallWid>0?+client.hallWid:null };
+    [["g_len",hallKept.len],["g_wid",hallKept.wid]].forEach(([f,v])=>{ const el=$("#"+f); if(el){ if(v!=null) el.setAttribute("data-limit-keep", String(v)); else el.removeAttribute("data-limit-keep"); } });
     // B20: step 1 saved, so the hall size / chairs it carries are valid - a step 7 / 8 error it painted is cleared
     ["layout","quote"].forEach(k=>{ if(badgeSt[k]==="invalid") paintBadge(k,"idle"); });
     saved("client"); renderPrice(); askOldBooklet(client).catch(()=>{});
@@ -1065,14 +1152,19 @@
     const vid=$("#v_venue_id").value||null, vnm=vid?($("#v_venue_name").value||null):null, vs=$("#v_setting").value||null;
     // 0096: the venue's full length x breadth (ft) is kept for reference; hallLen/hallWid stay the usable area
     const vfl=+$("#v_vlen").value>0?+$("#v_vlen").value:null, vfw=+$("#v_vwid").value>0?+$("#v_vwid").value:null;
-    const cur=ev&&ev.client||{};
+    // R324 (FL-03 / FL-04): compared with what the SERVER holds (ev.client follows the typing, so the venue never reached the
+    // quote), and written as ONLY the venue keys on the server's own latest copy - half-typed or refused step-1 numbers,
+    // dates or phones in ev.client never ride along with a venue save
+    const cur=persistedClient||(ev&&ev.client)||{};
     if((cur.venue||"")!==vn || (cur.address||"")!==va || (cur.venueId||null)!==vid || (cur.venueName||null)!==vnm || (cur.setting||null)!==vs || (cur.venueLen||null)!==vfl || (cur.venueWid||null)!==vfw){
-      const client=Object.assign({}, cur, { venue:vn||null, address:va||null, venueId:vid, venueName:vnm, setting:vs, venueLen:vfl, venueWid:vfw });
+      let fresh=null; try{ fresh=await BPStore.quotes.get(id); }catch(_){ fresh=null; }
+      const vkeys={ venue:vn||null, address:va||null, venueId:vid, venueName:vnm, setting:vs, venueLen:vfl, venueWid:vfw };
+      const client=Object.assign({}, (fresh&&fresh.client)||cur, vkeys);
       // venue-save fix: this write moved quotes.updated_at, and the next step-1 save then hit a false
       // "changed elsewhere" (reload, typing lost). Refresh the lock base; a failure is shown, never swallowed.
       let row; try{ row=await BPStore.quotes.updateMeta(id,{ client }, ev.updatedAt); }   // r79: lock - never overwrite a concurrent edit
       catch(e){ if(e&&e.code==="CONFLICT"){ draftSave(); await BPUI.alert(e.message+" Your unsaved typing is kept and comes back after the reload.",{title:"This quote was changed elsewhere"}); leaving=true; location.reload(); return; } throw e; }
-      ev.client=client; if(row&&row.updated_at) ev.updatedAt=row.updated_at;
+      persistedClient=client; ev.client=Object.assign({}, ev.client||{}, vkeys); if(row&&row.updated_at) ev.updatedAt=row.updated_at;
     }
     persisted.venue=!!(pl.venue_name||pl.venue_address||pl.venue_contact||pl.access_notes||vs);
     saved("venue");
@@ -1101,35 +1193,44 @@
   // only happen via saveAll() (save-on-leave) or the explicit Save buttons.
   function syncClientMem(){
     const gvWas=(ev.client||{}).guests==null?"":String((ev.client||{}).guests);
+    // R324: a guest count the studio's limit refuses (or one the browser can't read) is never copied on - ev.client, the Layout /
+    // Quotation copies, the plates and the 70% chairs keep the last accepted count until it is fixed
+    const gr=guestsVerdict(boxVal("c_guests"));
     ev.client=Object.assign({}, ev.client||{}, {
       name:$("#c_name").value.trim(), company:$("#c_company").value.trim(), email:$("#c_email").value.trim(),
       phone:$("#c_phone").value.trim(),
-      guests:$("#c_guests").value!==""?+$("#c_guests").value:null, budget:budgetTouched?budgetFromRange().v:((ev.client||{}).budget!=null?(ev.client||{}).budget:null),
+      guests:gr.ok?(gr.value==null?null:gr.value):((ev.client||{}).guests??null), budget:budgetTouched?budgetFromRange().v:((ev.client||{}).budget!=null?(ev.client||{}).budget:null),
       city:$("#c_city").value.trim().slice(0,60)||null, state:$("#c_state").value||null, eventDate:$("#c_date").value||null });
     // H-02: Client guests is the single source of truth — flow it forward to the Layout
     // (#g_guests) and Quotation (#q_guests) fields so all three agree. Skip #q_guests only
     // if the user manually overrode it there.
-    var gv=$("#c_guests").value;
+    var gv=gr.ok?$("#c_guests").value:gvWas;
     if($("#g_guests")) $("#g_guests").value=gv;
     // R309: only when the guest count itself moved - a new date or name never puts saved plates (180 for 200 guests) back to the guest count
     if(!qGuestsOverridden && $("#q_guests") && (gv!==gvWas || $("#q_guests").value==="")) $("#q_guests").value=gv;
     if($("#q_guestsRo")) $("#q_guestsRo").value=gv;
     // R8: hall size + chairs ride on the same client record the builder reads
     const cl0=ev.client||{}, keptSizing=(c)=>Object.assign({}, c, { chairs:cl0.chairs, chairsManual:cl0.chairsManual });   // R255: chairs shown from the saved quotation never rewrite the client record
-    ev.client=HelmSizing.merge(ev.client,{ hallLen:$("#g_len").value, hallWid:$("#g_wid").value, chairsManual });
+    // R324: a hall size over the studio's Max hall (or unreadable) stays on its box only - the record keeps the last accepted one
+    const hl=hallVerdict("g_len").ok, hw=hallVerdict("g_wid").ok;
+    ev.client=HelmSizing.merge(ev.client,{ hallLen:hl?$("#g_len").value:cl0.hallLen, hallWid:hw?$("#g_wid").value:cl0.hallWid, chairsManual });
     if(chairsPriced) ev.client=keptSizing(ev.client);
-    else if(chairsManual) ev.client=HelmSizing.merge(ev.client,{ chairs:$("#q_chairs").value });
+    else if(chairsManual){ if(chairsVerdict(boxVal("q_chairs")).ok) ev.client=HelmSizing.merge(ev.client,{ chairs:$("#q_chairs").value }); }   // R324: a refused chairs number stays on the box only
     else { const a=autoChairs(); ev.client=HelmSizing.merge(ev.client,{ chairs:a });
-      if($("#q_chairs") && a!=null && String($("#q_chairs").value)!==String(a)) $("#q_chairs").value=a; }
+      // R324 (FL-08): automatic chairs follow the guest count - also when it is cleared (never 70% of the old count)
+      if($("#q_chairs")){ const want=a==null?"":String(a); if(String($("#q_chairs").value)!==want) $("#q_chairs").value=want; } }
     syncChairsUi();
   }
   // R8b: default chairs = 70% of guests (rounded up). The layout never sets pricing silently —
   // a differing layout count shows "Layout has N chairs — use N for pricing?" (one click).
   function autoChairs(){
-    const g=$("#c_guests").value!==""?+$("#c_guests").value:null;
+    // R324: 70% of the guest count the studio's limit accepts - while a refused one is typed, of the last accepted count
+    const gr=guestsVerdict(boxVal("c_guests")), g=gr.ok?gr.value:((ev&&ev.client||{}).guests??null);
     return HelmSizing.defaultChairs(g);
   }
   function syncChairsUi(){ const r=$("#q_chairsReset"); if(r) r.hidden=!chairsManual; syncLayoutChairsNote(); }
+  // R324 (FL-11): plates set by hand say so - "match guests" puts them back to following the guest count
+  function syncPlatesUi(){ const r=$("#q_platesReset"); if(r) r.hidden=!qGuestsOverridden || !canEdit; }
   function syncLayoutChairsNote(){
     const box=$("#q_chairsLayout"); if(!box) return;
     const oi=BPStore.pricing.fromItems(layoutItems||[], rates&&rates.assetPrices);
@@ -1228,6 +1329,10 @@
     if(quoteBlocked()){ BPUI.toast("Pricing data didn't load, so the quotation can't be saved yet — use Retry in the quotation section.",{type:"err"}); return; }
     // 1029 #1: apply the default chairs (70% of guests) to the field BEFORE pricing, exactly as the live rail shows it
     if(!chairsManual){ const a=autoChairs(); if(a!=null && $("#q_chairs") && String($("#q_chairs").value)!==String(a)){ $("#q_chairs").value=a; renderPrice(); } }
+    // R324: a guest count the studio's limit refuses (step 1) is never priced into a quotation
+    { const g=guestsVerdict(boxVal("c_guests")); if(!g.ok){ shown.add("c_guests"); FV.setMsg(document,"c_guests",g.error);
+        if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+g.error; }
+        BPUI.toast("Quotation not saved: "+g.error,{type:"err"}); const er=new Error(g.error); er.code="INVALID"; throw er; } }
     // flow-validation: quantities / amounts / package price checked inline first (nothing saved while invalid)
     { const r=check("quote",true), pe=firstErr(r,"quote");
       if(pe){ if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+pe.msg; }
@@ -1251,7 +1356,11 @@
     if($("#q_msg")) $("#q_msg").style.color="";
     // C3: keep the quote's own tax snapshot unless the user explicitly switched it
     { const rs=!taxSwitched && BPStore.tax.restampUnpriced(ev, BPStore.tax.resolve(rates||{})); if(rs) ev.pricing=rs; }   // D1: never-priced -> studio's current tax
-    let pricing=Object.assign({}, ev.pricing||{}, p, { computed:t, total:t.total, client:ev.client||{}, _ratesAt:ratesSnapshot() });
+    // R324 (PA-03): the rates snapshot records what THIS price uses - a kept chair / plate rate, GST or service charge keeps the
+    // "Settings prices changed" line until Re-price (it vanished for good after any save)
+    const snap=ratesSnapshot(); if(!repricing && quoteHasPrice() && !taxSwitched){ snap.chairPrice=nOrNull(p.chairPrice); if(appliedPkg) snap.pkgPrice=nOrNull(p.platePrice); else snap.platePrice=nOrNull(p.platePrice); snap.gstPct=nOrNull(p.gstPct); snap.serviceChargePct=+p.serviceChargePct||0; }
+    // R324 (FL-04): the version carries the client record the SERVER holds - never half-typed / refused step-1 typing
+    let pricing=Object.assign({}, ev.pricing||{}, p, { computed:t, total:t.total, client:persistedClient||ev.client||{}, _ratesAt:snap });
     pricing=BPStore.tax.preserveSnapshot(ev.pricing||{}, pricing, { switch: taxSwitched });
     // 1029 #1: the stored total is re-derived from the stored object itself (same engine as the rail),
     // so merged / preserved fields can never leave an out-of-date total behind
@@ -1261,6 +1370,7 @@
     try{
       // R305: our own saves still on their way (client step, quote name) land first - they are not "someone else"
       if(AS) await AS.flush(); if(nameP) await nameP;
+      pricing.client=persistedClient||ev.client||{};   // R324: what step 1's own save just stored
       if(leaving){ const er=new Error("changed elsewhere"); er.code="CONFLICT"; er.__shown=true; throw er; }   // that save met a teammate's change: said, the page is reloading
       if(BPStore.quotes.changedSince && await BPStore.quotes.changedSince(id, ev.updatedAt)){   // R305: a teammate saved first (price, client, approval) - never overwrite it
         draftSave(); if($("#q_msg")) $("#q_msg").textContent="Not saved — someone else changed this quote.";
@@ -1272,6 +1382,8 @@
       try{ if(ev.approvalStatus!==apWas) $("#apprState").textContent=apprStateText(PAID_SUM>0); paintApprBtn(PAID_SUM>0?1:0); }catch(_){}
       ev.pricing=pricing; taxSwitched=false; lastSavedSig=sig; saved("quote"); updateProgress(); await renderQuoteVersions(); renderActivity(); renderReprice();
       if(!dirtyOther) dirty=false;   // r110 (QA B10b): the quotation is saved - leaving right after no longer asks "Leave page?"
+      // R324: the chairs / plates just saved are the quote's own now
+      [["q_chairs",pricing.chairs],["q_guests",pricing.guests]].forEach(([f,v])=>{ const el=$("#"+f); if(el){ if(v!=null&&v!=="") el.setAttribute("data-limit-keep", String(v)); else el.removeAttribute("data-limit-keep"); } });
       try{ renderPrice(); renderSchedule(); }catch(_){}   // R255: the unsaved line goes, the plan is worked out from the new total
       $("#q_msg") && ($("#q_msg").textContent="Saved "+(r&&r.label||""));
     }catch(e){
@@ -1390,7 +1502,7 @@
       ? "This quote is already confirmed/approved. Re-pricing changes the total from "+inr(d.oldTotal)+" to "+inr(d.newTotal)+", so the client’s approval will go stale and they will need to approve again (payments already made stay as they are). Re-price anyway?"
       : "Re-price this quote at today’s Settings prices? The total changes from "+inr(d.oldTotal)+" to "+inr(d.newTotal)+". A new quotation version is saved; earlier versions stay on record.";
     if(!(await moneyAsk("confirm",msg,{ title: approved ? "Client approval will go stale" : "Re-price this quote?", okLabel:"Save and re-price" }))) return;
-    const wasLoading=loading; loading=true;
+    const wasLoading=loading; loading=true; repricing=true;   // R324 (FL-09): today's GST / service charge only through here
     if(d.next.chairPrice!=null) $("#q_chairPrice").value=d.next.chairPrice;
     if(d.next.platePrice!=null) $("#q_platePrice").value=d.next.platePrice;
     if(d.next.other!=null){ $("#q_other").value=d.next.other; ev.pricing=Object.assign({}, ev.pricing, { otherAuto:d.next.otherAuto }); }
@@ -1399,7 +1511,8 @@
     renderPrice(); updateAdvance();
     try{ await saveQuotation(); if(!priceDiff(BPStore.pricing.quoteTotal(currentInputs()).total)) BPUI.toast("Quote re-priced at today’s prices.",{type:"ok"}); }   // not saved = saveQuotation said why
     catch(_){ dirty=true; }   // saveQuotation already surfaced the error; nothing was saved
-    renderReprice();
+    finally{ repricing=false; }
+    renderPrice(); updateAdvance(); renderReprice();
   }
 
   async function renderQuoteVersions(){
@@ -1412,7 +1525,7 @@
   var _qVers=[];
   function paintQuoteVersions(){ const vs=_qVers||[]; const box=$("#q_versions"); if(!box) return;
     if(!vs.length){ box.innerHTML=""; return; }
-    let live=null; try{ live=BPStore.pricing.quoteTotal(currentInputs()).total; }catch(_){}
+    let live=null; if(!qtyBad()) try{ live=BPStore.pricing.quoteTotal(currentInputs()).total; }catch(_){}   // R324: never a "current" total from a refused number
     const differs=HelmVersionLabel.differs(live, vs[0]&&vs[0].total);
     const sd=v=>{ try{ return BPStore.fmtStudioDate(v.created_at,{fmt:{day:"numeric",month:"short"}}); }catch(_){ return ""; } };   // LA-27: studio locale + timezone
     box.innerHTML='<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);margin-bottom:4px">Quotation versions</div>'+
@@ -1450,6 +1563,7 @@
   // r20: staff-only preview of the quotation the client would get - the numbers on screen now, built with
   // textContent (no HTML strings). It never saves, never creates an approval link and never changes the status.
   function previewQuote(){
+    { const b=qtyBad(); if(b){ BPUI.toast("Fix this first: "+b.msg,{type:"err"}); return; } }   // R324: never a preview priced from a refused number
     const p=currentInputs(), t=BPStore.pricing.quoteTotal(p), cl=ev.client||{};
     if(quoteEmptyReason(p,t)){ BPUI.toast("This quote is empty ("+inr(0)+"). Add seating, catering, or décor to preview it.",{type:"info"}); return; }
     const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=String(txt); return e; };
@@ -1592,6 +1706,7 @@
     try{ await BPUI.guard(btn||null, async()=>{ await BPStore.menuTemplates.apply(id, t.id);
       appliedPkg=t; if(dishEd) await dishEd.reload();
       $("#q_platePrice").value=t.price_per_plate; $("#p_menu").dataset.pkg=t.name;
+      if(!loading) dirty=true;   // R324 (FL-10): the saved quotation still has the old plate price - leaving asks first
       // Persist the chosen package name to the plan immediately so the workspace (event.html)
       // and the Venue & menu page (plan.html) reflect it without waiting for save-on-leave.
       try{ const pl=gatherPlan("pkg"); await BPStore.plan.save(id, pl); planRow=Object.assign({}, planRow||{}, pl); }catch(_){ }
@@ -1653,6 +1768,8 @@
   const savedTotal=()=>{ const t=ev&&ev.pricing?Number(ev.pricing.total):NaN; return isFinite(t)&&t>0?t:0; };
   const committedQuote=()=>PAID_SUM>0 || clientApproved() || !!(window.HelmRepriceGuard&&HelmRepriceGuard.committed(ev));
   function quoteTotal(){ const s=savedTotal(); return s>0&&committedQuote() ? s : BPStore.pricing.quoteTotal(currentInputs()).total; }
+  // R324 (D5): money on this page never comes from a refused guest / chair / plate number - the saved quotation then
+  function payTotal(){ return (typeof qtyBad==="function" && qtyBad()) ? savedTotal() : quoteTotal(); }
   // {live, saved, word} while the live price is not the saved quotation the client has; null = the same, or not sent yet
   function priceDiff(live){ const s=savedTotal(); if(!(s>0) || quoteBlocked() || Math.abs(live-s)<=0.5) return null;
     return { live, saved:s, committed:committedQuote(), word:clientApproved()?"approved quotation":committedQuote()?"quotation the client has":"saved quotation" }; }
@@ -1663,7 +1780,8 @@
   }
   function updateAdvance(){
     let pct=+$("#pay_pct").value||0; if(pct<0) pct=0; if(pct>100) pct=100;   // advance % is 0–100
-    const tot=quoteTotal(), nx=payNext(Math.round(tot*pct/100)), amt=Math.round(tot*pct/100);
+    // R324 (D5): while a guest / chair / plate number is refused the advance follows the saved quotation, never a refused price
+    const tot=payTotal(), nx=payNext(Math.round(tot*pct/100)), amt=Math.round(tot*pct/100);
     ADV_WANT=nx.amount; if(!ADV_TYPED && document.activeElement!==$("#pay_amount")) $("#pay_amount").value=nx.amount>0?nx.amount:"";
     PAY_DONE=nx.done; paintPayForm(nx); applyPayTerms(true); paintAdvDiff();
     // Display only: when the total grew after an advance was received, show what is already paid against it
@@ -1692,7 +1810,7 @@
   }
   // R257: what to ask for NOW -> { label, amount, plan, received (the first payment is in), first (its amount), done }
   function payNext(adv){
-    const p=planNow(), tot=quoteTotal(), bal=Math.max(0, p&&isFinite(Number(p.sd.outstanding))&&p.sd.paid>0 ? Number(p.sd.outstanding) : Math.round((tot-PAID_SUM)*100)/100);
+    const p=planNow(), tot=payTotal(), bal=Math.max(0, p&&isFinite(Number(p.sd.outstanding))&&p.sd.paid>0 ? Number(p.sd.outstanding) : Math.round((tot-PAID_SUM)*100)/100);
     if(p){
       const f=p.rows[0], n=p.next; let amount=n?n.left:bal, first=f.amount;
       // the price changed after the plan was saved: the server re-splits by the %, so the first payment is asked for the same way
@@ -1762,10 +1880,10 @@
     const vr=BPStore.validate.money($("#pay_amount").value,{field:"Advance amount"});
     if(!vr.ok || !(vr.value>0)){ BPUI.toast(vr.ok?"Enter the advance amount.":vr.error,{type:"err"}); $("#pay_amount").focus(); return; }
     const amount=vr.value;
-    const nx=payNext(Math.round(quoteTotal()*Math.min(100,Math.max(0,+$("#pay_pct").value||0))/100));
+    const nx=payNext(Math.round(payTotal()*Math.min(100,Math.max(0,+$("#pay_pct").value||0))/100));
     // More than the balance due is allowed by the client check but never silently
     // (matches Settlement wording); balance = quote total minus paid receipts (best-effort).
-    let bal=null; try{ const tot=quoteTotal(); const pays=(await BPStore.milestones.payments(id))||[];
+    let bal=null; try{ const tot=payTotal(); const pays=(await BPStore.milestones.payments(id))||[];
       const paidSum=pays.filter(p=>p.status==='paid').reduce((a,p)=>a+(+p.amount||0),0);
       if(isFinite(tot)) bal=Math.round((tot-paidSum)*100)/100;
       if(nx.plan && PAID_SUM>0 && Math.abs(paidSum-PAID_SUM)<=0.5) bal=Math.max(bal, nx.left); }catch(_){ bal=null; }   // R257: with approved change orders the server's outstanding is the balance
@@ -1807,6 +1925,7 @@
       // same advance again is asked for in plain words (R257). Without that answer it stays disabled (re-enabled on failure below).
       if(PAID_SUM>was+0.5){ $("#pay_record").disabled=false; updateAdvance(); updateProgress(); nextShare(); }
     }catch(e){ $("#pay_record").disabled=false; $("#pay_record").removeAttribute("aria-busy"); relock();
+      if(/no quote total yet/i.test(String(e&&e.message||""))){ BPUI.toast("Save the quotation (step 8) before recording a payment.",{type:"err",timeout:8000}); return; }   // R324 (FL-14)
       if(e&&(e.code==="23514"||/exceeds the outstanding balance/i.test(String(e.message||"")))){ BPUI.toast("This payment is more than the balance the server allows for this event, so it was not recorded. Check the amount (and that any change orders are approved).",{type:"err",timeout:8000}); return; }
       BPUI.toast(BPUI.friendlyError(e,{action:"record the payment"}),{type:"err"}); }
   }
@@ -1943,7 +2062,7 @@
     if(!ev) return null; const d=stepDone(), pc=persisted.client||{}; let nx=null; try{ nx=payNext(0); }catch(_){}
     const pn=nx&&nx.plan&&nx.plan.next, due=!pn?"":pn.when==="date"?"due "+BPStore.fmtDateIN(pn.due):pn.when==="now"?"due now":"";
     const HEN=window.HelmEventName, cl=ev.client||{}, seen=!!PLAN && PLAN!=="fail", rows=seen&&Array.isArray(PLAN.rows)?PLAN.rows.filter(r=>r&&r.state!=="waived"):[];
-    return { client:!!(pc.name&&pc.phone&&pc.eventType), date:!!pc.eventDate, time:!!origTime, guests:+$("#c_guests").value||0, venue:d.venue, menu:d.menu, layout:d.layout, quote:d.quote,
+    return { client:!!(pc.name&&pc.phone&&pc.eventType), date:!!pc.eventDate, time:!!origTime, guests:+cl.guests||0, venue:d.venue, menu:d.menu, layout:d.layout, quote:d.quote,
       plan:seen?rows.length>0:null, approved:d.approve, advance:PAID_SUM>0||(ev.approvalStatus||ev.approval_status)==="paid",
       ...(()=>{ try{ return AFTER&&(clientApproved()||ev.status==="confirmed")?AFTER.facts():{}; }catch(_){ return {}; } })(),
       discovery:d.discovery, reqs:d.reqs, proposal:d.proposal, cancelled:ev.status==="cancelled",
@@ -2065,7 +2184,7 @@
     let pc=null;
     try{ pc=await BPStore.config.getPricing(); }catch(e){ if(!noPricingBackend(e)) throw e; }
     ITEM_CUSTOM=null; try{ const ir=await BPStore.config.loadItemRates(); if(ir && Array.isArray(ir.custom)) ITEM_CUSTOM=ir.custom.length>0; }catch(_){}   // R305: already loaded with the rates
-    if(pc) rates=Object.assign(rates,pc); $("#q_chairPrice").value=rates.chairPrice; applyPayTerms();
+    if(pc) rates=Object.assign(rates,pc); LIMS=BPStore.limits.from(rates); $("#q_chairPrice").value=rates.chairPrice; applyPayTerms();   // R324: the studio's limits (Settings) ride on the rates
     if(ev){ paintCurBanner(); if(quoteKeep && ev.pricing && ev.pricing.chairPrice!=null) $("#q_chairPrice").value=ev.pricing.chairPrice; } }
   // onboarding payment terms: default advance % (until the user types one) + balance due + note
   function applyPayTerms(only){
@@ -2134,6 +2253,7 @@
     { const qc=HelmSizing.quoteChairs(cl, pr, null); $("#q_chairs").value=qc==null?"":qc; }   // R8b: one chairs value per quote
     syncChairsUi(); seedPricedChairs(false);
     $("#q_guests").value=pr.guests!=null?pr.guests:(cl.guests!=null?cl.guests:(oi.chairs||""));  // H-02: empty, not "0", when unknown
+    qGuestsOverridden=!!pr.platesManual; syncPlatesUi();   // R324 (FL-11): plates typed by hand stay so after a reload
     $("#q_platePrice").value=pr.platePrice!=null?pr.platePrice:(appliedPkg?appliedPkg.price_per_plate:rates.platePrice);
     $("#q_other").value=pr.other!=null?pr.other:(oi.objectsCost+(+rates.layoutBase||0));
     { const dv=HelmDiscount.pick(pr.discount, pr.discountPct); $("#q_discount").value=dv.discount||0; if($("#q_discountPct")) $("#q_discountPct").value=dv.discountPct||0; }
@@ -2172,13 +2292,14 @@
       const ok=await runSection(k);
       if(ok && k==="rates" && stateCC!==fTax().country) fillClientStates(ev.client||{});
       if(ok && k==="plan" && !failed.packages) { if(plan&&plan.menu_template) appliedPkg=packages.find(p=>p.name===plan.menu_template)||appliedPkg; renderPackages(); }
-      if(ok && (k==="rates"||k==="layout"||k==="packages"||k==="plan") && !quoteBlocked()) seedQuote();
+      if(ok && (k==="rates"||k==="layout"||k==="packages"||k==="plan") && !quoteBlocked()){ seedQuote(); keepQty(); }   // R324: the kept numbers follow the seeded ones
     } finally { loading=wasLoading; dirty=wasDirty; renderPrice(); updateAdvance(); updateProgress(); }
   }
   /* Quote NAME (TYPE_CITY_GUESTS_DATE auto name, or the user's own). quotes.code stays the Ref. */
   const HEN_=()=>window.HelmEventName;
   function liveParts(){ const cl=Object.assign({}, (ev&&ev.client)||{}); const g=(id)=>{ const el=$("#"+id); return el?el.value.trim():""; };
-    if(g("c_city")) cl.city=g("c_city"); if(g("c_guests")) cl.guests=g("c_guests"); if(g("c_date")) cl.eventDate=g("c_date");
+    // R324: a guest count the studio's limit refuses never reaches the name - it keeps the last accepted one (ev.client.guests)
+    if(g("c_city")) cl.city=g("c_city"); if(g("c_guests") && (typeof guestsVerdict!=="function" || guestsVerdict(g("c_guests")).ok)) cl.guests=g("c_guests"); if(g("c_date")) cl.eventDate=g("c_date");
     return { code:ev&&ev.code, title:ev&&ev.title, eventType:g("c_type")||(ev&&ev.eventType)||"", eventDate:g("c_date")||(ev&&ev.eventDate)||"", client:cl }; }
   function autoName(){ const H=HEN_(); return H?(H.fromQuote(liveParts())||""):""; }
   function nameIsAuto(){ const H=HEN_(); return !ev || !H || H.isAuto(ev.title, ev.code); }
@@ -2237,7 +2358,7 @@
     paintStatusBadge();
     $("#workspaceLink").href="event.html?id="+encodeURIComponent(id);
     $("#openBuilder").href="builder.html?quote="+encodeURIComponent(id)+"&from=flow";
-    const cl=ev.client||{};
+    const cl=ev.client||{}; persistedClient=Object.assign({}, cl);   // R324: the client record as the server holds it
     $("#c_name").value=cl.name||""; $("#c_company").value=cl.company||""; $("#c_email").value=cl.email||"";
     $("#c_phone").value=cl.phone||""; $("#c_type").value=canonType(ev.eventType||""); fillVocab(); $("#c_date").value=cl.eventDate||ev.eventDate||"";
     $("#c_guests").value=cl.guests!=null?cl.guests:""; $("#c_city").value=typeof cl.city==="string"?cl.city:"";
@@ -2259,13 +2380,16 @@
     await runSection("proposal");
     await runSection("layout");
     // R8: hall length/breadth persist on the quote (client.hallLen/hallWid; fallback: the saved layout's hall)
-    { const sz=HelmSizing.resolve(cl, ev.pricing, layoutRoom); $("#g_len").value=sz.len||""; $("#g_wid").value=sz.wid||"";
+    { const sz=HelmSizing.resolve(cl, ev.pricing, layoutRoom); $("#g_len").value=sz.len||""; $("#g_wid").value=sz.wid||""; hallKept={ len:sz.len||null, wid:sz.wid||null };
       // r20: a linked venue's size ("Venue size 115×72 ft") prefills an EMPTY hall length / breadth - a typed value is never replaced
       if($("#g_len").value==="" && +cl.venueLen>0) $("#g_len").value=String(+cl.venueLen);
-      if($("#g_wid").value==="" && +cl.venueWid>0) $("#g_wid").value=String(+cl.venueWid); }
+      if($("#g_wid").value==="" && +cl.venueWid>0) $("#g_wid").value=String(+cl.venueWid);
+      // R324: the venue's own size, filled in by Helm, is never refused by Max hall (nobody typed it) - it counts as kept
+      if(hallKept.len==null && +cl.venueLen>0) hallKept.len=+cl.venueLen; if(hallKept.wid==null && +cl.venueWid>0) hallKept.wid=+cl.venueWid; }
     if(window.HelmVenueArea && HelmVenueArea.refresh) HelmVenueArea.refresh();
     await couponsP;
     seedQuote();
+    keepQty();   // R324: the guest / chair / plate / hall numbers this quote holds stay accepted even over a limit lowered later
     renderPrice(); updateProgress();
     await stampNewQuoteTax();   // R305: our own write lands before a quotation save can ask "did someone change it?"
     // advance payment + activity
@@ -2396,7 +2520,7 @@
       const t=renderPrice(); updateAdvance(); updateProgress();
       const flash=[r.chairsChanged&&"#q_chairs", r.otherChanged&&"#q_other", "#priceRows"].filter(Boolean).map(s=>$(s)).filter(Boolean);
       flash.forEach(el=>el.classList.add("lay-flash")); setTimeout(()=>flash.forEach(el=>el.classList.remove("lay-flash")),2600);
-      const moved=(before!==t.total ? " ("+inr(before)+" → "+inr(t.total)+")" : "")
+      const moved=t._refused?"":(before!==t.total ? " ("+inr(before)+" → "+inr(t.total)+")" : "")
         + (r.otherHand && r.otherAuto>0 && r.other!==r.otherAuto ? ". Décor / setup kept at your "+inr(r.other)+" — the layout suggests "+inr(r.otherAuto)
           : (!r.otherHand && r.otherChanged ? ". Décor / setup is now "+inr(r.other)+" from the layout's object prices" : ""));
       if(fromBuilder && canEdit){
@@ -2412,10 +2536,15 @@
   async function refreshAfterBuilder(){
     try{
       const fresh=await BPStore.quotes.get(id);
-      if(fresh){ ev.pricing=fresh.pricing; ev.currentVersion=fresh.currentVersion; if(fresh.updatedAt) ev.updatedAt=fresh.updatedAt; }
+      if(fresh){ ev.pricing=fresh.pricing; ev.currentVersion=fresh.currentVersion; if(fresh.updatedAt) ev.updatedAt=fresh.updatedAt;
+        // R324 (FL-16): the guests / chairs / hall the builder saved come back too - an old copy here would overwrite them on
+        // the next step-1 save. Typing not saved yet in step 1 is left alone (its save still meets the lock).
+        if(fresh.client && !edited.has("client")){ const cl=fresh.client; ev.client=Object.assign({}, cl); persistedClient=Object.assign({}, cl);
+          $("#c_guests").value=cl.guests!=null?cl.guests:""; $("#g_guests").value=$("#q_guestsRo").value=$("#c_guests").value;
+          const sz=HelmSizing.resolve(cl, ev.pricing, layoutRoom); $("#g_len").value=sz.len||""; $("#g_wid").value=sz.wid||""; hallKept={ len:sz.len||null, wid:sz.wid||null }; } }
     }catch(_){ return; }
     const wasLoading=loading, wasDirty=dirty; loading=true;
-    try{ await runSection("layout"); if(!wasDirty && !quoteBlocked()) seedQuote(); }
+    try{ await runSection("layout"); if(!wasDirty && !quoteBlocked()){ seedQuote(); keepQty(); } else keepQty(true); }
     finally{ loading=wasLoading; dirty=wasDirty; renderPrice(); updateAdvance(); updateProgress(); }
     await syncFromLayout(true);
     renderReprice(); refreshHistorySoon();
@@ -2428,6 +2557,9 @@
     // writes happen on the explicit Save buttons or via the save-on-leave prompt.
     // This stops empty / barely-touched quotes from being silently saved.
     ["c_name","c_company","c_email","c_phone","c_type","c_date","c_city","c_guests"].forEach(f=>$("#"+f).addEventListener("input",()=>{ syncClientMem(); if(f==="c_guests"||f==="c_type") renderPrice(); }));
+    // R324: a box changed without typing (the date guard clearing a date it refused, a browser autofill) re-syncs too - copies,
+    // price and name always follow what the boxes show
+    ["c_date","c_guests"].forEach(f=>$("#"+f).addEventListener("change",(e)=>{ if(e && e.helmGuard) return; syncClientMem(); if(f==="c_guests") renderPrice(); }));
     ["c_type","c_date","c_city","c_guests"].forEach(f=>{ const el=$("#"+f); el.addEventListener("input",renderName); el.addEventListener("change",renderName); });
     // name-live-update: step-1 fields schedule the client autosave from their OWN listeners, so a
     // datalist pick / programmatic or non-bubbling input|change|blur still persists (the delegated
@@ -2443,15 +2575,20 @@
     $("#c_city").addEventListener("change",()=>{ if(!$("#c_state").value){ const g=guessClientState(ev.client||{}); if(g){ $("#c_state").value=g; syncClientMem(); renderPrice(); } } });
     ["v_name","v_addr","v_venue_id","v_setting","v_vlen","v_vwid"].forEach(f=>{ $("#"+f).addEventListener("input",syncVenueMem); $("#"+f).addEventListener("change",syncVenueMem); });
     HelmDiscount.wireExclusive($("#q_discount"), $("#q_discountPct"));   // PP1028 #5: editing one clears the other
+    // R324: "typed by hand" is set BEFORE the price is drawn (the first keystroke said "(70% of guests)") and only for a person's
+    // own typing - a number-box guard correction (e.helmGuard) or a page fill never marks a number as typed
+    const byHand=(e)=>!!(e && e.isTrusted && !e.helmGuard);
+    $("#q_chairs").addEventListener("input",(e)=>{ if(byHand(e)){ chairsManual=true; chairsPriced=false; } syncClientMem(); });
+    $("#q_guests").addEventListener("input",(e)=>{ if(byHand(e)){ qGuestsOverridden=true; syncPlatesUi(); } });
     ["q_chairs","q_guests","q_chairPrice","q_platePrice","q_other","q_discount","q_discountPct"].forEach(f=>$("#"+f).addEventListener("input",renderPrice));
-    $("#q_guests").addEventListener("input",()=>{ qGuestsOverridden=true; });
-    $("#q_other").addEventListener("input",()=>{ if(!loading) otherTyped=true; });   // r20: a hand entry
+    $("#q_other").addEventListener("input",(e)=>{ if(!loading && byHand(e)) otherTyped=true; });   // r20: a hand entry
+    $("#q_platesReset").addEventListener("click",(e)=>{ e.preventDefault(); qGuestsOverridden=false; const g=guestsVerdict(boxVal("c_guests"));
+      $("#q_guests").value=g.ok&&g.value!=null?String(g.value):""; syncPlatesUi(); markDirty({target:$("#q_guests")}); renderPrice(); updateAdvance(); });   // R324 (FL-11)
     $("#q_otherUseLayout").addEventListener("click",()=>{ const n=+($("#q_otherLayout").dataset.n||0); if(!(n>0)) return;
       $("#q_other").value=n; otherTyped=false; ev.pricing=Object.assign({}, ev.pricing, { otherAuto:n }); markDirty({target:$("#q_other")}); renderPrice(); updateAdvance(); });
     // R8: one sizing source — layout-section fields mirror the client record live
     $("#g_guests").addEventListener("input",()=>{ $("#c_guests").value=$("#g_guests").value; syncClientMem(); renderPrice(); });
     ["g_len","g_wid"].forEach(f=>$("#"+f).addEventListener("input",syncClientMem));
-    $("#q_chairs").addEventListener("input",()=>{ chairsManual=true; chairsPriced=false; syncClientMem(); });
     $("#q_useSaved").addEventListener("click",useSavedPrice);   // R255
     // R307: 0 is a real answer (the venue gives the chairs, none are charged). Empty = 70% of guests
     $("#q_chairs").addEventListener("change",()=>{ if($("#q_chairs").value!=="" && !(+$("#q_chairs").value>=0)){ BPUI.toast("Chairs can't be less than 0 — clear the field to use 70% of guests.",{type:"err"}); chairsPriced=false; chairsManual=false; syncClientMem(); renderPrice(); } });
@@ -2468,6 +2605,14 @@
     // qa-quote-flow B7: capacity-shortage.js saves step 1 (and waits) before it records a decision, then
     // refreshes the lock base the decision RPC moved - no false "changed elsewhere" after "Reduce guests"
     window.HelmFlowHost={ saveClientNow:()=>(AS&&AS.has("client"))?AS.now("client"):Promise.resolve(true), relock };
+    // R324: the capacity window (capacity-shortage.js) uses the guest count the studio's limit accepts and says the limit in this page's words
+    Object.assign(window.HelmFlowHost, { guests:()=>{ const g=(ev&&ev.client||{}).guests; return g!=null&&+g>0?+g:null; }, maxGuests:()=>LIMS.guests,
+      guestsError:(n)=>{ const r=guestsVerdict(String(n)); return r.ok?"":r.error; },
+      hallError:(fid)=>{ const r=hallVerdict(fid); return r.ok?"":r.error; } });   // R324: venue-area.js says the studio's Max hall in this page's words
+    try{ if(window.HelmVenueArea && HelmVenueArea.refresh) HelmVenueArea.refresh(); }catch(_){}
+    // R324: Settings saved in another tab -> this page uses the new limits at once (the kept numbers stay kept)
+    try{ BPStore.limits.onChange((L)=>{ LIMS=L; ["client","layout","quote"].forEach(s=>{ try{ check(s); }catch(_){} }); paintKept(); renderPrice(); updateAdvance();
+      try{ if(window.HelmVenueArea && HelmVenueArea.refresh) HelmVenueArea.refresh(); }catch(_){} }); }catch(_){}
     $("#app").addEventListener("input",markDirty);
     $("#app").addEventListener("change",markDirty);
     // blur: save the section now instead of waiting for the debounce
@@ -2550,6 +2695,8 @@
     $("#pay_amount").addEventListener("input",(e)=>{ if(e.isTrusted) $("#pay_amount").dataset.typed=$("#pay_amount").value!==""?"1":""; ADV_TYPED=$("#pay_amount").value!==""; paintAdvDiff(); });
     $("#c_date").addEventListener("change",applyPayTerms);
     ["q_chairs","q_guests","q_chairPrice","q_platePrice","q_other","q_discount","q_discountPct"].forEach(f=>$("#"+f).addEventListener("input",updateAdvance));
+    // R324: a browser change without typing (autofill) re-prices too; the guard's own corrections already arrive as 'input'
+    ["q_chairs","q_guests","q_other","q_discount","q_discountPct"].forEach(f=>$("#"+f).addEventListener("change",(e)=>{ if(e && e.helmGuard) return; renderPrice(); updateAdvance(); }));
     // Production without live Razorpay: manual recording only (no simulated link option)
     if(!BPStore.approval.onlinePayAvailable()){ const o=$("#pay_method").querySelector('option[value="online"]'); if(o) o.remove();
       // r20 planner: only "Cash / offline" is left - don't offer an online link the Method box doesn't have
@@ -2559,6 +2706,7 @@
     $("#pay_record").addEventListener("click",()=>{ recordPayment().catch(()=>{}); });
     $("#openBuilder").addEventListener("click", async (e)=>{
       e.preventDefault();
+      if(!qtyGate()) return;   // R324: never with a refused guest / chair / plate / hall number
       try{ if($("#remindAfter").checked) localStorage.setItem(REMIND_KEY,"1"); }catch{}
       // flush the current form so the builder opens with up-to-date guests/venue
       // (the layout section's guests wins if the user just typed it there)
@@ -2582,11 +2730,13 @@
       if(b){ b.removeAttribute("aria-busy"); if(b.textContent==="Saving…") b.textContent=b.dataset.lbl||"🎨 Open floor builder →"; } });
     $("#genLayout").addEventListener("click",()=>BPUI.guard($("#genLayout"),async()=>{
       if(!(await planGate("Save and continue","Save it before you open the floor builder?"))) return;   // R255
+      if(!qtyGate()) return;   // R324: never with a refused guest / chair / plate / hall number (it would travel in the builder link)
       try{ if($("#remindAfter").checked) localStorage.setItem(REMIND_KEY,"1"); }catch{}
       // R8 root cause (b): the layout-section guests were never copied to the client record on this
       // path, so they were not saved and came back blank. Mirror first, then save.
       { const gg=$("#g_guests").value; if(gg!=="" && $("#c_guests").value!==gg){ $("#c_guests").value=gg; markDirty({target:$("#c_guests")}); } syncClientMem(); }
-      if(dirty){ let ok=false; try{ ok=await saveAll(); }catch(_){}   // carry unsaved edits into the builder
+      // R324 (FL-06): a step-1 autosave still waiting (or refused) is saved first too - not only edits outside the autosave
+      if(dirty || unsaved()){ let ok=false; try{ ok=await saveAll(); }catch(_){}   // carry unsaved edits into the builder
         if(!ok && !(await confirmLeaveAnyway())) return; }
       leaving=true;
       const type=$("#c_type").value.trim()||(ev&&ev.eventType)||"";
@@ -2676,6 +2826,7 @@
     const host=$("#leadPick"); if(!host || LEADP || !window.HelmLeadPick || !canEdit || persisted.client.name) return;
     let ok=false; try{ ok=await BPStore.auth.canEditArea("leads"); }catch(_){ ok=false; } if(!ok) return;
     LEADP=HelmLeadPick.create({ host, quoteId:id, today:studioToday(), canonType, fmtDate:(d)=>BPStore.fmtDateIN(d), fmtMoney:(n)=>FV.fmt(n),
+      maxGuests:LIMS.guests, overMsg:BPStore.limits.msg("guests",LIMS.guests), fmtCount:(n)=>BPStore.limits.fmt(n),   // R324: the studio's Max guests
       search:(term)=>BPStore.leads.page({ unquoted:true, search:term, limit:20 }),
       onPick:()=>{ if(backGuard) backGuard.arm(); } });   // Back asks first, as after typing
     LEADP.restore(); host.hidden=false;
@@ -2684,7 +2835,7 @@
   // Preview, PDF and the payment / share steps (own rights) stay as they are. Re-applied when a step draws its controls again.
   const VIEW_SECS=["client","discovery","reqs","venue","menu","proposal","layout","quote"];
   function lockView(){ VIEW_SECS.forEach(s=>{ const sec=$("#sec-"+s); if(sec) sec.querySelectorAll("input,select,textarea,.pkgcard,#rq_add,#genLayout,#reqList .rm,.hp button,.uip-date-wrap button,.uip-sel button,#q_chairsUseLayout,#q_otherUseLayout,#q_curSwitch,#q_useSaved").forEach(el=>{ if(!el.disabled) el.disabled=true; }); });
-    $("#q_chairsReset").hidden=true; $("#qNameEdit").hidden=true; $("#qNameReset").hidden=true; $("#qName").removeAttribute("tabindex"); $("#qName").removeAttribute("title"); }
+    $("#q_chairsReset").hidden=true; { const pr=$("#q_platesReset"); if(pr) pr.hidden=true; } $("#qNameEdit").hidden=true; $("#qNameReset").hidden=true; $("#qName").removeAttribute("tabindex"); $("#qName").removeAttribute("title"); }
   function viewOnly(){ if(canEdit) return; $("#viewOnly").hidden=false; lockView();
     try{ const mo=new MutationObserver(lockView); VIEW_SECS.forEach(s=>{ const sec=$("#sec-"+s); if(sec) mo.observe(sec,{childList:true,subtree:true}); }); }catch(_){} }
   async function openQuote(){
@@ -2753,6 +2904,6 @@
     await openQuote();
   });
 </script>
-<script src="capacity-shortage.js?v=9"></script>
+<script src="capacity-shortage.js?v=10"></script>
 </body>
 </html>

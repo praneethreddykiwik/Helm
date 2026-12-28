@@ -13,7 +13,7 @@ const dir = (v, name) => v.split(';').map((s) => s.trim()).find((s) => s.startsW
 test('the home page has its own rule after the catch-all, with the public-forms policy', () => {
   const home = rules.filter((x) => x.r.source === '/');
   assert.equal(home.length, 1, 'exactly one policy rule for "/"');
-  const all = rules.find((x) => x.r.source === '/(.*)');
+  const all = rules.find((x) => x.r.source.startsWith('/((?!'));   // R323: the base policy is the documents-only rule
   const forms = rules.find((x) => x.r.source.startsWith('/(login|reset-password|signup|contact-sales|'));
   assert.ok(home[0].i > all.i, 'the later rule wins on Vercel');
   assert.equal(csp(home[0].r), csp(forms.r), 'same policy as /contact-sales');

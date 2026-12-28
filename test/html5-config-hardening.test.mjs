@@ -36,10 +36,11 @@ const headersFile = read('public/_headers');
 
 // path-to-regexp (v6) subset used by vercel.json: ":name*", ":name", "(regex)", "\\."
 function vercelRe(src) {
+  // R323: a ':' right after '(?' is regex syntax ((?:...) inside DOC_SOURCE), not a path-to-regexp :name parameter
   const re = src
     .replace(/\/:[a-z]+\*/gi, '(?:/(.*))?')
-    .replace(/:[a-z]+\(([^)]*)\)/gi, '($1)')
-    .replace(/:[a-z]+/gi, '([^/]+)');
+    .replace(/(?<!\?):[a-z]+\(([^)]*)\)/gi, '($1)')
+    .replace(/(?<!\?):[a-z]+/gi, '([^/]+)');
   return new RegExp('^' + re + '$');
 }
 function vercelHeaders(p) {
@@ -145,10 +146,13 @@ t('REF-01: token routes send Referrer-Policy no-referrer + Cache-Control no-stor
 });
 
 /* ------------------------------------------------------------------ TEL-01 */
-function loadTelemetry(cfg) {
+function loadTelemetry(cfg, opts) {
   const captured = {};
   const doc = { head: { appendChild: (s) => { captured.script = s; } }, createElement: () => ({}) };
-  const w = { HELM_TELEMETRY: cfg, addEventListener() {}, document: doc };
+  // R316: the SDK now loads after the page's load event (when idle) - fire 'load' like a browser unless a test holds it
+  const on = {};
+  const w = { HELM_TELEMETRY: cfg, addEventListener(t, f) { (on[t] = on[t] || []).push(f); if (t === 'load' && !(opts && opts.holdLoad)) f(); }, document: doc };
+  captured.fire = (t, e) => (on[t] || []).forEach((f) => f(e));
   const ctx = { window: w, document: doc, location: { pathname: '/aurora-events/quote/0b8c2f1e-1111-4222-8333-944445555666', reload() {} }, navigator: {}, console };
   vm.createContext(ctx);
   vm.runInContext(read('public/telemetry.js'), ctx);
@@ -205,9 +209,9 @@ t('TEL-01: Sentry beforeSend + beforeBreadcrumb scrub request URL, Referer, tran
 
 /* ------------------------------------------------------------------ FILE-01 */
 const ALLOWED_EXT = new Set(['.html', '.js', '.css', '.png', '.webp', '.ico', '.svg', '.woff2', '.txt', '.xml', '.jpg', '.jpeg', '.gif', '.avif', '.mp4', '.webm', '.webmanifest', '.mp3']);   // .mp3: r23 built-in invitation music (public/invite/music/)
-// landing/events/events.json = the landing-page photo gallery list (public by design, read by home.js);
-// landing/events/README.md = how to add photos (vercelignored).
-const ALLOWED_EXTRA = new Set(['_headers', 'vendor/README.md', '.well-known/security.txt', 'landing/events/events.json', 'landing/events/README.md']);   // must be .vercelignored if not servable
+// landing/photos/events.json = the landing-page photo gallery list (public by design, read by home.js);
+// landing/photos/README.md = how to add photos (vercelignored).
+const ALLOWED_EXTRA = new Set(['_headers', 'vendor/README.md', '.well-known/security.txt', 'landing/photos/events.json', 'landing/photos/README.md']);   // must be .vercelignored if not servable
 const FORBIDDEN = /(\.(md|map|sql|bak|env|log|orig|swp|zip|tgz|gz|pem|key|sqlite|db)$)|(^|\/)\.env|(^|\/)\.DS_Store$|~$/i;
 function walk(dir) {
   const out = [];
@@ -233,7 +237,7 @@ t('FILE-01: internal files are excluded from the Vercel upload and 404/redirecte
   const ign = read('.vercelignore').split('\n').map((l) => l.trim());
   for (const f of ['public/_headers', 'public/vendor/README.md', '**/.DS_Store']) assert.ok(ign.includes(f), '.vercelignore must list ' + f);
   for (const f of ALLOWED_EXTRA) {
-    if (/\.(html|js|css|txt|xml)$/.test(f) || f === 'landing/events/events.json') continue;     // servable by design (security.txt, gallery list)
+    if (/\.(html|js|css|txt|xml)$/.test(f) || f === 'landing/photos/events.json') continue;     // servable by design (security.txt, gallery list)
     assert.ok(ign.includes('public/' + f), f + ' is allowlisted but not .vercelignored');
   }
   const redirectFor = (p) => (vercel.redirects || []).find((r) => !r.has && vercelRe(r.source).test(p));
@@ -440,3 +444,13 @@ t('CORS-02 / HSTS-01: server.js local API sends no Access-Control-* and carries 
 });
 
 console.log(`\nhtml5-config-hardening: ${passed} test(s) passed.`);
+
+t('R316: the Sentry SDK is not loaded while the page opens - only after load (idle), or at once when an error comes first', () => {
+  const a = loadTelemetry({ dsn: 'https://k@o1.ingest.sentry.io/1' }, { holdLoad: true });
+  assert.equal(a.captured.script, undefined, 'no SDK script before the load event');
+  a.captured.fire('load');
+  assert.ok(a.captured.script && a.captured.script.src, 'SDK script after the load event');
+  const b = loadTelemetry({ dsn: 'https://k@o1.ingest.sentry.io/1' }, { holdLoad: true });
+  b.captured.fire('error', { error: new Error('early boom'), message: 'early boom' });
+  assert.ok(b.captured.script && b.captured.script.src, 'an error before load loads the SDK at once');
+});

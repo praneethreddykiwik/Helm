@@ -23,6 +23,8 @@ set client_min_messages = error;
 \ir ../../supabase/migrations/0410_r242_mailer_wake_ledger.sql
 \ir ../../supabase/migrations/0411_r242_render_cap.sql
 \ir ../../supabase/migrations/0412_r242_switches_schema.sql
+-- R315: 0495 comes after 0412 in real life (hq_switches is VOLATILE: the HQ gate records the sign-in)
+\ir ../../supabase/migrations/0495_r315_hq_reads_record_session.sql
 set client_min_messages = warning;
 begin;
 create temp table _rs(name text, result text); grant all on _rs to anon, authenticated, service_role;
@@ -303,7 +305,7 @@ do $$ declare h jsonb; begin
     and exists (select 1 from jsonb_array_elements(h -> 'groups') g, jsonb_array_elements(g -> 'items') i where i ->> 'key' = 'renders_on' and i ->> 'state' = 'on')
     and exists (select 1 from jsonb_array_elements(h -> 'groups') g, jsonb_array_elements(g -> 'items') i where i ->> 'key' = 'cron_staggered' and (i ->> 'value')::int = 10)
     and h::text not like '%SECRETCMD999%' and h::text not like '%select 42%');
-  perform pg_temp.t('6g reading changes nothing (stable, no row written)', (select provolatile from pg_proc where oid = 'public.hq_switches()'::regprocedure) = 's'
+  perform pg_temp.t('6g the list itself is a pure read (stable); hq_switches is volatile since 0495 only so the HQ gate may record the sign-in', (select provolatile from pg_proc where oid = 'public.hq_switches()'::regprocedure) = 'v'
     and (select provolatile from pg_proc where oid = 'public._r412_switches()'::regprocedure) = 's');
 exception when others then perform pg_temp.su(); insert into _rs values ('6x', 'FAIL: ' || sqlstate || ' ' || sqlerrm); end $$;
 

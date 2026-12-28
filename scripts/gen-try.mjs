@@ -40,17 +40,37 @@ export function buildTry(src) {
   // no telemetry, no Supabase config, no photo render in the sandbox
   must(/<script src="telemetry\.js\?v=\d+"><\/script>\n/, '', 'telemetry.js');
   must(/<script src="config\.js\?v=\d+"><\/script>\n/, '', 'config.js');
-  must(/<script src="photo-render-prompt\.js\?v=\d+"><\/script>\n/, '', 'photo-render-prompt.js');
-  must(/<script src="photo-render-ui\.js\?v=\d+"><\/script>\n/, '', 'photo-render-ui.js');
+  h = h.replace(/<script src="db-preconnect\.js\?v=\d+"><\/script>\n/, '');   // R316: no database in the sandbox, so nothing to warm
+  // R317: builder.html keeps the two photo files as inert text/plain placeholders + loads photo-render-boot.js
+  must(/<script type="text\/plain" data-lazy="photo-render" src="photo-render-prompt\.js\?v=\d+"><\/script>\n/, '', 'photo-render-prompt.js');
+  must(/<script type="text\/plain" data-lazy="photo-render" src="photo-render-ui\.js\?v=\d+"><\/script>\n/, '', 'photo-render-ui.js');
+  must(/<script src="photo-render-boot\.js\?v=\d+"><\/script>\n/, '', 'photo-render-boot.js');
   // R168 phone speed: operate on the body only (head scripts — trusted-types, theme, try.js — must stay blocking + early)
   const headEnd = h.indexOf('</head>');
   if (headEnd < 0) throw new Error('gen-try: no </head>');
   let head = h.slice(0, headEnd), body = h.slice(headEnd);
   // the 3D-only bundle is never needed for first paint: mark it text/plain (not fetched, not run) so try.js can
   // inject it on the first 3D / Render interaction. type/data-* first keeps `src` out of the "<script src=" defer match.
+  // R317: builder.html loads walkthrough-boot.js (a stand-in that lazy-loads walkthrough.js on first use); the sandbox
+  // keeps its own lazy 3D bundle, so put the plain walkthrough.js tag back (no stand-in) before marking the bundle
+  const WT_BOOT = /<script src="walkthrough-boot\.js\?v=\d+" data-wt-src="(walkthrough\.js\?v=\d+)"><\/script>/;
+  if (!WT_BOOT.test(body)) throw new Error('gen-try: builder.html changed — cannot find walkthrough-boot.js');
+  body = body.replace(WT_BOOT, '<script src="$1"></script>');
+  // R317: builder.html keeps layout-wizard.js as an inert data-lazy-wizard placeholder (builder.js loads it on first use);
+  // the sandbox boots it with the rest (data-try-boot), as before
+  const LW_LAZY = /<script type="text\/plain" data-lazy-wizard src="(layout-wizard\.js\?v=\d+)"><\/script>/;
+  if (!LW_LAZY.test(body)) throw new Error('gen-try: builder.html changed — cannot find the layout-wizard.js placeholder');
+  body = body.replace(LW_LAZY, '<script type="text/plain" data-try-boot src="$1"></script>');
+  // R317: builder.html keeps capture-frame.js as an inert data-lazy-capture-frame placeholder (builder.js loads it on first
+  // use); the sandbox loads it with its own lazy 3D bundle, as before, so put the plain tag back first
+  const CF_LAZY = /<script type="text\/plain" data-lazy-capture-frame src="(capture-frame\.js\?v=\d+)"><\/script>/;
+  if (!CF_LAZY.test(body)) throw new Error('gen-try: builder.html changed — cannot find the capture-frame.js placeholder');
+  body = body.replace(CF_LAZY, '<script src="$1"></script>');
   const LAZY3D = ['dancers-3d', 'capture-frame', 'builder-3d', 'walkthrough'];
   for (const name of LAZY3D) {
-    const re = new RegExp('<script src="(' + name + '\\.js\\?v=\\d+)"></script>');
+    // R317: builder.html keeps dancers-3d.js / builder-3d.js as inert data-lazy3d placeholders (builder.js loads them on
+    // first use); the sandbox keeps its own lazy 3D bundle, so both tag shapes become the same data-try-lazy tag as before
+    const re = new RegExp('<script src="(' + name + '\\.js\\?v=\\d+)"(?: type="text/plain" data-lazy3d)?></script>');
     if (!re.test(body)) throw new Error('gen-try: cannot find 3D bundle script ' + name);
     body = body.replace(re, '<script type="text/plain" data-try-lazy src="$1"></script>');
   }

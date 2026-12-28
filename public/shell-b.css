@@ -573,3 +573,16 @@ html[data-shell="b"][data-hb-theme] .hb-split > .hb-new:focus-visible { outline:
     padding: 3px 10px; border-radius: 999px; background: var(--hb-acc-soft); color: var(--hb-acc-text); border: 1px solid var(--hb-line);
     font-size: 11.5px; font-weight: 650; white-space: nowrap; box-shadow: 0 2px 8px color-mix(in srgb, var(--hb-ink) 10%, transparent); }
 }
+
+/* R321: person-plus "Invite" in the top bar (studio admins) - outlined like the other bar buttons, with a short label
+   on wide screens; icon only on laptops; not on phones (the bar is full there - Settings -> Users & invites has it) */
+html[data-shell="b"] .hb-ibtn.hb-invite { width: auto; padding: 0 13px 0 11px; gap: 7px; text-decoration: none; font: 600 13.5px/1 var(--font, system-ui); }
+html[data-shell="b"] .hb-invite .hb-svg { width: 18px; height: 18px; stroke-width: 1.9; transition: transform .25s var(--hb-ease, ease); }
+html[data-shell="b"] .hb-invite:hover .hb-svg { transform: scale(1.08) rotate(-4deg); }
+@media (max-width: 1279.98px) { html[data-shell="b"] .hb-ibtn.hb-invite { width: 38px; padding: 0; } html[data-shell="b"] .hb-invl { display: none; } }
+@media (max-width: 767.98px) { html[data-shell="b"] .hb-tools .hb-invite { display: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-shell="b"] .hb-invite .hb-svg { transition: none; } html[data-shell="b"] .hb-invite:hover .hb-svg { transform: none; } }
+/* R321: the person-plus icon on Settings -> Users & invites ("Invite people" button and the invite panel heading) */
+html[data-shell="b"] .hb-uic { display: inline-flex; vertical-align: -3px; margin-right: 2px; }
+html[data-shell="b"] .hb-uic .hb-svg { width: 17px; height: 17px; stroke-width: 2; }
+html[data-shell="b"] .hb-uic-h { width: 30px; height: 30px; margin-right: 8px; vertical-align: middle; align-items: center; justify-content: center; border-radius: 9px; background: #fff; border: 1px solid var(--hb-line, #e5e7eb); color: var(--hb-ink, #111); }   /* owner: black line icons on white, no colour */

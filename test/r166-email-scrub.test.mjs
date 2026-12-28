@@ -12,8 +12,8 @@ test("scrubEmail helper is defined", () => {
   assert.match(src, /function scrubEmail\(v\)\s*\{[^}]*\\u0000-\\u001f\\u007f/);
 });
 test("scrubEmail is applied in signIn, signUp and password reset", () => {
-  assert.match(src, /async signIn\(email, password, opts\) \{\s*\n\s*if \(!supa\)[^\n]*\n\s*email = scrubEmail\(email\);/);
-  assert.match(src, /async signUp\(email, password, opts\) \{\s*\n\s*if \(!supa\)[^\n]*\n\s*email = scrubEmail\(email\);/);
+  assert.match(src, /async signIn\(email, password, opts\) \{\s*\n\s*(?:if \(!supa\)|await authClientReady\(\);)[^\n]*\n\s*email = scrubEmail\(email\);/);
+  assert.match(src, /async signUp\(email, password, opts\) \{\s*\n\s*(?:if \(!supa\)|await authClientReady\(\);)[^\n]*\n\s*email = scrubEmail\(email\);/);
   assert.match(src, /resetPasswordForEmail\(scrubEmail\(email\), o\)/);
 });
 test("the strip contract removes control chars and trims, keeps normal emails", () => {

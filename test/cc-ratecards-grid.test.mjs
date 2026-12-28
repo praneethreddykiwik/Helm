@@ -95,8 +95,9 @@ t('save: reads through the grid, blocks on error, saves a COPY then commits', ()
   const h = html.slice(html.indexOf('$("#saveItemPrices").addEventListener'), html.indexOf('async function renderLayoutRules'));
   assert.match(h, /itemGrid\.read\(\)/);
   assert.match(h, /if\(!res\.ok\)\{ setMsg\("err",res\.error\)/);
-  assert.match(h, /const nextCfg=Object\.assign\(\{\}, pricingCfg, \{ assetPrices: res\.prices \}\)/);
-  assert.match(h, /await BPStore\.config\.setPricing\(nextCfg\); pricingCfg=nextCfg; itemGrid\.markSaved/);
+  // R324 (CC-01): only this card's keys, written on the copy the server holds now (pricingCfg follows the server's answer)
+  assert.match(h, /const ipatch=\{ assetPrices: res\.prices \}/);
+  assert.match(h, /pricingCfg=await BPStore\.config\.patchPricing\(ipatch, pricingCfg\); itemGrid\.markSaved/);
   assert.doesNotMatch(h, /pricingCfg\.assetPrices=ap/, 'no in-memory mutation before the server accepts it');
 });
 t('module: DOM API only, privacy-masked default, search kept out of the unsaved tracker', () => {

@@ -687,9 +687,18 @@
     renderPrice: () => (typeof renderPrice !== 'undefined' ? renderPrice : undefined),
     toast: () => (typeof toast !== 'undefined' ? toast : undefined),
     openCustomModal: () => (typeof openCustomModal !== 'undefined' ? openCustomModal : undefined),
+    CAPS: () => (typeof CAPS !== 'undefined' ? CAPS : undefined),
+    keptOk: () => (typeof keptOk !== 'undefined' ? keptOk : undefined),
   };
   /* eslint-enable no-undef */
   const g = (name) => { try { return GET[name] ? GET[name]() : undefined; } catch (_) { return undefined; } };
+  // R324: the studio's guest / seat / hall limits - the builder's CAPS (read from Settings with the rule every screen uses)
+  const capOf = (k) => { const c = g('CAPS'), n = c ? Math.floor(+c[k]) : 0; return n > 0 ? n : (k === 'hall' ? 1000 : 20000); };
+  const capMsg = (k, label) => { try { return G.BPStore.limits.msg(k, capOf(k), label); } catch (_) { return (label || (k === 'chairs' ? 'Seats' : 'Guests')) + ' can be at most ' + capOf(k).toLocaleString('en-IN') + '.'; } };
+  // the first of guests / seats over its limit ('' = fine): such a number is refused (the wizard stays on step 1), never cut or placed
+  // R324 (D4): the number the quote already holds is kept even over a limit lowered later (builder keptOk)
+  const kept = (k, n) => { const f = g('keptOk'); try { return typeof f === 'function' && f(k, n); } catch (_) { return false; } };
+  const overCap = () => (spec && spec.guests > capOf('guests') && !kept('guests', spec.guests) ? 'guests' : spec && spec.chairs > capOf('chairs') && !kept('chairs', spec.chairs) ? 'chairs' : '');
   let spec = null, step = 0, opener = null, lastResult = null;
   const studioCountry = () => { try { return (G.BPStore && G.BPStore.studioTax && G.BPStore.studioTax().country) || 'IN'; } catch (_) { return 'IN'; } };
   const STEPS = ['Venue & guests', 'Seating', 'Objects', 'Review'];
@@ -724,7 +733,10 @@
   function num(val, min, max, onInput, attrs) {
     const i = el('input', 'lw-in', null, Object.assign({ type: 'number', inputmode: 'decimal', min: String(min), max: String(max), step: 'any' }, attrs || {}));
     i.value = val == null || val === 0 ? '' : String(val);
-    i.addEventListener('input', () => { onInput(i.value); renderLive(); });
+    // R324 (C1-06): 'change' too - what the wizard keeps always equals what the box shows (a correction made when the box is
+    // left used to arrive as 'change' only, and the wizard kept - and placed - the bigger number typed before it)
+    const on = (e) => { onInput(i.value, e); renderLive(); };
+    i.addEventListener('input', on); i.addEventListener('change', on);
     return i;
   }
   function seg(options, cur, onPick, label) {
@@ -769,12 +781,22 @@
     grid.append(field('Saved venue', venueSel(), 'Fills the hall size; restrictions show in Classic templates'));
     const unit = seg({ ft: 'Feet', m: 'Metres' }, spec.unit, (k) => { spec.unit = k; renderBody(); }, 'Units');
     grid.append(field('Units', unit));
-    grid.append(field('Hall length (' + U() + ')', num(toU(spec.hall.w), 1, 3000, (v) => { const f = fromU(v); if (f) spec.hall.w = clamp(Math.round(f), 20, 1000); refit(true); }, { id: 'wizLen' })));
-    grid.append(field('Hall width (' + U() + ')', num(toU(spec.hall.h), 1, 3000, (v) => { const f = fromU(v); if (f) spec.hall.h = clamp(Math.round(f), 20, 1000); refit(true); }, { id: 'wizWid' })));
-    const chairsIn = num(spec.chairs, 1, 20000, (v) => { spec.chairs = posInt(v); spec._chairsManual = v !== ''; refit(); }, { id: 'wizChairs', step: '1' });
-    grid.append(field('Expected guests', num(spec.guests, 0, 20000, (v) => { spec.guests = posInt(v); if (!spec._chairsManual) { spec.chairs = spec.guests ? Math.ceil(spec.guests * 7 / 10) : 0; chairsIn.value = spec.chairs || ''; } refit(); }, { id: 'wizGuests', step: '1' })));
-    grid.append(field('Seats needed', chairsIn, '70% of guests by default — every seat counts (VIP, stage, sofas)'));
-    p.append(grid);
+    // R324: the hall box and the floor follow the studio's Max hall (one number: the box limit IS the limit the floor uses)
+    const hallTop = capOf('hall'), hallU = Math.ceil(toU(hallTop));
+    grid.append(field('Hall length (' + U() + ')', num(toU(spec.hall.w), 1, hallU, (v) => { const f = fromU(v); if (f) spec.hall.w = clamp(Math.round(f), 20, hallTop); refit(true); }, { id: 'wizLen' }), 'At most ' + hallTop.toLocaleString('en-IN') + ' ft (your studio\'s Max hall)'));
+    grid.append(field('Hall width (' + U() + ')', num(toU(spec.hall.h), 1, hallU, (v) => { const f = fromU(v); if (f) spec.hall.h = clamp(Math.round(f), 20, hallTop); refit(true); }, { id: 'wizWid' })));
+    // R324: Expected guests / Seats needed follow the studio's limits (capOf): a number over its limit shows the one sentence every
+    // screen shows, right under its box, and the wizard stays on this step (go) - never cut, never placed. The boxes opt out of the
+    // number-box guard's silent cut (data-no-clamp) so what the wizard keeps is always what the box shows.
+    const capNote = (k) => { const n = el('small', 'lw-capnote', null, { id: 'wizCap_' + k, role: 'alert' }); n.hidden = true; return n; };
+    const gNote = capNote('guests'), cNote = capNote('chairs');
+    const paintCaps = () => [['guests', gNote, undefined], ['chairs', cNote, 'Seats']].forEach(([k, n, lb]) => { const over = spec[k] > capOf(k) && !kept(k, spec[k]); n.hidden = !over; n.textContent = over ? capMsg(k, lb) : ''; });
+    const typed = (e) => !e || (e.isTrusted && !e.helmGuard);
+    const chairsIn = num(spec.chairs, 1, Math.max(100000, spec.chairs || 0), (v, e) => { spec.chairs = posInt(v); if (typed(e)) spec._chairsManual = v !== ''; refit(); paintCaps(); }, { id: 'wizChairs', step: '1', 'data-no-clamp': '' });
+    const guestsF = field('Expected guests', num(spec.guests, 0, Math.max(100000, spec.guests || 0), (v) => { spec.guests = posInt(v); if (!spec._chairsManual) { spec.chairs = spec.guests ? Math.ceil(spec.guests * 7 / 10) : 0; chairsIn.value = spec.chairs || ''; } refit(); paintCaps(); }, { id: 'wizGuests', step: '1', 'data-no-clamp': '' }));
+    guestsF.append(gNote); grid.append(guestsF);
+    const chairsF = field('Seats needed', chairsIn, '70% of guests by default — every seat counts (VIP, stage, sofas)'); chairsF.append(cNote); grid.append(chairsF);
+    p.append(grid); paintCaps();
   }
   // "Saved venue": pick one of the studio's venues -> hall length / width (ft) + link it to the event
   let venueRows = null, venuePicked = '';
@@ -797,8 +819,8 @@
       if (B && B.link) B.link(v || null);
       if (!v || !V || !V.fillFor) return;
       const f = V.fillFor(v);
-      if (f.lenFt) spec.hall.w = clamp(Math.round(f.lenFt), 20, 1000);
-      if (f.widFt) spec.hall.h = clamp(Math.round(f.widFt), 20, 1000);
+      if (f.lenFt) spec.hall.w = clamp(Math.round(f.lenFt), 20, capOf('hall'));   // R324: the studio's Max hall
+      if (f.widFt) spec.hall.h = clamp(Math.round(f.widFt), 20, capOf('hall'));
       refit(true); renderBody();
     });
     return sel;
@@ -887,6 +909,7 @@
     out.warnings.forEach((w) => res.append(el('p', 'lw-warn', w)));
   }
   function apply(out) {
+    if (overCap()) { go(0); return; }   // R324: never places (and saves) a guest / seat number over the studio's limit
     const WORLD = g('WORLD'), store = g('store');
     try {
       WORLD.w = Math.round(spec.hall.w); WORLD.h = Math.round(spec.hall.h);
@@ -895,22 +918,27 @@
       call('updateDimsLabel'); call('sizeCanvas');
       call('loadItems', out.items.map((i) => Object.assign({}, i)), 'Layout · ' + TYPES[spec.type].label);
       const PR = g('PRICING');
-      if (spec.guests && PR) { PR.guests = spec.guests; const gi = doc.getElementById('bGuests'); if (gi) gi.value = spec.guests; }
+      // R324: the plates follow only a head count the planner changed here - an untouched one (the event's own) never overwrites
+      // plates the quote prices on purpose (e.g. 250 plates for 200 guests)
+      const cl0 = g('currentClient') || {}, headChanged = !!spec.guests && spec.guests !== posInt(cl0.guests) && !(PR && spec.guests === posInt(PR.guests));
+      if (headChanged && PR) { PR.guests = spec.guests; const gi = doc.getElementById('bGuests'); if (gi) gi.value = spec.guests; }
       const patch = { hallLen: WORLD.w, hallWid: WORLD.h };
       if (spec.guests) patch.guests = spec.guests;
       if (out.seats) { patch.chairs = out.seats; patch.chairsManual = !!spec._chairsManual; }
       const ps = call('persistSizing', patch);
-      Promise.resolve(ps).then(() => { if (spec.guests) call('persistGuests'); }).catch(() => {});
+      Promise.resolve(ps).then(() => { if (headChanged) call('persistGuests'); }).catch(() => {});
       close(); call('renderAll'); call('fitView'); call('renderPrice');
       call('toast', `${TYPES[spec.type].label} layout · ${out.seats} seats, ${out.items.length} objects`);
     } catch (e) { try { G.BPUI && G.BPUI.toast('Could not place the layout', { type: 'err' }); } catch (_) {} }
   }
   // B9: the Review step draws its preview on open; ONE primary action ("Place on floor") below
-  function go(i) { step = clamp(i, 0, 3); renderBody(); if (step === 3) generate(); const f = body.querySelector('input,select,button'); if (f) try { f.focus({ preventScroll: true }); } catch (_) {} }
+  // R324: a guest / seat number over the studio's limit keeps the wizard on step 1, where its note says why
+  function go(i) { step = clamp(i, 0, 3); const k = step > 0 ? overCap() : ''; if (k) step = 0; renderBody(); if (step === 3) generate();
+    const f = k ? doc.getElementById(k === 'guests' ? 'wizGuests' : 'wizChairs') : body.querySelector('input,select,button'); if (f) try { f.focus({ preventScroll: true }); } catch (_) {} }
   function prefillSpec() {
     const PR = g('PRICING') || {}, cl = g('currentClient') || {}, W = g('WORLD') || { w: 200, h: 140 };
     const room = (g('store') && g('store').venue && g('store').venue.room) || W;
-    const guests = posInt(PR.guests) || posInt(cl.guests);
+    const guests = posInt(cl.guests) || posInt(PR.guests);   // R324 (SM-02): "Expected guests" is the event's head count (the plates only when it has none)
     let chairs = 0; try { const qc = g('quoteChairsNow'); if (g('currentQuoteId') && typeof qc === 'function') chairs = posInt(qc()); } catch (_) {}
     if (!chairs && guests && g('currentQuoteId')) chairs = Math.ceil(guests * 7 / 10);   // R307: 0 chairs on the quote (the venue's own) - still draw seats
     const hw = posInt(cl.hallLen) || room.w, hh = posInt(cl.hallWid) || room.h;
@@ -944,7 +972,7 @@
   function close() { modal.hidden = true; if (opener && opener.focus) try { opener.focus(); } catch (_) {} }
   bClose.addEventListener('click', close);
   bBack.addEventListener('click', () => go(step - 1));
-  bNext.addEventListener('click', () => { if (step < 3) { remember(); go(step + 1); } else { generate(); if (lastResult) apply(lastResult); } });
+  bNext.addEventListener('click', () => { if (step < 3) { remember(); go(step + 1); } else { if (overCap()) { go(0); return; } generate(); if (lastResult) apply(lastResult); } });
   bMine.addEventListener('click', () => { close(); if (G.HelmStudioTemplates) G.HelmStudioTemplates.openPicker(); });
   bClassic.addEventListener('click', () => { close(); const f = g('openCustomModal'); if (typeof f === 'function') f(); });
   modal.addEventListener('click', (e) => { if (e.target === modal) close(); });

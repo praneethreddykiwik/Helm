@@ -428,6 +428,7 @@
         evening: evening, style: params.style, images: 4, camera: params.camera, weather: params.weather, quality: params.quality, eventDate: c.eventDate, themeKey: params.themeKey, theme: params.theme, focus: params.focus, country: c.country,
         eventName: c.title, venueName: cl.venueName || cl.venue || '', city: cl.city || '', menuPackage: c.menuPackage || '' });
       setStep('Capturing the 3D view…', 10);
+      if (!window.__capture3D && window.__load3D) await window.__load3D();   // R317: the 3D bundle loads on first use
       if (!window.__capture3D) throw new Error('The 3D view is not loaded');
       var b3 = await window.__capture3D(MAX_W, cameraOpts(params.camera, c, params.focus));
       if (state.cancelled) return;

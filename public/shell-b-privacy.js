@@ -48,7 +48,10 @@
     "|(?:\\b\\d+(?:\\.\\d+)?\\s?(?:L|Cr|lakh|lakhs|crore|crores)\\b)" +  // 12.3 L · 1.2 Cr
     "|(?:\\b(?:Rupees|Dirhams?)\\s[A-Za-z ,-]*?\\bonly\\b)",          // manager-1019: amount in words ("Rupees One Lakh ... only")
     "g");
-  function hasMoney(s) { RE.lastIndex = 0; return !!s && RE.test(s); }
+  /* R324: a head count written the Indian way ("at most 1,00,000", "1,50,000 guests") is not money - only a bare lakh-grouped
+     number with no currency is taken out, and only right after "at most" / "Max" or right before a count word */
+  var COUNT_NUM = /(\bat most\s+|\bmax(?:imum)?\s+(?:is\s+)?)\d{1,2}(?:,\d{2})+,\d{3}\b|\b\d{1,2}(?:,\d{2})+,\d{3}\s?(?:guests?|plates?|chairs?|seats?|people|pax|ft)\b/gi;
+  function hasMoney(s) { if (!s) return false; RE.lastIndex = 0; return RE.test(String(s).replace(COUNT_NUM, " ")); }
   var SKIP_TAG = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, TEMPLATE: 1, CODE: 1, PRE: 1 };
   function skipEl(e) {
     for (var n = e; n && n !== document.body; n = n.parentElement) {
@@ -503,7 +506,7 @@
     if (!btn || !btn.isConnected || !hidden() || ls(HINT_K) === "1") return;
     if (dialogOpen()) { if (hintWait++ < 120) setTimeout(hint, 1500); return; }
     ls(HINT_K, "1");
-    var chip = el("button", "hbp-hint", "Amounts hidden \u2014 tap \u{1F441} to show"); chip.type = "button"; chip.setAttribute("role", "status");
+    var chip = el("button", "hbp-hint", "Amounts hidden \u2014 tap the eye to show"); chip.type = "button"; chip.setAttribute("role", "status");
     function place() { try { var r = btn.getBoundingClientRect(); chip.style.top = Math.round(r.bottom + 8) + "px"; chip.style.left = Math.max(8, Math.round(r.right - chip.offsetWidth)) + "px"; } catch (e) {} }
     var watchDlg = setInterval(function () { if (!chip.parentNode) { clearInterval(watchDlg); return; } if (dialogOpen()) gone(); }, 500);   // r110: a dialog opening hides it
     function gone() { if (chip.parentNode) chip.parentNode.removeChild(chip); btn.removeEventListener("click", gone); window.removeEventListener("resize", place); }

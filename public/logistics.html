@@ -71,7 +71,7 @@
 <link rel="stylesheet" href="/event-flow-line.css?v=1">
 <link rel="stylesheet" href="payment-schedule.css?v=8">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=149" id="shellProto"></script>
+<script src="/shell-proto.js?v=153" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -117,13 +117,13 @@
 </div>
 
 <script src="/console-warning.js?v=1"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
-<script src="page-tours.js?v=100"></script>
-<script src="tour.js?v=116"></script>
-<script src="payment-schedule.js?v=10"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=449"></script>
+<script src="page-tours.js?v=101"></script>
+<script src="tour.js?v=118"></script>
+<script src="payment-schedule.js?v=11"></script>
 <script src="/event-flow-line.js?v=1"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -230,10 +230,14 @@
     return `<tr><td><b>${esc(g.title)}</b></td><td class="num">${esc(g.qty!=null?g.qty:0)}</td>
       <td>${editList?`<select class="ssel" data-st="${esc(g.id)}" aria-label="Status for ${esc(g.title)}">${opts}</select>`:esc(g.status)}</td>
       <td>${canDelete&&editList?`<button type="button" class="rm" data-del="${esc(g.id)}" data-name="${esc(g.title)}" aria-label="Remove group ${esc(g.title)}">✕</button>`:""}</td></tr>`; }
-  function addGuest(){ const t=$("#g_name").value.trim(); if(!t){ BPUI.toast("Enter the group name first.",{type:"err"}); $("#g_name").focus(); return; }
+  async function addGuest(){ const t=$("#g_name").value.trim(); if(!t){ BPUI.toast("Enter the group name first.",{type:"err"}); $("#g_name").focus(); return; }
     const V=BPStore.validate;
     const gr=V.count($("#g_qty").value,{field:"Headcount"}); if(!gr.ok){ BPUI.toast(gr.error,{type:"err"}); return; }
     if(gr.value>100000){ BPUI.toast("Headcount looks too large - enter at most 1,00,000.",{type:"err"}); $("#g_qty").focus(); return; }
+    // R324: one group is never more guests than the studio's Max guests (Settings > Floor plan prices & limits)
+    // the button is held while the limit is read, so a fast double click adds the group once (act() locks it from here on)
+    { const b=$("#g_add"); if(b.disabled) return; b.disabled=true; let lim; try{ lim=await BPStore.limits.get(); } finally{ b.disabled=false; }
+      const gl=BPStore.limits.check("guests",gr.value,{ lim }); if(!gl.ok){ BPUI.toast(gl.error,{type:"err"}); $("#g_qty").focus(); return; } }
     return act($("#g_add"),async()=>{ await BPStore.checklist.add(id,{ section:"guests", title:t, qty:gr.value }); await renderPane(); },"add the group"); }
 
   async function renderPayments(){

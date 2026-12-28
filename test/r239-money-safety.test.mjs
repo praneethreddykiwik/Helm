@@ -143,7 +143,7 @@ t('3c Undo paid (logistics) + Reverse (settlement receipts) add a reversing entr
   assert.match(SET, /BPStore\.moneySafety\.recordWithCredit\(id, amt, how, note, cKey\)/);
   assert.match(UI, /M\.setFreeze\(id, !fr\.frozen, why\)/); assert.match(UI, /M\.applyCredit\(c\.id\)/); assert.match(UI, /M\.refundCredit\(c\.id, why\)/);
   assert.match(SET, /<div data-msf-mount="settlement" id="moneySafety" hidden><\/div>/);
-  assert.match(SET, /<script src="money-lock-ui\.js\?v=5"><\/script><script src="money-safety-ui\.js\?v=1"><\/script>/);
+  assert.match(SET, /<script src="money-lock-ui\.js\?v=6"><\/script><script src="money-safety-ui\.js\?v=1"><\/script>/);
   assert.match(SET, /money-lock\.css\?v=2"/);
 });
 t('3d money-safety-ui.js: DOM only (no innerHTML), every amount data-money (Hide amounts), hidden on a database without 0404', () => {

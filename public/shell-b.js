@@ -52,8 +52,31 @@
     gift: "M4 9h16v4H4zM5 13v7h14v-7M12 9v11M12 9c-1.5-3-5-3.5-5-1.2C7 9 9 9 12 9zM12 9c1.5-3 5-3.5 5-1.2C17 9 15 9 12 9z",   /* r29: Refer a studio */
     idea: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z",   /* R154e: Suggest an idea */
     approve: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.7 2.7L16 9.5",   /* R253: Approvals */
-    inbox: "M4 13l2.5-7h11l2.5 7v6H4zM4 13h5l1 2h4l1-2h5"   /* R154e: My suggestions */
+    inbox: "M4 13l2.5-7h11l2.5 7v6H4zM4 13h5l1 2h4l1-2h5",   /* R154e: My suggestions */
+    /* R321: the shared line icons (window.HelmIcons) - person-plus "Invite" and the getting-started checklist set */
+    userPlus: "M9 8m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 21c0-4 3.1-7 7-7s7 3 7 7M19 8v6M16 11h6",
+    user: "M12 8m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c0-4 3.6-7 8-7s8 3 8 7",
+    building: "M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M15 9h3a1 1 0 0 1 1 1v11M3 21h18M8.5 7h3M8.5 11h3M8.5 15h3",
+    tag: "M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01",
+    plan: "M4 4h16v16H4zM4 10h7v10M14 4v6h6",
+    send: "M21 3L10 14M21 3l-6.5 18-4.5-7-7-4.5z",
+    lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+    check: "M5 12.5l4.5 4.5L19 7.5"
   };
+  /* R321: one shared line-icon set for every page that has the shell (built with createElementNS + setAttribute only,
+     no markup strings - CSP / Trusted Types safe). HelmIcons.el(name, cls) -> <svg>; HelmIcons.has(name). Unknown name -> null. */
+  try {
+    window.HelmIcons = Object.freeze({
+      has: function (name) { return Object.prototype.hasOwnProperty.call(P, name); },
+      el: function (name, cls) {
+        if (!Object.prototype.hasOwnProperty.call(P, name)) return null;
+        var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("focusable", "false");
+        s.setAttribute("class", "hb-svg" + (cls ? " " + cls : ""));
+        var p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", P[name]); s.appendChild(p); return s;
+      }
+    });
+  } catch (e) {}
   var NS = "http://www.w3.org/2000/svg";
   function icon(name) {
     var s = document.createElementNS(NS, "svg");
@@ -135,6 +158,8 @@
     { sel: "[data-tour='tour-top']", title: "Help and ideas", desc: "Tour this page, keyboard shortcuts, and Suggest an idea: send an idea or a problem to the Helm team. Their reply shows under My suggestions." },
     /* r20 coord (b): role-aware (tour.js resolves need / uses through BPStore.auth); null alt = this admin wording */
     { sel: "[data-tour='bell']", uses: "finance", alt: function (can) { return can("finance") ? null : { desc: "Approvals, reminders and mentions arrive here." }; }, title: "Notifications", desc: "Approvals, payments and mentions arrive here." },
+    /* R321: studio admins only (the button is not drawn for anyone else, so the step is skipped for them); it sits just before "New quote" */
+    { sel: "[data-tour='invite']", title: "Invite people", desc: "Invite your team from any page: they get an e-mail with a join link and pick their own password." },
     { sel: "[data-tour='new']", need: ["create", "edit:quotes"], title: "Create", desc: "Start a new quote, lead or event from any page." }
   ];
   /* R46 "Tour this page": this page's tour from page-tours.js (the section on screen for Settings); the generic
@@ -383,6 +408,7 @@
       ms.addEventListener("click", function () { safe(openSearch); });
       tools.insertBefore(ms, chat);
       safe(function () { quickCreate(split, nq); });
+      safe(function () { inviteTop(tools, split); });   /* R321: person-plus "Invite" for studio admins */
       safe(function () { chatUnread(chat, chatBadge); });
     }
     safe(function () { bottomBar(root, body); });
@@ -532,6 +558,32 @@
     function go() { if (window.HelmSuggest) window.HelmSuggest.open({ view: view }); }
     if (window.HelmSuggest) { go(); return; }
     var sc = document.createElement("script"); sc.src = "/suggest.js?v=10"; sc.onload = go; document.head.appendChild(sc);
+  }
+
+  /* R321: a person-plus "Invite" button in the top bar, beside "New quote" - only for a studio admin (the same people who
+     can use Settings -> Users & invites; the server checks again when the invite is sent). Opens the invite form there. */
+  function inviteTop(tools, split) {
+    if (!(window.HELM_FEATURES && window.HELM_FEATURES.inviteIcons === true)) return;
+    if (page === "dashboard.html") return;   /* owner 2026-12-23: not on the home page (the dashboard has its own invite card) */
+    if (page === "control.html") {   /* already on Settings: its own Users & invites section is right there - give its buttons the icon */
+      safe(function () {
+        var b = document.getElementById("um_invite_btn"), plus = b && b.querySelector("span[aria-hidden]");
+        if (plus && plus.textContent.trim() === "+") { plus.textContent = ""; plus.className = "hb-uic"; plus.appendChild(icon("userPlus")); }
+        var h = document.getElementById("inv_h");
+        if (h && !h.querySelector(".hb-uic")) { var w = el("span", "hb-uic hb-uic-h"); w.setAttribute("aria-hidden", "true"); w.appendChild(icon("userPlus")); h.insertBefore(w, h.firstChild); }
+      });
+      return;
+    }
+    waitAuth(function () {
+      var A = window.BPStore && BPStore.auth;
+      Promise.resolve().then(function () { return A && typeof A.role === "function" ? A.role() : null; }).then(function (rl) {
+        if (String(rl || "") !== "admin" || tools.querySelector(".hb-invite")) return;
+        var a = el("a", "hb-ibtn hb-invite"); a.href = abs("control.html?cs=Invite%20by%20email%20link#users");
+        a.title = "Invite people to your studio"; a.setAttribute("aria-label", "Invite people"); a.setAttribute("data-tour", "invite");
+        a.appendChild(icon("userPlus")); a.appendChild(el("span", "hb-invl", "Invite"));
+        tools.insertBefore(a, split);
+      }, function () {});
+    });
   }
 
   function quickCreate(split, nq) {

@@ -36,6 +36,31 @@ window.HELM_FEATURES = Object.assign({ payNow: false }, window.HELM_FEATURES);
 // can't load, or Supabase refuses the token, the page falls back to the classic redirect button by itself.
 // To switch it off: set googleGis to false here (everything goes back to the redirect flow).
 window.HELM_FEATURES = Object.assign({ googleGis: /^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
+// trialV2 (R318, owner 2026-12-22 "start it on the staging"): the new free-trial helpers - the welcome's "Your first
+// 3 minutes" step (opens a sample floor plan in 3D), the tap-to-open trial meter on the trial strip, the dashboard
+// "invite your team" nudge and "See plans" on the "Not available in the free trial" notice. Screens only: no new data,
+// nothing is sent. ON on staging / previews / localhost, OFF on helm.events + www.helm.events until the owner says
+// "turn it on live" (then change the test below to true).
+window.HELM_FEATURES = Object.assign({ trialV2: !/^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
+// tourCards (R319, owner 2026-12-22): every guided tour ("Tour this page", the first-run dashboard / builder tours)
+// shows its steps as picture cards - a small moving illustration on top, a progress bar, Back / Next and a close
+// button. Same tours, same steps, only the card changes. ON on staging / previews / localhost, OFF on helm.events +
+// www.helm.events until the owner says "turn it on live" (then change the test below to true).
+window.HELM_FEATURES = Object.assign({ tourCards: !/^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
+// signupSteps (R320, owner 2026-12-22 "start the shorter sign-up screens"): the sign-up asks the password ONCE (with
+// the show / hide eye) and "Your studio" becomes 3 short screens - name, where you work, your events (Skip) - with
+// tap-to-pick team sizes. Same questions, same checks, same server calls. ON on staging / previews / localhost, OFF on
+// helm.events + www.helm.events until the owner says "turn it on live" (then change the test below to true).
+window.HELM_FEATURES = Object.assign({ signupSteps: !/^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
+// inviteIcons (R321, owner 2026-12-22 "use cool icons like these to invite people"): the shared line icons - a person-plus
+// "Invite" button in the top bar for studio admins, line icons in the getting-started checklist and on the invite cards,
+// and the trial "invite your team" card opening smoothly (no jump). ON for staging / previews / local, OFF on the live
+// site (helm.events / www) until the owner says - flip it there by editing this line only.
+window.HELM_FEATURES = Object.assign({ inviteIcons: !/^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
+// upgradeSheet (R322, monday-style trial plan round 8, no SQL): on "Choose a plan" a free-trial studio sees "Before you
+// choose" - what it keeps (own work counted by the server), a suggested plan from its sign-up team size, and its request
+// status after Contact sales. ON for staging / previews / local, OFF on the live site (helm.events / www) until the owner says.
+window.HELM_FEATURES = Object.assign({ upgradeSheet: !/^(www\.)?helm\.events$/.test(((typeof location !== "undefined" && location.hostname) || "").toLowerCase()) }, window.HELM_FEATURES);
 // The PUBLIC Google OAuth web client ID (not a secret - it is in every Google sign-in page). Never put the client SECRET here.
 // oneTap: also show Google's "One Tap" account chooser on the sign-in page (off).
 window.HELM_GOOGLE = Object.assign({ clientId: "326378207877-nkcq44qbfh4qavnv438ec6q5kjc6klib.apps.googleusercontent.com", oneTap: false }, window.HELM_GOOGLE || {});

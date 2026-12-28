@@ -194,7 +194,7 @@ t('CI edge-tests job: pinned runner + setup-deno SHA, contents: read, no secrets
   assert.doesNotMatch(job, /secrets\./, 'no secrets in the edge job');
   const edge = job.match(/working-directory: tests\/edge\n\s+run: (deno test [^\n]+)/);
   assert.ok(edge, 'tests/edge step');
-  assert.doesNotMatch(edge[1], /--allow-net|--allow-all|-A\b|--allow-run|--allow-write/, 'no network (or other extra) permission');
+  assert.doesNotMatch(edge[1], /--allow-net|--allow-all|-A\b|--allow-run(?!=deno )|--allow-write/, 'no network (or other extra) permission; E2E-1226: run only the deno binary (functions-parse)');
   assert.match(edge[1], /--lock=\.\.\/\.\.\/deno\.lock --frozen --cached-only/);
   assert.match(job, /--allow-net=127\.0\.0\.1 [^\n]*smtp_test\.ts/, 'the SMTP test may reach loopback only');
   const lock = JSON.parse(read('deno.lock'));
@@ -207,7 +207,7 @@ if (deno.status === 0) {
   t('Deno edge harness (tests/edge): all runtime cases pass with no network permission', () => {
     // R145: same command as the CI edge-tests job - the root deno.lock, frozen; package.json ignored (npm packages are
     // never resolved here: supabase-js is the local mock), so a run never rewrites deno.lock
-    const r = spawnSync('deno', ['test', '--lock=../../deno.lock', '--frozen', '--allow-env', '--allow-read', '--no-check', '--import-map=import_map.json'],
+    const r = spawnSync('deno', ['test', '--lock=../../deno.lock', '--frozen', '--allow-env', '--allow-read', '--allow-run=deno', '--no-check', '--import-map=import_map.json'],
       { cwd: join(ROOT, 'tests/edge'), encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DENO_NO_PACKAGE_JSON: '1' } });
     const out = (r.stdout || '') + (r.stderr || '');
     assert.equal(r.status, 0, out.split('\n').filter((l) => /FAILED|error/i.test(l)).slice(0, 20).join('\n'));

@@ -298,7 +298,7 @@
 <link rel="stylesheet" href="control-split.css?v=23">
 <link rel="stylesheet" href="roles-matrix.css?v=2"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="studio-links.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=149" id="shellProto"></script>
+<script src="/shell-proto.js?v=153" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -441,7 +441,7 @@
       <p class="mnote">The profit you aim for on each event. One value for the whole studio.</p>
       <p class="mnote" id="tm_ro" hidden>Read-only: only a studio admin (or someone allowed to edit Settings) can change it.</p>
       <div class="grid">
-        <div class="fld"><label for="tm_pct">Target margin %</label><input id="tm_pct" type="number" min="0" max="90" step="0.5" inputmode="decimal" placeholder="25" aria-describedby="tm_help tm_err"><p class="mnote" id="tm_help">Colours events green, amber or red on Insights and on the event money header. 0 to 90 (default 25). How far below still counts as amber is set in Money rules &amp; event stages.</p><p class="fv-msg" id="tm_err" aria-live="polite" hidden></p></div>
+        <div class="fld"><label for="tm_pct">Target margin %</label><input id="tm_pct" type="number" min="0" max="90" step="0.5" inputmode="decimal" data-no-clamp placeholder="25" aria-describedby="tm_help tm_err"><p class="mnote" id="tm_help">Colours events green, amber or red on Insights and on the event money header. 0 to 90 (default 25). How far below still counts as amber is set in Money rules &amp; event stages.</p><p class="fv-msg" id="tm_err" aria-live="polite" hidden></p></div>
       </div>
       <div id="tm_msg" role="status" aria-live="polite"></div>
       <div class="actions" id="tm_actions"><button type="button" class="btn primary" id="tm_save">Save target margin</button></div>
@@ -472,7 +472,7 @@
       <!-- R252: the advance % every quote starts from (the pricing setting advancePct, saved through the pricing config) + the switch that fixes it (0435) -->
       <fieldset class="pst-set">
         <legend>Advance</legend>
-        <div class="pst-grid"><div class="fld"><label for="pst_adv">Advance percentage</label><input id="pst_adv" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="Not set" aria-describedby="pst_adv_help"></div></div>
+        <div class="pst-grid"><div class="fld"><label for="pst_adv">Advance percentage</label><input id="pst_adv" type="number" min="0" max="100" step="0.5" inputmode="decimal" data-no-clamp placeholder="Not set" aria-describedby="pst_adv_help"></div></div>
         <label class="pst-chk" id="pst_fixrow" hidden><input type="checkbox" id="pst_fixed"><span>Fixed for every quote</span></label>
         <p class="mnote" id="pst_adv_help">The part of the total a client pays to confirm the booking. Quotes and payment plans start from it. When it is fixed, the quote flow shows it as text - an admin, or someone with Finance - Can change who may also approve discounts, can still change it for one quote with a reason. Payments already recorded and plans already made do not change.</p>
       </fieldset>
@@ -625,19 +625,26 @@
       <div class="actions"><button type="button" class="btn primary" id="saveItemPrices">Save item prices</button></div>
     </div>
     <div class="card" id="capCard">
-      <h3>Capacity limits (layout builder)</h3>
-      <p class="mnote s-020d693">The most the layout builder will accept for each. Going over shows a red “Maximum is …” note in the builder.</p>
+      <h3>Capacity limits</h3>
+      <p class="mnote s-020d693">The most Helm accepts for your studio. Helm's own ceiling is <span id="capCeil" class="hbp-skip">1,00,000</span>.</p>
+      <h4 class="cs-gh">Guests, plates, chairs &amp; hall size (every screen)</h4>
+      <p class="mnote s-020d693">Max guests applies wherever a guest count is typed: quotes, leads, logistics, event day, the layout builder, your enquiry form and the client booklet. Max plates and Max chairs apply to the plates and chairs priced on a quote, and Max hall to the hall size. Max plates can't be lower than Max guests, and Max chairs can't be lower than 70% of Max guests. A number already saved on an event or lead stays as it is; only a new number over a limit is refused.</p>
       <div class="grid">
-        <div class="fld"><label for="cap_guests">Max guests</label><input id="cap_guests" type="number" min="1" step="1"></div>
-        <div class="fld"><label for="cap_chairs">Max chairs</label><input id="cap_chairs" type="number" min="1" step="1"></div>
-        <div class="fld"><label for="cap_plates">Max plates</label><input id="cap_plates" type="number" min="1" step="1"></div>
-        <div class="fld"><label for="cap_tables">Max round tables</label><input id="cap_tables" type="number" min="1" step="1"></div>
-        <div class="fld"><label for="cap_bars">Max bars</label><input id="cap_bars" type="number" min="0" step="1"></div>
-        <div class="fld"><label for="cap_trucks">Max food trucks / stalls</label><input id="cap_trucks" type="number" min="0" step="1"></div>
-        <div class="fld"><label for="cap_booths">Max expo booths</label><input id="cap_booths" type="number" min="0" step="1"></div>
-        <div class="fld"><label for="cap_rest">Max restrooms</label><input id="cap_rest" type="number" min="0" step="1"></div>
-        <div class="fld"><label for="cap_exits">Max exits</label><input id="cap_exits" type="number" min="0" step="1"></div>
-        <div class="fld"><label for="cap_hall">Max hall length / breadth (ft)</label><input id="cap_hall" type="number" min="20" step="1"></div>
+        <div class="fld"><label for="cap_guests">Max guests</label><input id="cap_guests" type="number" min="1" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_plates">Max plates</label><input id="cap_plates" type="number" min="1" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_chairs">Max chairs</label><input id="cap_chairs" type="number" min="1" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_hall">Max hall length / breadth (ft)</label><input id="cap_hall" type="number" min="20" step="1" data-no-clamp></div>
+      </div>
+      <p class="mnote hbp-skip" id="capUsed" role="status" hidden></p>
+      <h4 class="cs-gh">Layout builder objects</h4>
+      <p class="mnote s-020d693">The most the layout builder places of each. Going over shows a red “Maximum is …” note in the builder.</p>
+      <div class="grid">
+        <div class="fld"><label for="cap_tables">Max round tables</label><input id="cap_tables" type="number" min="1" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_bars">Max bars</label><input id="cap_bars" type="number" min="0" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_trucks">Max food trucks / stalls</label><input id="cap_trucks" type="number" min="0" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_booths">Max expo booths</label><input id="cap_booths" type="number" min="0" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_rest">Max restrooms</label><input id="cap_rest" type="number" min="0" step="1" data-no-clamp></div>
+        <div class="fld"><label for="cap_exits">Max exits</label><input id="cap_exits" type="number" min="0" step="1" data-no-clamp></div>
       </div>
       <div class="actions"><button type="button" class="btn primary" id="saveCaps">Save capacity limits</button></div>
     </div>
@@ -1042,18 +1049,18 @@
 </div>
 
 <script src="/console-warning.js?v=1"></script>
-<script src="telemetry.js?v=14"></script>
-<script src="config.js?v=118"></script>
-<script src="phone-input.js?v=9"></script>
+<script src="telemetry.js?v=16"></script>
+<script src="config.js?v=123"></script><script src="db-preconnect.js?v=1"></script>
+<script src="phone-input.js?v=10"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=443"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=449"></script>
 <script src="event-reminders.js?v=9"></script><script src="cc-field-rules.js?v=3"></script>
 <script src="xlsx-lite.js?v=3"></script>
 <script src="smart-import-core.js?v=8"></script>
 <script src="smart-import.js?v=7"></script>
 <script src="hq-invoice.js?v=3"></script>
-<script src="page-tours.js?v=100"></script>
-<script src="tour.js?v=116"></script>
+<script src="page-tours.js?v=101"></script>
+<script src="tour.js?v=118"></script>
 <script src="pkg-review.js?v=11"></script>
 <script src="onboarding-core.js?v=13"></script>
 <script src="studio-billing-form.js?v=4"></script>
@@ -1072,13 +1079,13 @@
 <script src="studio-templates-core.js?v=6"></script>
 <script src="studio-templates.js?v=15"></script>
 <script src="team-safety.js?v=7"></script><script src="team-status.js?v=6"></script>
-<script src="item-pricing.js?v=3"></script><script src="target-margin-settings.js?v=3"></script><script src="money-lock-ui.js?v=5"></script><script src="quote-validity.js?v=6"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=10"></script><script src="payment-schedule-settings.js?v=7"></script>
-<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=6"></script><script src="layout-rules.js?v=3"></script>
-<script src="trial-demo.js?v=24"></script>
+<script src="item-pricing.js?v=4"></script><script src="target-margin-settings.js?v=3"></script><script src="money-lock-ui.js?v=6"></script><script src="quote-validity.js?v=6"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=11"></script><script src="payment-schedule-settings.js?v=7"></script>
+<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=7"></script><script src="layout-rules.js?v=4"></script>
+<script src="trial-demo.js?v=26"></script>
 <script src="trial-upgrade.js?v=4"></script>
 <script src="settings-search-core.js?v=2"></script>
-<script src="search-catalog.js?v=20"></script>
-<script src="control-split.js?v=32"></script>
+<script src="search-catalog.js?v=21"></script>
+<script src="control-split.js?v=33"></script>
 <script src="role-defaults.js?v=5"></script><script src="access-deps.js?v=2"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -1241,7 +1248,9 @@
   // R252: one more value of the same pricing settings, saved from the Payment schedules card (advancePct). The SAME copy the Save buttons on this page
   // use, so neither can put an older value back over the other.
   window.HelmPricingCfg = { ready:()=>pricingLoaded, get:(k)=>pricingCfg[k],
-    save:async(patch)=>{ if(!pricingLoaded) throw new Error("Pricing didn't load, so the advance percentage can't be saved yet - reload the page."); const next=Object.assign({}, pricingCfg, patch); await BPStore.config.setPricing(next); pricingCfg=next; } };
+    // R324 (CC-01): only its own keys, written on the copy the server holds NOW - a price or limit saved by someone else since
+    // this page opened is never put back (a key they changed too is refused: "reload Settings")
+    save:async(patch)=>{ if(!pricingLoaded) throw new Error("Pricing didn't load, so the advance percentage can't be saved yet - reload the page."); pricingCfg=await BPStore.config.patchPricing(patch, pricingCfg); } };
   function setPricingEnabled(on){ const b=$("#saveItemPrices"); b.disabled=!on; b.title=on?"":"Pricing didn't load — retry above before saving."; pfValidate(); }
   async function loadPricing(){
     pricingLoaded=false; setPricingEnabled(false);
@@ -1258,8 +1267,10 @@
       try{ const cc=$("#p_country"); fillCountrySelect(cc); if(cc) cc.value=BPStore.tax.code(p.taxCountry||"IN"); if($("#p_region")) $("#p_region").value=p.taxRegion||""; $("#p_countryNote").textContent=""; }catch(e){}
       paintTaxFields(); pLastDefault=defaultRateFor(p.taxCountry||"IN",p.taxRegion||"");
       $("#cap_guests").value=p.maxGuests??20000; $("#cap_chairs").value=p.maxChairs??20000; $("#cap_plates").value=p.maxPlates??20000;
+      { const ce=$("#capCeil"); if(ce) ce.textContent=BPStore.limits.fmt(BPStore.limits.CEIL); }
       $("#cap_tables").value=p.maxRoundTables??2000; $("#cap_bars").value=p.maxBars??200; $("#cap_trucks").value=p.maxFoodTrucks??200;
       $("#cap_booths").value=p.maxExpoBooths??1000; $("#cap_rest").value=p.maxRestrooms??200; $("#cap_exits").value=p.maxExits??200; $("#cap_hall").value=p.maxHallFt??1000;
+      paintCapUsed(p);   // R324: what every screen uses, when it differs from the stored numbers (plates >= guests, chairs >= 70%)
       renderItemPrices();
       $("#pricingErr").innerHTML=""; pfStatus("");
       pricingLoaded=true; setPricingEnabled(true);
@@ -1382,33 +1393,49 @@
       if(!(await BPUI.confirm(`Switch your studio to ${tp.name}? New quotes will use ${tp.tax} ${gstPct}% and ${tp.known?tp.currency:"your currency"}. Quotes you already saved, sent or got paid keep their price, tax and currency exactly as they are.`,{title:"Change country",okLabel:"Switch country"}))){ pfStatus("err","Not saved. The country was not changed."); return; } }
     const taxName=String($("#p_taxName").value||"").replace(/[<>"'`]/g,"").trim().slice(0,24);
     // build a copy: a failed save must not leave the in-memory config ahead of the server
-    const nextCfg=Object.assign({}, pricingCfg, { chairPrice, platePrice, gstPct, cateringGstPct, serviceChargePct, layoutBase, currency:taxRes.currency, conflictBufferHours, country, taxCountry:country });
-    if(country==="IN" && prevCountry==="IN" && pricingCfg.taxCountry==null) delete nextCfg.taxCountry;
-    if(region) nextCfg.taxRegion=region; else delete nextCfg.taxRegion;
-    if(taxIncl) nextCfg.taxInclusive=true; else delete nextCfg.taxInclusive;
-    if(taxName && !BPStore.tax.profile(taxRes.country).known) nextCfg.taxName=taxName; else delete nextCfg.taxName;
+    // R324 (CC-01): only this card's keys (undefined = removed), written on the copy the server holds NOW - limits, item prices or
+    // an advance % saved by someone else since this page opened are never put back
+    const ppatch={ chairPrice, platePrice, gstPct, cateringGstPct, serviceChargePct, layoutBase, currency:taxRes.currency, conflictBufferHours, country, taxCountry:country };
+    if(country==="IN" && prevCountry==="IN" && pricingCfg.taxCountry==null) ppatch.taxCountry=undefined;
+    ppatch.taxRegion=region?region:undefined;
+    ppatch.taxInclusive=taxIncl?true:undefined;
+    ppatch.taxName=(taxName && !BPStore.tax.profile(taxRes.country).known)?taxName:undefined;
     try{ localStorage.setItem("helm_org_country", country); }catch(e){}
-    try{ await BPStore.config.setPricing(nextCfg); pricingCfg=nextCfg; try{ BPStore.rememberStudioTax && BPStore.rememberStudioTax(nextCfg); }catch(e){}
+    try{ const nextCfg=await BPStore.config.patchPricing(ppatch, pricingCfg); pricingCfg=nextCfg; try{ BPStore.rememberStudioTax && BPStore.rememberStudioTax(nextCfg); }catch(e){}
       pfFill(nextCfg,sent);
       if(country!==prevCountry) await syncOrgCountry(country, region);
       $("#p_countryNote").textContent=""; pLastDefault=defaultRateFor(country,region); paintTaxFields();
       pfStatus("ok","Pricing saved — new quotes use these rates."); }
-    catch(e){ pfStatus("err",errMsg(e,"save pricing")); }
+    catch(e){ pfStatus("err",e&&e.code==="SETTINGS_MOVED"?e.message:errMsg(e,"save pricing")); }
   }).catch(()=>{}); pfValidate(); });
+  // R324: what every screen really uses (BPStore.limits: plates never below guests, chairs never below 70% of guests, 1 .. 1,00,000)
+  function paintCapUsed(p){ const n=$("#capUsed"); if(!n) return; const L=BPStore.limits.from(p), f=BPStore.limits.fmt;
+    const raw=(k,d)=>{ const v=Number(p&&p[k]); return isFinite(v)&&v>0?Math.floor(v):d; };
+    const diff=L.guests!==raw("maxGuests",20000)||L.plates!==raw("maxPlates",20000)||L.chairs!==raw("maxChairs",20000)||L.hall!==raw("maxHallFt",1000);
+    // the boxes show what every screen really uses, so "Save" keeps exactly these (the old stored numbers could not be saved)
+    if(diff){ $("#cap_guests").value=L.guests; $("#cap_plates").value=L.plates; $("#cap_chairs").value=L.chairs; $("#cap_hall").value=L.hall; }
+    n.hidden=!diff; n.textContent=diff?("The saved limits were adjusted to what every screen uses: guests "+f(L.guests)+", plates "+f(L.plates)+", chairs "+f(L.chairs)+", hall "+f(L.hall)+" ft (plates can't be lower than guests, chairs can't be lower than 70% of guests). Save to keep these."):""; }
   $("#saveCaps").addEventListener("click",()=>BPUI.guard($("#saveCaps"),async()=>{
     if(!pricingLoaded){ setMsg("err","Pricing didn't load, so limits can't be saved yet — use Retry first."); return; }
-    const V=BPStore.validate; const fail=(m)=>setMsg("err",m);
-    const caps=[["cap_guests","maxGuests","Max guests",1],["cap_chairs","maxChairs","Max chairs",1],["cap_plates","maxPlates","Max plates",1],
-      ["cap_tables","maxRoundTables","Max round tables",1],["cap_bars","maxBars","Max bars",0],["cap_trucks","maxFoodTrucks","Max food trucks",0],
-      ["cap_booths","maxExpoBooths","Max expo booths",0],["cap_rest","maxRestrooms","Max restrooms",0],["cap_exits","maxExits","Max exits",0],
-      ["cap_hall","maxHallFt","Max hall length / breadth",20]];
+    // R324: Max guests / plates / chairs / hall apply on EVERY screen (BPStore.limits) - whole numbers 1 to 1,00,000 (Helm's
+    // ceiling; hall 20 to 2,000 ft); the layout builder's object limits 0 (or 1) to 1,00,000. The limits are really checked now
+    // (V.count ignored the minimum) and nothing is cut silently: the wrong box gets its message.
+    const V=BPStore.validate, L=BPStore.limits, F=window.HelmCCFields;
+    const fail=(m,sel)=>{ setMsg("err",m); const el=sel?$("#"+sel):null; if(el){ try{ if(F&&F.fieldError) F.fieldError(el,m); el.focus(); }catch(_){} } };
+    try{ if(F&&F.clearErrors) F.clearErrors($("#capCard")); }catch(_){}
+    const caps=[["cap_guests","maxGuests","Max guests",1,L.CEIL,""],["cap_plates","maxPlates","Max plates",1,L.CEIL,""],["cap_chairs","maxChairs","Max chairs",1,L.CEIL,""],
+      ["cap_hall","maxHallFt","Max hall length / breadth",L.HALL_MIN,L.HALL_CEIL," ft"],
+      ["cap_tables","maxRoundTables","Max round tables",1,L.CEIL,""],["cap_bars","maxBars","Max bars",0,L.CEIL,""],["cap_trucks","maxFoodTrucks","Max food trucks",0,L.CEIL,""],
+      ["cap_booths","maxExpoBooths","Max expo booths",0,L.CEIL,""],["cap_rest","maxRestrooms","Max restrooms",0,L.CEIL,""],["cap_exits","maxExits","Max exits",0,L.CEIL,""]];
     const patch={};
-    for(const [sel,key,label,min] of caps){ const raw=$("#"+sel).value; if(raw===""){ fail(label+" is required."); return; }
-      const r=V.count(raw,{field:label,min}); if(!r.ok){ fail(r.error); return; } patch[key]=r.value; }
-    // a copy: a failed save must not leave the in-memory config ahead of the server
-    const nextCfg=Object.assign({},pricingCfg,patch);
-    try{ await BPStore.config.setPricing(nextCfg); pricingCfg=nextCfg; setMsg("ok","Capacity limits saved — the layout builder uses these now."); }
-    catch(e){ setMsg("err",errMsg(e,"save capacity limits")); }
+    for(const [sel,key,label,min,max,unit] of caps){ const raw=$("#"+sel).value; if(raw===""){ fail(label+" is required.",sel); return; }
+      const r=V.num(raw,{integer:true,min,max}); if(!r.ok){ fail(label+" can be "+L.fmt(min)+" to "+L.fmt(max)+unit+" (a whole number).",sel); return; } patch[key]=r.value; }
+    // D3: the numbers Helm fills in by itself (plates = guests, chairs = 70% of guests) must never break a limit
+    if(patch.maxPlates<patch.maxGuests){ fail("Max plates can't be lower than Max guests ("+L.fmt(patch.maxGuests)+") — every guest gets a plate.","cap_plates"); return; }
+    { const c70=Math.ceil(patch.maxGuests*7/10); if(patch.maxChairs<c70){ fail("Max chairs can't be lower than "+L.fmt(c70)+" — 70% of Max guests, the chairs Helm fills in by itself.","cap_chairs"); return; } }
+    // R324 (CC-01): only this card's keys, written on the copy the server holds NOW (never an older price back over a newer one)
+    try{ pricingCfg=await BPStore.config.patchPricing(patch, pricingCfg); paintCapUsed(pricingCfg); setMsg("ok","Capacity limits saved — every screen uses them from the next page you open."); }
+    catch(e){ setMsg("err",e&&e.code==="SETTINGS_MOVED"?e.message:errMsg(e,"save capacity limits")); }
   }));
   $("#saveItemPrices").addEventListener("click",()=>BPUI.guard($("#saveItemPrices"),async()=>{
     if(!pricingLoaded){ setMsg("err","Pricing didn't load, so item prices can't be saved yet — use Retry first."); return; }
@@ -1419,10 +1446,10 @@
     // a copy (a failed save must not leave memory ahead of the server). The chair price is NOT read from the
     // Default pricing box: an unsaved edit there (or a cleared box / ₹0, which "||200" turned into 200) must
     // not be saved by this button. A studio that never saved one keeps the shown default, 200.
-    const nextCfg=Object.assign({}, pricingCfg, { assetPrices: res.prices });
-    if(nextCfg.chairPrice==null) nextCfg.chairPrice=200;
-    try{ await BPStore.config.setPricing(nextCfg); pricingCfg=nextCfg; itemGrid.markSaved(res.prices); setMsg("ok","Item prices saved — the builder breakdown uses these."); }
-    catch(e){ setMsg("err",errMsg(e,"save item prices")); }
+    const ipatch={ assetPrices: res.prices }; if(pricingCfg.chairPrice==null) ipatch.chairPrice=200;
+    // R324 (CC-01): only this card's keys, on the copy the server holds now
+    try{ pricingCfg=await BPStore.config.patchPricing(ipatch, pricingCfg); itemGrid.markSaved(res.prices); setMsg("ok","Item prices saved — the builder breakdown uses these."); }
+    catch(e){ setMsg("err",e&&e.code==="SETTINGS_MOVED"?e.message:errMsg(e,"save item prices")); }
   }));
 
   // R97: Settings > Layout rules - one editor (layout-rules.js): event-type list + steppers + live preview + one Save

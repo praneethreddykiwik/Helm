@@ -5,6 +5,7 @@
 // it is skipped, not failed, without it. The browser run uses a local static server on port 4972, blocks EVERY non-localhost request
 // and answers Supabase calls from a stub that checks the passcode proof header like the server.
 import { readFileSync } from 'node:fs';
+import { skipBrowser } from './_need-browser.mjs';
 import { join, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
@@ -156,7 +157,7 @@ try { pw = await import('playwright'); } catch (e) {
 }
 let br = null;
 if (pw && pw.chromium) { try { br = await pw.chromium.launch(); } catch (e) { br = null; } }
-if (!br) { console.log('  - headless browser checks skipped (playwright / chromium not available)'); console.log(`r284-invite-passcode: ${n} passed`); process.exit(0); }
+if (!br) { skipBrowser('r284-invite-passcode', 'headless browser checks skipped (playwright / chromium not available)'); console.log(`r284-invite-passcode: ${n} passed`); process.exit(0); }
 
 const PUB = join(ROOT, 'public'), PORT = 4972, BASE = 'http://127.0.0.1:' + PORT;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.json': 'application/json', '.woff2': 'font/woff2' };

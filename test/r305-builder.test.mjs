@@ -134,7 +134,8 @@ await t('builder-7 / 17 / 1: empty plates = the event guests; typed numbers keep
   assert.match(fn('quotePricingNow'), /PRICING\.guests!=null \? PRICING\.guests : \(eventGuests\(\) \|\| chairs\)/);
   const cap = new Function(`const said=[], toast=m=>said.push(m); ${fn('typedCap')} return (n,m)=>[typedCap(n,m), said.length];`)();
   assert.deepEqual(cap(200, 20000), [200, 0]); assert.deepEqual(cap(9999999, 20000), [20000, 1]);
-  assert.match(js, /if\(n\) setQuoteChairs\(n, true\)/, 'the layout count is not capped');
+  // R324: "Use layout count" no longer saves chairs over the studio's Max chairs (the quote flow refuses the same count); a kept number stays
+  assert.match(js, /if\(n>\+CAPS\.chairs && !keptOk\('chairs', n\)\)\{[^\n]*\n    setQuoteChairs\(n, true\); \}\);/, 'the layout count follows Max chairs');
   assert.ok(!/manualAmt|Event price \(shown/.test(js)); assert.match(fn('renderManualPrice'), /inr\(total\)/);
 });
 

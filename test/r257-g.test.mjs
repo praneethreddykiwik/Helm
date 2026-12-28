@@ -47,7 +47,7 @@ test('2 the booklet: a full plan is the plan - no invented advance on top', () =
 });
 function step10(o) {
   const src = FL.slice(FL.indexOf('  function planNow(){'), FL.indexOf('  function paintPayForm(nx){'));
-  return new Function('BPStore', 'o', `let PAID_SUM=o.paid||0, PSCH=o.sd?{data:o.sd}:null; const quoteTotal=()=>o.total; ${src}; return payNext(o.adv);`)(S, { total: 100000, adv: 30000, ...o });
+  return new Function('BPStore', 'o', `let PAID_SUM=o.paid||0, PSCH=o.sd?{data:o.sd}:null; const quoteTotal=()=>o.total, payTotal=()=>o.total; ${src}; return payNext(o.adv);`)(S, { total: 100000, adv: 30000, ...o });
 }
 const SD = (paid, x = {}) => ({ today: '2026-11-25', paid, outstanding: 100000 - paid, rows: [{ label: 'Advance (40%)', amount: 40000, paid: Math.min(paid, 40000), remaining: Math.max(0, 40000 - paid), state: paid >= 40000 ? 'paid' : 'due', due_date: '2026-11-25' },
   { label: 'Balance (60%)', amount: 60000, remaining: Math.min(60000, 100000 - paid), state: paid >= 100000 ? 'paid' : 'due', due_date: '2026-11-30' }], ...x });

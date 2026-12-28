@@ -96,7 +96,10 @@
     return _venues;
   }
   function isFlow() { return !!($("v_venue_id") && $("c_guests") && $("q_other")); }
-  function flowGuests() { var g = $("c_guests"); var n = g && g.value !== "" ? Math.round(Number(g.value)) : null; return n > 0 ? n : null; }
+  // R324: on the flow page, the guest count the studio's limit accepts (HelmFlowHost.guests) - a refused number typed in step 1
+  // is never checked against the venue
+  function flowGuests() { var hh = host(); if (hh && typeof hh.guests === "function") { var v = Math.round(Number(hh.guests())); return v > 0 ? v : null; }
+    var g = $("c_guests"); var n = g && g.value !== "" ? Math.round(Number(g.value)) : null; return n > 0 ? n : null; }
   function setField(id, v) { var el = $(id); if (!el) return false; el.value = String(v); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); return true; }
   // qa-quote-flow B7: the flow page's save hooks (flow.html sets window.HelmFlowHost). The decision RPC
   // moves quotes.updated_at, so a step-1 autosave landing AFTER it met a false "changed elsewhere"
@@ -142,7 +145,9 @@
       var openFlow = function (hash) { return h("a", { cls: "capd-link", href: "flow.html?id=" + encodeURIComponent(qid || "") + hash, text: "Open the quote to change it →" }); };
       var aMore = flow ? [h("label", { "for": "capd_venue", cls: "capd-lbl", text: "Move to" }), vsel] : [openFlow("#sec-venue")];
       // (b) reduce guests
-      var gIn = h("input", { id: "capd_guests", type: "number", min: "1", max: String(st.total), step: "1", value: String(st.total) });
+      // (b) reduce guests - R324: the box starts at the venue's size or the studio's Max guests, whichever is lower (the flow says the limit)
+      var hh0 = host(), capG = flow && hh0 && typeof hh0.maxGuests === "function" ? Math.floor(Number(hh0.maxGuests())) || 0 : 0;
+      var gIn = h("input", { id: "capd_guests", type: "number", min: "1", max: String(st.total), step: "1", value: String(capG > 0 && capG < st.total ? capG : st.total) });
       var bMore = flow ? [h("label", { "for": "capd_guests", cls: "capd-lbl", text: "Guests (this venue holds " + fmt(st.total) + ")" }), gIn] : [openFlow("#sec-client")];
       // (c) extend the space
       var what = h("select", { id: "capd_what", "aria-label": "Kind of extra space" }, [["Overflow tent", "Tent / canopy"], ["Extra seating area", "Extra seating"], ["Overflow hall / area", "Overflow hall / area"], ["", "Other"]]
@@ -241,6 +246,7 @@
           var n = Math.round(Number(gIn.value));
           if (!(n >= 1) || n !== Number(gIn.value)) { fail("Enter the new guest count as a whole number."); gIn.focus(); return undefined; }
           if (n > st.total) { fail("That is still more than the " + fmt(st.total) + " this venue holds."); gIn.focus(); return undefined; }
+          { var hh = host(), le = hh && typeof hh.guestsError === "function" ? hh.guestsError(n) : ""; if (le) { fail(le); gIn.focus(); return undefined; } }   // R324: the studio's Max guests, in the flow's own words
           setField("c_guests", n);
           if (!(await hostSaveClient())) { fail("The new guest count could not be saved - check step 1 (Client & event), then try again."); return undefined; }
           try { await record(decisionPayload("reduce", st, { guests: n })); } catch (x) { /* the guest change itself is what matters */ }
@@ -501,7 +507,7 @@
     return done;
   }
 
-  global.HelmCapacity = { hostSaveClient: hostSaveClient, hostRelock: hostRelock, capText: capText, venueTotal: venueTotal, sortVenues: sortVenues, whyText: whyText, headline: headline, decisionPayload: decisionPayload,
+  global.HelmCapacity = { flowGuests: flowGuests, hostSaveClient: hostSaveClient, hostRelock: hostRelock, capText: capText, venueTotal: venueTotal, sortVenues: sortVenues, whyText: whyText, headline: headline, decisionPayload: decisionPayload,
     statusFor: statusFor, gate: gate, openDialog: openDialog, mountIssues: mountIssues, _resetCache: function () { _venues = null; } };
   global.HelmShortage = { split: split, vendorsFor: vendorsFor, headline: shortHeadline, showPanel: showPanel, renderList: renderList,
     linkedShortages: linkedShortages, cancellableBookings: cancellableBookings, cancelAsk: cancelAsk, afterReservationRemoved: afterReservationRemoved, deliveryHref: deliveryHref };

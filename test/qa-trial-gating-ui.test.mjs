@@ -41,7 +41,7 @@ t('B2: no second strip for a start_trial() studio, none for an ended / paid / mi
   assert.equal(T.subscriptionStrip({ state: 'ended', ends_at: '2026-10-01' }, null, Date.now()), null);
   assert.equal(T.subscriptionStrip({ state: 'none' }, null, Date.now()), null);
   assert.equal(T.subscriptionStrip(null, null, Date.now()), null);
-  assert.match(TRIAL, /render\(bannerSpec\(subscriptionStrip\(s, t, Date\.now\(\), tz\)\)\)/);
+  assert.match(TRIAL, /var sub = subscriptionStrip\(s, t, Date\.now\(\), tz\);[\s\S]{0,260}render\(bannerSpec\(sub\)\)/);   // R318: the meter keeps its end date
   assert.match(TRIAL, /if \(!\(t && t\.is_trial_org === true\) && st\.subscription && typeof st\.subscription\.trial === "function"\)/);
 });
 t('B2: auth-ui - trial = the subscription answer; no demo card, no old "ends in N days" card, no "Set up your studio"', () => {

@@ -27,7 +27,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { computeHashes, computeStyleHashes, withHashes, htmlFiles, scriptSrcProblem, frameAncestorsProblem, TRUSTED_TYPES_ENFORCE, TT_DIRECTIVES,
-  cspReportUri, sentryIngestOrigin, withReporting, reportingEndpoints } = require('./csp-hashes.cjs');   // R8b: frame-ancestors route allowlist lives there
+  cspReportUri, sentryIngestOrigin, withReporting, reportingEndpoints, DOC_SOURCE, inlineScripts, inlineStyles, TRUSTED_TYPES_ENFORCE: TT_ON, TT_DIRECTIVES: TT_DIRS } = require('./csp-hashes.cjs');   // R8b: frame-ancestors route allowlist lives there
 
 // Production hosts (must match PROD_HOSTS in public/config.js) and the staging
 // Supabase project ref (from public/config.staging.js) that they must never allow.
@@ -40,7 +40,7 @@ export const PROD_HOSTS = ['www.helm.events', 'helm.events', 'helm-alpha-nine.ve
 export const STAGING_CSP_HOSTS = ['helm-v01.vercel.app'];
 export function isStagingCspRule(r) {
   return Array.isArray(r.has) && r.has.length === 1 && r.has[0].type === 'host' && STAGING_CSP_HOSTS.includes(r.has[0].value) &&
-    r.source === '/(.*)' && (r.headers || []).length >= 1 && (r.headers || []).length <= 3 && r.headers[0].key.toLowerCase() === 'content-security-policy' &&
+    (r.source === DOC_SOURCE || r.source === '/(.*)') && (r.headers || []).length >= 1 && (r.headers || []).length <= 3 && r.headers[0].key.toLowerCase() === 'content-security-policy' &&
     r.headers.slice(1).every((h) => ['x-frame-options', 'content-security-policy-report-only', 'reporting-endpoints'].includes(h.key.toLowerCase()));
 }
 function unionPolicy(values) {
@@ -107,6 +107,9 @@ const vPath = join(ROOT, 'vercel.json');
 const vRaw = readFileSync(vPath, 'utf8');
 const vercel = JSON.parse(vRaw);
 let cspCount = 0;
+// R323: the documents-only rules are found by SHAPE (source "/((?!...") and given the CURRENT DOC_SOURCE, so a change to
+// STATIC_DIRS / ROUTE_WORDS / ASSET_EXTS in csp-hashes.cjs applies here (and to the staging rule) on the next run
+for (const r of vercel.headers || []) if (typeof r.source === 'string' && r.source.startsWith('/((?!')) r.source = DOC_SOURCE;
 // drop previously generated prod-host overrides; they are rebuilt below
 vercel.headers = (vercel.headers || []).filter((r) => !r.__prodCsp && !isProdCspRule(r) && !isStagingCspRule(r));
 for (const rule of vercel.headers || []) {
@@ -121,13 +124,17 @@ for (const rule of vercel.headers || []) {
   }
 }
 if (!cspCount) { console.error('  ✗ vercel.json has no Content-Security-Policy header'); problems++; }
-{ // r22: Reporting-Endpoints (the report-to group of every production CSP) on the catch-all rule
-  const all = (vercel.headers || []).find((r) => r.source === '/(.*)' && !r.has && !r.missing && (r.headers || []).some((h) => h.key.toLowerCase() === 'content-security-policy'));
+// R323: no CSP on the asset-wide catch-all (it would put ~7.5 KB on every script / style / font / image response again)
+for (const r of vercel.headers || []) if (r.source === '/(.*)' && (r.headers || []).some((h) => h.key.toLowerCase() === 'content-security-policy')) {
+  console.error('  ✗ vercel.json: a /(.*) rule carries a Content-Security-Policy - use DOC_SOURCE (documents only) instead'); problems++; }
+{ // r22: Reporting-Endpoints (the report-to group of every production CSP) on the documents rule
+  // R323: the base CSP + Reporting-Endpoints live on the DOC_SOURCE rule (pages + SVG only - never on js/css/fonts/images)
+  const all = (vercel.headers || []).find((r) => r.source === DOC_SOURCE && !r.has && !r.missing && (r.headers || []).some((h) => h.key.toLowerCase() === 'content-security-policy'));
   const val = reportingEndpoints(REPORTING.reportUri);
   if (all) {
     all.headers = all.headers.filter((h) => h.key.toLowerCase() !== 'reporting-endpoints');
     if (val) { const i = all.headers.findIndex((h) => h.key.toLowerCase() === 'content-security-policy'); all.headers.splice(i + 1, 0, { key: 'Reporting-Endpoints', value: val }); }
-  } else { console.error('  ✗ vercel.json has no catch-all /(.*) CSP rule for Reporting-Endpoints'); problems++; }
+  } else { console.error('  ✗ vercel.json has no documents (DOC_SOURCE) CSP rule for Reporting-Endpoints'); problems++; }
 }
 { // staging-site host rules (generated; appended last so they override the page rules)
   const pols = [];
@@ -135,7 +142,7 @@ if (!cspCount) { console.error('  ✗ vercel.json has no Content-Security-Policy
     if (h.key.toLowerCase() === 'content-security-policy') pols.push(h.value);
   const staged = unionPolicy(pols);
   for (const host of STAGING_CSP_HOSTS)
-    vercel.headers.push({ source: '/(.*)', has: [{ type: 'host', value: host }], headers: [{ key: 'Content-Security-Policy', value: staged },
+    vercel.headers.push({ source: DOC_SOURCE, has: [{ type: 'host', value: host }], headers: [{ key: 'Content-Security-Policy', value: staged },   // R323: documents only
       // Trusted Types rollout, stage 1 (audit run-3 client/csp): REPORT-ONLY on the staging
       // site only, so the logged-in pass can collect violations before enforcement.
       // public/trusted-types.js runs in observe mode (logs, never rewrites markup) while
@@ -184,7 +191,30 @@ let hNext = hRaw.replace(/^(\s*Content-Security-Policy:\s*)(.*)$/gm, (_, k, v) =
   }
 }
 
+// 4) R323: public/404.html carries its OWN policy in a <meta> tag. Vercel matches header rules on the REQUESTED address, so a
+//    missing file address (/x.js, /vendor/x.js) gets the not-found page with the file headers - no Content-Security-Policy.
+//    The meta policy keeps that page protected. It is strict (the page loads only Helm's own files and calls nothing) and is
+//    built from the page's own inline <script>/<style> hashes. A meta policy cannot carry frame-ancestors / report-to:
+//    X-Frame-Options DENY still covers framing. No upgrade-insecure-requests (it would break the plain-http local server).
+const nfPath = join(PUBLIC, '404.html');
+const nfRaw = existsSync(nfPath) ? readFileSync(nfPath, 'utf8') : null;   // (a scratch copy without the page: nothing to do)
+function notFoundPolicy(html) {
+  const sh = [...new Set(inlineScripts(html).map((x) => x.hash))], st = [...new Set(inlineStyles(html).map((x) => x.hash))];
+  return ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "form-action 'self'", "frame-src 'none'", "worker-src 'none'",
+    "script-src 'self'" + (sh.length ? ' ' + sh.join(' ') : ''), "style-src 'self'" + (st.length ? ' ' + st.join(' ') : ''), "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data:", "font-src 'self'", "connect-src 'self'", "media-src 'self'", "manifest-src 'self'",
+    ...(TT_ON ? TT_DIRS : [])].join('; ');
+}
+const NF_META_RE = /<meta http-equiv="Content-Security-Policy" content="[^"]*">\n?/;
+let nfNext = nfRaw;
+if (nfRaw != null) {
+  nfNext = nfRaw.replace(NF_META_RE, '');
+  if (!/<meta charset="utf-8">\n/i.test(nfNext)) { console.error('  ✗ public/404.html has no <meta charset="utf-8"> line to put its policy after'); problems++; }
+  nfNext = nfNext.replace(/(<meta charset="utf-8">\n)/i, '$1<meta http-equiv="Content-Security-Policy" content="' + notFoundPolicy(nfNext) + '">\n');
+}
+
 if (check) {
+  if (nfNext !== nfRaw) { console.error('  ✗ public/404.html policy (meta) is stale — run: node scripts/gen-csp.mjs'); problems++; }
   if (vNext !== vRaw) { console.error('  ✗ vercel.json CSP script hashes are stale — run: node scripts/gen-csp.mjs'); problems++; }
   if (hNext !== hRaw) { console.error('  ✗ public/_headers CSP script hashes are stale — run: node scripts/gen-csp.mjs'); problems++; }
   if (/script-src[^;]*'unsafe-inline'/.test(vRaw)) { console.error("  ✗ vercel.json script-src still allows 'unsafe-inline'"); problems++; }
@@ -196,6 +226,7 @@ if (check) {
 } else {
   writeFileSync(vPath, vNext);
   writeFileSync(hPath, hNext);
+  if (nfRaw != null) writeFileSync(nfPath, nfNext);   // R323
   console.log(`  ✓ wrote ${hashes.length} script + ${styleHashes.length} style hashes into ${cspCount} vercel.json policies + public/_headers`);
 }
 process.exit(problems ? 1 : 0);
