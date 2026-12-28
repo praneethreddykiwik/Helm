@@ -1060,10 +1060,12 @@
        of any status, so they named two different events). The next BOOKED (confirmed) event from today; when nothing is
        booked yet, the next event of any status, labelled "not confirmed yet". Crew: their next shift. */
     var nextEv = null, nextBooked = false;
+    /* R325: a closed (finished) or cancelled event is never "next", even when its date is still ahead */
+    var openFuture = future.filter(function (e) { var q = e.q || {}; return (q.lifecycleStage || q.lifecycle_stage) !== "closed" && q.status !== "cancelled"; });
     if (isCrew) nextEv = future[0] || null;
     else {
-      for (var nk = 0; nk < future.length; nk++) { if (future[nk].q && future[nk].q.status === "confirmed") { nextEv = future[nk]; nextBooked = true; break; } }
-      if (!nextEv) nextEv = future[0] || null;
+      for (var nk = 0; nk < openFuture.length; nk++) { if (openFuture[nk].q && openFuture[nk].q.status === "confirmed") { nextEv = openFuture[nk]; nextBooked = true; break; } }
+      if (!nextEv) nextEv = openFuture[0] || null;
     }
     var tc = (tasks && tasks.counts) || {};
 

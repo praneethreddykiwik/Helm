@@ -775,6 +775,8 @@
     mountButton();
   }
   function mountButton() {
+    // R325: never on a "page not found" screen (HQ shows one to anyone who is not HQ staff) - nothing to tour there
+    const nf = document.getElementById("vNotFound"); if (nf && !nf.hidden) return;
     const existing = document.getElementById("helpBtn");
     if (existing) { existing.addEventListener("click", () => start()); }
     else {

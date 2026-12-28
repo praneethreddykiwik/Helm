@@ -114,7 +114,7 @@
           tr.appendChild(moneyTd(p.amount, fmt, "Amount", rev[p.id] ? "msf-strike" : null));
           var ac = el("td");
           if (rev[p.id]) ac.appendChild(el("span", "mlk-muted", "reversed by " + (rev[p.id].receipt_no || "a reversal")));
-          else if (!p.reverses_payment_id && num(p.amount) > 0 && p.method !== "credit" && canFinEdit) {
+          else if (!p.reverses_payment_id && num(p.amount) > 0 && p.method !== "credit" && canFinEdit && !fr.closed) {   // R325: no Reverse on a closed event (the database refuses it too)
             var rb = btn("Reverse", "mlk-link"); rb.setAttribute("aria-label", "Reverse receipt " + (p.receipt_no || "")); ac.appendChild(rb);
             rb.addEventListener("click", async function () {
               var why = await ask("A minus receipt cancels this payment (for example a bounced cheque). The original stays in the history. Why?", "Reverse this payment?", "Reverse");

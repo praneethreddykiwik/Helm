@@ -105,6 +105,7 @@
     document.title = "Page not found — Helm";
     $("#vLoading").hidden = true; $("#vApp").hidden = true; $("#vNotFound").hidden = false;
     var vb = $("#vBlocked"); if (vb) vb.hidden = true; var ve = $("#vLoadErr"); if (ve) ve.hidden = true;   // r118 (F-07): never two screens at once
+    var tf = document.querySelector(".htour-fab"); if (tf) tf.remove();   // R325: the not-found page has nothing to tour
   }
   // r118 (F-07): an HQ person whose first load failed (network blip, one call failing) - NOT the 404 page: a plain
   // "couldn't load" box with Retry. Only shown after the HQ gate said "this is an HQ person", so it reveals nothing.
