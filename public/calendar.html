@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="events-calendar.css?v=5">
 <link rel="stylesheet" href="capacity-shortage.css?v=5"><link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=156" id="shellProto"></script>
+<script src="/shell-proto.js?v=157" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -136,7 +136,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=453"></script>
 <script src="page-tours.js?v=102"></script>
 <script src="tour.js?v=120"></script>
 <script src="crew-schedule.js?v=9"></script>
@@ -250,6 +250,8 @@
       // cal-1018: a native date picker is easy to mis-tap - ask before saving, then offer Undo (puts the event back under "No date set")
       $("#nodate").querySelectorAll("[data-set]").forEach(inp=>inp.addEventListener("change",async()=>{
         if(!inp.value || !validDate(inp.value) || inp.dataset.busy) return;
+        // R329: the same window check as the date hardener, BEFORE asking/saving (the hardener's listener runs after this one)
+        { const why=window.HelmDateWindow ? HelmDateWindow.check(inp,inp.value) : ""; if(why){ inp.value=""; HelmDateWindow.say(inp,why); return; } }
         const ev=(nodate.find(a=>a.event.id===inp.dataset.set)||{}).event||{}, v=inp.value;
         const nm=evName(ev), label=ev.code&&nm&&nm!=="Untitled event"?ev.code+" · "+nm:(ev.code||"this event");   // r20-coord: shared event name
         inp.dataset.busy="1";

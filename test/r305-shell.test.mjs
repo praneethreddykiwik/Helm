@@ -89,7 +89,7 @@ await t('chat: nothing is sent to "the chat that is open now"; a failed message 
   p.box = { text: 'typing', mentions: [] }; p.putBack('a', { text: 'three', seq: 3, mentions: [] }); assert.equal(p.box.text, 'three\ntyping');
   assert.match(CHAT, /onClose:\(\)=>unsent\.delete\(m\)/);
   assert.match(CHAT, /sendVoice\(new Blob\([^\n]*r\._conv\)/); assert.match(S, /indexOf\("helm_chatdraft:"\) === 0\) sessionStorage\.removeItem/);
-  assert.match(S, /cspec\("chat_messages"\), \(p\) => fan\(p\)/);
+  assert.match(S, /cspec\("chat_messages"\), \(p\) => \{ chatNotifMemo = null; fan\(p\); \}/);   // R329: the event still goes along (the shared unread read is dropped first)
 });
 
 await t('0485 + senders: STOP per studio with the old check as the fallback; WhatsApp to reconnect = wait', () => {

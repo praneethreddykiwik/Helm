@@ -136,10 +136,10 @@ do $$ declare a uuid := 'a0000000-0000-4000-8000-000000000001'; b uuid := 'b0000
     perform pg_temp.grant_area(b, 'sales', ar, true);   -- studio B's matrix must not leak into A
   end loop;
   j := pg_temp.t('a_staff@a.test', q1);
-  perform pg_temp.res('32 no leads/quotes view: not found', j ->> 'err' = 'P0002', j::text);
+  perform pg_temp.res('32 no leads/quotes view: not allowed (0503)', j ->> 'err' = '42501', j::text);
   perform pg_temp.grant_area(a, 'sales', 'leads', true);
   j := pg_temp.t('a_staff@a.test', q1);
-  perform pg_temp.res('33 leads only: event ref still not found', j ->> 'err' = 'P0002', j::text);
+  perform pg_temp.res('33 leads only: event ref of the studio not allowed (0503)', j ->> 'err' = '42501', j::text);
   j := pg_temp.t('a_staff@a.test', l1);
   perform pg_temp.res('34 leads only: lead ref works, leads + chat only', pg_temp.kinds(j) in ('leads', 'leads,messages') and j -> 'totals' = 'null'::jsonb and not (j -> 'counts' ? 'events'), j::text);
   perform pg_temp.res('35 leads only: no event titles or money', j::text !~ '(A-C60|RCPT|contract\.pdf|Stage flowers|150000)', j::text);
@@ -160,7 +160,7 @@ do $$ declare a uuid := 'a0000000-0000-4000-8000-000000000001'; b uuid := 'b0000
   perform pg_temp.su(); set local session_replication_role = replica;
   delete from public.role_access where org_id = a and role = 'sales';
   j := pg_temp.t('a_staff@a.test', l1);
-  perform pg_temp.res('41 no matrix rows: not found', j ->> 'err' = 'P0002', j::text);
+  perform pg_temp.res('41 no matrix rows: not allowed (0503)', j ->> 'err' = '42501', j::text);
 end $$;
 
 -- ---- limits + nothing written ----------------------------------------------------------------------

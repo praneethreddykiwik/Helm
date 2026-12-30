@@ -178,6 +178,7 @@
   var LOAD_RE = /^\s*Loading(\s+[\w ]{0,24})?\s*(…|\.\.\.)\s*$/i;
   function skel(el) {
     if (el.closest(".viewport")) return;
+    if (document.getElementById("__noaccess") || document.getElementById("__noreach")) return;   /* R329: nothing loads behind a No access panel */
     var isLoading = LOAD_RE.test(el.textContent || "") && el.children.length <= 1;
     if (isLoading) {
       if (!el.classList.contains("sb-skel")) {

@@ -1093,7 +1093,8 @@
         a.appendChild(icon(ic, "hd-ic")); a.appendChild(txt); todayBar.appendChild(a); return a;
       }
       var evT = tEv.length ? tEv.length + (tEv.length === 1 ? " event" : " events") + (tEv.length === 1 && tEv[0].name ? " · " + tEv[0].name : "") : "No events";
-      seg(tEv.length === 1 ? evHref(tEv[0].id) : "calendar.html", IC.cal, document.createTextNode(evT), tEv.length ? "on" : null);
+      /* R329: "No events" / "N events" link to Calendar only for a role that can open it (vCal, same check as the rest of the dashboard) - else plain text */
+      seg(tEv.length === 1 ? evHref(tEv[0].id) : (vCal ? "calendar.html" : null), IC.cal, document.createTextNode(evT), tEv.length ? "on" : null);
       if (tasks) {
         var tt = (tDue ? tDue + (tDue === 1 ? " task" : " tasks") + " due" : "No tasks due") + (tOver ? " · " + tOver + " overdue" : "");
         seg("#mytasksSection", IC.task, document.createTextNode(tt), tOver ? "bad" : tDue ? "on" : null);
