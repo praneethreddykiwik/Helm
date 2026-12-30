@@ -10,9 +10,10 @@ const MIG = r('supabase/migrations/0502_r326_round2.sql');
 const APPLY = r('supabase/APPLY-0502.sql');
 const code = (s) => s.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');
 
-t('0502: listed in MANIFEST (last forward entry), in the prod checker, in run-all.sh, with its DB suite', () => {
-  const fwd = r('supabase/migrations/MANIFEST').split('\n').filter((l) => /^forward\s/.test(l));
-  assert.equal(fwd[fwd.length - 1].trim(), 'forward  supabase/migrations/0502_r326_round2.sql');
+t('0502: listed in MANIFEST (after 0501, before 0503), in the prod checker, in run-all.sh, with its DB suite', () => {
+  const fwd = r('supabase/migrations/MANIFEST').split('\n').filter((l) => /^forward\s/.test(l)).map((l) => l.trim());
+  const k = fwd.indexOf('forward  supabase/migrations/0502_r326_round2.sql');   // R329: 0503 comes after it
+  assert.ok(k > 0 && fwd[k - 1] === 'forward  supabase/migrations/0501_e2e_link_ip.sql' && (k === fwd.length - 1 || /0503_r329_regression/.test(fwd[k + 1])));
   assert.match(r('supabase/CHECK-PROD-MIGRATIONS.sql'), /0502_r326_round2/);
   const ra = r('scripts/db-test/run-all.sh');
   assert.match(ra, /run "r326-round2-0502" "R326-ROUND2-0502: ALL PASS \\\(40\/40\\\)" psql -q -f tests\/db\/r326-round2-0502\.sql/);

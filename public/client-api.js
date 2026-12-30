@@ -16,7 +16,7 @@
    the free-trial flag gets the full store-api.js exactly as before ("full mode"): its calls then go through
    supabase-js with that member's session, so nothing changes for studio members either.
    ========================================================================= */
-var STORE_API_V = "452";   // the store-api.js ?v= of the staff pages (filled in by the generator)
+var STORE_API_V = "453";   // the store-api.js ?v= of the staff pages (filled in by the generator)
 var __HELM_CLIENT_FULL__ = (function () {
   try {
     // a sign-in / auth-link return (?code=, #access_token=...) is store-api.js's job
@@ -3124,16 +3124,33 @@ if (!__HELM_CLIENT_FULL__) {
   function addYears(n) { var t = todayIso().split("-"), md = t[1] + "-" + t[2]; if (md === "02-29") md = "02-28"; return (+t[0] + n) + "-" + md; }
   function prettyDay(v) { try { if (BPStore.fmtStudioDate) { var o = BPStore.fmtStudioDate(String(v), { style: "long" }); if (o) return o; } } catch (e) {}
     try { var p = String(v).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return v; } }
+  // Windows (a field can still set its own min=/max=):
+  //   data-min-today            event / booking dates: today .. today + 5 years
+  //   data-date-window="recent" meetings, follow-ups:   today - 2 years .. today + 1 year
+  //   (none)                    other dates (birthdays, invoices, history): 2000 .. 2100
+  function dateWindowOf(el) {
+    var win = el.getAttribute("data-date-window") || (el.hasAttribute("data-min-today") ? "future" : "");
+    return [el.getAttribute("min") || (win === "future" ? todayIso() : win === "recent" ? addYears(-2) : DATE_MIN),
+            el.getAttribute("max") || (win === "future" ? addYears(5) : win === "recent" ? addYears(1) : DATE_MAX)];
+  }
+  // R329: the same window check, for a page that saves a date box on change/blur. The page's own listener can run
+  // BEFORE the hardener's (it was added first), so the page must ask here and never save a value the hardener
+  // would refuse and clear. "" = fine to save; otherwise the message to show under the box.
+  // The box's saved value (its value= attribute) is always allowed, even when it is now in the past.
+  function dateRefusal(el, v) {
+    if (!el) return "";
+    var w = dateWindowOf(el);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return "Pick a date between " + prettyDay(w[0]) + " and " + prettyDay(w[1]);
+    if (el.defaultValue && v === el.defaultValue) return "";
+    return (v < w[0] || v > w[1]) ? "Pick a date between " + prettyDay(w[0]) + " and " + prettyDay(w[1]) : "";
+  }
+  global.HelmDateWindow = { check: dateRefusal, say: function (el, text) { negHint(el, text, 6000); } };
   function hardenDate(el) {
     if (el.getAttribute("data-date-hardened") === "1") return;
     el.setAttribute("data-date-hardened", "1");
-    // Windows (a field can still set its own min=/max=):
-    //   data-min-today            event / booking dates: today .. today + 5 years
-    //   data-date-window="recent" meetings, follow-ups:   today - 2 years .. today + 1 year
-    //   (none)                    other dates (birthdays, invoices, history): 2000 .. 2100
-    var win = el.getAttribute("data-date-window") || (el.hasAttribute("data-min-today") ? "future" : "");
-    if (!el.getAttribute("min")) el.setAttribute("min", win === "future" ? todayIso() : win === "recent" ? addYears(-2) : DATE_MIN);
-    if (!el.getAttribute("max")) el.setAttribute("max", win === "future" ? addYears(5) : win === "recent" ? addYears(1) : DATE_MAX);
+    var w0 = dateWindowOf(el);
+    if (!el.getAttribute("min")) el.setAttribute("min", w0[0]);
+    if (!el.getAttribute("max")) el.setAttribute("max", w0[1]);
     var lo = el.getAttribute("min"), hi = el.getAttribute("max");
     // A value that was already saved (editing an old event) is kept even if it is now in the past;
     // only a value the user types or picks must fall inside the window.
@@ -3143,6 +3160,7 @@ if (!__HELM_CLIENT_FULL__) {
     var bad = function (v) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return true;
       if (original && v === original) return false;
+      if (el.defaultValue && v === el.defaultValue) return false;   // R329: the saved value a page put back (value= attribute)
       return v < lo || v > hi;
     };
     var msg = function () { return "Pick a date between " + prettyDay(lo) + " and " + prettyDay(hi); };

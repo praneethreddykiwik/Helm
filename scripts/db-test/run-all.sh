@@ -179,8 +179,8 @@ run "r291-hq-manual-reads-0470" "R291-HQ-MANUAL-READS-0470: ALL PASS \(23/23\)" 
 run "r291-apply-0470" "APPLY-0470: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0470.sql 2>&1)" || { echo "$out" | tail -3; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" = 5 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0470: ALL OK (twice)"'
 # r292 (0471): a SEPARATE free-trial manual - 14 trial chapters (edition v6t, audience trial), the 50 v6 kept (trial + after shown to nobody), paid studios read only the paid manual, trial (and ended never-paid trial) studios only the trial manual role-filtered, other edition = not_for_you logged hidden, watermark, HQ counts, switch / preview, anon refused, server-only helpers, higher revision only; applied twice, rolled back
 run "r303-lead-pick" "R303-LEAD-PICK: ALL PASS \(11/11\)" psql -q -f tests/db/r303-lead-pick.sql
-# R305: suites above / below re-apply older APPLY files on purpose, which puts older bodies back; 0478-0485 go on again before the suites that check them
-r305_again() { local f; for f in supabase/migrations/04{78,79,80,81,82,83,84,85}_r305_*.sql supabase/migrations/0486_r307_*.sql supabase/migrations/0488_r309_*.sql; do psql -q -v ON_ERROR_STOP=1 -1 -f "$f" >/dev/null 2>&1 || echo "  r305_again: $f failed"; done; }
+# R305: suites above / below re-apply older APPLY files on purpose, which puts older bodies back; 0478-0485 go on again before the suites that check them; 0503 (R329) re-issues the 0478 client_timeline, so it goes on again after them
+r305_again() { local f; for f in supabase/migrations/04{78,79,80,81,82,83,84,85}_r305_*.sql supabase/migrations/0486_r307_*.sql supabase/migrations/0488_r309_*.sql supabase/migrations/0503_r329_*.sql; do psql -q -v ON_ERROR_STOP=1 -1 -f "$f" >/dev/null 2>&1 || echo "  r305_again: $f failed"; done; }
 r305_again
 run "r305-leads" "R305-LEADS: ALL PASS \(28/28\)" psql -q -f tests/db/r305-leads.sql
 # r305 (0479, client team): a higher price after the advance asks the client again and blocks nothing; change requests in the client totals; a new link after expiry; the planned payments; the studio day; package Accept keeps later price changes; a cancelled event stays cancelled; lock order; read-only versions
@@ -744,6 +744,11 @@ run "e2e-apply-0501" "APPLY-0501: ALL OK" bash -c 'for k in 1 2; do out="$(psql 
 run "r326-round2-0502" "R326-ROUND2-0502: ALL PASS \(40/40\)" psql -q -f tests/db/r326-round2-0502.sql
 # r326: APPLY-0502 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
 run "r326-apply-0502" "APPLY-0502: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0502.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 7 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0502: ALL OK (twice)"'
+# r329 (0503): chat_can_see COST 1000 (rule unchanged: member / non-member / broadcast / client / other studio), client_timeline 42501
+# "not allowed" for a role without Leads / Quotes access or a record in an area it cannot open, P0002 only when truly missing; applied twice, rolled back
+run "r329-regression-0503" "R329-REGRESSION-0503: ALL PASS \(29/29\)" psql -q -f tests/db/r329-regression-0503.sql
+# r329: APPLY-0503 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
+run "r329-apply-0503" "APPLY-0503: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0503.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 4 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0503: ALL OK (twice)"'
 # r316 (speed): every function the page now shares as a read is STABLE / IMMUTABLE in the migrated database
 run "r316-read-rpcs" "R316-READ-RPCS: PASS" bash tests/db/r316-read-rpcs.sh
 # every table, every person: nobody sees, changes or deletes another studio's rows (late: the earlier suites leave data of two studios)

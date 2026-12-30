@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (442 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (443 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -5546,7 +5546,6 @@ with o(m, k, s, n, x) as (values
   ('0477_r304_studio_gmail', 'fn', 'public', 'studio_mail_creds', 'uuid'),
   ('0477_r304_studio_gmail', 'fn', 'public', 'studio_mail_mark', 'uuid,timestamp with time zone,text,text,integer'),
   ('0478_r305_leads', 'body', 'public', 'convert_lead_to_quote', 'uuid|aa38f93d3d0567ea8c6e3fceda0d797d'),
-  ('0478_r305_leads', 'body', 'public', 'client_timeline', 'uuid,integer|0d58ff3b7186fe671ede950ba83d388b'),
   ('0478_r305_leads', 'body', 'public', 'restore_archived_lead', 'uuid|3c2a52733b03c555fcfa52b1b584d4e4'),
   ('0479_r305_client', 'body', 'public', 'confirm_quote', 'uuid,jsonb,jsonb|fa131dddeccd718065453d519b158a0c'),
   ('0479_r305_client', 'body', 'public', 'verify_and_consent__base', 'uuid,text,text,boolean,text,text,text,text|93880ce160b6de7a8ffce9e6fa0c9bdf'),
@@ -5807,7 +5806,8 @@ with o(m, k, s, n, x) as (values
   ('0502_r326_round2', 'trg', 'public.event_plan', 'zz_r502_plan_lock', null),
   ('0502_r326_round2', 'trg', 'public.event_menu_items', 'zz_r502_menu_lock', null),
   ('0502_r326_round2', 'trg', 'public.event_checklist', 'zz_r502_closed', null),
-  ('0502_r326_round2', 'fn', 'public', '_r502_pricing_limits', 'jsonb,jsonb')
+  ('0502_r326_round2', 'fn', 'public', '_r502_pricing_limits', 'jsonb,jsonb'),
+  ('0503_r329_regression', 'body', 'public', 'client_timeline', 'uuid,integer|09d8be036d3bcc92b6d96d9931cbd920')
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -6251,7 +6251,8 @@ mig(ord, m, ov, note) as (values
   (439, '0499_e2e_data_integrity', null, null),
   (440, '0500_e2e_privacy', null, null),
   (441, '0501_e2e_link_ip', null, 'E2E-1226 LINKS-03: _lv261_req re-issued to read the trusted address (_r57_trusted_ip) - checked by its body (if APPLY-0261 was run again later, run APPLY-0501 again)'),
-  (442, '0502_r326_round2', null, 'R326 round 2: checked by its new helpers / triggers and the re-issued bodies. close_event__pre0042, reopen_event and request_otp__base are patched in place (r326-0502 text), _r401_vis is made again from _r388_vis. If APPLY-0445 or APPLY-0334 is run again later, run APPLY-0502 again')
+  (442, '0502_r326_round2', null, 'R326 round 2: checked by its new helpers / triggers and the re-issued bodies. close_event__pre0042, reopen_event and request_otp__base are patched in place (r326-0502 text), _r401_vis is made again from _r388_vis. If APPLY-0445 or APPLY-0334 is run again later, run APPLY-0502 again'),
+  (443, '0503_r329_regression', null, 'R329: checked by the re-issued client_timeline body. The chat_can_see COST 1000 (speed) is not visible to this checker - APPLY-0503 check row 01 shows it. If APPLY-0478 is run again later, run APPLY-0503 again')
 ),
 env as (
   select

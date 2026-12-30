@@ -126,7 +126,8 @@ await t('B18: crew shift blocks for a 28 Oct 19:00 IST event draw on 28 Oct 19:0
   assert.equal(new Date(g[0].start).getHours(), 19, 'grid position uses the studio hour');
 });
 await t('B18: date pickers, calendar, dashboard, chat, activity log use the studio day / zone', () => {
-  assert.match(store, /if \(!el\.getAttribute\("min"\)\) el\.setAttribute\("min", win === "future" \? todayIso\(\) :/);
+  assert.match(store, /return \[el\.getAttribute\("min"\) \|\| \(win === "future" \? todayIso\(\) :/);   // R329: the window is worked out in dateWindowOf (shared with HelmDateWindow.check)
+  assert.match(store, /if \(!el\.getAttribute\("min"\)\) el\.setAttribute\("min", w0\[0\]\);/);
   assert.match(store, /function addYears\(n\) \{ var t = todayIso\(\)\.split\("-"\)/);
   const cal = r('public/calendar.html'); assert.match(cal, /const todayISO=BPStore\.todayLocal\(\);/);
   const sbd = r('public/shell-b-dash.js');

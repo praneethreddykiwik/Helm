@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=156"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=157"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -2732,6 +2732,18 @@ window.HelmUrl = HelmUrl;
       document.querySelectorAll("#app").forEach((e) => { e.hidden = true; });
       ["gate", "notfound", "boot"].forEach((idv) => { const g = document.getElementById(idv); if (g) g.hidden = true; });
       ["__noaccess", "__noreach"].forEach((idv) => { const g = document.getElementById(idv); if (g) g.remove(); });
+      // R329: the page's loading skeletons (#rows / #board / #grid ...) and its create buttons ("New quote", "Add staff" ...)
+      // no longer stay on screen behind the panel - nothing on this page will load, and nothing may be created here
+      try {
+        const off = (e) => { e.hidden = true; e.style.setProperty("display", "none", "important"); };
+        const pg = document.querySelector("main") || document.body;   // the page's own content only (never the shell's nav / bell)
+        pg.querySelectorAll('[aria-busy="true"]').forEach((e) => { e.setAttribute("aria-busy", "false"); off(e); });
+        pg.querySelectorAll(".sb-skel, .q-skel, .l-skel").forEach(off);
+        // plain "Loading..." placeholders too (#grid / #empty ...): the shell turns them into skeletons a moment later
+        const LOADING = /^\s*Loading(\s+[\w ]{0,24})?\s*(\u2026|\.\.\.)\s*$/i;
+        pg.querySelectorAll("div, p, span, td, tbody, section").forEach((e) => { if (e.children.length <= 2 && LOADING.test(e.textContent || "")) off(e); });
+        pg.querySelectorAll("#newBtn, #firstRunBtn, #emptyAdd, #vrqNew, [data-newquote], [data-gate-hide]").forEach((e) => { off(e); e.setAttribute("aria-hidden", "true"); });
+      } catch (e) {}
       const box = document.createElement("div");
       box.id = kind === "offline" ? "__noreach" : "__noaccess";
       box.setAttribute("role", kind === "offline" ? "alert" : "status");
@@ -4092,10 +4104,15 @@ window.HelmUrl = HelmUrl;
       const { data, error } = await supa.rpc("reissue_approval_link", { p_quote_id: id });
       if (error) throw error; return data;
     },
-    async getVersion(quoteId, versionNo) {
+    // R329: read as a list of at most one row - a quote with no saved layout yet no longer answers HTTP 406 (".single()" on
+    // no row). No row: opts.orNull -> null (the event page's summary card), else the same "not found" error as before.
+    async getVersion(quoteId, versionNo, opts) {
       const { data, error } = await supa.from("quote_versions").select("data,version_no")
-        .eq("quote_id", quoteId).eq("version_no", versionNo).single();
-      if (error) throw error; return { versionNo: data.version_no, data: data.data };
+        .eq("quote_id", quoteId).eq("version_no", versionNo).limit(1);
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) { if (opts && opts.orNull) return null; const e = new Error("This layout version was not found."); e.code = "PGRST116"; throw e; }
+      return { versionNo: row.version_no, data: row.data };
     },
     // Read-only list of every saved layout version (newest first) for the builder's version
     // switcher, incl. who saved it (created_by) when that column is readable. Falls back to the
@@ -4298,8 +4315,8 @@ window.HelmUrl = HelmUrl;
     async get(id) { const q = this.read().find((x) => x.id === id); if (!q) throw new Error("not found");
       return { ...q, lifecycleStage: q.lifecycleStage || "quote", versions: (q.versions || []).map((v) => ({ id: v.id, versionNo: v.versionNo, label: v.label, objectCount: v.objectCount, createdAt: v.createdAt })).sort((a, b) => b.versionNo - a.versionNo) }; },
     async setStage(id, stage) { const a = this.read(); const q = a.find((x) => x.id === id); if (q) { q.lifecycleStage = stage; q.updatedAt = now(); this.write(a); } return { stage }; },
-    async getVersion(id, no) { const q = this.read().find((x) => x.id === id); const v = q && (q.versions || []).find((v) => v.versionNo === no);
-      if (!v) throw new Error("no version"); return { versionNo: no, data: v.data }; },
+    async getVersion(id, no, opts) { const q = this.read().find((x) => x.id === id); const v = q && (q.versions || []).find((v) => v.versionNo === no);
+      if (!v) { if (opts && opts.orNull) return null; throw new Error("no version"); } return { versionNo: no, data: v.data }; },
     async versions(id) { const q = this.read().find((x) => x.id === id); if (!q) throw new Error("not found");
       return (q.versions || []).map((v) => ({ id: v.id, versionNo: v.versionNo, label: v.label, objectCount: v.objectCount, createdAt: v.createdAt, createdBy: v.createdBy || null }))
         .sort((a, b) => b.versionNo - a.versionNo); },
@@ -8286,6 +8303,10 @@ window.HelmUrl = HelmUrl;
     return out;
   }
   let chatMentionsMissing = false;   // 0035 not installed yet → no mention lookups
+  // R329: the bell and the rail's chat badge both read the unread chats on every page load - they now share ONE read
+  // (the one in flight, or one under 5 s old). Marking a chat read drops it, so the next read is fresh.
+  let chatNotifMemo = null;
+  const CHAT_NOTIF_TTL = 5000, CHAT_NOTIF_CAP = 50;
   // Local/offline event card — the SAME whitelist as the server's _event_card (0035):
   // client contact, event type/date/time, venue, guests, layout, menu, notes. Never money.
   function chatLocalEventCard(q) {
@@ -9094,7 +9115,8 @@ window.HelmUrl = HelmUrl;
     // r52: opts.strict → a failure is thrown (the bell's "Mark all read" says so); the chat page keeps the quiet form
     async markRead(convId, opts) {
       if (mode !== "supabase") { const convs = chatReadLs(CHAT_LS_C); const c = convs.find((x) => x.id === convId); const me = chatLocalUid(); if (c) { c.members = c.members || []; let m = c.members.find((x) => x.user_id === me); if (!m) { m = { user_id: me }; c.members.push(m); } m.last_read_at = now(); chatWriteLs(CHAT_LS_C, convs); } return; }
-      try { return await rpc("chat_mark_read", { p_conversation: convId }); } catch (e) { if (opts && opts.strict) throw e; }
+      chatNotifMemo = null;   // R329: the next unread read is fresh
+      try { return await rpc("chat_mark_read", { p_conversation: convId }); } catch (e) { if (opts && opts.strict) throw e; } finally { chatNotifMemo = null; }
     },
     // Unread messages FROM OTHERS in MY conversations, one row per conversation
     // (latest first), for the notification bell. RLS scopes every read to the
@@ -9121,6 +9143,20 @@ window.HelmUrl = HelmUrl;
         return out.slice(0, cap);
       }
       const me = currentUser && currentUser.id; if (!me || chatBackendMissing) return [];
+      const memoKey = me + "|" + Array.from(muted).sort().join(",");
+      const hit = chatNotifMemo && chatNotifMemo.key === memoKey && (chatNotifMemo.at === 0 || Date.now() - chatNotifMemo.at < CHAT_NOTIF_TTL) ? chatNotifMemo : null;
+      const memo = hit || (chatNotifMemo = { key: memoKey, at: 0, p: null });
+      if (!hit) {
+        memo.p = this.__notificationsRead(me, muted, Math.max(cap, CHAT_NOTIF_CAP))
+          .then((rows) => { if (chatNotifMemo === memo) memo.at = Date.now(); return rows; },
+                (e) => { if (chatNotifMemo === memo) chatNotifMemo = null; throw e; });
+      }
+      const rows = await memo.p;
+      if (!rows.__ok && chatNotifMemo === memo) chatNotifMemo = null;   // a failed / empty-on-error read is not kept
+      return rows.slice(0, cap).map((x) => Object.assign({}, x));
+    },
+    // the one server read behind notifications() (R329: shared by the bell and the chat badge)
+    async __notificationsRead(me, muted, cap) {
       let convs = [], mem = {}, roster = [];
       try { [convs, mem, roster] = await Promise.all([this.conversations(), this.myMemberships(), this.roster()]); }
       catch (e) {
@@ -9144,7 +9180,7 @@ window.HelmUrl = HelmUrl;
         seen[m.conversation_id] = item; out.push(item);
       });
       try { chatMergeMentions(out, await this.mentionsForMe(cap, nameById)); } catch (e) {}   // @mentions: even when muted
-      return out.slice(0, cap);
+      out.__ok = true; return out;
     },
     // My unread @mentions (0035 chat_my_mentions; the server checks I'm still in that
     // conversation), newest first: [{ id, conversation_id, conv_kind, title, who, preview, created_at }].
@@ -9308,11 +9344,11 @@ window.HelmUrl = HelmUrl;
         // kept for callers but no longer opens a second channel on the same tables
         void chanName;
         return rtShared("chat:" + (cflt || "all"), { cb: cb, onStatus: onStatus }, (fan, fanSt) => rtLive((st) => supa.channel("chat-rt")
-          .on("postgres_changes", cspec("chat_messages"), (p) => fan(p))   // R305: the event goes along, so the chat page re-reads only that chat
+          .on("postgres_changes", cspec("chat_messages"), (p) => { chatNotifMemo = null; fan(p); })   // R329: a change drops the shared unread read; R305: the event goes along, so the chat page re-reads only that chat
           // R235: no chat_reactions binding - 0156 took that table out of the Realtime publication (it never fired); a reaction
           // bumps its chat_messages row (trigger zz_a156_reaction_bump: reactions_changed_at), which the binding above already hears
-          .on("postgres_changes", cspec("chat_conversations"), (p) => fan(p))
-          .subscribe((status) => { st(status); fanSt(status); }), () => { try { fan(); } catch (e) {} }));
+          .on("postgres_changes", cspec("chat_conversations"), (p) => { chatNotifMemo = null; fan(p); })
+          .subscribe((status) => { st(status); fanSt(status); }), () => { chatNotifMemo = null; try { fan(); } catch (e) {} }));
       } catch (e) { if (onStatus) onStatus("ERROR"); return { unsubscribe() {} }; }
     },
   };
@@ -17359,16 +17395,33 @@ window.HelmUrl = HelmUrl;
   function addYears(n) { var t = todayIso().split("-"), md = t[1] + "-" + t[2]; if (md === "02-29") md = "02-28"; return (+t[0] + n) + "-" + md; }
   function prettyDay(v) { try { if (BPStore.fmtStudioDate) { var o = BPStore.fmtStudioDate(String(v), { style: "long" }); if (o) return o; } } catch (e) {}
     try { var p = String(v).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return v; } }
+  // Windows (a field can still set its own min=/max=):
+  //   data-min-today            event / booking dates: today .. today + 5 years
+  //   data-date-window="recent" meetings, follow-ups:   today - 2 years .. today + 1 year
+  //   (none)                    other dates (birthdays, invoices, history): 2000 .. 2100
+  function dateWindowOf(el) {
+    var win = el.getAttribute("data-date-window") || (el.hasAttribute("data-min-today") ? "future" : "");
+    return [el.getAttribute("min") || (win === "future" ? todayIso() : win === "recent" ? addYears(-2) : DATE_MIN),
+            el.getAttribute("max") || (win === "future" ? addYears(5) : win === "recent" ? addYears(1) : DATE_MAX)];
+  }
+  // R329: the same window check, for a page that saves a date box on change/blur. The page's own listener can run
+  // BEFORE the hardener's (it was added first), so the page must ask here and never save a value the hardener
+  // would refuse and clear. "" = fine to save; otherwise the message to show under the box.
+  // The box's saved value (its value= attribute) is always allowed, even when it is now in the past.
+  function dateRefusal(el, v) {
+    if (!el) return "";
+    var w = dateWindowOf(el);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return "Pick a date between " + prettyDay(w[0]) + " and " + prettyDay(w[1]);
+    if (el.defaultValue && v === el.defaultValue) return "";
+    return (v < w[0] || v > w[1]) ? "Pick a date between " + prettyDay(w[0]) + " and " + prettyDay(w[1]) : "";
+  }
+  global.HelmDateWindow = { check: dateRefusal, say: function (el, text) { negHint(el, text, 6000); } };
   function hardenDate(el) {
     if (el.getAttribute("data-date-hardened") === "1") return;
     el.setAttribute("data-date-hardened", "1");
-    // Windows (a field can still set its own min=/max=):
-    //   data-min-today            event / booking dates: today .. today + 5 years
-    //   data-date-window="recent" meetings, follow-ups:   today - 2 years .. today + 1 year
-    //   (none)                    other dates (birthdays, invoices, history): 2000 .. 2100
-    var win = el.getAttribute("data-date-window") || (el.hasAttribute("data-min-today") ? "future" : "");
-    if (!el.getAttribute("min")) el.setAttribute("min", win === "future" ? todayIso() : win === "recent" ? addYears(-2) : DATE_MIN);
-    if (!el.getAttribute("max")) el.setAttribute("max", win === "future" ? addYears(5) : win === "recent" ? addYears(1) : DATE_MAX);
+    var w0 = dateWindowOf(el);
+    if (!el.getAttribute("min")) el.setAttribute("min", w0[0]);
+    if (!el.getAttribute("max")) el.setAttribute("max", w0[1]);
     var lo = el.getAttribute("min"), hi = el.getAttribute("max");
     // A value that was already saved (editing an old event) is kept even if it is now in the past;
     // only a value the user types or picks must fall inside the window.
@@ -17378,6 +17431,7 @@ window.HelmUrl = HelmUrl;
     var bad = function (v) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return true;
       if (original && v === original) return false;
+      if (el.defaultValue && v === el.defaultValue) return false;   // R329: the saved value a page put back (value= attribute)
       return v < lo || v > hi;
     };
     var msg = function () { return "Pick a date between " + prettyDay(lo) + " and " + prettyDay(hi); };
