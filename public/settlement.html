@@ -68,12 +68,12 @@
   :root{--neg:#b42318} html[data-theme="dark"]{--neg:#f87171}
   html[data-theme="dark"] .tile.bal .n.due,html[data-theme="dark"] .tile.margin .n.neg{color:var(--neg)} html[data-theme="dark"] .tile.bal .n.clear,html[data-theme="dark"] .tile.margin .n.pos,html[data-theme="dark"] .btn.go{color:var(--safe-text)}
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
-<link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/vendor-flow.css?v=3"><link rel="stylesheet" href="/vendor-charges.css?v=1">
+<link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/vendor-flow.css?v=4"><link rel="stylesheet" href="/vendor-charges.css?v=1">
 <link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="money-lock.css?v=2"><link rel="stylesheet" href="money-header.css?v=2"><link rel="stylesheet" href="extras-bill.css?v=1"><link rel="stylesheet" href="/vendor-items.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -189,7 +189,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="extras-bill.js?v=3"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-charges.js?v=1"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=1"></script><script src="/event-flow-line.js?v=1"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-lock-ui.js?v=6"></script><script src="money-safety-ui.js?v=2"></script><script src="/advance-percent.js?v=2"></script><script src="trial-test-note.js?v=5"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="extras-bill.js?v=3"></script><script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=5"></script><script src="/vendor-charges.js?v=2"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=2"></script><script src="/event-flow-line.js?v=2"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-lock-ui.js?v=7"></script><script src="money-safety-ui.js?v=3"></script><script src="/advance-percent.js?v=2"></script><script src="trial-test-note.js?v=5"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -329,14 +329,17 @@
   async function recordPayment(){
     const msg=$("#pay_msg"), block=$("#pay_block");
     const showBlock=(txt)=>{ msg.textContent=""; block.textContent=txt; block.hidden=false; };
-    const clearBlock=()=>{ block.hidden=true; block.textContent=""; };
+    const clearBlock=()=>{ block.hidden=true; block.textContent=""; BPUI.fieldError($("#pay_amt"),""); };
+    // R327 (MONEY-10): an amount problem is also marked on the amount box itself (red, message under it)
+    // R327: said ONCE, under the box - not again in the block below the button (which a toast also copied) or the guard's note
+    const amtBlock=(txt)=>{ msg.textContent=""; block.hidden=true; block.textContent=""; const pa=$("#pay_amt"); if(pa.__negHint) pa.__negHint.hidden=true; BPUI.fieldError(pa,txt); };
     // Capability gate: never attempt (or appear to succeed at) a submit once the
     // recorder RPC is known-missing.
     if(settleUnavailable){ markSettlementUnavailable(); return; }
     if(summaryFailed){ BPUI.toast("The invoice couldn't be loaded — retry loading it before recording a payment.",{type:"err"}); return; }
-    if(payNeg){ showBlock("A payment can't be negative — enter the amount received (to give money back, use Refunds below)."); $("#pay_amt").focus(); return; }
+    if(payNeg||(BPStore.validate.rejected&&BPStore.validate.rejected($("#pay_amt")))){ amtBlock("A payment can't be negative — enter the amount received (to give money back, use Refunds below)."); return; }
     const av=BPStore.validate.money($("#pay_amt").value,{field:"Payment amount"});
-    if(!av.ok || av.value<=0){ showBlock(av.ok?"Enter an amount greater than zero.":av.error); $("#pay_amt").focus(); return; }
+    if(!av.ok || av.value<=0){ amtBlock(av.ok?"Enter an amount greater than zero.":($("#pay_amt").value.trim()===""?"Enter the amount received.":av.error)); return; }
     // R305: how it was paid is saved with the receipt (never "cash" by itself); the reference goes into its note
     const how=$("#pay_how").value, ref=$("#pay_ref").value.replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,80), note="Settlement payment"+(ref?" - ref "+ref:"");
     if(!how){ showBlock("Choose how the client paid (UPI, bank transfer, card, cheque or cash)."); $("#pay_how").focus(); return; }
@@ -431,9 +434,32 @@
     // disabled unavailable state afterward so the control stays blocked (idempotent).
     if(settleUnavailable) markSettlementUnavailable();
   }
-  async function addExpense(){ const who=$("#e_who").value.trim(); if(!who){ BPUI.toast("Enter who the expense is paid to.",{type:"err"}); $("#e_who").focus(); return; }
-    const av=BPStore.validate.money($("#e_amt").value,{field:"Expense amount"});
-    if(!av.ok || av.value<=0){ BPUI.toast(av.ok?"Expense amount must be greater than zero.":av.error,{type:"err"}); $("#e_amt").focus(); return; }
+  // R327 (MONEY-01): no money line above Rs 100 crore (the change-request limit), and a line bigger than the whole
+  // invoice is checked with the user first (a typo like 99999999999 used to be saved and wreck every total)
+  const MONEY_MAX=1e9;
+  async function bigOk(input,amt,what){
+    if(amt>MONEY_MAX){ BPUI.fieldError(input,`${what} can't be more than ${inr(MONEY_MAX)}.`); return false; }
+    const inv=s&&Number(s.revenue)>0?Number(s.revenue):0;
+    if(inv&&amt>inv&&!(await BPUI.confirm(`${inr(amt)} is more than the whole invoice (${inr(inv)}). Is the amount right?`,{title:"Check the amount",okLabel:"Yes, add it",cancelLabel:"Fix it"}))){ input.focus(); return false; }
+    return true;
+  }
+  // R327 (MONEY-08 / MONEY-10): checks the amount box; the message goes under the box. Returns the amount or null.
+  function amtOf(input,what){
+    // R327 (QUOTE-07): a box the number guard refused (a typed "-" or "1e5") - a minus is named, letters keep the guard's words
+    { const rj=BPStore.validate.rejected?BPStore.validate.rejected(input):""; if(rj){ BPUI.fieldError(input,/^Negative/.test(rj)?`${what} can't be negative. Clear the box and enter the amount.`:rj); return null; } }
+    if(String(input.value).trim()===""){ BPUI.fieldError(input,`Enter the ${what.toLowerCase()}.`); return null; }
+    const av=BPStore.validate.money(input.value,{field:what});
+    if(!av.ok || av.value<=0){ BPUI.fieldError(input,av.ok?`${what} must be more than zero.`:av.error+"."); return null; }
+    return av.value;
+  }
+  // R327 (QUOTE-09): the message goes under the field and marks it (a toast in the corner was easy to miss)
+  async function addExpense(){ const who=$("#e_who").value.replace(/\s+/g," ").trim();
+    if(!who){ BPUI.fieldError($("#e_who"),"Enter who the expense is paid to."); return; }
+    // R327 (MONEY-11): a person's name needs at least one letter ("12345" is not a name)
+    if(!/\p{L}/u.test(who)){ BPUI.fieldError($("#e_who"),"Enter a name with letters, e.g. Ravi (driver)."); return; }
+    const amt=amtOf($("#e_amt"),"Expense amount"); if(amt==null) return;
+    if(!(await bigOk($("#e_amt"),amt,"An expense"))) return;
+    const av={ok:true,value:amt};
     // R239 (0404): one key per form (kept across a reload until saved) - the same claim sent twice is saved once
     const desc=$("#e_desc").value.trim()||null, MK=BPStore.moneySafety&&BPStore.moneySafety.key, ks="claim-add:"+id, key=MK?MK.get(ks,[who,desc,av.value].join("|")):null;
     await act($("#e_add"),async()=>{ const r=await BPStore.expenses.add(id,{ who, description:desc, amount:av.value }, key); if(MK) MK.done(ks); if(r&&r.duplicate) BPUI.toast("Already saved.",{type:"info"});
@@ -443,7 +469,7 @@
   // R239 (0404): Void = the entry is kept (who / when / why), crossed out under Money safety, and counts 0 everywhere
   async function voidEntry(b,kind,rowId,what){
     if(!BPStore.moneySafety){ BPUI.toast("This needs database update 0404.",{type:"err"}); return; }
-    let why=null; try{ why=await BPUI.prompt(`Void ${what}? It stays in the history (crossed out) and is left out of every total. Why?`,{title:"Void entry?",label:"Reason (5 to 500 characters)",required:true,okLabel:"Void"}); }catch(_){ why=null; }
+    let why=null; try{ why=await BPUI.prompt(`Void ${what}? It stays in the history (crossed out) and is left out of every total. Why?`,{title:"Void entry?",label:"Reason (5 to 500 characters)",required:true,okLabel:"Void",validate:(v)=>{ const t=String(v||"").trim(); return t.length<5?"Give a reason of at least 5 characters.":t.length>500?"Keep the reason under 500 characters.":""; }}); }catch(_){ why=null; }
     why=String(why||"").trim(); if(!why) return;
     if(why.length<5){ BPUI.toast("Give a reason of at least 5 characters.",{type:"err"}); return; }
     const MK=BPStore.moneySafety.key, ks="void:"+rowId, key=MK.get(ks,why);
@@ -452,9 +478,10 @@
   const REF={pending:"Pending",approved:"Approved",processed:"Processed",rejected:"Rejected"};
   const RKIND={refund:"Refund",recovery:"Recovery",deduction:"Deduction"};
   const refCls=(st)=>st==="processed"?"paid":st==="approved"?"approved":st==="rejected"?"rejected":"pending";
+  let lastRefunds=[];
   async function renderRefunds(){
     let list=[];
-    try{ list=await BPStore.refunds.list(id); }
+    try{ list=await BPStore.refunds.list(id); lastRefunds=list; }
     catch(e){ BPUI.loadError($("#refBody"),e,renderRefunds,{what:"refunds"}); $("#refAdd").hidden=true; return; }
     $("#refAdd").hidden=!canEdit || evClosed;
     $("#refBody").innerHTML = list.length ? list.map(r=>`<tr>
@@ -471,9 +498,17 @@
       await act(b,async()=>{ await BPStore.refunds.setStatus(b.dataset.rst,b.dataset.s); await load(); },"update the refund"); }));
     $("#refBody").querySelectorAll("[data-rvoid]").forEach(b=>b.addEventListener("click",()=>voidEntry(b,"refund",b.dataset.rvoid,"this refund / recovery entry")));
   }
-  async function addRefund(){ const av=BPStore.validate.money($("#r_amt").value,{field:"Refund amount"});
-    if(!av.ok || av.value<=0){ BPUI.toast(av.ok?"Refund amount must be greater than zero.":av.error,{type:"err"}); $("#r_amt").focus(); return; }
+  async function addRefund(){
+    { const rj=BPStore.validate.rejected?BPStore.validate.rejected($("#r_amt")):""; if(rj){ BPUI.fieldError($("#r_amt"),rj); return; } }
+    const av=BPStore.validate.money($("#r_amt").value,{field:"Refund amount"});
+    if(!av.ok || av.value<=0){ BPUI.fieldError($("#r_amt"),av.ok?"Refund amount must be greater than zero.":av.error); return; }
     const amt=av.value;
+    if(amt>MONEY_MAX){ BPUI.fieldError($("#r_amt"),`The amount can't be more than ${inr(MONEY_MAX)}.`); return; }   // R327 (MONEY-01)
+    // R327 (QUOTE-10 / MONEY-06): money given back can't be more than the client paid (the server's rule, said here before sending)
+    const paidG=s?(s.receivedGross!=null?+s.receivedGross:+s.received):NaN;
+    if($("#r_kind").value==="refund" && s && isFinite(paidG) && !summaryFailed){
+      const open=(lastRefunds||[]).filter(r=>(r.kind||"refund")==="refund"&&r.status!=="rejected"&&!r.voided_at&&!r.voided).reduce((a,r)=>a+(+r.amount||0),0);
+      if(amt+open>paidG+0.5){ BPUI.fieldError($("#r_amt"),"A refund can't be more than the client has paid ("+inr(paidG)+" paid"+(open>0?", "+inr(open)+" already refunded or pending":"")+")."); return; } }
     const kind=$("#r_kind").value, reason=$("#r_reason").value.trim()||null, MK=BPStore.moneySafety&&BPStore.moneySafety.key, ks="refund-add:"+id, key=MK?MK.get(ks,[kind,reason,amt].join("|")):null;
     await act($("#r_add"),async()=>{ const r=await BPStore.refunds.add(id,{ kind, reason, amount:amt }, key); if(MK) MK.done(ks); if(r&&r.duplicate) BPUI.toast("Already saved.",{type:"info"});
       $("#r_reason").value=""; $("#r_amt").value=0; await renderRefunds(); },"add the entry");
@@ -536,7 +571,12 @@
     if(window.HelmFlowLine) HelmFlowLine.mount($("#flowLine"),ev,{id});
     $("#app").hidden=false; showForms(); $("#refAdd").hidden=!canEdit || evClosed;
     await load();
-    if(window.HelmFlowLine) HelmFlowLine.onReturn(()=>load(),()=>paying||HelmFlowLine.inUse($("#app")));   // R252: reads only; never while an amount is typed
+    // R326 (REALTIME-02): received / balance follow a payment a teammate records - read again every 60 s while the page is
+    // visible and when the person comes back to it (tab / window focus). Reads only; never while an amount is typed or a
+    // payment is on its way (R252 rule). Older store-api: the R252 return-only read.
+    { const busy=()=>paying||!!(window.HelmFlowLine&&HelmFlowLine.inUse($("#app")));
+      if(BPStore.refresher) BPStore.refresher(()=>load(),60000,{ busy });
+      else if(window.HelmFlowLine) HelmFlowLine.onReturn(()=>load(),busy); }
   });
 </script>
 </body>

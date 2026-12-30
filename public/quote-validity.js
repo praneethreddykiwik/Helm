@@ -75,6 +75,19 @@
     out.sort(function (a, b) { return b - a; });
     return { ok: true, value: out, error: "" };
   }
+  // R326 (SETTINGS-03): a reminder N days before the end only works when N is less than the validity days (a 40-day reminder
+  // on a 30-day quote could never be sent on time). days = the validity days, rem = parseReminderDays(..).value
+  function reminderFits(rem, days) {
+    var d = Number(days), late = (Array.isArray(rem) ? rem : []).filter(function (n) { return Number(n) >= d; });
+    if (!late.length) return { ok: true, error: "" };
+    return { ok: false, error: "A reminder must be fewer days before the end than the quote is valid for (" + d + " " + plural(d, "day", "days") + ") - " +
+      late.join(", ") + " " + plural(late.length === 1 ? Number(late[0]) : 2, "day is", "days are") + " too early." };
+  }
+  // R326 (SETTINGS-02): the saved line says what the switch now does
+  function savedText(enabled, days) {
+    if (!enabled) return "Saved. New quotes have no valid-until date.";
+    return "Saved. New quotes are valid for " + days + " " + plural(Number(days), "day", "days") + ".";
+  }
   function validateDays(raw) {
     var t = String(raw == null ? "" : raw).trim();
     if (!/^\d{1,3}$/.test(t)) return { ok: false, value: null, error: "Enter the number of days, from 1 to 365." };
@@ -340,11 +353,14 @@
       var dv = validateDays($("qv_days").value), rv = parseReminderDays($("qv_rem").value);
       if (!dv.ok) { say(dv.error, "err"); $("qv_days").focus(); return; }
       if (!rv.ok) { say(rv.error, "err"); $("qv_rem").focus(); return; }
+      var rf = $("qv_on").checked ? reminderFits(rv.value, dv.value) : { ok: true };
+      if (!rf.ok) { say(rf.error, "err"); $("qv_rem").setAttribute("aria-invalid", "true"); $("qv_rem").focus(); return; }
+      $("qv_rem").removeAttribute("aria-invalid");
       var b = $("qv_save"); b.disabled = true; say("Saving…", "info");
       try {
         var r = await S.saveSettings({ enabled: $("qv_on").checked, default_days: dv.value, reminder_days: rv.value, auto_lock: $("qv_lock").checked,
           allow_override: $("qv_over").checked });   // r25 (0274): the two reminders are switched in Automations only
-        paint(r || d); say("Saved. New quotes are valid for " + (r ? r.default_days : dv.value) + " days.", "ok");
+        paint(r || d); say(savedText(r && typeof r.enabled === "boolean" ? r.enabled : $("qv_on").checked, r ? r.default_days : dv.value), "ok");
       } catch (e) { say(errText(e, "save the settings"), "err"); }
       finally { b.disabled = !d.can_edit; }
     });
@@ -385,7 +401,7 @@
   }
 
   var API = { refreshStaff: refreshStaff, fmtDMY: fmtDMY, relText: relText, pill: pill, clientView: clientView, parseReminderDays: parseReminderDays,
-              validateDays: validateDays, addDaysISO: addDaysISO, parseDMY: parseDMY, undoOffer: undoOffer, linkWarn: linkWarn, UNDO_MS: UNDO_MS, mountClient: mountClient, refreshClient: refreshClient,
+              validateDays: validateDays, reminderFits: reminderFits, savedText: savedText, addDaysISO: addDaysISO, parseDMY: parseDMY, undoOffer: undoOffer, linkWarn: linkWarn, UNDO_MS: UNDO_MS, mountClient: mountClient, refreshClient: refreshClient,
               mountStaff: mountStaff, mountSettings: mountSettings, pageQuoteOk: pageQuoteOk, DEFAULT_DAYS: DEFAULT_DAYS };
   global.HelmQuoteValidity = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

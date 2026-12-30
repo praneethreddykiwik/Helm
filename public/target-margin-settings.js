@@ -38,13 +38,14 @@
     saved = d && d.target_margin_pct != null ? Number(d.target_margin_pct) : null;
     i.value = String(saved != null ? saved : DEFAULT); i.disabled = !canEdit;
     $("tm_ro").hidden = canEdit; $("tm_actions").hidden = !canEdit;
-    if (saved == null) say("Not set yet: Insights and the event money header use the " + DEFAULT + "% default.", "info");
+    // R327 (MONEY-14): this note stays in the card - it is not copied into a toast every time Settings opens
+    if (saved == null) { var tm = $("tm_msg"); if (tm) tm.setAttribute("data-no-toast", ""); say("Not set yet: Insights and the event money header use the " + DEFAULT + "% default.", "info"); }
   }
   async function save() {
     if (!canEdit) return;
     var v = validate($("tm_pct").value); fieldErr(v.error);
     if (!v.ok) { $("tm_pct").focus(); return; }
-    var b = $("tm_save"); b.disabled = true; say("Saving…", "info");
+    var b = $("tm_save"), tm = $("tm_msg"); if (tm) tm.removeAttribute("data-no-toast"); b.disabled = true; say("Saving…", "info");
     try {
       var d = await global.BPStore.insights.setTargetMargin(v.value);
       paint(d || { target_margin_pct: v.value, can_edit: true });

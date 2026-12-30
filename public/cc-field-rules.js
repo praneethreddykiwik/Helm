@@ -158,7 +158,9 @@
     // list = [[input, msg, anchor?], ...]; shows every message, focuses the first; true when all fine
     API.showErrors = function (list) {
       var first = null;
-      (list || []).forEach(function (x) { if (x && x[0] && x[1]) { API.fieldError(x[0], x[1], x[2]); if (!first) first = x[0]; } });
+      // R327 (MONEY-05): a box inside a closed <details> can't take focus and its message can't be seen - open every fold that holds one
+      (list || []).forEach(function (x) { if (x && x[0] && x[1]) { API.fieldError(x[0], x[1], x[2]); if (!first) first = x[0];
+        for (var d = x[0].parentElement; d; d = d.parentElement) if (d.tagName === "DETAILS" && !d.open) d.open = true; } });
       if (first) { try { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) { try { first.focus(); } catch (e) {} } }
       return !first;
     };

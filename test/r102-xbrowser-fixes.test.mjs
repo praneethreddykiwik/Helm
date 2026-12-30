@@ -16,7 +16,7 @@ await t('bell: failures return the last good feed, back off and retry once', () 
   assert.equal((S.match(/await safeFeed\(\)/g) || []).length, 2);
   assert.ok(!/try \{ f = await this\.feed\(20\); \} catch \{\}/.test(S));
   // the poll and the tab-visible catch-up respect the backoff; teardown clears the retry
-  assert.match(S, /setInterval\(\(\) => \{ if \(kicked && !document\.hidden && !isOpen && Date\.now\(\) >= feedBackoffUntil/);
+  assert.match(S, /setInterval\(\(\) => \{ if \(pollBusy\) return;\n\s*if \(kicked && !document\.hidden && !isOpen && Date\.now\(\) >= feedBackoffUntil/);   // R326: 5 s tick, one poll at a time
   assert.match(S, /const onVis = \(\) => \{ if \(kicked && !document\.hidden && !isOpen && Date\.now\(\) >= feedBackoffUntil/);
   assert.match(S, /clearInterval\(timer\); clearTimeout\(feedRetryT\);/);
   const back = (k) => Math.min(480000, 30000 * Math.pow(2, k));

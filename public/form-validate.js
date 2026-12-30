@@ -167,6 +167,7 @@
       if (!s) return o.required ? { ok: false, error: "Please enter " + lc(o.label) + "." } : { ok: true, value: "" };
       var max = o.max || 80;
       if ([...s].length > max) return { ok: false, error: "Please keep " + lc(o.label) + " to " + max + " characters or fewer." };
+      if (o.letters && !/[A-Za-z\u00C0-\uFFFF]/.test(s)) return { ok: false, error: "Write " + (/^(the|your|a|an) /i.test(String(o.label || "")) ? "" : "the ") + lc(o.label) + " in words, not only a number." };   // R327 VEND-09
       return { ok: true, value: s };
     },
     phone: function (v, o) {
@@ -180,13 +181,13 @@
     },
   };
 
-  // R243 (P11 OPS-05): read the saved number back with its country ("Saved as +91 98765 43210 · India") so a wrong
+  // R243 (P11 OPS-05) / R327 (MONEY-17: "Will be", it shows before Save): read the number back with its country ("Will be saved as +91 98765 43210 · India") so a wrong
   // country code is seen before WhatsApp / SMS go nowhere. Display only - the saved value stays E.164.
   function phoneShown(HP, e164) {
     if (!e164 || !HP || !HP.display) return "";
     try {
       var p = HP.parse ? HP.parse(e164) : null, c = p && HP.country ? HP.country(p.iso) : null;
-      return "Saved as " + HP.display(e164) + (c && c.name ? " · " + c.name : "");
+      return "Will be saved as " + HP.display(e164) + (c && c.name ? " · " + c.name : "");
     } catch (e) { return ""; }
   }
   rules.phoneShown = function (e164) { return phoneShown(global.HelmPhone, e164); };
@@ -249,7 +250,7 @@
     function bad() { return !!(input.validity && input.validity.badInput); }
     function run() {
       if (bad()) return { ok: false, error: "Enter a valid number." };
-      return rule(input.value, { label: o.label, required: req(), mobile: o.mobile, max: o.max, phone: input.helmPhone, requiredMsg: o.requiredMsg, article: o.article });
+      return rule(input.value, { label: o.label, required: req(), mobile: o.mobile, max: o.max, phone: input.helmPhone, requiredMsg: o.requiredMsg, article: o.article, letters: o.letters });
     }
     function check(force) {
       if (force) touched = true;

@@ -338,7 +338,7 @@ html[data-shell="b"] .hb-new:active { transform: none; }
 html[data-shell="b"] .hb-split .hb-new + .hb-new, html[data-shell="b"] .hb-chev { border-left: 1px solid color-mix(in srgb, var(--hb-acc-ink) 28%, transparent) !important; }
 html[data-shell="b"] .hb-chev .hb-svg:last-child { transition: transform .2s var(--hb-ease); }
 /* badges */
-html[data-shell="b"] .hb-badge { background: #e5484d; color: #fff; }
+html[data-shell="b"] .hb-badge { background: #c9373c; color: #fff; }   /* R326 a11y: 5.1:1 with white (was #e5484d, 3.9:1) */
 html[data-shell="b"] .hb-chat.on .hb-badge { border-color: var(--hb-acc-soft); }
 html[data-shell="b"] .hb-cnt { background: var(--hb-acc); }
 html[data-shell="b"] .hb-rail:hover .hb-cnt, html[data-shell="b"] .hb-rail:focus-within .hb-cnt, html[data-shell="b"].hb-pinned .hb-cnt, html[data-shell="b"].hb-rail-hold .hb-cnt, html[data-shell="b"].hb-sw-open .hb-cnt {

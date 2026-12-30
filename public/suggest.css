@@ -66,3 +66,8 @@
 .sgd-link:disabled{opacity:.6;cursor:wait}
 @media (max-width:480px){.sgd-f{padding:16px}.sgd-tab{flex:1 1 0;min-width:0;padding:6px;font-size:13px;white-space:normal;text-align:center}.sgd-row{flex-wrap:wrap}.sgd-row .sgd-btn{flex:1 1 auto}}
 .sgd-f textarea.fv-error{border-color:#b42318}
+/* R327 (MONEY-09): "Discard what you typed?" inside the suggestion box */
+.sgd-discard{border:1px solid rgba(180,35,24,.35);background:#fff7f5;border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.sgd-discard p{margin:0 0 8px;font-weight:600;color:#101511}
+.sgd-danger{background:#b42318;color:#fff;border:1px solid #b42318}
+.sgd-danger:hover{background:#912018}

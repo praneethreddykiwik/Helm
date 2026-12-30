@@ -102,7 +102,8 @@ await t('6 profile button label: profile name > sign-up name (user_metadata) > e
   assert.equal(ctx.mm(u, { full_name: 'S Koushik' }, 'admin').name, 'S Koushik', 'profile wins');
   assert.equal(ctx.mm({ id: 'u2', email: 'koushik.lf38@example.test' }, null, 'admin').name, 'koushik.lf38', 'last resort');
   assert.equal(ctx.mm(u, null, 'admin').initials, 'KG');
-  assert.match(AUI, /"aria-label": "Open profile menu for " \+ m\.name/);
+  assert.match(AUI, /"aria-label": avLabel\(m\)/);
+  assert.match(AUI, /" profile menu for " \+ \(\(m && m\.name\)/);   // R326: avLabel starts with the initials
 });
 
 await t('7 "Choose a plan" next = the pretty same-origin path; checkout safeNext accepts + rebuilds it', () => {

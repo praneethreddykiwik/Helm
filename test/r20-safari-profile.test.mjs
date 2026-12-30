@@ -96,7 +96,7 @@ t('a landline / junk phone is not offered as the mobile; text is cleaned and cap
   assert.equal(r.phone, undefined);
   assert.equal(r.full_name.value, 'Priya Sharma');
   assert.doesNotMatch(r.full_name.value, /[<>\u0007]/);
-  assert.ok(ps(EMPTY, { full_name: 'x'.repeat(80) }, null, null, false).full_name.value.length <= 50);
+  assert.ok(ps(EMPTY, { full_name: 'x'.repeat(90) }, null, null, false).full_name.value.length <= 80);   // R326 (MAIL_INPUTS-06): the box and the server allow 80
   assert.equal(ps(EMPTY, {}, { brand: { phone: '+91 98765 43210 ext' } }, null, true).phone, undefined);
   assert.equal(ps(EMPTY, {}, { brand: { phone: '919876543210' } }, null, true).phone.value, '+919876543210');
   assert.equal(ps(EMPTY, {}, { brand: { phone: '09876543210' } }, null, true).phone.value, '+919876543210');

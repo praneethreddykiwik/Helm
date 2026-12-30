@@ -100,7 +100,7 @@ t('number guard: listens first (document capture), corrects only what was typed,
   assert.match(g, /var e = new Event\("input", \{ bubbles: true \}\); try \{ e\.helmGuard = true; \} catch \(_\) \{\} el\.dispatchEvent\(e\);/);
   assert.match(g, /if \(!st\.typed \|\| st\.busy\) return;/); assert.match(g, /if \(el\.value === st\.atFocus\) return;/);
   assert.match(g, /if \(el\.hasAttribute\("data-no-clamp"\)\) return;/);
-  assert.match(g, /el\.addEventListener\("focus", function \(\) \{ st\.typed = false; st\.atFocus = el\.value; \}\);/);
+  assert.match(g, /el\.addEventListener\("focus", function \(\) \{ st\.typed = false; st\.atFocus = el\.value;/);   // R327: the focus handler also lifts a stale typed "-"
   assert.match(g, /addEventListener\("wheel", function \(\) \{ if \(document\.activeElement === el\)/);
   assert.match(g, /el\.setAttribute\("data-rejected", "negative"\)/);
   assert.match(SRC, /document\.addEventListener\("input", function \(e\) \{ var t = e\.target, st = t && t\.__helmNum; if \(st && st\.input\) st\.input\(e\); \}, true\);/);

@@ -309,7 +309,7 @@
           // R239 (0404): Void, never delete - the line is kept (its amounts too, in the history), counts 0 in every total
           var MS = S().moneySafety;
           if (!MS) { toast("This needs database update 0404.", "err"); return; }
-          var why = null; try { why = await BPUI.prompt("Void the cost line “" + l.description + "”? It stays in the history (Settlement - Voided entries) with its amounts and counts 0 in every total. Why?", { title: "Void cost line?", label: "Reason (5 to 500 characters)", required: true, okLabel: "Void" }); } catch (e0) { why = null; }
+          var why = null; try { why = await BPUI.prompt("Void the cost line “" + l.description + "”? It stays in the history (Settlement - Voided entries) with its amounts and counts 0 in every total. Why?", { title: "Void cost line?", label: "Reason (5 to 500 characters)", required: true, okLabel: "Void", validate: function (v) { var t = String(v || "").trim(); return t.length < 5 ? "Give a reason of at least 5 characters." : t.length > 500 ? "Keep the reason under 500 characters." : ""; } }); } catch (e0) { why = null; }
           why = String(why || "").trim(); if (!why) return;
           if (why.length < 5) { toast("Give a reason of at least 5 characters.", "err"); return; }
           var vs = "void:" + k, vk = MS.key.get(vs, why);

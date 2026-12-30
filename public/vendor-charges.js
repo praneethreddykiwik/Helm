@@ -18,20 +18,24 @@
   function amount(v) { var t = String(v == null ? "" : v).replace(/[\s,₹]/g, ""); return /^\d{1,10}(\.\d{1,2})?$/.test(t) && Number(t) > 0 ? Number(t) : NaN; }
   function check(f) {
     if (!String(f.label || "").trim()) return { error: "Say what is missing or broken.", field: "label" };
+    if (!/[A-Za-z\u00C0-\uFFFF]/.test(String(f.label))) return { error: "Write what is missing in words (e.g. Round table), not only a number.", field: "label" };   // R327 VEND-09
     if (/[<>]/.test(String(f.label) + String(f.note || ""))) return { error: "Leave out < and >.", field: /[<>]/.test(f.label) ? "label" : "note" };
     var q = String(f.qty == null ? "" : f.qty).trim(); if (q && !(Number(q) > 0)) return { error: "How many? Use a number above 0, or leave it empty.", field: "qty" };
     var a = amount(f.amount); if (isNaN(a)) return { error: "Enter the amount they charge, for example 500.", field: "amount" };
     if (!WORD[f.state] || f.state === "void") return { error: "Choose whether you agreed.", field: "state" };
     return { row: { label: String(f.label).replace(/\s+/g, " ").trim().slice(0, 120), qty: q ? Number(q) : null, amount: a, note: String(f.note || "").replace(/\s+/g, " ").trim().slice(0, 300) || null, state: f.state } };
   }
-  var api = global.HelmVendorCharges = { _pure: { total: total, suggest: suggest, amount: amount, check: check }, total: total, WORD: WORD };
+  // R327 VEND-01 / VEND-12: the server's reason for people (22023 / 23514, e.g. "This quote is not confirmed yet - confirm the booking ...") is shown, not "Some values are invalid"
+  var TECH = /TypeError|ReferenceError|\bundefined\b|\bnull\b|NaN|JSON|Cannot read|is not a function|violates|constraint|column|relation|syntax error|PGRST|SQLSTATE|permission denied|row-level security/i;
+  function said(e) { var c = String((e && e.code) || ""), m = String((e && e.message) || "").replace(/\s+/g, " ").trim(); if ((c !== "22023" && c !== "23514") || !m || m.length > 300 || TECH.test(m)) return ""; m = m.charAt(0).toUpperCase() + m.slice(1); return /[.!?]$/.test(m) ? m : m + "."; }
+  var api = global.HelmVendorCharges = { _pure: { total: total, suggest: suggest, amount: amount, check: check, said: said }, total: total, WORD: WORD };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (!doc || !doc.createElement) return;
 
   function S() { return global.BPStore; }
   function h(t, at, kids) { var e = doc.createElement(t); Object.keys(at || {}).forEach(function (k) { var v = at[k]; if (v == null || v === false) return; if (k === "text") e.textContent = v; else if (k === "cls") e.className = v; else if (k === "on") e.addEventListener("click", v); else e.setAttribute(k, v === true ? "" : v); }); (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? doc.createTextNode(c) : c); }); return e; }
   function toast(m, t) { try { global.BPUI.toast(m, { type: t || "ok" }); } catch (e) {} }
-  function friendly(e, a) { if (e && /^r450_/.test(String(e.hint || "")) && e.message) return e.message; try { return global.BPUI.friendlyError(e, { action: a }); } catch (x) { return (e && e.message) || "Something went wrong."; } }
+  function friendly(e, a) { if (e && /^r450_/.test(String(e.hint || "")) && e.message) return e.message; if (said(e)) return said(e); try { return global.BPUI.friendlyError(e, { action: a }); } catch (x) { return (e && e.message) || "Something went wrong."; } }
   function money(n, cur) { try { return S().moneyIn(num(n), cur || S().studioCurrency()); } catch (e) { return String(num(n)); } }
   function css() { if (doc.querySelector('link[href*="vendor-charges.css"]')) return; doc.head.appendChild(h("link", { rel: "stylesheet", href: "/vendor-charges.css?v=1" })); }
   var uid = 0;
@@ -89,7 +93,7 @@
     });
     return el;
   }
-  function ask(r) { try { return Promise.resolve(global.BPUI.prompt("Why is the charge for " + r.label + " taken back? It stays on record.", { title: "Take the charge back?", label: "Reason", maxLength: 300, required: true })).then(function (v) { v = String(v || "").replace(/\s+/g, " ").trim(); if (!v) return ""; if (v.length < 3 || /[<>]/.test(v)) { toast("Say why in at least 3 characters, without < and >.", "err"); return ""; } return v; }); } catch (e) { return Promise.resolve(""); } }
+  function ask(r) { try { return Promise.resolve(global.BPUI.prompt("Why is the charge for " + r.label + " taken back? It stays on record.", { title: "Take the charge back?", label: "Reason", maxLength: 300, required: true, validate: function (x) { x = String(x || "").replace(/\s+/g, " ").trim(); return x.length < 3 ? "Write at least 3 characters." : /[<>]/.test(x) ? "Leave out < and >." : null; } })).then(function (v) { v = String(v || "").replace(/\s+/g, " ").trim(); if (!v) return ""; if (v.length < 3 || /[<>]/.test(v)) { toast("Say why in at least 3 characters, without < and >.", "err"); return ""; } return v; }); } catch (e) { return Promise.resolve(""); } }
   function move(b, host, o, r, to, why, text, say) {
     if (b.disabled) return; b.disabled = true;
     S().vendorCharges.set(o.quoteId, r.id, r.state, to, why).then(function (x) { if (x && x.changed) { toast("This changed meanwhile - nothing was saved. The new state is shown.", "err"); draw(host, o, x.state); return; } say(x && x.state, text); },

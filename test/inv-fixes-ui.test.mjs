@@ -68,7 +68,8 @@ t('duplicate names: friendly 23505 on add / rename / reactivate; starter import 
 
 t('L2: hardener shows an inline hint when it drops a minus sign', () => {
   assert.ok(/Negative numbers aren\\u2019t allowed here/.test(SRC));
-  assert.ok(/e\.key === "-" && !allowNeg\) \{ e\.preventDefault\(\); negHint\(el\)/.test(SRC));
+  // R327 (QUOTE-07): a typed minus is now refused (the box is marked and says so) instead of dropped with a short hint
+  assert.ok(/e\.key === "-" && !allowNeg\) \{ e\.preventDefault\(\); (negHint\(el\)|refuse\(el, "negative"\))/.test(SRC));
   assert.ok(/!allowNeg && v\.indexOf\("-"\) !== -1\) negHint\(el\)/.test(SRC));
   assert.ok(/aria-live/.test(body('function negHint(el, text, ms)', 600)));
 });

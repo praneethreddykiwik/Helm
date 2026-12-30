@@ -297,10 +297,13 @@
       // sticky footer: the summary (if any) sits 12px above the buttons, never flush against the last field
       h("div", { cls: "vn-foot" }, [errBox,
         h("div", { cls: "vn-foot-btns" }, [
-          h("button", { type: "button", cls: "btn", text: "Cancel", onclick: function () { state.editing = null; render(); } }),
+          // R327 VEND-04: Cancel after typing asks "Discard changes?" first (as the other forms do)
+          h("button", { type: "button", cls: "btn", text: "Cancel", onclick: function () { var go = function () { state.editing = null; render(); };
+            if (!typed || !window.BPUI || !BPUI.confirmDiscard) return go(); BPUI.confirmDiscard(function () { return typed; }).then(function (ok) { if (ok) go(); }); } }),
           h("button", { type: "submit", cls: "btn primary", id: "vf_save", text: "Save venue" })])])
     ]);
     syncDeps(null);
+    var typed = false; el.addEventListener("input", function () { typed = true; }); el.addEventListener("change", function (e) { if (e.target && e.target.type !== "checkbox" && e.target.type !== "radio") typed = true; });
     // typing in a flagged field clears its inline message
     // B29: ...and the "Fix the highlighted field above." summary goes once no field is flagged any more
     var clearMine = function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("aria-invalid") === "true") fieldErr(t, "");
@@ -316,7 +319,7 @@
         restrictions_note: val("vf_rnote"), cost_min: val("vf_cmin"), cost_max: val("vf_cmax"), cost_basis: val("vf_basis"),
         parking_spaces: val("vf_park"), rooms: val("vf_rooms"), power_backup_kw: val("vf_kw"), green_rooms: val("vf_green"),
         washrooms: val("vf_wash"), address: val("vf_addr"), city: val("vf_city"), map_url: val("vf_map"),
-        contact_name: val("vf_cname"), contact_phone: val("vf_cphone"), contact_email: val("vf_cemail"), notes: val("vf_notes") }, unit, { existing: !!v.id });
+        contact_name: val("vf_cname"), contact_phone: val("vf_cphone"), contact_email: val("vf_cemail"), notes: val("vf_notes") }, unit, { existing: !!v.id, prevPhone: v.id ? (v.contact_phone || "") : null });
       el.querySelectorAll("[aria-invalid]").forEach(function (x) { fieldErr(x, ""); });
       errBox.hidden = true; errBox.textContent = "";
       if (!r.ok) {

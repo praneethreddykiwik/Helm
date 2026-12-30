@@ -243,7 +243,7 @@
   .plan-chip-x:hover{text-decoration:underline}
   .sales-note{margin:-8px 0 18px;font-size:13px;color:var(--ink-2)} .sales-note a{color:var(--accent);font-weight:700}
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6" media="print" data-lazy-css><script type="text/plain" data-login-lazy src="/ui-pickers.js?v=7"></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7" media="print" data-lazy-css><script type="text/plain" data-login-lazy src="/ui-pickers.js?v=8"></script>
 <link rel="stylesheet" href="/public-v2.css?v=11">
 <meta name="bp-theme-toggle" content="off">
 <script src="/marketing-theme.js?v=3" defer></script>
@@ -329,7 +329,7 @@
       <ul id="pwRules" hidden><li>○ 12 or more characters</li><li>○ A lowercase letter</li><li>○ An uppercase letter</li><li>○ A number</li><li>○ A symbol</li></ul>
       <div id="pw2Row" hidden>
         <label for="pw2">Confirm password</label>
-        <input id="pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="Type the password again">
+        <input id="pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="72" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="Type the password again">
       </div>
       <p class="hint" id="inviteHaveAcct" hidden>Already have a Helm account? <button type="button" class="linkbtn" id="inviteSigninBtn">Sign in instead</button></p>
       <p class="hint" id="forgotRow"><button type="button" class="linkbtn" id="forgotBtn">Forgot password?</button></p>
@@ -430,10 +430,10 @@
       <label for="ip_name">Full name</label>
       <input id="ip_name" type="text" autocomplete="name" maxlength="80" placeholder="Your name" required>
       <label for="ip_pw">Password</label>
-      <input id="ip_pw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
+      <input id="ip_pw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="72" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
       <ul id="ipRules"></ul>
       <label for="ip_pw2">Confirm password</label>
-      <input id="ip_pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
+      <input id="ip_pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="72" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
       <button class="btn" id="ip_submit" type="submit">Set password &amp; continue →</button>
     </form>
 
@@ -448,10 +448,10 @@
       <label for="cp_name">Your name</label>
       <input id="cp_name" type="text" autocomplete="name" maxlength="50" placeholder="e.g. Priya Sharma" required>
       <label for="cp_pw">Password</label>
-      <input id="cp_pw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
+      <input id="cp_pw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="72" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="••••••••" required>
       <ul id="cpRules"></ul>
       <label for="cp_pw2">Confirm password</label>
-      <input id="cp_pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="Type the password again" required>
+      <input id="cp_pw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="72" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" placeholder="Type the password again" required>
       <button class="btn" id="cp_submit" type="submit">Save password &amp; continue →</button>
     </form>
 
@@ -572,7 +572,7 @@
     </section>
   </main>
 
-<script src="/form-validate.js?v=7"></script>
+<script src="/form-validate.js?v=8"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <!-- R224 speed: the app scripts (store-api + supabase-js, Google sign-in, the sign-up steps) are NOT fetched during the first
@@ -581,13 +581,13 @@
      order as before (app scripts first, then the page), and a Sign in tapped meanwhile is held and replayed by the guard.
      config.js stays a normal script (it may add config.staging.js before them). -->
 <script type="text/plain" data-login-lazy src="event-name.js?v=9"></script>
-<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=450"></script>
-<script type="text/plain" data-login-lazy src="auth-ui.js?v=77"></script>
+<script type="text/plain" data-login-lazy src="country-profile.js?v=7"></script><script type="text/plain" data-login-lazy src="store-api.js?v=452"></script>
+<script type="text/plain" data-login-lazy src="auth-ui.js?v=78"></script>
 <script type="text/plain" data-login-lazy src="/auth-visual.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/trial-facts.js?v=9"></script>
 <script type="text/plain" data-login-lazy src="/trial-signup.js?v=15"></script>
 <script type="text/plain" data-login-lazy src="/plan-cards.js?v=5"></script>
-<script type="text/plain" data-login-lazy src="/signup-flow.js?v=11"></script>
+<script type="text/plain" data-login-lazy src="/signup-flow.js?v=12"></script>
 <script type="text/plain" data-login-lazy src="/referral-rules.js?v=2"></script>
 <script type="text/plain" data-login-lazy src="/referral-demo-gate.js?v=1"></script>
 <script type="text/plain" data-login-lazy src="/referral-signup.js?v=5"></script>
@@ -721,10 +721,10 @@ document.addEventListener("helm:login-ready", function(){
         '<input id="fpc_cur" type="password" autocomplete="current-password" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px">'+
         '<label for="fpc_pw" style="display:block;font-size:.85rem;margin-bottom:4px;text-transform:none;letter-spacing:0;color:#333">New password</label>'+
         '<p style="margin:0 0 6px;color:#555;font-size:.8rem">Use '+PW_MIN+' or more characters with a mix of uppercase and lowercase letters, numbers &amp; symbols.</p>'+
-        '<input id="fpc_pw" type="password" autocomplete="new-password" minlength="'+PW_MIN+'" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:4px">'+
+        '<input id="fpc_pw" type="password" autocomplete="new-password" maxlength="72" minlength="'+PW_MIN+'" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:4px">'+
         '<ul id="fpc_rules"></ul>'+
         '<label for="fpc_pw2" style="display:block;font-size:.85rem;margin-bottom:4px;text-transform:none;letter-spacing:0;color:#333">Confirm password</label>'+
-        '<input id="fpc_pw2" type="password" autocomplete="new-password" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px">'+
+        '<input id="fpc_pw2" type="password" autocomplete="new-password" maxlength="72" passwordrules="minlength: 12; required: lower; required: upper; required: digit; required: [-!#$%&amp;*+=?@^_~.,:;/]; max-consecutive: 2;" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px">'+
         '<div id="fpc_err" role="alert" style="color:#b42318;font-size:.85rem;min-height:18px;margin-bottom:8px"></div>'+
         '<button id="fpc_go" type="submit" style="width:100%;padding:11px;border:0;border-radius:8px;background:#111;color:#fff;font-weight:600;cursor:pointer">Set password &amp; continue</button>'+
         '</form>';

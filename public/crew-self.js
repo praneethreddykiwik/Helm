@@ -108,12 +108,12 @@
     }
     if (ci.check_in && ci.check_out) {
       card.appendChild(h("div", { cls: "tt", text: "Thank you - your day is recorded" }));
-      card.appendChild(h("p", { cls: "rsl", text: "Checked in " + ci.check_in + " · checked out " + ci.check_out }));
+      card.appendChild(h("p", { cls: "rsl", text: "Checked in " + t12(ci.check_in) + " · checked out " + t12(ci.check_out) }));
       card.appendChild(h("p", { cls: "rsl", text: "Working again today? Tell the office, they can add the hours." }));
       return;
     }
     if (ci.check_in) {
-      card.appendChild(h("div", { cls: "tt", text: "You checked in at " + ci.check_in }));
+      card.appendChild(h("div", { cls: "tt", text: "You checked in at " + t12(ci.check_in) }   /* R326 (REALTIME-07): 12-hour, as on the monitor */));
       if (ci.late_min > 0) card.appendChild(h("p", { cls: "rsl", text: ci.late_min + " min after the start time" }));
       var out = h("button", { type: "button", cls: "btn primary cs-big", text: "Check out" });
       out.addEventListener("click", function () { doCheck("out", out, card); });
@@ -160,7 +160,7 @@
       var r;
       try { r = await S().ops.shifts.check(token, action, loc); }
       catch (e1) { if (Q && Q.shouldQueue(e1)) { saveCheck(action, loc, card); return; } throw e1; }
-      try { global.BPUI.toast(action === "in" ? ("Checked in at " + (r && r.check_in || "now") + (r && r.late ? " - the office knows you are late" : "")) : ("Checked out at " + (r && r.check_out || "now")), { type: "ok" }); } catch (e) {}
+      try { global.BPUI.toast(action === "in" ? ("Checked in at " + (r && r.check_in ? t12(r.check_in) : "now") + (r && r.late ? " - the office knows you are late" : "")) : ("Checked out at " + (r && r.check_out ? t12(r.check_out) : "now")), { type: "ok" }); } catch (e) {}
       await load(true);
     } catch (e) {
       btn.disabled = false; btn.textContent = label; note(card, errText(e));
@@ -354,7 +354,7 @@
     var B = global.BPUI; if (!(B && B.prompt)) return current || "";
     var r = await B.prompt((isWork ? "You are already working on " + fmtDay(day) + " - the office will be told. " : "") +
       "Why can't you work? (optional - e.g. Family function, exam, travelling; the office sees it)",
-      { title: "Can't work on " + fmtDay(day) + "?", label: "Reason", value: current || "", required: false,
+      { title: "Can't work on " + fmtDay(day) + "?", label: "Reason", value: current || "", required: false, maxLength: 120, validate: function (v) { return /[<>]/.test(String(v || "")) ? "Leave out < and >." : null; },
         okLabel: current != null && current !== "" ? "Save reason" : (home && home.cantwork ? "Ask for this day off" : "Mark as can't work") });
     return r === null ? null : cleanReason(r);
   }

@@ -75,7 +75,7 @@ await t('gap_content-2: only what was changed here is written; a real clash is r
   const els = { '#d_date': '', '#d_mode': '', '#d_att': '', '#d_notes': 'First' }; for (const k in els) els[k] = { value: els[k] };
   let row = { notes: 'First', location: 'Cafe', budget_max: 5 }, fail = false;
   const env = { $: (s) => els[s], FV: { clean: (v) => String(v || '').trim() }, BPStore: { discovery: { get: async () => { if (fail) throw new Error('net'); return row; }, save: async (_i, r) => { row = { ...r }; } } } };
-  const api = new Function('$', 'FV', 'BPStore', `let discRow={notes:"First",location:"Cafe",budget_max:5}; const id="q", failed={}, persisted={}, saved=()=>{}, check=()=>({}), firstErr=()=>null, blockedError=(x)=>new Error(x);
+  const api = new Function('$', 'FV', 'BPStore', `let discRow={notes:"First",location:"Cafe",budget_max:5}; const id="q", failed={}, persisted={}, saved=()=>{}, secSnap=()=>({}), check=()=>({}), firstErr=()=>null, blockedError=(x)=>new Error(x);
     ${cut(F, 'function discFields(d){', '  const DISC_COL=')} ${src} return { saveDiscovery, discBase };`)(env.$, env.FV, env.BPStore);
   row = { notes: 'LONG NEWER', attendees: 'Meera', location: 'Cafe', budget_max: 9 };
   els['#d_mode'].value = 'call'; await api.saveDiscovery();
@@ -133,7 +133,8 @@ await t('money-7 / gap_races-1 / client-6: how it was paid, a cancelled event, t
   const note = (ref, claim, method) => new Function('$', 'FV', 'window', 'HelmPayFollow', 'id', cut(F, 'function payNoteText(amount,method){', '  function syncPayMethod') + ' return payNoteText;')(() => ({ value: ref }), { clean: (v) => v.trim() }, { HelmPayFollow: 1 }, { refNote: () => claim }, 'q')(100, method);
   assert.equal(note(' UTR 7 ', null, 'upi'), 'Reference UTR 7'); assert.equal(note('UTR 7', 'Client paid by UPI, reference UTR 7', 'upi'), 'Client paid by UPI, reference UTR 7'); assert.equal(note('x', null, 'cash'), null);
   const rp = cut(F, 'async function recordPayment(){', '  // QA1026 #13'); assert.match(rp, /The event stays cancelled - to bring it back, use Restore event on the event page\./); assert.match(rp, /ev\.status==="cancelled"\?" The event stays cancelled\."/);
-  assert.match(F, /if\(!pr && !\(window\.HelmTrialTestNote && HelmTrialTestNote\.approvalTestMode===true\)\)\{ flag\("#c_phone"/);
+  // R327 (QUOTE-14): all problems are collected, the first field on the page gets the focus
+  assert.match(F, /else if\(!pr && !\(window\.HelmTrialTestNote && HelmTrialTestNote\.approvalTestMode===true\)\) flag\("#c_phone"/);
 });
 await t('gap_content-9: text waiting in an Add box is added by Save / Publish', () => {
   const p = read('public/proposal.html'), d = read('public/discovery.html');

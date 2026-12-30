@@ -98,3 +98,7 @@
 /* R305: an amount never breaks in the middle, and the totals make room for long amounts instead of widening the page */
 #chgRows td.num{overflow-wrap:normal;white-space:nowrap}
 @media(min-width:721px){.wrap .tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}
+/* R327 (MONEY-13): close (x) on the change-request pop-up */
+#chgModal .sheet{position:relative}
+#chgModal .ch-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;color:var(--ink-2);font-size:18px;line-height:1}
+#chgModal .ch-x:hover{color:var(--ink)}

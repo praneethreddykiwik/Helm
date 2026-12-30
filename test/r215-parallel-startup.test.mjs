@@ -35,7 +35,7 @@ const CALLS = {
   calendar: ['calendar.acks', 'calendar.load', 'calendar.sampleIds', 'init', 'leads.list', 'ops.shifts.unavailableConflicts', 'rpc.my_trial_org'],
   ops: ['chat.directory', 'init', 'links.studio', 'ops.categories', 'ops.listCrew', 'ops.listEvidence', 'ops.listTasks', 'ops.listTokens', 'ops.shifts.dayStatus',
     'ops.templates', 'ops.waStatus', 'quotes.get', 'rpc.my_trial_org', 'rpc.my_trial_status', 'staff.suggest', 'vendors.listAll'],
-  dashboard: ['budget.invoiceTotals', 'init', 'init', 'init', 'myTasks', 'pending', 'quoteShelf.tick', 'quotes.counts', 'quotes.nextCodeFor', 'quotes.page', 'rpc.my_trial_org'],
+  dashboard: ['budget.invoiceTotals', 'init', 'init', 'init', 'myTasks', 'pending', 'quoteShelf.tick', 'quotes.counts', 'quotes.nextCodeFor', 'quotes.page', 'refresher' /* R326: sets up the 60 s My tasks refresh, no database call at start */, 'rpc.my_trial_org'],
 };
 for (const [p, list] of Object.entries(CALLS)) {
   await t(p + ': the same database calls as before, once each', async () => { assert.deepEqual(names(await runPage(p)), list); });

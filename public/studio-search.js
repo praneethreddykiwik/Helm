@@ -167,7 +167,7 @@
     ".hss-trig:hover{border-color:var(--accent,#047857)}",
     ".hss-trig:focus-visible{outline:2px solid var(--accent,#047857);outline-offset:2px}",
     ".hss-trig .hss-tl{flex:1;text-align:left}",
-    ".hss-kbd{display:inline-flex;align-items:center;gap:2px;font:600 11px var(--mono,ui-monospace,monospace);color:var(--ink-3,#6b6577);border:1px solid var(--line,#e8e3db);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--panel-2,#faf8f5);white-space:nowrap}",
+    ".hss-kbd{display:inline-flex;align-items:center;gap:2px;font:600 11px var(--mono,ui-monospace,monospace);color:#5f6f69;border:1px solid var(--line,#e8e3db);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--panel-2,#faf8f5);white-space:nowrap}",
     ".hss-ico{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
     // r223 palette look (Spotlight / Linear style, Helm tokens): one clean search row, black selected row, line icons,
     // keycap hints, light backdrop. Tokens fall back to theme.css names off the app shell.
@@ -190,6 +190,8 @@
     "button.hss-x{flex:0 0 auto;height:26px;min-height:0;padding:0 8px;cursor:pointer;color:var(--hss-mute)}",
     "button.hss-x:hover{color:var(--hss-ink);border-color:var(--hss-mute)}",
     "button.hss-x:focus-visible{outline:2px solid var(--hss-acc);outline-offset:2px}",
+    /* R326 a11y: a finger-sized close button on touch screens and phones (was 36x26) */
+    "@media (pointer:coarse),(max-width:600px){button.hss-x{min-width:44px;height:40px}}",
     ".hss-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--hss-line);border-top-color:var(--hss-acc);animation:hssSpin .7s linear infinite;flex:0 0 auto}",
     ".hss-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 0 10px;scroll-padding:8px 0 28px}",
     ".hss-body[data-more]{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 32px),transparent)}",
@@ -436,7 +438,17 @@
     if (S.ov && S.ov.parentNode) { fadeOut(S.ov); S.ov.parentNode.removeChild(S.ov); }
     try { doc.documentElement.classList.remove("hss-lock"); } catch (e) {}
     const r = S.returnFocus; S.returnFocus = null;
-    if (r && typeof r.focus === "function" && doc.contains(r)) { try { r.focus(); } catch (e) {} }
+    // R326 a11y: focus goes back to what opened the search; when that was the page body (a tap that did not focus) or it
+    // is gone / hidden now, fall back to the visible search button so keyboard and screen-reader users keep their place
+    const t = returnTarget(r);
+    if (t) { try { t.focus(); } catch (e) {} }
+  }
+  function visibleEl(n) { return !!(n && typeof n.focus === "function" && doc.contains(n) && n !== doc.body && n !== doc.documentElement && (n.offsetParent !== null || (n.getClientRects && n.getClientRects().length > 0))); }
+  function returnTarget(r) {
+    if (visibleEl(r)) return r;
+    const c = [doc.getElementById ? doc.getElementById("hssTrigger") : null].concat(doc.querySelectorAll ? Array.prototype.slice.call(doc.querySelectorAll(".hss-trig")) : []);
+    for (let i = 0; i < c.length; i++) if (visibleEl(c[i])) return c[i];
+    return null;
   }
 
   // r223: soft fade at the list's bottom edge while more rows are below (no row looks "cut off")

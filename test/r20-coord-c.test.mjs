@@ -74,7 +74,7 @@ t('25 resources pickers use the same sample-name format', () => {
 
 /* ---------------------------------------------------------------- 21 / 22: resource plan */
 t('21 resources without ?quote shows the shared "Pick an event" list (after sign-in + view checks)', () => {
-  assert.match(RES, /<script src="pick-event\.js\?v=1"><\/script>/);
+  assert.match(RES, /<script src="pick-event\.js\?v=2"><\/script>/);
   const boot = grab(RES, /BPUI\.boot\(async \(\)=>\{[\s\S]*?\n  \}\);/);
   assert.match(boot, /if\(!id\)\{ if\(window\.HelmPickEvent\) HelmPickEvent\.show\(\$\("#notfound"\),"resources","resource plan"\); else \$\("#notfound"\)\.hidden=false; return; \}/);
   assert.ok(boot.indexOf('requireView("resources")') < boot.indexOf('HelmPickEvent.show'), 'picker after the view check');

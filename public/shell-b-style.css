@@ -214,5 +214,5 @@ html[data-shell="b"] .hb-help-ft kbd, html[data-shell="b"] .hb-help-row kbd { mi
 
 /* header search: subtle "Search or jump to… ⌘K" hint */
 html[data-shell="b"] .hb-search .hss-trig.hb-hint .hss-tl { color: var(--hb-ink3); }
-html[data-shell="b"] .hb-search .hss-trig.hb-hint .hss-kbd { margin-left: auto; opacity: .85; border: 1px solid var(--hb-line); border-radius: 6px; padding: 1px 6px; background: var(--hb-bg); color: var(--hb-ink3); font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+html[data-shell="b"] .hb-search .hss-trig.hb-hint .hss-kbd { margin-left: auto; border: 1px solid var(--hb-line); border-radius: 6px; padding: 1px 6px; background: var(--hb-bg); color: #5f6f69; font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 html[data-shell="b"] .hb-search .hss-trig.hb-hint:hover .hss-kbd { opacity: 1; color: var(--hb-ink2); }

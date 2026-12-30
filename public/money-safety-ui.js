@@ -44,7 +44,7 @@
     c.appendChild(money(el("span", num(v) < 0 ? "neg" : null, num(v) < 0 ? "−" + fmt(Math.abs(num(v))) : fmt(v)))); return c;
   }
   async function ask(msg, title, ok) {
-    var why = null; try { why = await global.BPUI.prompt(msg, { title: title, label: "Reason (5 to 500 characters)", required: true, okLabel: ok }); } catch (e) { why = null; }
+    var why = null; try { why = await global.BPUI.prompt(msg, { title: title, label: "Reason (5 to 500 characters)", required: true, okLabel: ok, validate: function (v) { var t = String(v || "").trim(); return t.length < 5 ? "Give a reason of at least 5 characters." : t.length > 500 ? "Keep the reason under 500 characters." : ""; } }); } catch (e) { why = null; }
     why = String(why || "").trim();
     if (!why) return null;
     if (why.length < 5) { toast("Give a reason of at least 5 characters.", "err"); return null; }

@@ -62,6 +62,27 @@
     if (!/^[1-9A-Z]$/.test(s.charAt(12))) return bad("The 13th character of a GSTIN is 1-9 or a letter.", s);
     return ok(s);
   }
+  // R326 (MAIL_INPUTS-03): the first 2 digits of a GSTIN are the GST state code. A GSTIN from another state is not refused (a
+  // studio can bill from a branch), only pointed out under the box - a warning, never a block.
+  var GST_STATES = { "Jammu and Kashmir": ["01"], "Himachal Pradesh": ["02"], "Punjab": ["03"], "Chandigarh": ["04"], "Uttarakhand": ["05"],
+    "Haryana": ["06"], "Delhi": ["07"], "Rajasthan": ["08"], "Uttar Pradesh": ["09"], "Bihar": ["10"], "Sikkim": ["11"], "Arunachal Pradesh": ["12"],
+    "Nagaland": ["13"], "Manipur": ["14"], "Mizoram": ["15"], "Tripura": ["16"], "Meghalaya": ["17"], "Assam": ["18"], "West Bengal": ["19"],
+    "Jharkhand": ["20"], "Odisha": ["21"], "Chhattisgarh": ["22"], "Madhya Pradesh": ["23"], "Gujarat": ["24"],
+    "Dadra and Nagar Haveli and Daman and Diu": ["26", "25"], "Maharashtra": ["27"], "Karnataka": ["29"], "Goa": ["30"], "Lakshadweep": ["31"],
+    "Kerala": ["32"], "Tamil Nadu": ["33"], "Puducherry": ["34"], "Andaman and Nicobar Islands": ["35"], "Telangana": ["36"],
+    "Andhra Pradesh": ["37", "28"], "Ladakh": ["38"] };
+  function gstStateName(code) { for (var k in GST_STATES) if (GST_STATES[k].indexOf(code) !== -1) return k; return ""; }
+  function gstStateWarn(gst, state, cc) {
+    if (String(cc || "IN").toUpperCase() !== "IN") return "";
+    var g = gstin(gst); if (!g.ok || !g.value) return "";
+    var st = trim(state).replace(/\s+/g, " "), key = null;
+    for (var k in GST_STATES) if (k.toLowerCase() === st.toLowerCase()) { key = k; break; }
+    if (!key) return "";
+    var code = g.value.slice(0, 2);
+    if (GST_STATES[key].indexOf(code) !== -1) return "";
+    var other = gstStateName(code);
+    return "This GSTIN is for " + (other ? other + " (" + code + ")" : "state code " + code) + ", but your studio is in " + key + " (" + GST_STATES[key][0] + "). Check it before you save - you can still save it.";
+  }
   function taxId(v, cc) {
     cc = String(cc || "IN").toUpperCase();
     if (cc === "IN") return gstin(v);
@@ -115,8 +136,13 @@
   // generic error. Same limit as onboarding (80, needs a letter or digit).
   var NAME_MAX = 80;
   function studioName(v) {
-    var s = trim(v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ");
+    // R326 (MAIL_INPUTS-05): tabs / new lines -> one space; other hidden control characters and right-to-left override marks
+    // are refused (they make a name read backwards in lists and e-mails); at least 2 characters, like sign-up
+    var raw = String(v == null ? "" : v).replace(/[\t\n\r\v\f]/g, " ");
+    if (/[\u0000-\u001f\u007f\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/.test(raw)) return bad("The studio name can't contain hidden control characters - type it again instead of pasting it.");
+    var s = trim(raw).replace(/\s+/g, " ");
     if (!s) return bad("Enter your studio / business name - it is shown on quotes and invoices.");
+    if (len(s) < 2) return bad("The studio name needs at least 2 characters.");
     if (len(s) > NAME_MAX) return bad("Keep the studio name to " + NAME_MAX + " characters or fewer (this has " + len(s) + ").");
     if (/[<>]/.test(s)) return bad("The studio name can't contain < or >.");
     if (!/[\p{L}\p{N}]/u.test(s)) return bad("The studio name needs at least one letter or number.");
@@ -230,7 +256,7 @@
     return ok(e);
   }
 
-  var api = { unpaste: unpaste, studioName: studioName, currency: currency, timezone: timezone, email: email, gstin: gstin, taxId: taxId, accent: accent, logo: logo, slug: slug, slugLive: slugLive,
+  var api = { unpaste: unpaste, studioName: studioName, currency: currency, timezone: timezone, email: email, gstin: gstin, gstStateWarn: gstStateWarn, taxId: taxId, accent: accent, logo: logo, slug: slug, slugLive: slugLive,
     pin: pin, pinForm: pinForm, days: days, role: role, teamEmail: teamEmail, LOGO_MAX: LOGO_MAX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.HelmCCInputs = api;
@@ -273,7 +299,21 @@
     gen = { email: b("o_email", "cc_email"), phone: b("o_phone", "cc_phone"), logo: b("o_logo", "cc_logo"),
       tax: b("o_gst", "cc_tax"),   // R310: no accent box any more (the stored colour is kept)
       name: b("o_name", "cc_name", { required: function () { return true; } }), currency: b("o_currency", "cc_currency"), tz: b("o_tz", "cc_tz"), slug: b("o_slug", "cc_slug", { required: function () { return true; } }) };
+    gstWarnWire();
     return gen;
+  }
+  // R326 (MAIL_INPUTS-03): the GSTIN-vs-state note under the GSTIN box (a warning only; Save is never blocked by it)
+  function gstWarnWire() {
+    var g = $("o_gst"); if (!g || g.__gstWarn) return; g.__gstWarn = true;
+    var fld = g.closest ? g.closest(".fld") : null, host = fld || g;
+    var p = document.createElement("p"); p.id = "o_gst_warn"; p.className = "mnote gst-warn"; p.setAttribute("role", "status"); p.setAttribute("aria-live", "polite"); p.hidden = true;
+    host.insertAdjacentElement(fld ? "beforeend" : "afterend", p);
+    var prev = g.getAttribute("aria-describedby"); g.setAttribute("aria-describedby", ((prev ? prev + " " : "") + p.id).trim());
+    function cc() { var c = $("o_country"); var v = c ? String(c.value || "IN") : "IN"; var B = global.BPStore; try { if (B && B.tax && B.tax.code) return B.tax.code(v); } catch (e) {} return v.toUpperCase(); }
+    function run() { var st = $("o_state"); var t = gstStateWarn(g.value, st ? st.value : "", cc()); p.textContent = t; p.hidden = !t; }
+    ["o_gst", "o_state", "o_state_sel", "o_country"].forEach(function (id) { var n = $(id); if (n) { n.addEventListener("input", run); n.addEventListener("change", run); } });
+    setTimeout(run, 0);
+    api.gstWarnCheck = run;
   }
   var team = null;
   function bindTeam(opts) {

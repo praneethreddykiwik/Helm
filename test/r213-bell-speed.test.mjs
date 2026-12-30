@@ -95,7 +95,7 @@ t('MANIFEST + checker overrides + generated checker + run-all + release lists kn
 });
 t('client: the bell poll already skips hidden tabs and other tabs of the same person (nothing to change)', () => {
   const s = read('public/store-api.js');
-  assert.match(s, /setInterval\(\(\) => \{ if \(kicked && !document\.hidden && !isOpen && Date\.now\(\) >= feedBackoffUntil && Date\.now\(\) - lastRf >= pollMs\(\) - 1000 && !otherTabPolled\(pollMs\(\) - 2000\)\) refresh\(\); \}, 30000\);/);
+  assert.match(s, /let pollBusy = false;[^\n]*\n\s*const timer = setInterval\(\(\) => \{ if \(pollBusy\) return;\n\s*if \(kicked && !document\.hidden && !isOpen && Date\.now\(\) >= feedBackoffUntil && Date\.now\(\) - lastRf >= pollMs\(\) - 1000 && !otherTabPolled\(pollMs\(\) - 2000\)\) \{\n\s*pollBusy = true; Promise\.resolve\(\)\.then\(refresh\)\.catch\(\(\) => \{\}\)\.then\(\(\) => \{ pollBusy = false; \}\); \} \}, BELL_TICK_MS\);/);
   assert.match(s, /const BELL_PAGE = 10, BELL_MAX = 100;/);
 });
 

@@ -55,7 +55,10 @@ html[data-theme="dark"] .skip-link { background: #047857; color: #fff; }   /* 5.
     min-height: 44px;
   }
   button, .btn, a.btn, .rm, .ic, .close, [role="button"] { min-width: 44px; }
-  input[type="checkbox"], input[type="radio"] { min-width: 22px; min-height: 22px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px; }   /* R326: WCAG 2.5.8 floor (was 22px) */
+  /* R326 a11y: small inline text links ("Back to workspace", quote codes) get a taller tap area without moving the layout
+     (vertical padding on an inline element does not change the line box) */
+  .crumb a, a.qcode { padding-block: 10px; }
 }
 
 /* ---- page boot skeleton: <div id="boot" aria-busy="true"></div> ----
@@ -388,6 +391,8 @@ html[data-theme="dark"]:not([data-shell]) .htr-bc { color: var(--ink-2, #c6c2d6)
   border:1px solid var(--line-strong,#86808f);border-radius:var(--hp-r,10px);background:var(--panel,#fff);color:var(--ink,#1b1930);
   transition:border-color .15s,box-shadow .15s}
 .hp:focus-within{border-color:var(--accent,#047857);box-shadow:0 0 0 3px var(--accent-soft,#e3f4ed)}
+/* R326 (MAIL_INPUTS-04): the short note when a typed character is not part of a phone number */
+.hp-note{display:block;font-size:12px;color:var(--danger,#b42318);margin-top:2px}.hp-note[hidden]{display:none}
 .hp .hp-cc{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;height:auto;min-height:0;min-width:0;margin:0;padding:0 8px 0 10px;border:0;
   border-right:1px solid var(--line,#e8e3db);border-radius:9px 0 0 9px;background:transparent;color:inherit;font:inherit;font-size:var(--hp-fs,inherit);line-height:inherit;cursor:pointer}
 .hp .hp-cc:hover{background:var(--accent-soft,#f4f2fb)}

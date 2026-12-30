@@ -2,8 +2,8 @@
 <html lang="en" data-theme="light" class="auth-pending">
 <head>
 <style id="bp-auth-gate">html.auth-pending body,html.auth-pending body *{visibility:hidden!important}</style>
-<link rel="stylesheet" href="/control-polish.css?v=4">
-<link rel="stylesheet" href="/crew-shifts.css?v=9">
+<link rel="stylesheet" href="/control-polish.css?v=5">
+<link rel="stylesheet" href="/crew-shifts.css?v=10">
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -292,13 +292,13 @@
 <link rel="stylesheet" href="studio-templates.css?v=5"><link rel="stylesheet" href="asset-price-grid.css?v=4">
 <link rel="stylesheet" href="menu-pkg-editor.css?v=6"><link rel="stylesheet" href="layout-rules.css?v=1">
 <link rel="stylesheet" href="team-safety.css?v=4"><link rel="stylesheet" href="team-status.css?v=5">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="event-reminders.css?v=2">
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <link rel="stylesheet" href="control-split.css?v=23">
 <link rel="stylesheet" href="roles-matrix.css?v=2"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="studio-links.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -394,7 +394,7 @@
     <!-- "Hide amounts" privacy PIN (0157) - privacy-pin-settings.js fills it; hidden until the server answers -->
     <div class="card" id="privPinCard" hidden>
       <h3>Hide amounts — privacy PIN</h3>
-      <p class="mnote">The eye button in the top bar hides every amount on screen while you present to a client. Showing them again needs this 4-digit PIN. It is one PIN for the whole studio, kept on the server as a secure hash. Only studio admins can change it. Until an admin changes it, the PIN is 0000.</p>
+      <p class="mnote">The eye button in the top bar hides every amount on screen while you present to a client. Showing them again needs this 4-digit PIN. It is one PIN for the whole studio, kept on the server as a secure hash. Only studio admins can change it. Until an admin changes it, the PIN is 0000. If the PIN is ever forgotten, putting it back to 0000 needs two-step verification on your account, so set up two-step before you change the PIN.</p>
       <p class="mnote" id="pp_state" aria-live="polite"></p>
       <div id="pp_msg" role="status" aria-live="polite"></div>
       <div id="pp_form" hidden>
@@ -474,13 +474,13 @@
         <legend>Advance</legend>
         <div class="pst-grid"><div class="fld"><label for="pst_adv">Advance percentage</label><input id="pst_adv" type="number" min="0" max="100" step="0.5" inputmode="decimal" data-no-clamp placeholder="Not set" aria-describedby="pst_adv_help"></div></div>
         <label class="pst-chk" id="pst_fixrow" hidden><input type="checkbox" id="pst_fixed"><span>Fixed for every quote</span></label>
-        <p class="mnote" id="pst_adv_help">The part of the total a client pays to confirm the booking. Quotes and payment plans start from it. When it is fixed, the quote flow shows it as text - an admin, or someone with Finance - Can change who may also approve discounts, can still change it for one quote with a reason. Payments already recorded and plans already made do not change.</p>
+        <p class="mnote" id="pst_adv_help">The part of the total a client pays to confirm the booking. Quotes and payment plans start from it. When it is fixed, the quote flow shows it as text - an admin, or someone with Finance - Can change who may also approve discounts, can still change it for one quote with a reason. Payments already recorded and plans already made do not change. Empty the box and save to remove the studio advance.</p>
       </fieldset>
       <fieldset class="pst-set">
         <legend>How clients pay</legend>
         <div class="pst-grid">
-          <div class="fld"><label for="pst_upi">UPI ID</label><input id="pst_upi" maxlength="130" placeholder="studio@okaxis" autocomplete="off" spellcheck="false"></div>
-          <div class="fld"><label for="pst_note">Payment note (e.g. bank details)</label><input id="pst_note" maxlength="300" placeholder="Bank: HDFC, A/c 1234567890, IFSC HDFC0001234"></div>
+          <div class="fld"><label for="pst_upi">UPI ID</label><input id="pst_upi" maxlength="130" placeholder="e.g. studio@okaxis" autocomplete="off" spellcheck="false"></div>
+          <div class="fld"><label for="pst_note">Payment note (e.g. bank details)</label><input id="pst_note" maxlength="300" placeholder="e.g. Bank: HDFC, A/c 1234567890, IFSC HDFC0001234"></div>
         </div>
         <p class="mnote">Shown on the client's page and added to every payment reminder. The online payment link is added on its own once online payments are live.</p>
         <!-- r35 (0285): payment-details change protection - payment-schedule-settings.js fills these -->
@@ -1051,42 +1051,42 @@
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
-<script src="phone-input.js?v=10"></script>
+<script src="phone-input.js?v=11"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
-<script src="event-reminders.js?v=9"></script><script src="cc-field-rules.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
+<script src="event-reminders.js?v=9"></script><script src="cc-field-rules.js?v=4"></script>
 <script src="xlsx-lite.js?v=3"></script>
 <script src="smart-import-core.js?v=8"></script>
 <script src="smart-import.js?v=7"></script>
 <script src="hq-invoice.js?v=3"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script src="pkg-review.js?v=11"></script>
 <script src="onboarding-core.js?v=13"></script>
 <script src="studio-billing-form.js?v=4"></script>
 <script src="comms-settings.js?v=7"></script><script src="wa-setup-note.js?v=1"></script><script src="task-reminders-ui.js?v=10"></script><script src="signin-notice-ui.js?v=3"></script>
 <script src="delivery-tracker.js?v=4"></script>
 <script src="delivery-settings.js?v=6"></script>
-<script src="inbox-settings.js?v=6"></script><script src="crew-shifts.js?v=12"></script>
+<script src="inbox-settings.js?v=6"></script><script src="crew-shifts.js?v=13"></script>
 <script src="link-views.js?v=8"></script><script src="studio-links.js?v=1"></script>
 <script src="automations.js?v=14"></script><script src="eve-reminders-ui.js?v=3"></script>
 <script src="photo-render-settings.js?v=4"></script><script src="storage-usage-settings.js?v=2"></script><script src="chat-retention-settings.js?v=2"></script>
-<script src="form-validate.js?v=7"></script>
-<script src="cc-inputs.js?v=6"></script>
+<script src="form-validate.js?v=8"></script>
+<script src="cc-inputs.js?v=7"></script>
 <script src="privacy-pin-settings.js?v=7"></script>
-<script src="venues-core.js?v=11"></script>
-<script src="venues-admin.js?v=10"></script>
+<script src="venues-core.js?v=12"></script>
+<script src="venues-admin.js?v=11"></script>
 <script src="studio-templates-core.js?v=6"></script>
-<script src="studio-templates.js?v=15"></script>
+<script src="studio-templates.js?v=16"></script>
 <script src="team-safety.js?v=7"></script><script src="team-status.js?v=6"></script>
-<script src="item-pricing.js?v=4"></script><script src="target-margin-settings.js?v=3"></script><script src="money-lock-ui.js?v=6"></script><script src="quote-validity.js?v=6"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=11"></script><script src="payment-schedule-settings.js?v=7"></script>
-<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=4"></script><script src="menu-pkg-editor.js?v=7"></script><script src="layout-rules.js?v=4"></script>
+<script src="item-pricing.js?v=4"></script><script src="target-margin-settings.js?v=4"></script><script src="money-lock-ui.js?v=7"></script><script src="quote-validity.js?v=7"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=12"></script><script src="payment-schedule-settings.js?v=8"></script>
+<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=5"></script><script src="menu-pkg-editor.js?v=7"></script><script src="layout-rules.js?v=4"></script>
 <script src="trial-demo.js?v=26"></script>
 <script src="trial-upgrade.js?v=4"></script>
 <script src="settings-search-core.js?v=2"></script>
 <script src="search-catalog.js?v=21"></script>
 <script src="control-split.js?v=33"></script>
-<script src="role-defaults.js?v=5"></script><script src="access-deps.js?v=2"></script>
+<script src="role-defaults.js?v=5"></script><script src="access-deps.js?v=3"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1351,7 +1351,15 @@
   function pfShow(inp,msg){ const e=pfErrEl(inp); if(e.textContent!==(msg||"")) e.textContent=msg||""; e.hidden=!msg; inp.setAttribute("aria-invalid",msg?"true":"false"); inp.classList.toggle("pf-bad",!!msg); }
   function pfFlags(inp){ return {badInput:!!(inp&&inp.validity&&inp.validity.badInput), rejected:(inp&&inp.getAttribute("data-rejected"))||""}; }
   function pfSaveState(){ const b=$("#savePricing"); if(!b||b.getAttribute("aria-busy")==="true") return;
-    b.disabled=!pricingLoaded||pricingInvalid; b.title=!pricingLoaded?"Pricing didn't load — retry above before saving.":pricingInvalid?"Fix the field marked in red to save.":""; }
+    b.disabled=!pricingLoaded||pricingInvalid; b.title=!pricingLoaded?"Pricing didn't load — retry above before saving.":pricingInvalid?"Fix the field marked in red to save.":"";
+    pfFixLine(b); }
+  // R327 (MONEY-04): Save off is not the only sign - a line beside it says how many boxes are wrong and takes you to the first
+  let pfLast=null;
+  function pfFixLine(b){ let f=$("#pricingFix"); const bad=pfLast&&pricingLoaded&&pricingInvalid?Object.keys(pfLast.errors||{}).length:0;
+    if(!f){ if(!bad) return; f=document.createElement("button"); f.type="button"; f.id="pricingFix"; f.className="linkbtn pf-fix";
+      f.addEventListener("click",()=>{ const k=pfLast&&pfLast.first, i=k?$("#"+PF.fields(pfCtx())[k].id):null; if(i){ try{ i.focus({preventScroll:true}); i.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){ i.focus(); } } });
+      b.parentElement.insertBefore(f,b); }
+    const t=bad?`Fix the ${bad===1?"field":bad+" fields"} marked in red`:""; if(f.textContent!==t) f.textContent=t; f.hidden=!bad; }
   // the card's own status line beside Save (a fresh node each time, so a failed save is seen as new)
   function pfStatus(kind,text){ const act=$("#savePricing").parentElement; let st=$("#pricingStatus");
     if(!st){ st=document.createElement("span"); st.id="pricingStatus"; st.className="pf-status"; act.insertBefore(st,act.firstChild); }
@@ -1361,7 +1369,7 @@
     PF_KEYS.forEach(k=>{ const i=$("#"+F[k].id); raws[k]=i?i.value:""; flags[k]=pfFlags(i); });
     const r=PF.validatePricing(raws,ctx,flags);
     PF_KEYS.forEach(k=>{ const i=$("#"+F[k].id); if(i) pfShow(i,pricingLoaded?(r.errors[k]||""):""); });
-    pricingInvalid=pricingLoaded&&!r.ok; pfSaveState(); return r;
+    pricingInvalid=pricingLoaded&&!r.ok; pfLast=r; pfSaveState(); return r;
   }
   // after a save the boxes show exactly what was stored (e.g. "0200" -> 200, "199.5" stays 199.5)
   // sent = the box texts that were saved: a box the user changed while the save was in flight keeps the new edit
@@ -1556,10 +1564,18 @@
     $("#chairList").innerHTML = c.length? c.map(x=>`<div class="row"><span class="g">${esc(x.name)}</span><span class="mono">${esc(BPStore.studioMoney(x.price))}/chair</span><button type="button" class="rm" data-id="${esc(x.id)}" data-name="${esc(x.name)}" aria-label="Remove chair type ${esc(x.name)}">Remove</button></div>`).join("") : '<div class="row" style="color:var(--ink-3)">No chair types yet — add plastic, cushioned, Chiavari…</div>';
     $("#chairList").querySelectorAll(".rm").forEach(b=>b.addEventListener("click",()=>removeRow(b,`chair type ${b.dataset.name}`,()=>BPStore.chairTypes.remove(b.dataset.id),renderChairs)));
   }
+  // R327 (QUOTE-09 / 11): a chair / plate type needs a real name (letters, no < >) and a price; the message goes under the box.
+  // A price of 0 is asked about (a free type shows in every quote and the builder at nothing).
+  function typeNameErr(name, what){ return name.length<2?"Enter a "+what+" name.":name.length>80?"Keep the name under 80 characters.":/[<>]/.test(name)?"The name can't contain < or >.":!/\p{L}/u.test(name)?"The name needs letters, not only numbers.":""; }
+  async function typePrice(inp, what, field){ const V=BPStore.validate, raw=String(inp.value||"").trim();
+    const rj=V.rejected?V.rejected(inp):""; if(rj){ BPUI.fieldError(inp,rj); return null; }
+    if(raw===""){ BPUI.fieldError(inp,"Enter the price per "+what+"."); return null; }
+    const r=V.money(raw,{field}); if(!r.ok){ BPUI.fieldError(inp,r.error); return null; }
+    if(!(r.value>0) && !(await BPUI.confirm("Add this "+what+" type at "+BPStore.studioMoney(0)+"? It shows in quotes and the builder as free.",{title:"Price is 0",okLabel:"Add at "+BPStore.studioMoney(0)}))){ inp.focus(); return null; }
+    return r.value; }
   $("#ch_add").addEventListener("click",()=>BPUI.guard($("#ch_add"),async()=>{
-    const name=$("#ch_name").value.trim(); if(name.length<2){ setMsg("err","Enter a chair type name."); return; }
-    const V=BPStore.validate;
-    let chPrice=0; if($("#ch_price").value!==""){ const r=V.money($("#ch_price").value,{field:"Price / chair"}); if(!r.ok){ setMsg("err",r.error); return; } chPrice=r.value; }
+    const name=$("#ch_name").value.trim(); { const ne=typeNameErr(name,"chair type"); if(ne){ setMsg("err",""); BPUI.fieldError($("#ch_name"),ne); return; } }
+    const chPrice=await typePrice($("#ch_price"),"chair","Price / chair"); if(chPrice==null) return;
     try{ await BPStore.chairTypes.add(name,chPrice); $("#ch_name").value="";$("#ch_price").value=""; await renderChairs(); setMsg("ok","Chair type added."); }
     catch(e){ setMsg("err",errMsg(e,"add the chair type")); }
   }));
@@ -1570,9 +1586,8 @@
     $("#plateList").querySelectorAll(".rm").forEach(b=>b.addEventListener("click",()=>removeRow(b,`plate type ${b.dataset.name}`,()=>BPStore.plateTypes.remove(b.dataset.id),renderPlates)));
   }
   $("#pl_add").addEventListener("click",()=>BPUI.guard($("#pl_add"),async()=>{
-    const name=$("#pl_name").value.trim(); if(name.length<2){ setMsg("err","Enter a plate type name."); return; }
-    const V=BPStore.validate;
-    let plPrice=0; if($("#pl_price").value!==""){ const r=V.money($("#pl_price").value,{field:"Price / plate"}); if(!r.ok){ setMsg("err",r.error); return; } plPrice=r.value; }
+    const name=$("#pl_name").value.trim(); { const ne=typeNameErr(name,"plate type"); if(ne){ setMsg("err",""); BPUI.fieldError($("#pl_name"),ne); return; } }
+    const plPrice=await typePrice($("#pl_price"),"plate","Price / plate"); if(plPrice==null) return;
     try{ await BPStore.plateTypes.add(name,plPrice); $("#pl_name").value="";$("#pl_price").value=""; await renderPlates(); setMsg("ok","Plate type added."); }
     catch(e){ setMsg("err",errMsg(e,"add the plate type")); }
   }));
@@ -1595,6 +1610,7 @@
     if($("#o_location")) $("#o_location").value=o.location||"";
     paintCountry(OB?OB.billingFromOrg(o).country:"IN");
     paintBilling(o);
+    try{ ccGen(); if(window.HelmCCInputs&&HelmCCInputs.gstWarnCheck) HelmCCInputs.gstWarnCheck(); }catch(_){}   // R326: GSTIN-vs-state note for the saved values
     orgMsg("",""); orgLoaded=true; $("#o_save").disabled=false;
     // branded client links (migration 0020) — only shown once the column exists
     if(Object.prototype.hasOwnProperty.call(o,"public_slug")){ $("#slugBox").hidden=false; paintSlugPreview(o.public_slug||""); }
@@ -2264,8 +2280,14 @@
     p.hidden=!open; if(b) b.setAttribute("aria-expanded", String(!!open));
     if(open&&focus) setTimeout(()=>{ try{ p.scrollIntoView({block:"nearest"}); $("#inv_email").focus({preventScroll:true}); }catch(_){ } },0);
   }
-  $("#um_invite_btn").addEventListener("click",()=>{ umInvitePanel($("#um_invite").hidden, true); });
-  $("#um_invite_x").addEventListener("click",()=>{ umInvitePanel(false); try{ $("#um_invite_btn").focus(); }catch(_){ } });
+  // R327 (TEAM-04): closing the panel with a typed e-mail asks first (same rule as the Staff form); it reopens clean
+  async function umInviteClose(){
+    const em=$("#inv_email"); if(em&&em.value.trim()&&!(await BPUI.confirmDiscard(()=>true))) return false;
+    if(em){ em.value=""; em.dispatchEvent(new Event("input",{bubbles:true})); const T=ccTeam(); try{ T&&T.invite&&T.invite.reset&&T.invite.reset(); }catch(_){ } }
+    umBoxHide("inv"); umInvitePanel(false); return true;
+  }
+  $("#um_invite_btn").addEventListener("click",async()=>{ if($("#um_invite").hidden) umInvitePanel(true, true); else await umInviteClose(); });
+  $("#um_invite_x").addEventListener("click",async()=>{ if(await umInviteClose()) try{ $("#um_invite_btn").focus(); }catch(_){ } });
   $("#um_invite").addEventListener("cs:reveal",()=>umInvitePanel(true));
 
   // ---- admin: edit a member's profile (admin_update_member_profile) ----
@@ -2377,7 +2399,7 @@
       b.addEventListener("click",()=>{ umErrHide(); sendInvite(offer.email, offer.role, b); }); acts.appendChild(b); }
     box.hidden=false;
   }
-  function umErrHide(){ const box=$("#um_err"); if(box) box.hidden=true; }
+  function umErrHide(){ const box=$("#um_err"); if(box) box.hidden=true; if(typeof umToastClose==="function") umToastClose("um"); }
   $("#um_email").addEventListener("input",umErrHide);
 
   // ---- R211 (owner 18 Nov 2026): every refusal on this page = an inline message where you acted + a floating toast ----
@@ -2392,11 +2414,16 @@
     if(which==="um"){ const d=$("#um_more"); if(d) d.open=true; }
     try{ box.scrollIntoView({block:"nearest"}); }catch(_){ }
     const first=(buttons||[])[0];
-    BPUI.toast(String(text||""),Object.assign({ type:"err", timeout:0, place:"top" }, first?{ action:{ label:first.label, onClick:()=>first.onClick(acts.querySelector("button")||null) } }:{}, toastOpt||{}));
+    umToastSet(which, BPUI.toast(String(text||""),Object.assign({ type:"err", timeout:0, place:"top" }, first?{ action:{ label:first.label, onClick:()=>first.onClick(acts.querySelector("button")||null) } }:{}, toastOpt||{})));
   }
-  function umBoxHide(which){ const box=$(which==="inv"?"#inv_err":"#um_err"); if(box) box.hidden=true; }
+  // R327 (TEAM-09): ONE refusal toast per form at a time - a new one replaces the old, and it goes as soon as the field is
+  // edited or the panel closes (they piled up, stayed after the address was fixed and covered "+ Invite people")
+  const UM_TOAST={};
+  function umToastSet(which, t){ umToastClose(which); UM_TOAST[which]=t||null; }
+  function umToastClose(which){ const t=UM_TOAST[which]; UM_TOAST[which]=null; try{ t&&t.close&&t.close(); }catch(_){ } }
+  function umBoxHide(which){ const box=$(which==="inv"?"#inv_err":"#um_err"); if(box) box.hidden=true; umToastClose(which); }
   // a field-level refusal (cc-inputs: format, your own address, already a member, invite pending) floats too
-  function umFieldToast(id){ const f=$("#"+id+"_fv"), t=f&&!f.hidden?String(f.textContent||"").trim():""; if(t) BPUI.toast(t,{ type:"err", timeout:0, place:"top" }); }
+  function umFieldToast(id){ const f=$("#"+id+"_fv"), t=f&&!f.hidden?String(f.textContent||"").trim():""; if(t) umToastSet(id.split("_")[0], BPUI.toast(t,{ type:"err", timeout:10000, place:"top" })); }
   // the submit button is locked because every seat is in use (renderSeats sets the title) -> say so instead of nothing
   function umSeatRefusal(which, btn){ if(btn&&btn.disabled&&btn.title&&!btn.getAttribute("aria-busy")) umBoxShow(which, btn.title+". "+String(($("#seat_meter")||{}).textContent||"").trim()); }
 

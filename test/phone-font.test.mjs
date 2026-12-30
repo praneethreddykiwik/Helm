@@ -37,10 +37,10 @@ t('E2E-1226: a field attached before the page finished loading is measured again
 t('every page loads the new phone + theme versions', () => {
   for (const f of readdirSync(root).filter((x) => x.endsWith('.html'))) {
     const h = read(f);
-    for (const m of h.matchAll(/phone-input\.js\?v=(\d+)/g)) assert.equal(m[1], '10', f);
-    for (const m of h.matchAll(/theme\.css\?v=(\d+)/g)) assert.equal(m[1], '90', f);
+    for (const m of h.matchAll(/phone-input\.js\?v=(\d+)/g)) assert.equal(m[1], '11', f);
+    for (const m of h.matchAll(/theme\.css\?v=(\d+)/g)) assert.equal(m[1], '91', f);
   }
-  assert.match(read('store-api.js'), /var PHONE_LIB_V = "10"/); assert.match(read('auth-ui.js'), /PHONE_LIB_V = "10"/);
+  assert.match(read('store-api.js'), /var PHONE_LIB_V = "11"/); assert.match(read('auth-ui.js'), /PHONE_LIB_V = "11"/);
 });
 
 let pw = null; try { pw = await import('playwright'); } catch (e) {}
@@ -68,7 +68,7 @@ for (const [p, id] of pages) {
   const r = await pg.evaluate(async (id) => {
     const inp = document.getElementById(id); if (!inp) return { err: 'no input' };
     let n = inp; while (n) { if (n.hidden) n.hidden = false; if (getComputedStyle(n).display === 'none') n.style.display = 'block'; n = n.parentElement; }
-    if (!window.HelmPhone) await new Promise((ok) => { const s = document.createElement('script'); s.src = '/phone-input.js?v=10'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+    if (!window.HelmPhone) await new Promise((ok) => { const s = document.createElement('script'); s.src = '/phone-input.js?v=11'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
     if (!inp.helmPhone && window.HelmPhone) window.HelmPhone.attach(inp);
     const wrap = inp.closest('.hp'); if (!wrap) return { err: 'not attached' };
     const form = wrap.parentElement.closest('form,.fgrid,.grid,.sheet,.card,section,main') || document.body;

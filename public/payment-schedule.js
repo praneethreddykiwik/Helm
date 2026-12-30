@@ -30,35 +30,41 @@
   }
   function round2(n) { return Math.round(n * 100) / 100; }
   // same rules as public._pst_lines_clean: -> { ok, lines, error }
+  // R327 (MONEY-05): each error names the payment row (line, 0-based) and the box (field), so the editor can mark it
+  function bad(i, field, msg) { return { ok: false, error: msg, line: i, field: field }; }
   function cleanLines(lines) {
     if (!Array.isArray(lines) || !lines.length) return { ok: false, error: "Add at least one payment to the schedule." };
     if (lines.length > 10) return { ok: false, error: "A schedule can have at most 10 payments." };
     var out = [], pct = 0, bal = 0, fixed = 0;
     for (var i = 0; i < lines.length; i++) {
       var l = lines[i] || {}, n = i + 1, label = String(l.label == null ? "" : l.label).trim();
-      if (!label || label.length > 80 || /[<>\u0000-\u001f]/.test(label)) return { ok: false, error: "Payment " + n + ": enter a name of up to 80 characters (no < or >)." };
+      if (!label || label.length > 80 || /[<>\u0000-\u001f]/.test(label)) return bad(i, "label", "Payment " + n + ": enter a name of up to 80 characters (no < or >).");
+      // R327 (MONEY-11): a payment name needs words ("999" is not a name)
+      if (!/\p{L}/u.test(label)) return bad(i, "label", "Payment " + n + ": use a name with letters, e.g. Advance.");
       var kind = l.kind || "percent";
-      if (["percent", "fixed", "balance"].indexOf(kind) < 0) return { ok: false, error: "Payment " + n + ": choose percent, fixed amount or balance." };
+      if (["percent", "fixed", "balance"].indexOf(kind) < 0) return bad(i, "kind", "Payment " + n + ": choose percent, fixed amount or balance.");
       var val = null;
       if (kind !== "balance") {
         var raw = String(l.value == null ? "" : l.value).trim();
-        if (!/^\d{1,10}(\.\d{1,2})?$/.test(raw)) return { ok: false, error: "Payment " + n + ": enter the amount as a number (up to 2 decimals)." };
+        // R327 (MONEY-05): a number that is only too big says so (it used to say "enter the amount as a number")
+        if (/^\d{11,}(\.\d{1,2})?$/.test(raw)) return bad(i, "value", "Payment " + n + ": the amount is too big - at most 99,99,99,999.");
+        if (!/^\d{1,10}(\.\d{1,2})?$/.test(raw)) return bad(i, "value", "Payment " + n + ": enter the amount as a number (up to 2 decimals).");
         val = Number(raw);
-        if (kind === "percent" && (val <= 0 || val > 100)) return { ok: false, error: "Payment " + n + ": the percentage must be more than 0 and at most 100." };
-        if (kind === "fixed" && val <= 0) return { ok: false, error: "Payment " + n + ": the amount must be more than 0." };
+        if (kind === "percent" && (val <= 0 || val > 100)) return bad(i, "value", "Payment " + n + ": the percentage must be more than 0 and at most 100.");
+        if (kind === "fixed" && val <= 0) return bad(i, "value", "Payment " + n + ": the amount must be more than 0.");
       }
       var anchor = l.anchor || "approval";
-      if (anchor !== "approval" && anchor !== "event") return { ok: false, error: "Payment " + n + ": the due date counts from the approval or from the event day." };
+      if (anchor !== "approval" && anchor !== "event") return bad(i, "anchor", "Payment " + n + ": the due date counts from the approval or from the event day.");
       var off = String(l.offset_days == null || l.offset_days === "" ? "0" : l.offset_days).trim();
-      if (!/^-?\d{1,3}$/.test(off) || Math.abs(Number(off)) > 365) return { ok: false, error: "Payment " + n + ": days must be a whole number from -365 to 365." };
+      if (!/^-?\d{1,3}$/.test(off) || Math.abs(Number(off)) > 365) return bad(i, "days", "Payment " + n + ": days must be a whole number from -365 to 365.");
       off = Number(off);
-      if (anchor === "approval" && off < 0) return { ok: false, error: "Payment " + n + ": a payment can't be due before the approval." };
+      if (anchor === "approval" && off < 0) return bad(i, "days", "Payment " + n + ": a payment can't be due before the approval.");
       if (kind === "percent") pct += val; else if (kind === "fixed") fixed++; else bal++;
       out.push({ label: label, kind: kind, value: val, anchor: anchor, offset_days: off });
     }
     if (bal > 1) return { ok: false, error: 'Use at most one "Balance" payment.' };
-    if (pct > 100.001) return { ok: false, error: "The percentages add up to more than 100%." };
-    if (!bal && (fixed > 0 || Math.abs(pct - 100) > 0.001)) return { ok: false, error: 'The payments must add up to 100% - or add a "Balance" payment that takes whatever is left.' };
+    if (pct > 100.001) return { ok: false, error: "The percentages add up to more than 100%.", field: "value", kindOf: "percent" };
+    if (!bal && (fixed > 0 || Math.abs(pct - 100) > 0.001)) return { ok: false, error: 'The payments must add up to 100% - or add a "Balance" payment that takes whatever is left.', field: "value", kindOf: "percent" };
     return { ok: true, lines: out, error: "" };
   }
   // same arithmetic as public._pst_compute: [{seq,label,amount,due_date}] adding up to the total

@@ -150,9 +150,25 @@
   }
 
   /* ---- events today / next hours (home card + Calendar tab) ---- */
+  /* R326 (ROLES-09): who may read live_events_today - the server rule (0365/0481): not crew / worker, and Staff, Calendar
+     or Quotes view. Pure, so it is tested; the home card asks first and stays hidden (no 403 in the console) when not. */
+  function mayReadLive(role, views) {
+    var r = String(role || "").toLowerCase();
+    if (r === "crew" || r === "worker") return false;
+    return !!(views && (views.staff || views.calendar || views.quotes));
+  }
+  function liveAccess() {
+    var B = S(), A = B && B.auth;
+    if (!A || typeof A.canView !== "function") return Promise.resolve(true);   // no access API (local / older store): let the server decide
+    function v(k) { return Promise.resolve().then(function () { return A.canView(k); }).then(function (x) { return !!x; }, function () { return false; }); }
+    var role = Promise.resolve().then(function () { return typeof A.role === "function" ? A.role() : null; }).catch(function () { return null; });
+    return Promise.all([role, v("staff"), v("calendar"), v("quotes")]).then(function (r) {
+      return mayReadLive(r[0], { staff: r[1], calendar: r[2], quotes: r[3] });
+    }, function () { return true; });
+  }
   function mountToday(el, opts) {
     opts = opts || {}; if (!el) return null;
-    var timer = null, busy = false, stopped = false;
+    var timer = null, busy = false, stopped = false, gate = null;
     function render(data) {
       clear(el);
       if (data == null) { el.hidden = true; if (opts.onHide) opts.onHide(); return; }
@@ -180,6 +196,16 @@
     function load(manual) {
       if (busy || stopped) return Promise.resolve(); busy = true;
       var B = S(); if (!B || !B.ops || !B.ops.live) { busy = false; render(null); return Promise.resolve(); }
+      if (opts.compact) {
+        if (!gate) gate = liveAccess();
+        return gate.then(function (ok) {
+          if (!ok) { stopped = true; if (timer) clearInterval(timer); busy = false; render(null); return; }
+          return fetchLive(B, manual);
+        });
+      }
+      return fetchLive(B, manual);
+    }
+    function fetchLive(B, manual) {
       return B.ops.live.today(opts.hours || 24).then(function (d) { render(d); }).catch(function (e) {
         if (opts.compact) { el.hidden = true; return; }   // the home card stays quiet on errors
         clear(el); el.hidden = false;
@@ -217,5 +243,5 @@
     return { refresh: render };
   }
 
-  window.HelmLiveBoard = { mountToday: mountToday, mountOps: mountOps, summarize: summarize, _ago: ago, _until: until };
+  window.HelmLiveBoard = { mountToday: mountToday, mountOps: mountOps, summarize: summarize, mayReadLive: mayReadLive, _ago: ago, _until: until };
 })();

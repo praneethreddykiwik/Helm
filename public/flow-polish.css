@@ -55,6 +55,14 @@ html[data-theme="dark"]:not([data-shell]) { --ink-3: #8b93a7; }
   html[data-shell="b"] .egbar{bottom:140px}
 }
 
+/* R326 a11y (DEVICES_A11Y-01): the on-screen keyboard - the price bar hides like the bottom tab bar does, so it never
+   covers the field being typed in. Same signals as the tab bar: html.hb-kb (shell-b: short visual viewport, or a text
+   field focused on a phone) / body.hmn-kb, plus any focused text field. */
+@media (max-width:900px){
+  html.hb-kb #mPriceBar, body.hmn-kb #mPriceBar{display:none!important}
+  body:has(:is(input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=range],[type=color],[type=file],[type=image]),textarea,[contenteditable="true"]):focus) #mPriceBar{display:none!important}
+}
+
 /* dev pass 3: inline discount error */
 #q_discount_err{display:block;margin-top:4px;color:var(--danger-text,var(--danger,#b42318));font-size:12px}
 

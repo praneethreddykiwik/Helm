@@ -57,6 +57,7 @@
     var errors = [], bad = function (field, msg) { errors.push({ field: field, msg: msg }); };
     var name = String(f.name || "").trim();
     if (!name) bad("name", "Give the venue a name."); else if (name.length > 200) bad("name", "Name is too long (200 characters max).");
+    else if (!/[A-Za-z\u00C0-\uFFFF]/.test(name)) bad("name", "Write the venue name in words, not only a number.");   // R327 VEND-09
     var seat = num(f.seated_capacity), flt = num(f.floating_capacity);
     if (seat !== null && (isNaN(seat) || seat <= 0 || Math.floor(seat) !== seat)) bad("seated_capacity", "Seated capacity must be a whole number more than 0.");
     if (flt !== null && (isNaN(flt) || flt <= 0 || Math.floor(flt) !== flt)) bad("floating_capacity", "Floating capacity must be a whole number more than 0.");
@@ -85,6 +86,11 @@
     // B29: a contact e-mail is an address ("notanemail" used to be saved as it was)
     var cem = String(f.contact_email || "").trim();
     if (cem && (cem.length > 254 || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[A-Za-z]{2,}$/.test(cem))) bad("contact_email", "Enter a valid e-mail, like name@example.com.");
+    // R327 VEND-10: a contact phone is a phone number (7 to 15 digits; "+", spaces, dashes and brackets allowed)
+    var cph = String(f.contact_phone || "").trim();
+    // R327: an existing venue whose saved phone is older free text ("Ravi 98765 43210") still saves while the phone is unchanged
+    var cphSame = opts.existing && opts.prevPhone != null && cph === String(opts.prevPhone).trim();
+    if (cph && !cphSame && (!/^\+?[\d\s\-().]+$/.test(cph) || cph.replace(/\D/g, "").length < 7 || cph.replace(/\D/g, "").length > 15)) bad("contact_phone", "Enter a valid phone number, like +91 98765 43210.");
     var pick = function (list, v, d) { return keys(list).indexOf(v) >= 0 ? v : d; };
     var arr = function (list, v) { var k = keys(list); return (Array.isArray(v) ? v : []).filter(function (x, i, a) { return k.indexOf(x) >= 0 && a.indexOf(x) === i; }); };
     var t = function (k) { var s = String(f[k] == null ? "" : f[k]).trim(); return s || null; };

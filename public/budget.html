@@ -65,14 +65,14 @@
   th{position:relative} .table-scroll{position:relative}
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
 </style>
-<link rel="stylesheet" href="budget-polish.css?v=7">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="budget-polish.css?v=8">
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
-<link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="/vendor-flow.css?v=3">
+<link rel="stylesheet" href="vendor-bills.css?v=3"><link rel="stylesheet" href="/vendor-flow.css?v=4">
 <link rel="stylesheet" href="money-ledger.css?v=2"><link rel="stylesheet" href="money-header.css?v=2">
 <link rel="stylesheet" href="payment-schedule.css?v=8"><link rel="stylesheet" href="/resource-steps.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -142,6 +142,7 @@
 
 <div id="chgModal" class="lmodal" hidden role="dialog" aria-modal="true" aria-labelledby="chgTitle">
   <div class="sheet">
+    <button type="button" class="ch-x" id="ch_x" aria-label="Close" title="Close">×</button>
     <h3 id="chgTitle">New change request</h3>
     <div class="fld s-fdf33f2"><label for="ch_title">Title</label><input id="ch_title" placeholder="e.g. Add photo booth"></div>
     <div class="fld s-fdf33f2"><label for="ch_detail">Detail</label><input id="ch_detail" placeholder="Optional"></div>
@@ -169,7 +170,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="extras-bill.js?v=3"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=1"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-ledger-ui.js?v=6"></script><script src="budget-plan.js?v=5"></script><script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=11"></script><script src="/resource-steps.js?v=4"></script><script src="/vendor-flow.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="extras-bill.js?v=3"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="pick-event.js?v=2"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-ledger-ui.js?v=6"></script><script src="budget-plan.js?v=6"></script><script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=12"></script><script src="/resource-steps.js?v=4"></script><script src="/vendor-flow.js?v=5"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -222,11 +223,16 @@
   }
 
   async function addCost(){
-    $("#c_desc").removeAttribute("aria-invalid");
-    const desc=$("#c_desc").value.trim(); if(!desc){ $("#c_desc").setAttribute("aria-invalid","true"); $("#c_desc").focus(); BPUI.toast("Add a description for the cost line.",{type:"err"}); return; }
-    const V=BPStore.validate; const fail=(m)=>{ BPUI.toast(m,{type:"err"}); };
-    let estimated=0; if($("#c_est").value!==""){ const r=V.money($("#c_est").value,{field:"Estimated cost"}); if(!r.ok){ fail(r.error); return; } estimated=r.value; }
-    let actual=null; if($("#c_act").value!==""){ const r=V.money($("#c_act").value,{field:"Actual cost"}); if(!r.ok){ fail(r.error); return; } actual=r.value; }
+    const desc=$("#c_desc").value.trim(); if(!desc){ BPUI.fieldError($("#c_desc"),"Add a description for the cost line."); return; }
+    // R327 (MONEY-08 / MONEY-10 / MONEY-01): messages under the box; a refused "-" is not saved as a positive number;
+    // no line above Rs 100 crore, and a line bigger than the whole invoice is checked with the user first
+    const V=BPStore.validate, MAX=1e9;
+    const num=(el,label)=>{ const rj=V.rejected&&V.rejected(el); if(rj){ BPUI.fieldError(el,/^Negative/.test(rj)?`${label} can't be negative. Clear the box and enter the amount.`:rj); return undefined; }
+      if(el.value==="") return null; const r=V.money(el.value,{field:label,max:MAX}); if(!r.ok){ BPUI.fieldError(el,r.ok?"":(/at most/.test(r.error)?`${label} can't be more than ${inr(MAX)}.`:r.error+".")); return undefined; } return r.value; };
+    let estimated=num($("#c_est"),"Estimated cost"); if(estimated===undefined) return; if(estimated==null) estimated=0;
+    let actual=num($("#c_act"),"Actual cost"); if(actual===undefined) return;
+    { const inv=sum&&Number(sum.revenue)>0?Number(sum.revenue):0, big=Math.max(estimated,actual||0), el=(actual||0)>estimated?$("#c_act"):$("#c_est");
+      if(inv&&big>inv&&!(await BPUI.confirm(`${inr(big)} is more than the whole invoice (${inr(inv)}). Is the amount right?`,{title:"Check the amount",okLabel:"Yes, add it",cancelLabel:"Fix it"}))){ el.focus(); return; } }
     // R239 (0404): one key per form (kept across a reload until saved) - the same cost line sent twice is saved once
     const kind=$("#c_kind").value, MK=BPStore.moneySafety&&BPStore.moneySafety.key, ks="cost-add:"+id, key=MK?MK.get(ks,[desc,kind,estimated,actual].join("|")):null;
     await act($("#c_add"),async()=>{ const r=await BPStore.budget.addCost(id,{ description:desc, kind, estimated,
@@ -247,10 +253,14 @@
   function openChg(){ $("#ch_title").value=""; $("#ch_detail").value=""; $("#ch_price").value=0; $("#ch_cost").value=0; $("#ch_err").hidden=true; chHint(); $("#chgModal").hidden=false; chgDirty.clean(); setTimeout(()=>$("#ch_title").focus(),50); }
   function closeChg(){ $("#chgModal").hidden=true; chgDirty.clean(); }
   async function requestCloseChg(){ if($("#chgModal").hidden) return; if(!(await BPUI.confirmDiscard(chgDirty))) return; closeChg(); }
-  async function saveChg(){ const t=$("#ch_title").value.trim(); if(!t){ $("#ch_err").textContent="Title is required."; $("#ch_err").hidden=false; return; }
+  async function saveChg(){ $("#ch_err").hidden=true;
+    // R327 (MONEY-13): each message under its own box (red, focused); the limit is written as money
+    const t=$("#ch_title").value.trim(); if(!t){ BPUI.fieldError($("#ch_title"),"Enter a title for the change."); return; }
     const V=BPStore.validate; const fail=(m)=>{ $("#ch_err").textContent=m; $("#ch_err").hidden=false; };
-    let priceDelta=0; if($("#ch_price").value!==""){ const r=V.num($("#ch_price").value,{allowNeg:true,max:1e9}); if(!r.ok) r.error="Charge to client "+r.error; else r.value=Math.round(r.value*100)/100; if(!r.ok){ fail(r.error); return; } priceDelta=r.value; }
-    let costDelta=0; if($("#ch_cost").value!==""){ const r=V.num($("#ch_cost").value,{allowNeg:true,max:1e9}); if(!r.ok) r.error="Extra cost "+r.error; else r.value=Math.round(r.value*100)/100; if(!r.ok){ fail(r.error); return; } costDelta=r.value; }
+    const delta=(el,label)=>{ if(el.value==="") return 0; const r=V.num(el.value,{allowNeg:true,min:-1e9,max:1e9});
+      if(!r.ok){ BPUI.fieldError(el,/at (most|least)/.test(r.error)?`${label} must be between ${inr(-1e9)} and ${inr(1e9)}.`:`${label} ${r.error}.`); return null; } return Math.round(r.value*100)/100; };
+    const priceDelta=delta($("#ch_price"),"Charge to client"); if(priceDelta==null) return;
+    const costDelta=delta($("#ch_cost"),"Extra cost"); if(costDelta==null) return;
     await BPUI.guard($("#ch_save"),async()=>{
       try{ await BPStore.budget.addChange(id,{ title:t, detail:$("#ch_detail").value.trim()||null, price_delta:chGross(priceDelta), cost_delta:costDelta });
         closeChg(); await load(); }catch(e){ fail(BPUI.friendlyError(e,{action:"save the change request",setupHint:"phase12-budget.sql"})); } },{busyLabel:"Saving…"}); }
@@ -267,6 +277,7 @@
   $("#importBtn").addEventListener("click",importVendors);
   $("#chgBtn").addEventListener("click",openChg);
   $("#ch_cancel").addEventListener("click",requestCloseChg);
+  $("#ch_x").addEventListener("click",requestCloseChg);   // R327 (MONEY-13): an x like the other pop-ups (asks before dropping typing)
   $("#ch_save").addEventListener("click",saveChg);
   // R257: "Add to the bill" on an extra of the day opens this form filled in - nothing is saved until the person checks the price and presses Add
   async function chgFromExtra(){

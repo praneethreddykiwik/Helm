@@ -506,7 +506,7 @@
     if (!btn || !btn.isConnected || !hidden() || ls(HINT_K) === "1") return;
     if (dialogOpen()) { if (hintWait++ < 120) setTimeout(hint, 1500); return; }
     ls(HINT_K, "1");
-    var chip = el("button", "hbp-hint", "Amounts hidden \u2014 tap the eye to show"); chip.type = "button"; chip.setAttribute("role", "status");
+    var chip = el("button", "hbp-hint", "Amounts hidden \u2014 tap the eye to show"); chip.type = "button"; chip.setAttribute("aria-label", "Amounts hidden \u2014 tap the eye to show"); chip.setAttribute("aria-live", "polite");   // R326 a11y: a real named button (role=status hid its name)
     function place() { try { var r = btn.getBoundingClientRect(); chip.style.top = Math.round(r.bottom + 8) + "px"; chip.style.left = Math.max(8, Math.round(r.right - chip.offsetWidth)) + "px"; } catch (e) {} }
     var watchDlg = setInterval(function () { if (!chip.parentNode) { clearInterval(watchDlg); return; } if (dialogOpen()) gone(); }, 500);   // r110: a dialog opening hides it
     function gone() { if (chip.parentNode) chip.parentNode.removeChild(chip); btn.removeEventListener("click", gone); window.removeEventListener("resize", place); }

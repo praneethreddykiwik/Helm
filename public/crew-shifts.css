@@ -129,3 +129,6 @@ html[data-shell="b"][data-hb-theme]:not([data-hb-theme="emerald"]){--hx-tint:var
 html[data-shell="b"][data-hb-theme][data-hb-theme="graphite"]{--hx-tint:#6b6b6b}
 /* R290: phone - one compact row per person, scrolls sideways inside the card (name pinned, narrower) */
 @media (max-width:640px){.cs-grid th.nm,.cs-grid td.nm{min-width:92px;max-width:110px}.cs-tablewrap{max-width:100%;overscroll-behavior-x:contain}}
+/* R327 (TEAM-03): the field a message is about is marked, the message sits under it */
+.cs-form [aria-invalid="true"]{border-color:#b42318;box-shadow:0 0 0 1px #b42318}
+.cs-form .cs-ferr{margin:4px 0 0;font-weight:500}

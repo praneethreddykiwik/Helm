@@ -192,12 +192,12 @@
     .btn:hover,.ecard:hover,.rcard.link:hover,.rcard.link:focus-visible,.modnav .pill:hover{transform:none}
   }
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="event-reminders.css?v=2">
 <link rel="stylesheet" href="live-board.css?v=2">
 <link rel="stylesheet" href="trial-terms.css?v=4">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -331,10 +331,10 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="flow-resume.js?v=12" data-mount></script><script src="live-board.js?v=3"></script>
+<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="flow-resume.js?v=12" data-mount></script><script src="live-board.js?v=4"></script>
 <script src="event-reminders.js?v=9"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script src="getting-started.js?v=17"></script>
 <script src="onboarding-wizard.js?v=16"></script>
 <script src="trial-facts.js?v=9"></script>
@@ -488,6 +488,22 @@
     renderPending();                                        // Phase 3 — personal feed (best-effort)
     renderMyTasks();                                        // Build 3 — bucketed personal tasks (best-effort)
     renderLiveHome();                                       // R174 — ongoing & upcoming today (best-effort)
+    watchMyTasks();                                         // R326 — My tasks follows new / changed assignments
+  }
+  // R326 (REALTIME-03): a task assigned while the dashboard is open used to show only after a reload. "My tasks" (and the
+  // role board's task numbers) are read again every 60 s while the page is visible and when the person comes back to it -
+  // one my_tasks read; the cards are redrawn only when the answer changed.
+  let tasksWatch = null, tasksSig = null;
+  function watchMyTasks() {
+    if (tasksWatch || !BPStore.refresher || BPStore.mode() !== "supabase" || !$("#mytasksSection")) return;
+    Promise.resolve(_feed.tasks).then((r) => { if (tasksSig == null) tasksSig = JSON.stringify(r || null); }, () => {});
+    tasksWatch = BPStore.refresher(async () => {
+      if (!BPStore.auth.user()) return;
+      let r; try { r = await BPStore.myTasks(); } catch (e) { return false; }
+      const sig = JSON.stringify(r || null); if (sig === tasksSig) return; tasksSig = sig;
+      _feed.tasks = Promise.resolve(r);
+      await renderMyTasks(); renderRoleBoard();
+    }, 60000);
   }
   // R174 (0365): "Ongoing & upcoming today" - task progress of today's events (crew / no access: the server says no and the
   // card stays hidden). Mounted once; it refreshes itself every minute while the page is visible.

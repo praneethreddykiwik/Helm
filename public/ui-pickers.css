@@ -41,7 +41,7 @@ label > .uip-date-wrap, .field .uip-date-wrap, div > .uip-date-wrap { display: b
 }
 .uip-date-face:hover:not(:disabled) { border-color: var(--accent, #107a57); }
 .uip-date-face:disabled { opacity: .6; cursor: not-allowed; }
-.uip-date-face.uip-empty .uip-date-text { color: var(--muted, #8a8f98); }
+.uip-date-face.uip-empty .uip-date-text { color: #5f6f69; }   /* R326 a11y: 5.3:1 on white (was #8a8f98, 3.2:1) */
 .uip-date-face.uip-invalid { border-color: var(--bad, #c0392b); }
 .uip-cal-ico {
   width: 16px; height: 16px; flex: none; opacity: .65;

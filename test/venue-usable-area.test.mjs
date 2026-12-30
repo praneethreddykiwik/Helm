@@ -38,7 +38,7 @@ t('venues: an EXISTING venue without a size still saves, with a warning', () => 
   assert.equal(r.value.length_m, null);
   assert.ok(!V.validate({ name: 'Old', seated_capacity: 10, length: '-1' }, 'm', { existing: true }).ok, 'bad numbers still rejected');
   assert.equal(V.validate({ name: 'N', seated_capacity: 10, length: '5', width: '5' }, 'm', { existing: true }).warnings.length, 0);
-  assert.match(read('public/venues-admin.js'), /\{ existing: !!v\.id \}/);
+  assert.match(read('public/venues-admin.js'), /\{ existing: !!v\.id, prevPhone: v\.id \? \(v\.contact_phone \|\| \"\"\) : null \}/   /* R327 follow-up: + the saved phone */);
 });
 t('flow: full venue size kept on the client JSON; hall fields stay the usable area', () => {
   const f = read('public/flow.html');

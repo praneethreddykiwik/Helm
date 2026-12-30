@@ -461,23 +461,42 @@
     var ph = input.getAttribute("placeholder") || "";
     if (ph && !/^\+?\d|…|\.\.\./.test(ph)) input.setAttribute("data-ph-own", "1");
 
+    // R326 (MAIL_INPUTS-04): a typed letter / symbol used to vanish without a word, and a phone box with only letters typed
+    // saved as "no phone". Now a short note says so, and while nothing valid is left the input carries data-phone-junk="1"
+    // (validate() refuses it, so Save is blocked with "Enter a valid phone number").
+    var junk = false, pasting = false, noteEl = null;
+    function note(text) {
+      try {
+        if (!noteEl || !noteEl.isConnected) { noteEl = el("span", "hp-note"); noteEl.setAttribute("role", "status"); noteEl.setAttribute("aria-live", "polite"); noteEl.hidden = true; wrap.insertAdjacentElement("afterend", noteEl); }
+        noteEl.textContent = text || ""; noteEl.hidden = !text; clearTimeout(noteEl.__t);
+        if (text) noteEl.__t = setTimeout(function () { if (!junk) noteEl.hidden = true; }, 4000);
+      } catch (e) {}
+    }
+    function markJunk(on) { junk = !!on; if (junk) input.setAttribute("data-phone-junk", "1"); else input.removeAttribute("data-phone-junk"); if (!junk && noteEl && !noteEl.hidden) noteEl.hidden = true; }
     Object.defineProperty(input, "value", {
       configurable: true,
       get: function () { if (!dirty && pristine) return pristine; var r = NATIVE.get.call(input), d = digits(r); if (!d) return ""; return /^\s*\+/.test(r) ? "+" + d : toE164(iso, d); },
-      set: function (v) { setFrom(v == null ? "" : String(v)); },
+      set: function (v) { markJunk(false); setFrom(v == null ? "" : String(v)); },
     });
 
     // live typing: allow digits, spaces, - ( ) and a leading +; re-format; keep the caret
-    input.addEventListener("input", function () {
+    input.addEventListener("input", function (ev) {
       var fromSample = !!keptSample();
       dirty = true;
+      // R327 (MONEY-17): a digit typed after a "letters were not added" note clears the old note
+      if (ev && ev.data && /\d/.test(ev.data) && !junk && noteEl && !noteEl.hidden) { noteEl.hidden = true; noteEl.textContent = ""; }
       var raw = NATIVE.get.call(input);
       var caret = input.selectionStart == null ? raw.length : input.selectionStart;
       // first edit of a shown sample placeholder ("00000 00211"): its zeros are not a "00" country prefix
       if (fromSample && /^[\s0]*0/.test(raw)) { var cut = raw.match(/^[\s0]*/)[0].length; raw = raw.slice(cut); caret = Math.max(0, caret - cut); NATIVE.set.call(input, raw); }
       var before = digits(raw.slice(0, caret)).length;
-      if (/^\s*(\+|00)/.test(raw)) {
+      // R327: zeros typed into the number box (a country already picked) stay as typed - "00" only starts an international
+      // number when another digit follows it ("00971..."); "0000000000" used to be wiped down to "+"
+      if (!/^\s*\+/.test(raw) && /^\s*0[\s0]*$/.test(raw)) { var zs = digits(raw).slice(0, maxNational(iso) + 1); if (zs !== raw) NATIVE.set.call(input, zs); return; }
+      if (/^\s*(\+|00(?=[\s0]*[1-9]))/.test(raw)) {
         var dd = digits(raw.replace(/^\s*00/, "+"));
+        // R327 (MONEY-17): no country code starts with 0 - "0000000000" used to turn into "+0000"
+        if (dd.charAt(0) === "0") { NATIVE.set.call(input, "+"); note("A country code can't start with 0 - type the number without the extra zeros."); return; }
         var m = dd ? matchDial(dd, iso) : null;
         if (m) {
           iso = m.country.iso; userPicked = true; paint(); show(stripTrunk(m.national, iso).slice(0, maxNational(iso)));
@@ -494,18 +513,25 @@
       var shown = NATIVE.get.call(input), pos = 0, seen = 0;
       while (pos < shown.length && seen < before) { if (/\d/.test(shown.charAt(pos))) seen++; pos++; }
       try { if (doc.activeElement === input) input.setSelectionRange(pos, pos); } catch (e) {}
+      if (junk && (nat() || (!pasting && !NATIVE.get.call(input)))) markJunk(false);   // R327: a paste with no digits keeps the junk mark
     });
     input.addEventListener("keydown", function (e) {
+      if (junk && (e.key === "Backspace" || e.key === "Delete") && !NATIVE.get.call(input)) { markJunk(false); return; }   // clearing on purpose
       if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-      if (!/[\d\s\-()+]/.test(e.key)) e.preventDefault();
+      if (!/[\d\s\-()+]/.test(e.key)) { e.preventDefault(); if (!nat()) markJunk(true); note("Phone numbers use digits only - \u201c" + e.key + "\u201d was not added."); }
+    });
+    // a letter typed through an input method / autofill that skips keydown: the box cleans it - say so too
+    input.addEventListener("beforeinput", function (e) {
+      try { var d = e && e.data; if (d && /[^\d\s\-()+.]/.test(d) && !/\d/.test(d)) { if (!nat()) markJunk(true); note("Phone numbers use digits only - letters were not added."); } } catch (x) {}
     });
     input.addEventListener("paste", function (e) {
       var t = (e.clipboardData || global.clipboardData);
       var txt = t && t.getData ? t.getData("text") : "";
       if (!txt) return;
+      if (/[^\d\s\-()+.]/.test(txt)) { if (!digits(txt) && !nat()) markJunk(true); note(digits(txt) ? "Only the digits were kept from what you pasted." : "That isn't a phone number - use digits only."); }
       e.preventDefault();
       setFrom(/^\s*(\+|00)/.test(txt) ? txt : NATIVE.get.call(input) + txt, true);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      pasting = true; try { input.dispatchEvent(new Event("input", { bubbles: true })); } finally { pasting = false; }
     });
 
     // ---- country list
@@ -597,7 +623,7 @@
       setDefault: function (c) { if (!userPicked && !nat() && country(c)) { iso = country(c).iso; paint(); } },
       national: nat,
       e164: function () { var ks = keptSample(); if (ks) return ks.e164; var d = nat(); return d ? toE164(iso, d) : ""; },
-      validate: function (extra) { var x = extra || {}; if (keptSample()) return validate(pristine); return validate({ iso: iso, national: nat() }, { mobile: x.mobile != null ? x.mobile : mobile, required: x.required != null ? x.required : (input.required || input.getAttribute("aria-required") === "true") }); },
+      validate: function (extra) { var x = extra || {}; if (keptSample()) return validate(pristine); if (junk && !nat()) return { ok: false, error: "Enter a valid phone number - use digits only." }; return validate({ iso: iso, national: nat() }, { mobile: x.mobile != null ? x.mobile : mobile, required: x.required != null ? x.required : (input.required || input.getAttribute("aria-required") === "true") }); },
       display: function () { var d = nat(); return d ? "+" + country(iso).code + " " + format(d, iso) : ""; },
     };
     input.helmPhone = inst;

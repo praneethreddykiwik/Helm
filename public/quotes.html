@@ -128,9 +128,9 @@
 </style>
 <link rel="stylesheet" href="quotes-polish.css?v=12"><link rel="stylesheet" href="pager.css?v=1"><link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="event-group-picker.css?v=3">
 <link rel="stylesheet" href="link-views.css?v=2">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -281,12 +281,12 @@
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
-<script src="phone-input.js?v=10"></script>
+<script src="phone-input.js?v=11"></script>
 <script src="event-name.js?v=9"></script>
-<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="flow-resume.js?v=12" data-mount></script><script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script><script src="quote-rates.js?v=4"></script><script src="venue-suggest.js?v=4"></script>
+<script src="new-quote-dialog.js?v=7"></script><script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="flow-resume.js?v=12" data-mount></script><script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=7"></script><script src="quote-rates.js?v=4"></script><script src="venue-suggest.js?v=4"></script>
 <script src="event-sizing.js?v=5"></script><script src="quote-smart-filter.js?v=2"></script><script src="pager.js?v=1"></script><script src="approval-watch.js?v=2"></script><script src="event-group-picker.js?v=8"></script><script src="link-views.js?v=8"></script><script src="quote-doc.js?v=1"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script>
   const $ = (s)=>document.querySelector(s);
   const esc = (s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -880,7 +880,7 @@
   const cmVenueSug=(window.HelmVenueSuggest&&HelmVenueSuggest.attach($("#c_venue"),{address:$("#c_address")}))||null;
   let cmVenueAtOpen="";
   async function openConfirm(id){
-    $("#cm_err").hidden=true;
+    $("#cm_err").hidden=true; cmClearFieldErrs();
     // qmodal-1018: always read the quote fresh - a copy cached earlier in this page's life (version list, an
     // earlier open, a back/forward restore) can predate the client details typed in the event workspace
     let full; try{ full=await BPStore.quotes.get(id); if(full) detailCache[id]=full; }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"open this quote"}),{type:"err"}); return; }
@@ -936,6 +936,7 @@
     $("#p_guests").value = pr.guests!=null?pr.guests:(cl.guests!=null?cl.guests:(seats||""));
     // R324: the studio's Max chairs / Max plates (Settings > Floor plan prices & limits); the numbers this quote opened with are kept
     cmLim=cfgR?BPStore.limits.from(cfgR):BPStore.limits.safe();   // a failed settings read never refuses by a default
+    ["#p_chairs","#p_guests"].forEach(sel=>$(sel).setAttribute("data-open-val",String($(sel).value)));   // R327: see cmValidate
     BPStore.limits.apply($("#p_chairs"),"chairs",{ keep:$("#p_chairs").value, lim:cmLim }); BPStore.limits.apply($("#p_guests"),"plates",{ keep:$("#p_guests").value, lim:cmLim });
     // R324 (SM-13): the Décor / setup worked out here from the layout is the automatic value - never "set by hand"
     cmOtherAuto=(pr.other==null||pr.other==="")?(objectsCost+(+cfg.layoutBase||0)):null;
@@ -1048,8 +1049,13 @@
     let ok=true;
     CM_CHECKS.forEach(([id,label,kind,lk])=>{ const inp=document.getElementById(id), er=document.getElementById(id+"_err"); if(!inp) return;
       // a non-numeric entry in a number box reads as "" — badInput still flags it
-      const msg=(inp.validity&&inp.validity.badInput)?label+" must be a number.":cmFieldError(inp.value,label,kind,lk,inp), note=msg?"":cmKeptNote(inp,lk);
+      // R327 (QUOTE-07 rule here too): a typed minus or "1e5" the guard refused is said under the box and blocks Save -
+      // "-5" used to save 5. A count box that opened with a number and was emptied (letters typed over it) asks for a number.
+      const rj=(BPStore.validate.rejected&&BPStore.validate.rejected(inp))||"";
+      const emptied=kind==="count"&&String(inp.value).trim()===""&&!(inp.validity&&inp.validity.badInput)&&String(inp.getAttribute("data-open-val")||"")!=="";
+      const msg=rj?rj:(inp.validity&&inp.validity.badInput)?label+" must be a number.":emptied?"Enter the number of "+label.toLowerCase()+" (0 if none).":cmFieldError(inp.value,label,kind,lk,inp), note=msg?"":cmKeptNote(inp,lk);
       if(er){ er.textContent=msg||note; er.hidden=!(msg||note); er.classList.toggle("cm-fkept",!msg&&!!note); }
+      if(rj&&er&&inp.__negHint) inp.__negHint.hidden=true;   // said once, under the box
       if(msg){ ok=false; inp.setAttribute("aria-invalid","true"); } else inp.removeAttribute("aria-invalid"); });
     // R324 (SM-12): a pasted negative discount the guard cleared is refused, not saved as "no discount"
     { const rj=window.HelmDiscount&&HelmDiscount.rejectedError?HelmDiscount.rejectedError([$("#p_discount"),$("#p_discountPct")]):""; if(rj){ ok=false; const er=$("#p_discount_err"); if(er){ er.textContent=rj; er.hidden=false; er.classList.remove("cm-fkept"); } } }
@@ -1108,6 +1114,21 @@
       `<div class="r" style="font-style:italic;color:var(--ink-3);font-size:12px;justify-content:flex-end"><span data-money>${!valid||(curTax&&curTax.country!=="IN")?"":esc(BPStore.amountInWords(t.total))}</span></div>`+
       (changes?`<div class="msg warn cm-total-change" role="status">Total changes from ${esc(inr(saved))} to ${esc(inr(t.total))}.</div>`:"");
   }
+  // R327 (QUOTE-01): a check that fails puts its message UNDER that field (scrolled into view, field marked red), not in the
+  // box at the bottom of the pop-up (off-screen on a phone). #cm_err is kept for server errors and the "total changed" note.
+  function cmFieldErr(sel,msg){ const inp=$(sel); if(!inp) return; let er=document.getElementById(inp.id+"_err");
+    if(!er){ er=document.createElement("small"); er.className="cm-ferr"; er.id=inp.id+"_err"; er.setAttribute("role","alert"); (inp.closest(".fld")||inp.parentNode).appendChild(er);
+      const d=(inp.getAttribute("aria-describedby")||"").split(/\s+/).filter(Boolean); if(!d.includes(er.id)){ d.push(er.id); inp.setAttribute("aria-describedby",d.join(" ")); } }
+    er.textContent=msg; er.hidden=false; er.classList.remove("cm-fkept"); er.setAttribute("data-r327","1"); inp.setAttribute("aria-invalid","true");
+    const ce=$("#cm_err"); if(ce){ ce.hidden=true; ce.textContent=""; }
+    try{ inp.scrollIntoView({block:"center"}); }catch(_){ }
+    try{ inp.focus({preventScroll:true}); }catch(_){ inp.focus(); }
+    if(!inp.__r327clr){ inp.__r327clr=true; const clr=()=>{ const e2=document.getElementById(inp.id+"_err"); if(e2&&e2.getAttribute("data-r327")==="1"){ e2.hidden=true; e2.textContent=""; e2.removeAttribute("data-r327"); inp.removeAttribute("aria-invalid"); }
+        if(CM_CHECKS.some(c=>c[0]===inp.id)) cmValidate(); };
+      inp.addEventListener("input",clr); inp.addEventListener("change",clr); } }
+  function cmClearFieldErrs(){ document.querySelectorAll('#confirmModal [data-r327="1"]').forEach(e=>{ e.hidden=true; e.textContent=""; e.removeAttribute("data-r327");
+      const inp=document.getElementById(e.id.replace(/_err$/,"")); if(inp) inp.removeAttribute("aria-invalid"); }); }
+  function cmShowErr(msg){ const er=$("#cm_err"); if(!er) return; er.textContent=msg; er.hidden=false; try{ er.scrollIntoView({block:"center"}); }catch(_){ } }
   async function savePricing(confirmIt){
     const btn = confirmIt?$("#cm_confirm"):$("#cm_savePricing");
     const other = confirmIt?$("#cm_savePricing"):$("#cm_confirm");
@@ -1115,42 +1136,42 @@
     // R324 (SM-05): the boxes are read again first (a number changed by the click that left its box), and a total other than the
     // one on screen is never saved - the new one is shown and the person presses Save again
     { const shown=cmShownTotal; recalc();
-      if(!cmValidate()){ const bad=document.querySelector('#confirmModal [aria-invalid="true"]'); if(bad) bad.focus(); return; }
+      if(!cmValidate()){ const bad=document.querySelector('#confirmModal [aria-invalid="true"]'); if(bad){ try{ bad.scrollIntoView({block:"center"}); }catch(_){ } bad.focus(); } return; }
       // a discount problem is said as itself (it is why no total is on screen), never as "the total changed"
-      { const p0=gatherPricing(), t0=calcPricing(p0), pb=cmDiscountProblem(p0, t0); if(pb){ (pb.field==="coupon"?$("#p_coupon"):$("#p_discount")).focus(); return; } }
+      { const p0=gatherPricing(), t0=calcPricing(p0), pb=cmDiscountProblem(p0, t0); if(pb){ const f=(pb.field==="coupon"?$("#p_coupon"):$("#p_discount")); try{ f.scrollIntoView({block:"center"}); }catch(_){ } f.focus(); return; } }
       const tn=calcPricing(gatherPricing()).total;
-      if(shown==null || Math.abs(tn-shown)>0.5){ const er=$("#cm_err"); if(er){ er.textContent="The total changed to "+inr(tn)+" — check it, then save again."; er.hidden=false; } return; } }
-    { const p0=gatherPricing(), t0=calcPricing(p0), pb=cmDiscountProblem(p0, t0); if(pb){ recalc(); (pb.field==="coupon"?$("#p_coupon"):$("#p_discount")).focus(); return; } }
+      if(shown==null || Math.abs(tn-shown)>0.5){ cmShowErr("The total changed to "+inr(tn)+" — check it, then save again."); return; } }
+    { const p0=gatherPricing(), t0=calcPricing(p0), pb=cmDiscountProblem(p0, t0); if(pb){ recalc(); const f=(pb.field==="coupon"?$("#p_coupon"):$("#p_discount")); try{ f.scrollIntoView({block:"center"}); }catch(_){ } f.focus(); return; } }
     // validate the raw inputs (no negative money, fractional counts, bad %, bad email) before saving
-    const V=BPStore.validate, errEl=$("#cm_err");
+    const V=BPStore.validate, errEl=$("#cm_err"); cmClearFieldErrs();
     const checks=[["#p_chairs",v=>V.count(v,{field:"Chairs"})],["#p_guests",v=>V.count(v,{field:"Guests / plates"})],
       ["#p_camount",v=>V.money(v,{field:"Catering charge"})],["#p_discount",v=>V.money(v,{field:"Discount"})],["#p_discountPct",v=>V.pct(v,{field:"Discount %"})]];
-    for(const [sel,fn] of checks){ const raw=$(sel).value; if(raw==="") continue; const r=fn(raw); if(!r.ok){ errEl.textContent=r.error; errEl.hidden=false; $(sel).focus(); return; } }
-    if($("#c_email").value.trim()){ const r=V.email($("#c_email").value); if(!r.ok){ errEl.textContent=r.error; errEl.hidden=false; $("#c_email").focus(); return; } }
+    for(const [sel,fn] of checks){ const rj=V.rejected?V.rejected(sel):""; if(rj){ cmFieldErr(sel, rj); return; } const raw=$(sel).value; if(raw==="") continue; const r=fn(raw); if(!r.ok){ cmFieldErr(sel, r.error); return; } }
+    if($("#c_email").value.trim()){ const r=V.email($("#c_email").value); if(!r.ok){ cmFieldErr("#c_email", r.error); return; } }
     // flow-validation (owner): event date can't be in the past (studio day) unless it is the date already saved
     { const de=$("#c_date"), dv=de.value, sv=String((((detailCache[cmId]||{}).client)||{}).eventDate||((detailCache[cmId]||{}).eventDate)||"").slice(0,10);
       const today=new Intl.DateTimeFormat("en-CA",{timeZone:(((window.BPStore&&BPStore.studioTax&&BPStore.studioTax())||{}).country==="AE"?"Asia/Dubai":"Asia/Kolkata"),year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-      if((dv && dv<today && dv!==sv) || (!dv && de.getAttribute("data-date-rejected")==="past")){ errEl.textContent="Event date can't be in the past."; errEl.hidden=false; de.setAttribute("aria-invalid","true"); de.focus(); return; }
+      if((dv && dv<today && dv!==sv) || (!dv && de.getAttribute("data-date-rejected")==="past")){ cmFieldErr("#c_date", "Event date can't be in the past."); return; }
       de.removeAttribute("aria-invalid"); }
     // R246 (Q-16): the last day needs the first day, can't be before it, and an event is at most 60 days long
     if(!$("#endFld").hidden){ const ee=$("#c_endDate"), ev=ee.value, dv=$("#c_date").value;
       const span=(ev&&dv)?Math.round((Date.parse(ev+"T00:00:00Z")-Date.parse(dv+"T00:00:00Z"))/86400000):0;
       const bad=!ev?"":!dv?"Pick the event date first (the last day comes after it).":span<0?"The last day can't be before the event date.":span>60?"An event can run at most 60 days.":"";
-      if(bad){ errEl.textContent=bad; errEl.hidden=false; ee.setAttribute("aria-invalid","true"); ee.focus(); return; }
+      if(bad){ cmFieldErr(bad.indexOf("Pick the event date")===0?"#c_date":"#c_endDate", bad); return; }
       ee.removeAttribute("aria-invalid"); }
     // Don't save a blank quote (QA): a deliberate save needs at least the client name.
-    if(!$("#c_name").value.trim()){ errEl.textContent="Enter the client name before saving the quote."; errEl.hidden=false; $("#c_name").focus(); return; }
+    if(!$("#c_name").value.trim()){ cmFieldErr("#c_name", "Enter the client name before saving the quote."); return; }
     // Confirming LOCKS a priced snapshot for the client — require client name + a valid
     // phone first (not required for a plain pricing save/draft, so drafts aren't blocked).
     if(confirmIt){
       const nm=$("#c_name").value.trim(), ph=$("#c_phone").value.trim();
-      if(!nm){ errEl.textContent="Client name is required to confirm & lock the quote."; errEl.hidden=false; $("#c_name").focus(); return; }
-      if(!ph){ errEl.textContent="Client phone is required to confirm & lock the quote."; errEl.hidden=false; $("#c_phone").focus(); return; }
-      const pv=V.phone(ph); if(!pv.ok){ errEl.textContent=pv.error; errEl.hidden=false; $("#c_phone").focus(); return; }
+      if(!nm){ cmFieldErr("#c_name", "Client name is required to confirm & lock the quote."); return; }
+      if(!ph){ cmFieldErr("#c_phone", "Client phone is required to confirm & lock the quote."); return; }
+      const pv=V.phone(ph); if(!pv.ok){ cmFieldErr("#c_phone", pv.error); return; }
     }
     // UAE audit: a client TRN, when given, must be 15 digits (it prints on the tax invoice)
     if(!$("#trnFld").hidden && window.HelmCountry){ const tv=HelmCountry.validateTaxId("AE",$("#c_trn").value);
-      if(!tv.ok){ errEl.textContent=tv.error; errEl.hidden=false; $("#c_trn").focus(); return; } }
+      if(!tv.ok){ cmFieldErr("#c_trn", tv.error); return; } }
     errEl.hidden=true;
     if(cmSaving) return;
     // one save at a time: lock both buttons BEFORE any prompt (duplicate / "Confirm & lock?"), so a
@@ -1195,7 +1216,7 @@
       Object.keys(pricing).forEach((k) => { if (!(k in keep)) delete pricing[k]; }); Object.assign(pricing, keep); }
     // R305: the stored total is worked out from the object that is stored; never lock a total other than the one shown
     { const ft=calcPricing(pricing); if(Math.abs(ft.total-t.total)>0.5){ unlock(); btn.removeAttribute("aria-busy");
-        errEl.textContent="The total changed while saving, so nothing was saved. Close this window, open it again and check the total."; errEl.hidden=false; return; } }
+        cmShowErr("The total changed while saving, so nothing was saved. Close this window, open it again and check the total."); return; } }
     // B6 — optimistic lock: the updated_at captured when this modal loaded. If another
     // user/tab changed the quote since, updateMeta throws {code:"CONFLICT"} instead of
     // silently overwriting their edit.
@@ -1229,7 +1250,7 @@
       el.textContent = (e&&e.code==="CONFLICT")
         ? "This quote was changed in another tab or by another user since you opened it. Reload to see the latest, then re-apply your changes."
         : BPUI.friendlyError(e,{action:confirmIt?"confirm the quote":"save the pricing"});
-      el.hidden=false; }
+      el.hidden=false; try{ el.scrollIntoView({block:"center"}); }catch(_){ } }
     finally{ cmSaving=false; btn.disabled=false; other.disabled=false; btn.removeAttribute("aria-busy"); cmValidate(); }
   }
 

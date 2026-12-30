@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=154"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=156"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -596,9 +596,19 @@ window.HelmUrl = HelmUrl;
   }
   // the server's refusal (hook 403 / guard trigger) -> the same friendly error
   function isReservedRefusal(err) { return /reserved for the helm team/i.test(String((err && (err.message || err.msg || err.error_description)) || "")); }
+  // R326 (MAIL_INPUTS-02): the sign-in server keeps at most 72 bytes of a password (bcrypt) and refuses a longer one with a
+  // vague validation_failed - the page says it in plain words first. Bytes, not characters: an accented letter is 2+ bytes.
+  const PW_MAX_BYTES = 72;
+  const PW_TOO_LONG = "Use 72 characters or fewer.";
+  function passwordBytes(pw) {
+    pw = String(pw || "");
+    try { if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(pw).length; } catch (e) {}
+    return unescape(encodeURIComponent(pw)).length;
+  }
   function passwordProblem(pw) {
     pw = String(pw || "");
     if (pw.length < PW_MIN) return "Too short. Use " + PW_MIN + " or more characters.";
+    if (passwordBytes(pw) > PW_MAX_BYTES) return PW_TOO_LONG;
     const miss = passwordChecks(pw).filter((c) => !c.ok && c.id !== "len");
     if (miss.length) {
       const names = { lower: "a lowercase letter", upper: "an uppercase letter", digit: "a number", symbol: "a symbol" };
@@ -724,6 +734,8 @@ window.HelmUrl = HelmUrl;
       case "request_timeout": msg = "The server took too long — please try again."; break;
       case "conflict": msg = "That clashed with another request — please try again in a moment."; break;
       case "validation_failed": case "bad_json":
+        // R326 (MAIL_INPUTS-02): a password over 72 bytes comes back as validation_failed - name it
+        if ((ctx === "password" || ctx === "signup") && (error.pwTooLong || /72|too long|exceed|password.*length|length.*password/i.test(String(error.message || error.msg || "")))) { msg = PW_TOO_LONG; field = "pw"; break; }
         msg = ctx === "signup" ? "Some details weren't accepted — check your e-mail address and password and try again." : "Some details weren't accepted — check them and try again."; break;
       case "reauthentication_needed": case "reauthentication_not_valid": msg = "Please confirm your current password first."; out = "reauth_required"; break;
       case "session_expired": case "session_not_found": case "no_authorization": case "bad_jwt": case "refresh_token_not_found": case "refresh_token_already_used":
@@ -850,7 +862,22 @@ window.HelmUrl = HelmUrl;
         box.appendChild(li);
       });
     }
-    input.addEventListener("input", render);
+    // R326 (MAIL_INPUTS-02): over 72 bytes (or a pasted password the 72-character box had to cut) -> a plain red line
+    let cutPaste = false;
+    input.addEventListener("paste", (e) => {
+      try { const t = (e.clipboardData || global.clipboardData).getData("text") || ""; const ml = input.maxLength > 0 ? input.maxLength : 0;
+        const room = ml ? ml - (input.value.length - ((input.selectionEnd || 0) - (input.selectionStart || 0))) : Infinity;
+        cutPaste = t.length > room || passwordBytes(t) > PW_MAX_BYTES; } catch (x) { cutPaste = false; }
+    });
+    const renderLong = () => {
+      if (!input.value) cutPaste = false;
+      if (!(cutPaste || passwordBytes(input.value) > PW_MAX_BYTES)) return;
+      const li = document.createElement("li");
+      li.textContent = "\u26a0 " + PW_TOO_LONG + (cutPaste ? " The pasted password was longer, so it was cut - choose a shorter one." : "");
+      li.style.color = "#b91c1c"; li.style.fontWeight = "600"; li.setAttribute("data-too-long", "1");
+      box.appendChild(li);
+    };
+    input.addEventListener("input", () => { render(); renderLong(); });
     render();
     // R101: opts.confirm = the "Confirm password" input -> a live "Passwords don't match" line under it
     const cf = opts && opts.confirm;
@@ -2069,7 +2096,7 @@ window.HelmUrl = HelmUrl;
     loadAuthUi();
   }
   // Account menu / two-step banner live in auth-ui.js (loaded on signed-in staff pages only).
-  const AUTH_UI_VERSION = "77";
+  const AUTH_UI_VERSION = "78";
   let authUiLoading = null;
   function loadAuthUi() {
     if (authUiLoading || typeof document === "undefined") return authUiLoading;
@@ -2085,7 +2112,7 @@ window.HelmUrl = HelmUrl;
   // 0061 universal search (top-bar trigger + Cmd/Ctrl+K palette). Studio pages only:
   // never on HQ / public client pages; studio-search.js re-checks the role (no clients).
   // verify-166: PR #166 merged four branches that each shipped a different store-api.js as v=232 (and shell-b as 114) - re-bumped so no browser keeps a stale copy
-  const STUDIO_SEARCH_VERSION = "29";
+  const STUDIO_SEARCH_VERSION = "30";
   // nav trail (breadcrumbs + Recent records). Pages may call HelmTrail.setCurrent before
   // nav-trail.js loads: this stub queues the calls; nav-trail.js replays them after boot.
   const NAV_TRAIL_VERSION = "8";
@@ -2122,7 +2149,7 @@ window.HelmUrl = HelmUrl;
   }
   // 0116 — "Demo N" free-trial strip (days left / read-only + upgrade). trial.js asks
   // my_trial_org() itself and shows nothing for a studio that isn't a start_trial() trial.
-  const TRIAL_BANNER_VERSION = "22";
+  const TRIAL_BANNER_VERSION = "23";
   let trialBannerLoading = false;
   function loadTrialBanner() {
     if (trialBannerLoading || typeof document === "undefined" || global.HelmTrial) return;
@@ -2617,6 +2644,51 @@ window.HelmUrl = HelmUrl;
     })();
     try { return await rolePromise; } finally { rolePromise = null; }
   }
+  /* R326 (CTL-05): after the owner changes someone's access, the next page they opened within a minute still used this tab's
+     access snapshot ("No access" on a page they were just given). A page that starts from a snapshot now re-reads its role's
+     role_access rows ONCE in the background (one small query, only when the snapshot is more than a minute old - a page
+     whose own startup answer just wrote it asks nothing). Same matrix: nothing happens. Changed: the snapshot is replaced, and
+     the page shows the new access - reloaded at once when it has only just opened, otherwise a "reload" note (never a reload
+     under someone's typing). Display only: RLS / has_area on the server still decide every read and write. */
+  // R326 review: only a snapshot older than 60 s is re-checked (a page opened a moment after another one asks nothing)
+  const ACCESS_RECHECK_AFTER = 60000, ACCESS_RELOAD_KEY = "bp_access_reloaded";
+  let accessRechecked = false, accessReloadAt = 0;
+  // the "reloaded for new access" mark: kept in memory, in sessionStorage and (when that fails) localStorage. A reload happens
+  // only when the mark was really stored, so a browser that refuses storage can never be sent into a reload loop
+  function accessReloadGet() {
+    let v = accessReloadAt;
+    try { v = Math.max(v, Number(sessionStorage.getItem(ACCESS_RELOAD_KEY)) || 0); } catch (e) {}
+    try { v = Math.max(v, Number(localStorage.getItem(ACCESS_RELOAD_KEY)) || 0); } catch (e) {}
+    return v;
+  }
+  function accessReloadSet(t) {
+    accessReloadAt = t; const sv = String(t); let ok = false;
+    try { sessionStorage.setItem(ACCESS_RELOAD_KEY, sv); ok = sessionStorage.getItem(ACCESS_RELOAD_KEY) === sv; } catch (e) { ok = false; }
+    if (!ok) { try { localStorage.setItem(ACCESS_RELOAD_KEY, sv); ok = localStorage.getItem(ACCESS_RELOAD_KEY) === sv; } catch (e) { ok = false; } }
+    return ok;
+  }
+  // pure (exported for tests): two access snapshots grant the same thing
+  function accessSame(a, b) {
+    const norm = (m) => { if (!m || typeof m !== "object") return "null"; return JSON.stringify(Object.keys(m).sort().map((k) => [k, !!(m[k] && m[k].view), !!(m[k] && m[k].edit)])); };
+    return !!a && !!b && a.role === b.role && norm(a.map) === norm(b.map);
+  }
+  function accessRecheck(uid, snap) {
+    if (accessRechecked || !supa || !snap || !snap.role || !snap.map) return; accessRechecked = true;
+    Promise.resolve().then(() => supa.from("role_access").select("area,can_view,can_edit").eq("role", snap.role)).then((res) => {
+      if (!res || res.error || !Array.isArray(res.data) || !currentUser || currentUser.id !== uid) return;
+      const fresh = bootAccess(snap.role, res.data);
+      if (!fresh || accessSame(fresh, snap)) return;
+      sessSet("bp_sess_access", uid, fresh);
+      if (accessCache === snap) accessCache = fresh;
+      const recent = accessReloadGet(), at = Date.now();
+      const young = typeof performance !== "undefined" && performance.now && performance.now() < 4000;
+      if (young && !(at - recent < 30000) && accessReloadSet(at)) {
+        try { location.reload(); } catch (e) {}
+        return;
+      }
+      try { if (global.BPUI && global.BPUI.toast) global.BPUI.toast("Your access was changed by the studio. Reload the page to see it.", { type: "info", timeout: 12000 }); } catch (e) {}
+    }, () => {});
+  }
   // Load this user's access matrix (rows for their role). RLS returns only their
   // own role's rows. If the table is absent (phase29 not run) map stays null and
   // callers fall back to the legacy VIEW_SCOPE. Cached until sign-in/out/role change.
@@ -2627,7 +2699,9 @@ window.HelmUrl = HelmUrl;
     // a snapshot is used only for the role this page resolved (never mixes two roles)
     if (csnap && csnap.val && csnap.fresh && csnap.val.role && (!roleCache || csnap.val.role === roleCache)) {   // rbac-1030: fresh only
       roleCache = csnap.val.role;   // role and matrix of this page always come from the same snapshot
-      accessCache = csnap.val; return accessCache;
+      accessCache = csnap.val;
+      if (csnap.age > ACCESS_RECHECK_AFTER) accessRecheck(currentUser.id, csnap.val);   // R326 (CTL-05)
+      return accessCache;
     }
     if (accessPromise) return accessPromise;              // dedupe the parallel canView fan-out
     accessPromise = (async () => {
@@ -2740,7 +2814,7 @@ window.HelmUrl = HelmUrl;
     operatorToHq: () => operatorToHq(),
     role: getRole,
     // R217 (0389): the pure parts of the one-request startup read (unit tests); used() = this page took its startup answers from it
-    _bootstrap: { needed: (uid, store) => bootNeeded(uid, store), parse: bootParse, access: bootAccess, used: () => !!bootAns },
+    _bootstrap: { needed: (uid, store) => bootNeeded(uid, store), parse: bootParse, access: bootAccess, accessSame: accessSame, used: () => !!bootAns },
     // Synchronous, cache-only role (null if not loaded yet / unknown). Never fetches.
     cachedRole: () => roleCache || (currentUser ? sessGet("bp_sess_role", currentUser.id) : null),
     // Route an error through the session-expiry check. Resolves true if a redirect started.
@@ -3091,7 +3165,7 @@ window.HelmUrl = HelmUrl;
     },
     // ---- self-service password reset / change -----------------------------------
     genericMessages: { signIn: GENERIC_SIGNIN, sent: GENERIC_SENT, resend: GENERIC_RESEND },
-    passwordRule: { min: PW_MIN, symbols: PW_SYMBOLS, hint: PW_HINT, problem: passwordProblem, checks: passwordChecks, attachChecklist: attachPasswordChecklist, guessable: passwordGuessable, guessReasons: passwordGuessReasons, pwnedMessage: PW_PWNED_MSG, mismatchMessage: PW_MISMATCH, strengthLabels: ["", "Weak", "Weak", "Fair", "Strong"], rulesAttr: PW_RULES_ATTR },
+    passwordRule: { min: PW_MIN, maxBytes: PW_MAX_BYTES, tooLong: PW_TOO_LONG, bytes: passwordBytes, symbols: PW_SYMBOLS, hint: PW_HINT, problem: passwordProblem, checks: passwordChecks, attachChecklist: attachPasswordChecklist, guessable: passwordGuessable, guessReasons: passwordGuessReasons, pwnedMessage: PW_PWNED_MSG, mismatchMessage: PW_MISMATCH, strengthLabels: ["", "Weak", "Weak", "Fair", "Strong"], rulesAttr: PW_RULES_ATTR },
     // r29: Supabase Auth error -> { code, message, field, ref } (pure; exported for tests and other pages)
     authErrorInfo: authErrorInfo,
     // R203: pure helpers (unit-tested): auth e-mail call -> its time-out; error -> "timeout" | "gateway" | null
@@ -4491,6 +4565,18 @@ window.HelmUrl = HelmUrl;
       return (data || []).map((q) => ({ id: q.id, code: q.code, status: q.status, approvalStatus: q.approval_status || "none", updatedAt: q.updated_at || null }));
     },
     get: (id) => qt().get(id),
+    // R326 (REALTIME-05): has someone changed this event's details since the page read them? One tiny read (updated_at +
+    // the details counter meta_rev) - the SAME lock token updateMeta uses, so true means the page's next save of the
+    // details would be refused as "changed elsewhere". -> true / false, null = can't tell (offline, not on Supabase).
+    async detailsChanged(id, expectedUpdatedAt) {
+      if (mode !== "supabase" || !supa || !id || !expectedUpdatedAt) return null;
+      const rev = metaRevFor(id, expectedUpdatedAt);
+      try {
+        const { data, error } = await supa.from("quotes").select(rev != null ? "updated_at,meta_rev" : "updated_at").eq("id", id).maybeSingle();
+        if (error || !data) return null;
+        return rev != null ? String(data.meta_rev) !== String(rev) : !sameStamp(data.updated_at, expectedUpdatedAt);
+      } catch (e) { return null; }
+    },
     getVersion: (id, no) => qt().getVersion(id, no),
     versions: (id) => qt().versions(id),
     // 0077: live version lists. cb(kind) whenever a floor-plan version ("layout") or a quotation
@@ -4616,6 +4702,8 @@ window.HelmUrl = HelmUrl;
     changedSince: (id, stamp) => (mode === "supabase" ? sbq.changedSince(id, stamp) : Promise.resolve(false)),
     revMoved: (id, from, to) => (mode === "supabase" ? sbq.revMoved(id, from, to) : null),
     updateMeta: async (id, patch, expectedUpdatedAt) => qt().updateMeta(id, await autoTitlePatch(id, patch), expectedUpdatedAt),
+    // R327 (QUOTE-02): re-issue the code from the event date (was only on sbq, so every draft pricing save showed a false error)
+    rebrandCode: async (id) => { const q = qt(); return q && typeof q.rebrandCode === "function" ? q.rebrandCode(id) : null; },
     // 0197: record how an over-capacity quote was resolved (venue / reduce / extend / proceed + note);
     // null clears it. Returns the stored decision. The server checks the shape and the studio.
     async setCapacityDecision(id, decision) {
@@ -11513,7 +11601,7 @@ window.HelmUrl = HelmUrl;
     ".bpb-btn:hover{border-color:var(--accent,#047857);background:var(--accent-soft,#e3f4ed)}",
     ".bpb-btn[aria-expanded=true]{border-color:var(--accent,#047857);background:var(--accent-soft,#e3f4ed);color:var(--accent,#047857)}",
     ".bpb-btn svg{width:17px;height:17px}",
-    ".bpb-dot{position:absolute;top:-6px;right:-7px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#e5484d;color:#fff;font:700 10px/17px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--panel,#fff)}",
+    ".bpb-dot{position:absolute;top:-6px;right:-7px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#c9373c;color:#fff;font:700 10px/17px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--panel,#fff)}",
     ".bpb-dot[hidden]{display:none}",
     ".bpb-root{--bpb-bg:var(--panel,#fff);--bpb-bg2:var(--panel-2,#faf8f5);--bpb-ink:var(--ink,#1b1930);--bpb-ink2:var(--ink-2,#4b475f);--bpb-ink3:var(--ink-3,#6b6577);",
     "--bpb-line:var(--line,#e8e3db);--bpb-acc:var(--accent,#047857);--bpb-acc-t:var(--hb-acc-text,var(--accent,#047857));--bpb-unread:#f0f9f5;",
@@ -11921,7 +12009,9 @@ window.HelmUrl = HelmUrl;
         // while the panel is open the heading keeps the count it opened with (opening marks rows seen -> setDot(0))
         if (!isOpen || total > badgeTotal) badgeTotal = Math.max(0, total); if (isOpen) paintCount();
         if (total > 0) { dot.hidden = false; dot.textContent = total > 9 ? "9+" : total; } else dot.hidden = true;
-        btn.setAttribute("aria-label", total > 0 ? `Notifications, ${total} unread` : "Notifications"); btn.title = total > 0 ? `${total} unread notification${total === 1 ? "" : "s"}` : "Notifications";
+        // R326 a11y: the name starts with the badge text (label in name); one unread = "notification" (singular)
+        btn.setAttribute("aria-label", total > 0 ? (total > 9 ? `9+ unread notifications (${total})` : `${total} unread notification${total === 1 ? "" : "s"}`) : "Notifications");
+        btn.title = total > 0 ? `${total} unread notification${total === 1 ? "" : "s"}` : "Notifications";
         // r52: one count for every badge on the page - the dashboard "N unread" follows the bell (it used to keep its own,
         // older number from my_pending, which never dropped when a row was read) and the chat badges re-check at once
         bellPublish({ server: Math.max(0, serverUnread || 0), chat: chatN, total: Math.max(0, total) }); };
@@ -12170,6 +12260,7 @@ window.HelmUrl = HelmUrl;
       // refreshes on every message, so the safety poll there runs every 90 s, elsewhere every 30 s; never
       // while the tab is hidden, and a tab coming back after its interval catches up once.
       const pollMs = () => (pageKey() === "chat" && csub ? 90000 : 30000);
+      const BELL_TICK_MS = 5000;
       /* R163: one Helm tab polls for all. Hidden tabs never poll (as before); a visible tab that is NOT focused skips
          its poll while another tab of the same person polled less than a poll ago (each tab writes a timestamp in
          localStorage). The focused tab always polls, and a tab that gets focus catches up at once. */
@@ -12181,7 +12272,13 @@ window.HelmUrl = HelmUrl;
           const v = JSON.parse(localStorage.getItem(bellKey()) || "null");
           return !!(v && v.tab !== bellTab && Date.now() - Number(v.t || 0) < ms); } catch (e) { return false; }
       }
-      const timer = setInterval(() => { if (kicked && !document.hidden && !isOpen && Date.now() >= feedBackoffUntil && Date.now() - lastRf >= pollMs() - 1000 && !otherTabPolled(pollMs() - 2000)) refresh(); }, 30000);
+      /* R326 (REALTIME-04): the clock ticks every 5 s (no read on a tick) and polls once a poll has passed since the LAST
+         refresh. It used to tick every 30 s from page load, so the first-load refresh (~2 s in) made the 30 s tick skip and a
+         new notice took ~60 s to show. */
+      let pollBusy = false;   // R326: a slow poll is never queued again by the next ticks
+      const timer = setInterval(() => { if (pollBusy) return;
+        if (kicked && !document.hidden && !isOpen && Date.now() >= feedBackoffUntil && Date.now() - lastRf >= pollMs() - 1000 && !otherTabPolled(pollMs() - 2000)) {
+          pollBusy = true; Promise.resolve().then(refresh).catch(() => {}).then(() => { pollBusy = false; }); } }, BELL_TICK_MS);
       const onVis = () => { if (kicked && !document.hidden && !isOpen && Date.now() >= feedBackoffUntil && Date.now() - lastRf >= pollMs()) liveRefresh(); };
       document.addEventListener("visibilitychange", onVis); window.addEventListener("focus", onVis);
       btn.addEventListener("click", kick);
@@ -12262,6 +12359,29 @@ window.HelmUrl = HelmUrl;
       if (error) throw error; return data || null;
     },
   };
+  /* R326 (REALTIME-02 / -03): ONE "keep this page's figures fresh" clock for pages that do not load task-status.js (same rules
+     as HelmTaskStatus.refresher, plus window focus): fn runs every `every` ms (default 60 s) while the tab is visible, and at
+     once when the person comes back (tab shown again / window focused, at most every 10 s; Back-Forward restore always),
+     never while the tab is hidden, never twice at once, and never while opts.busy() says they are in the middle of something
+     (a dialog, a half-typed amount). A failed run (throws / answers false) waits 2x, 4x ... (max 8 min). fn only READS. */
+  function pageRefresher(fn, every, opts) {
+    every = Math.max(5000, Number(every) || 60000); opts = opts || {};
+    const doc = global.document, win = global;
+    let last = Date.now(), running = false, stopped = false, wait = every, fails = 0;
+    const busyNow = () => { try { return !!(opts.busy && opts.busy()); } catch (e) { return true; } };
+    function run(force) {
+      if (stopped || running || (doc && doc.hidden && !force) || busyNow()) return;
+      running = true; last = Date.now();
+      Promise.resolve().then(fn).then((r) => r !== false, () => false).then((ok) => {
+        running = false; fails = ok ? 0 : Math.min(fails + 1, 4); wait = fails ? Math.min(480000, every * Math.pow(2, fails)) : every; });
+    }
+    const id = setInterval(() => { if (Date.now() - last >= wait) run(false); }, Math.min(5000, every));
+    const onBack = () => { if (doc && !doc.hidden && Date.now() - last > Math.max(10000, fails ? wait : 0)) run(false); };
+    const onShow = (e) => { if (e && e.persisted) { last = 0; run(false); } };
+    try { if (doc) doc.addEventListener("visibilitychange", onBack); win.addEventListener("focus", onBack); win.addEventListener("pageshow", onShow); } catch (e) {}
+    return { now() { run(true); }, last: () => last, wait: () => wait,
+      stop() { stopped = true; clearInterval(id); try { if (doc) doc.removeEventListener("visibilitychange", onBack); win.removeEventListener("focus", onBack); win.removeEventListener("pageshow", onShow); } catch (e) {} } };
+  }
   // 0108 dashboard_money: exact booked / collected (payment ledger) / outstanding / overdue / pipeline
   // for the dashboard. null when not on Supabase or 0108 isn't installed (the dashboard falls back
   // to its own client-side sums); not-authorized also gives null so the card simply hides money.
@@ -13729,6 +13849,7 @@ window.HelmUrl = HelmUrl;
     moneyHeader, // R197 (0376)
     moneyCash, // R198 (0377)
     moneyOnce, // R249 (0431): want(quote, parts) - the money parts a page will show go out in one call
+    refresher: pageRefresher,   // R326: refresher(fn, ms, { busy }) - re-read on a poll while visible + on return / focus
     emailPrefs,      // R284 (0464)
     signinNotice,    // R205 (0383)
     eveReminders,    // R280 (0460)
@@ -14788,6 +14909,7 @@ window.HelmUrl = HelmUrl;
     ".bpui-dialog textarea{min-height:96px;resize:vertical}",
     ".bpui-dialog [aria-invalid=true]{border-color:var(--bpui-danger);box-shadow:0 0 0 1px var(--bpui-danger)}",
     ".bpui-dialog .bpui-field-err{color:var(--bpui-danger);font-size:13px;font-weight:600;margin:6px 0 0}",
+    ".bpui-dialog .bpui-count{font-size:12px;color:var(--bpui-ink-2);margin:4px 0 0;text-align:right}",
     "html[data-theme=dark] .bpui-dialog .bpui-field-err{color:#ff9ea3}",
     ".bpui-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}",
     ".bpui-btn{min-height:40px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--bpui-line);background:var(--bpui-bg);color:var(--bpui-ink);",
@@ -14854,7 +14976,7 @@ window.HelmUrl = HelmUrl;
     /* paged lists: loading row / Load more / end of list (BPUI.pager) */
     ".bpui-pager{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px 4px;color:var(--bpui-ink-2);font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center}",
     ".bpui-pager[hidden]{display:none}",
-    ".bpui-pager .bpui-pager-end{font-size:12px;opacity:.8}",
+    ".bpui-pager .bpui-pager-end{font-size:12px;color:#5f6f69}",
     ".bpui-pager .bpui-pager-err{color:var(--bpui-ink)}",
     "[aria-busy=true].bpui-busy{cursor:progress}",
     "@media (prefers-reduced-motion:no-preference){",
@@ -14998,7 +15120,7 @@ window.HelmUrl = HelmUrl;
     if (e && e.hint === "money_frozen" && e.message && !TECHNICAL.test(e.message)) return pre + endDot(clip(String(e.message), 240));
     // R257: the event-day lock is gone (0442); a database without it still refuses plan changes on the event day
     if (e && /plan_locked:/.test(String(e.message || ""))) return pre + "The database still refuses changes on the event day (needs database update 0442). An admin or event manager can press Unlock on Tasks & Crew.";
-    if (e && (e.hint === "event_closed" || /^r442_/.test(String(e.hint || ""))) && e.message) return pre + endDot(clip(String(e.message), 240));
+    if (e && (e.hint === "event_closed" || e.hint === "refund_over_paid" || e.hint === "not_confirmed" || /^r442_/.test(String(e.hint || ""))) && e.message) return pre + endDot(clip(String(e.message), 240));   // R327 (QUOTE-10): the server's own plain words
     // 0159: a directly created studio is read-only until its plan is paid (or it switches to the trial)
     if (e && e.hint === "payment_pending") return pre + "Choose a plan and complete payment to start using Helm — or start a free trial instead.";
     // r35 (0285): payment details / sensitive settings need a fresh two-step code (or two-step set up / a flag cleared)
@@ -15045,6 +15167,8 @@ window.HelmUrl = HelmUrl;
     if (c === "23505") return pre + "That already exists — use a different value.";
     if (c === "23503") return pre + "It’s linked to other records, so it can’t be changed or removed.";
     if (c === "23502") return pre + "A required field is missing.";
+    // R327 MONEY-06: a named money guard (hint set, e.g. refund_over_paid) raises a sentence written for people
+    if (c === "23514" && e && e.hint && m && /^[A-Z][^]*[.!?]$/.test(m) && !TECHNICAL.test(m)) return pre + clip(m, 300);
     if (c === "23514" || c === "22P02" || c === "22003" || c === "22007" || c === "22008") return pre + "Some values are invalid — check them and try again.";
     if (c === "40001" || c === "40P01" || st === 409) return pre + "Someone else changed this at the same time — reload and try again.";
     if (c === "57014" || st === 504 || st === 408) return pre + "The server took too long — try again.";
@@ -15224,7 +15348,7 @@ window.HelmUrl = HelmUrl;
     if (!text || text.length < 3) return null;
     if (text.length > 300) text = text.slice(0, 297).replace(/\s+\S*$/, "") + "…";
     var shared = /\s(msg|alert)\s/.test(cls) && /\s(err|ok|warn|info)\s/.test(cls) || /\serrbar\s/.test(cls);
-    if (/\s(ferr|fmsg|fhint|cm-ferr|lerr|cc-row-errs)\s/.test(cls)) return null;   // field-level messages stay next to the field
+    if (/\s(ferr|fmsg|fhint|cm-ferr|lerr|cc-row-errs|bpui-ferr)\s/.test(cls)) return null;   // field-level messages stay next to the field
     if (!shared) { if (!info.alertRole || info.onScreen) return null; }            // other alerts: only when scrolled away
     var type = /\s(err|errbar|error)\s/.test(cls) || (!shared && info.alertRole) ? "err" : /\s(ok|success)\s/.test(cls) ? "ok" : /\swarn\s/.test(cls) ? "warn" : "info";
     return { text: text, type: type, timeout: type === "err" ? 0 : type === "ok" ? 5000 : 7000 };
@@ -15374,6 +15498,7 @@ window.HelmUrl = HelmUrl;
     if (!stack.length) return;
     var top = topEntry(); if (!top) return;
     if (e.key === "Escape" || e.key === "Esc") {
+      if (doc.querySelector(".uip-pop, .hp-pop:not([hidden])")) return;   // R327: Esc in an open list, date picker or phone country list closes only that list, not the pop-up under it
       if (top.el.getAttribute("data-dismissible") === "false") { if (top.own) { e.preventDefault(); e.stopPropagation(); } return; }
       if (top.onEscape) { e.preventDefault(); e.stopPropagation(); top.onEscape(); return; }
       var c = top.el.querySelector("[data-close]");
@@ -15465,7 +15590,14 @@ window.HelmUrl = HelmUrl;
           if (o.maxLength) input.setAttribute("maxlength", o.maxLength);
           input.value = o.value == null ? "" : String(o.value);
           errEl = h("p", { id: id + "-e", class: "bpui-field-err", hidden: true });
-          form.appendChild(input); form.appendChild(errEl);
+          form.appendChild(input);
+          // R327 (TEAM-07): a limited box shows how much room is left, so what is typed is what is saved
+          if (o.maxLength && !o.options) {
+            var cnt = h("p", { class: "bpui-count", "aria-live": "polite" });
+            var paintCnt = function () { cnt.textContent = String(input.value.length) + " / " + o.maxLength; };
+            input.addEventListener("input", paintCnt); paintCnt(); form.appendChild(cnt);
+          }
+          form.appendChild(errEl);
         }
         var actions = h("div", { class: "bpui-actions" });
         var cancelBtn = null;
@@ -15576,9 +15708,15 @@ window.HelmUrl = HelmUrl;
     var label = null;
     if (el) { if (busy) busy.add(el); el.setAttribute("aria-busy", "true"); el.classList.add("bpui-busy"); }
     targets.forEach(function (t) { t.disabled = true; });
-    if (o.busyLabel && el && el.tagName === "BUTTON") { label = el.textContent; el.textContent = o.busyLabel; }
+    // R327 (QUOTE-04): the busy button keeps its width, so a shorter "Saving…" never slides the next button under the
+    // pointer (a double click on Save then landed on "Download quote PDF")
+    var minW = null;
+    if (o.busyLabel && el && el.tagName === "BUTTON") {
+      if (el.style) { minW = el.style.minWidth || ""; var w = el.offsetWidth; if (w > 0) el.style.minWidth = w + "px"; }
+      label = el.textContent; el.textContent = o.busyLabel;
+    }
     var restore = function () {
-      if (el) { if (busy) busy.delete(el); el.removeAttribute("aria-busy"); el.classList.remove("bpui-busy"); if (label != null) el.textContent = label; }
+      if (el) { if (busy) busy.delete(el); el.removeAttribute("aria-busy"); el.classList.remove("bpui-busy"); if (label != null) el.textContent = label; if (minW != null && el.style) el.style.minWidth = minW; }
       targets.forEach(function (t) { t.disabled = false; });
     };
     var back = focusBack(el), p;
@@ -15721,7 +15859,8 @@ window.HelmUrl = HelmUrl;
   function trackDirty(root) {
     var dirty = false;
     var t = {
-      mark: function () { dirty = true; },
+      // R327: typing in a picker's own search (the phone country list, .hp-pop) is not a change to the form
+      mark: function (e) { var g = e && e.target; if (g && g.closest && g.closest(".hp-pop,[data-dirty-ignore]")) return; dirty = true; },
       clean: function () { dirty = false; },
       isDirty: function () { return dirty; },
       dispose: function () {
@@ -16032,6 +16171,8 @@ window.HelmUrl = HelmUrl;
   }
   // L13: a form-level error ("Contact name is required.") goes away as soon as a field in the dialog is changed;
   // the cap message (data-cap) stays - it is not about a field. Bound once per dialog.
+  // R327 (QUOTE-09 / MONEY-10 / LEADS): ONE shared fieldError, see below (before global.BPUI).
+
   function clearErrOnEdit(box, errEl) {
     if (!box || !errEl || box.__bpuiErrClear) return;
     box.__bpuiErrClear = true;
@@ -16041,7 +16182,6 @@ window.HelmUrl = HelmUrl;
     };
     box.addEventListener("input", clear, true); box.addEventListener("change", clear, true);
   }
-
   // r22 (live QA): a native date box shows the date in the BROWSER's order (mm/dd/yyyy on an en-US browser), not the
   // studio's. dateHint(input) adds a small line under it that spells the picked day in the studio's format
   // ("Thu, 29 Oct 2026"; a US studio "Thu, Oct 29, 2026"), so the date can never be read the wrong way round.
@@ -16076,8 +16216,68 @@ window.HelmUrl = HelmUrl;
     return hint;
   }
 
+  // R327 (QUOTE-09 / MONEY-10 / LEADS-02): the ONE shared field message. fieldError(el, msg, o) shows msg right UNDER the
+  // field (theme.css .fv-msg), linked to it (aria-describedby), the field marked red + aria-invalid, scrolled into view and
+  // focused; typing or picking again clears it. fieldError(el, "") clears. el may be a CSS selector.
+  //  - a field bound with HelmValidate (form-validate.js) uses its own message line (el._fv.setError)
+  //  - a phone box (phone-input.js) / calendar date box (ui-pickers.js): the message goes after the whole row; a date box
+  //    whose real input is hidden marks and focuses its calendar button
+  //  - a field inside a closed <details> fold opens the fold first
+  //  - o.after: put the message after this node instead; o.focus === false: mark only, do not move focus
+  //  - class bpui-ferr: a field-level message, never copied into a floating toast (bannerToastSpec)
+  // Text only. Returns the message node (null when cleared / a HelmValidate field).
+  function fieldError(el, msg, o) {
+    o = o || {};
+    if (typeof el === "string") el = document.querySelector(el);
+    if (!el || el.isConnected === false) return null;
+    var p = null;
+    try {
+      var d = el.ownerDocument || document, box = (el.helmPhone && el.helmPhone.wrap) || el;
+      var dw = (el.closest && el.closest(".uip-date-wrap")) || null, face = dw && dw.querySelector ? dw.querySelector(".uip-date-face") : null;
+      if (el._fv && el._fv.setError) { el._fv.setError(msg || ""); }
+      else {
+        var m = el.__fe;
+        if (!msg) {
+          if (m && m.parentNode) m.parentNode.removeChild(m);
+          el.__fe = null; if (box.classList) box.classList.remove("fv-error"); el.removeAttribute("aria-invalid");
+          if (m && m.id) { var keep = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (x) { return x && x !== m.id; });
+            if (keep.length) el.setAttribute("aria-describedby", keep.join(" ")); else el.removeAttribute("aria-describedby"); }
+          if (face && face.classList) face.classList.remove("uip-invalid");
+          return null;
+        }
+        if (!m || m.isConnected === false || !m.parentNode) {
+          var after = o.after || (box === el && dw) || box;
+          if (!after.parentNode) return null;
+          m = d.createElement("p"); m.className = "fv-msg bpui-ferr"; m.id = (el.id || "fe" + (++seq)) + "_fe"; m.setAttribute("role", "alert");
+          after.parentNode.insertBefore(m, after.nextSibling); el.__fe = m;
+          var db = el.getAttribute("aria-describedby") || "";
+          if ((" " + db + " ").indexOf(" " + m.id + " ") < 0) el.setAttribute("aria-describedby", (db ? db + " " : "") + m.id);
+          if (!el.__feClr) {
+            el.__feClr = true;
+            // the number guard's own correction event (e.helmGuard) is not the person editing: the message stays
+            var off = function (e) { if (e && e.helmGuard) return; if (el.__fe) fieldError(el, ""); };
+            el.addEventListener("input", off); el.addEventListener("change", off);
+          }
+        }
+        m.textContent = String(msg); if (box.classList) box.classList.add("fv-error"); el.setAttribute("aria-invalid", "true");
+        p = m;
+      }
+      if (face && face.classList) { if (msg) face.classList.add("uip-invalid"); else face.classList.remove("uip-invalid"); }
+      if (msg) {
+        for (var dd = el.parentElement; dd; dd = dd.parentElement) if (dd.tagName === "DETAILS" && !dd.open) dd.open = true;   // a closed fold hides the box
+        if (o.focus !== false) {
+          var to = face && el.offsetParent === null ? face : el;
+          try { to.scrollIntoView({ block: "center" }); } catch (e) {}
+          try { to.focus({ preventScroll: true }); } catch (e) { try { to.focus(); } catch (e2) {} }
+        }
+      }
+    } catch (e) {}
+    return p;
+  }
+
   global.BPUI = {
     version: 1,
+    fieldError: fieldError,   // R327: the one shared field message (above)
     dateHint: dateHint, dateHintText: dateHintText,
     trialCap: trialCap, capText: capText, capGate: capGate,
     capDialog: capDialog, capDialogReset: capDialogReset, capLimit: capLimit, isCapError: isCapError, capToast: capToast, clearErrOnEdit: clearErrOnEdit,
@@ -16131,8 +16331,10 @@ window.HelmUrl = HelmUrl;
     var n = Number(s);
     if (!isFinite(n)) return { ok: false, error: "must be a finite number" };
     if (!opt.allowNeg && n < 0) return { ok: false, error: "cannot be negative" };
-    if (opt.min != null && n < opt.min) return { ok: false, error: "must be at least " + opt.min };
-    if (opt.max != null && n > opt.max) return { ok: false, error: "must be at most " + opt.max };
+    // R327: limits are written with separators (10,00,000 - not 1000000)
+    var fmtLim = function (x) { try { return Number(x).toLocaleString("en-IN"); } catch (_) { return String(x); } };
+    if (opt.min != null && n < opt.min) return { ok: false, error: "must be at least " + fmtLim(opt.min) };
+    if (opt.max != null && n > opt.max) return { ok: false, error: "must be at most " + fmtLim(opt.max) };
     if (opt.gtZero && n <= 0) return { ok: false, error: "must be greater than 0" };
     return { ok: true, value: n };
   }
@@ -16152,8 +16354,19 @@ window.HelmUrl = HelmUrl;
     required: function (raw, label) { var s = String(raw == null ? "" : raw).trim(); return s ? { ok: true, value: s } : { ok: false, error: (label || "This field") + " is required" }; },
     url: function (raw) { var s = String(raw == null ? "" : raw).trim(); if (!s) return { ok: false, error: "URL is required" }; if (!/^https?:\/\/[^\s]+$/i.test(s)) return { ok: false, error: "Enter a valid http(s) URL" }; return { ok: true, value: s }; },
     // validate a list; returns {ok, errors:[...], value:{}}. spec = [[getter,'kind',opts]]
-    all: function (checks) { var out = { ok: true, errors: [] }; checks.forEach(function (c) { var r = c; if (!r.ok) { out.ok = false; out.errors.push(r.error); } }); return out; }
+    all: function (checks) { var out = { ok: true, errors: [] }; checks.forEach(function (c) { var r = c; if (!r.ok) { out.ok = false; out.errors.push(r.error); } }); return out; },
+    // R327 (QUOTE-07): a number box the guard refused (a minus typed, or letters such as "1e5") - the message to show, else "".
+    // The box keeps this mark until it is emptied, so "-500" can never be saved as 500.
+    rejected: function (el) {
+      if (typeof el === "string") el = document.querySelector(el);
+      var r = el && el.getAttribute && el.getAttribute("data-rejected"), st = el && el.__helmNum;
+      // R327 (MONEY-08): a value the page put in since the refusal (a save reset the box) does not count
+      if (st && st.refused && st.seen !== el.value) return "";
+      return r === "negative" ? NEG_REFUSED : r === "notnumber" ? NAN_REFUSED : "";
+    }
   };
+  var NEG_REFUSED = "Negative numbers aren\u2019t allowed here \u2014 clear the box and enter a positive amount.";
+  var NAN_REFUSED = "Numbers only \u2014 clear the box and type the number again.";
   BPStore.validate = V;
 
   // ---- country-based tax (0079) ------------------------------------------------
@@ -16835,11 +17048,29 @@ window.HelmUrl = HelmUrl;
       if (!h || !h.isConnected) {
         __helmAdoptNegCss();
         h = document.createElement("span"); h.className = "neg-hint"; h.setAttribute("role", "status"); h.setAttribute("aria-live", "polite");
-        el.insertAdjacentElement("afterend", h); el.__negHint = h;
+        negPlace(el, h); el.__negHint = h;
       }
       h.textContent = text || NEG_HINT;
       h.hidden = false; clearTimeout(h.__t); h.__t = setTimeout(function () { h.hidden = true; }, ms || 3500);
     } catch (_) {}
+  }
+  // R327: the note goes UNDER the box, never beside it. In a grid it takes a whole row of its own; in a side-by-side
+  // (flex) row that does not wrap it goes below that row - inside the row it squeezed the box to a sliver and covered it.
+  function negPlace(el, h) {
+    var anchor = el;
+    try {
+      for (var i = 0; i < 3; i++) {
+        var par = anchor.parentElement; if (!par || /^(FORM|DIALOG|BODY|TD|TH|LI)$/.test(par.tagName)) break;
+        var cs = getComputedStyle(par), d = cs.display || "";
+        if (/grid/.test(d)) { h.style.gridColumn = "1 / -1"; break; }
+        if (/flex/.test(d) && !/column/.test(cs.flexDirection || "")) {
+          if (/wrap/.test(cs.flexWrap || "") && !/nowrap/.test(cs.flexWrap || "")) { h.style.flexBasis = "100%"; break; }
+          anchor = par; continue;
+        }
+        break;
+      }
+    } catch (_) { anchor = el; }
+    anchor.insertAdjacentElement("afterend", h);
   }
   var __negCss = false;
   function __helmAdoptNegCss() { if (__negCss) return; __negCss = true;
@@ -16855,6 +17086,17 @@ window.HelmUrl = HelmUrl;
     } finally { if (st) st.busy = false; }
   }
   var BAD_INPUT_HINT = "Numbers only \u2014 no commas, spaces or letters (e.g. 100000)";
+  // R327 (QUOTE-07): refuse a number (a minus, or "1e5"): the box is marked and says so until it is emptied
+  function refuse(el, why) {
+    el.setAttribute("data-rejected", why); el.setAttribute("aria-invalid", "true");
+    if (el.__helmNum) { el.__helmNum.refused = why; el.__helmNum.selAll = false; el.__helmNum.seen = el.value; }
+    negHint(el, why === "negative" ? NEG_REFUSED : NAN_REFUSED, 600000);
+  }
+  function unrefuse(el) {
+    var st = el.__helmNum; if (!st || !st.refused) return;
+    st.refused = null; el.removeAttribute("data-rejected"); el.removeAttribute("aria-invalid");
+    if (el.__negHint) el.__negHint.hidden = true;
+  }
   function harden(el) {
     if (el.getAttribute("data-hardened") === "1") return;
     el.setAttribute("data-hardened", "1");
@@ -16866,13 +17108,20 @@ window.HelmUrl = HelmUrl;
     // R324 (C1-16): typed = a number was typed / pasted / stepped in THIS visit to the box; atFocus = the box when it was
     // entered. Only a number the person typed is ever corrected - a number a page put there (a saved 1,20,000, a count kept
     // over a lowered limit) is never changed by clicking in and out of the box.
-    var st = { typed: false, atFocus: null, busy: false };
+    var st = { typed: false, atFocus: null, busy: false, seen: el.value };
     el.__helmNum = st;
-    el.addEventListener("focus", function () { st.typed = false; st.atFocus = el.value; });
+    el.addEventListener("focus", function () { st.typed = false; st.atFocus = el.value;
+      // R327: the page put a new value in the box (a save reset it) - a "-" typed before no longer applies
+      if (st.refused && el.value !== st.seen) unrefuse(el); });
     el.addEventListener("keydown", function (e) {
+      // R327: select-all AFTER a refusal, then a new number = the person started again (select-all BEFORE the minus is not)
+      if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A") && st.refused) st.selAll = true;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "e" || e.key === "E" || e.key === "+") { e.preventDefault(); return; }
-      if (e.key === "-" && !allowNeg) { e.preventDefault(); negHint(el); return; }
+      // R326 (MAIL_INPUTS-04): the blocked key is named, not dropped without a word ("1e6" used to become 16 silently)
+      if (e.key === "e" || e.key === "E" || e.key === "+") { e.preventDefault(); if (String(el.value).trim() !== "" && (e.key === "e" || e.key === "E")) { refuse(el, "notnumber"); return; } negHint(el, "Numbers only \u2014 \u201c" + e.key + "\u201d can\u2019t be typed here", 3500); return; }
+      // R327 (QUOTE-07): a minus is refused, not dropped - "-500" used to become 500 without a word. The box is marked
+      // (data-rejected=negative, aria-invalid) until it is emptied, and every save that reads BPStore.validate.rejected refuses it.
+      if (e.key === "-" && !allowNeg) { e.preventDefault(); refuse(el, "negative"); return; }
       if (e.key === "." && integer) { e.preventDefault(); return; }
     });
     var fix = function (ev) {
@@ -16892,7 +17141,8 @@ window.HelmUrl = HelmUrl;
       if (!allowNeg && n < 0) { n = 0; negHint(el); }
       var mn = el.getAttribute("min"), mx = el.getAttribute("max");
       if (mn !== null && mn !== "" && n < Number(mn)) n = Number(mn);
-      if (mx !== null && mx !== "" && n > Number(mx)) n = Number(mx);
+      // R327 (QUOTE-07): a number cut to the box's limit is never changed without a word (150 in Discount % became 100)
+      if (mx !== null && mx !== "" && n > Number(mx)) { n = Number(mx); negHint(el, "At most " + mx + " here \u2014 changed to " + mx, 5000); }
       // Default sanity cap (QA H-06): no realistic money/qty/count field exceeds a
       // trillion, and values past Number.MAX_SAFE_INTEGER silently lose precision.
       // Fields that genuinely need more set their own higher max=.
@@ -16914,7 +17164,12 @@ window.HelmUrl = HelmUrl;
       if (!allowNeg && /^\s*-/.test(v)) { el.value = ""; el.setAttribute("data-rejected", "negative"); negHint(el, "Negative numbers aren\u2019t allowed here \u2014 value cleared, enter a positive amount", 5000);
         st.busy = true; try { el.dispatchEvent(new Event("change", { bubbles: true })); } finally { st.busy = false; } return true; }
       if (!allowNeg && v.indexOf("-") !== -1) negHint(el);
-      if (v.trim() !== "") el.removeAttribute("data-rejected");
+      // R327: a refused box stays refused while it has anything in it; emptying it lifts the mark (the old message goes too)
+      if (st.refused) { if (v.trim() === "" && !(el.validity && el.validity.badInput)) unrefuse(el); }
+      else if (v.trim() !== "") el.removeAttribute("data-rejected");
+      // R327 (QUOTE-07): a pasted "1e5" is refused - dropping the "e" made it 15
+      st.seen = v;   // R327 (MONEY-08): what the box held last - a value a page puts in later is not the refused one
+      if (/\d\s*[eE]\s*[+\-]?\d/.test(v)) { el.value = ""; refuse(el, "notnumber"); return true; }
       var cleaned = v.replace(allowNeg ? /[^\d.\-]/g : /[^\d.]/g, "");
       // whole-number field: a pasted "2.5" keeps the whole part (2) - stripping only the dot made it 25
       if (integer) { var ip = cleaned.indexOf("."); if (ip !== -1) cleaned = cleaned.slice(0, ip); }
@@ -16922,10 +17177,26 @@ window.HelmUrl = HelmUrl;
       // keep only the first decimal point
       var dot = cleaned.indexOf(".");
       if (dot !== -1) cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
-      if (cleaned !== v) { el.value = cleaned; return true; }
+      if (cleaned !== v) {
+        // R326 (MAIL_INPUTS-04): say what was removed (a pasted "1e6" or "12.5x"), never change the box silently
+        var gone = v.replace(/[\d.\-]/g, "").replace(/\s/g, "");
+        if (gone) negHint(el, "Numbers only \u2014 removed \u201c" + gone.slice(0, 12) + "\u201d", 4000);
+        el.value = cleaned; st.seen = cleaned; return true;
+      }
+      // R327 (QUOTE-12): a valid number typed after a refusal takes the old note away (it stayed beside later messages)
+      if (!st.refused && v.trim() !== "" && el.__negHint && !el.__negHint.hidden) { el.__negHint.hidden = true; clearTimeout(el.__negHint.__t); }
       return false;
     };
-    st.input = function (e) { if (st.busy) return; if (e && e.isTrusted) st.typed = true; strip(); };
+    st.input = function (e) { if (st.busy) return; if (e && e.isTrusted) st.typed = true;
+      // R327: the whole box typed over (select all after the refusal + a new number) starts again - the refusal goes
+      if (st.refused && st.selAll && e && e.data != null && /^insert/.test(e.inputType || "") && String(el.value) === String(e.data)) unrefuse(el);
+      // R327: the whole box replaced in one step with a valid number (paste over it, autofill, a page or test filling it)
+      // starts again too. A key typed into the box (insertText of one character) is not - a stray minus keeps it refused.
+      // (one typed key is insertText of ONE character; a fill / IME insert of the whole value is longer)
+      if (st.refused && e && (!e.inputType || /^insert(FromPaste|ReplacementText|FromDrop|FromYank)$/.test(e.inputType) ||
+          (e.inputType === "insertText" && String(e.data || "").length >= 2 && String(e.data) === String(el.value))) &&
+          /^\s*\d+(\.\d+)?\s*$/.test(String(el.value)) && String(el.value) !== String(st.seen)) unrefuse(el);
+      strip(); };
     st.change = function (e) { if (st.busy) return; fix(e); };
     el.addEventListener("paste", function () { st.typed = true; setTimeout(function () { if (strip()) guardTell(el, true); }, 0); });
     el.addEventListener("blur", fix);
@@ -16981,7 +17252,7 @@ window.HelmUrl = HelmUrl;
   // Every phone field becomes the HelmPhone component (phone-input.js: flag + searchable
   // country list + as-you-type format; .value stays E.164). Pages that don't include the
   // script get it loaded on demand; if it can't load, the legacy hardener below is used.
-  var PHONE_LIB_V = "10", phoneLib = null;
+  var PHONE_LIB_V = "11", phoneLib = null;
   function loadPhoneLib() {
     if (window.HelmPhone && window.HelmPhone.attach) return Promise.resolve(true);
     if (phoneLib) return phoneLib;
@@ -17015,6 +17286,9 @@ window.HelmUrl = HelmUrl;
     var clean = function () {
       var v = String(el.value); var lead = v.charAt(0) === "+" ? "+" : ""; var digits = v.replace(/[^\d]/g, "");
       var next = lead + digits;
+      // R326 (MAIL_INPUTS-04): letters removed - say so; nothing valid left -> data-phone-junk (Save refuses it)
+      if (/[^\d+\s\-().]/.test(v)) { negHint(el, digits ? "Phone numbers use digits only - letters were removed" : "That isn\u2019t a phone number - use digits only", 4000); if (!digits) el.setAttribute("data-phone-junk", "1"); }
+      if (digits || !v) el.removeAttribute("data-phone-junk");
       if (next.length > maxLen) next = next.slice(0, maxLen);
       if (next !== el.value) { var atEnd = el.selectionStart === el.value.length; el.value = next; if (atEnd) { try { el.setSelectionRange(next.length, next.length); } catch (e) {} } }
     };

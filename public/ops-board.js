@@ -1445,12 +1445,23 @@
     if (S.lastFocus && S.lastFocus.isConnected) try { S.lastFocus.focus(); } catch (e) {}
     else { var w = $("#tcViews [aria-pressed=true]"); if (w) try { w.focus(); } catch (e) {} }
   }
+  // R327 (TEAM-04): Esc / the scrim / the close button on "Give work to someone" with ticked or typed tasks asks
+  // "Discard changes?" first (same rule as the Staff form); closing after a save still uses layerClose directly
+  var asking = false;
+  function requestClose() {
+    if (asking) return;
+    var dirty = false; try { dirty = !!(S.layer && S.layer.id === "sheet" && P() && P().sheetDirty && P().sheetDirty()); } catch (e) {}
+    if (!dirty || !(global.BPUI && global.BPUI.confirmDiscard)) { layerClose(); return; }
+    asking = true;
+    global.BPUI.confirmDiscard(function () { return true; }).then(function (go) { asking = false; if (go && S.layer && S.layer.id === "sheet") layerClose(); }, function () { asking = false; });
+  }
   function trap(e) {
     if (!S.layer) return;
     if (e.key === "Escape") {
       // the page's own pop-ups (schedule / cancel / evidence / BPUI dialogs) sit above and close first
       if (Array.prototype.some.call(doc.querySelectorAll(".lmodal"), function (m) { return !m.hidden; })) return;
-      e.preventDefault(); layerClose(); return;
+      if (asking || doc.querySelector(".bpui-dialog")) return;
+      e.preventDefault(); requestClose(); return;
     }
     if (e.key !== "Tab") return;
     var f = Array.prototype.filter.call(S.layer.querySelectorAll("button,input,select,textarea,a[href],[tabindex]"), function (n) { return !n.disabled && n.offsetParent !== null && n.tabIndex >= 0; });
@@ -1958,8 +1969,8 @@
       if (e.key === "/" && !typing && !S.layer && !e.metaKey && !e.ctrlKey && qi) { e.preventDefault(); qi.focus(); }
     });
     $("#addBtn").addEventListener("click", function () { openSheet(null); });
-    $("#tcScrim").addEventListener("click", layerClose);
-    Array.prototype.forEach.call(doc.querySelectorAll(".tc-layer [data-close]"), function (b) { b.addEventListener("click", layerClose); });
+    $("#tcScrim").addEventListener("click", requestClose);
+    Array.prototype.forEach.call(doc.querySelectorAll(".tc-layer [data-close]"), function (b) { b.addEventListener("click", requestClose); });
     $("#bulkClear").addEventListener("click", function () { S.sel = {}; S.sigs.view = ""; Object.keys(S.rows).forEach(function (k) { S.rows[k].sig = ""; }); update(); });
     Array.prototype.forEach.call(doc.querySelectorAll("[data-bulk]"), function (b) { b.addEventListener("click", function () { bulk(b.getAttribute("data-bulk")); }); });
     var pq = $("#pickQ"); if (pq) pq.addEventListener("input", picks);

@@ -192,10 +192,10 @@ t('number boxes: badInput is "Enter a valid number" (shared HelmValidate, leads 
   assert.match(F, /if \(bad\(\)\) return \{ ok: false, error: "Enter a valid number\." \};/);
   assert.match(F, /!o\.validateEmptyOnBlur && !bad\(\)\) return;/);
   const Lh = read('public/leads.html');
-  assert.match(Lh, /if\(\$\("#f_budget"\)\.validity&&\$\("#f_budget"\)\.validity\.badInput\)\{ fail\("Budget: enter a valid number\."\); return; \}/);
+  assert.match(Lh, /if\(\$\("#f_budget"\)\.validity&&\$\("#f_budget"\)\.validity\.badInput\)\{ fail\("Budget: enter a valid number\.",\$\("#f_budget"\)\); return; \}/);
   assert.match(Lh, /formSnap=formSnapshot\(\);/); assert.match(Lh, /if\(formSnap!=null && formSnapshot\(\)===formSnap\) formDirty\.clean\(\);/);
   const Iv = read('public/inventory.html');
-  assert.match(Iv, /if\(badNum\("#i_qty"\)\)\{ \$\("#im_err"\)\.textContent="Total quantity: enter a valid number\.";/);
+  assert.match(Iv, /if\(badNum\("#i_qty"\)\)\{ imFail\("#i_qty","Total quantity: enter a valid number\."\);/);   // R327: imFail = #im_err + under the field
 });
 
 /* ---------------------------------------------------------------- 9: teardown */

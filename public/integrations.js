@@ -39,7 +39,8 @@
   }
   var EMAIL_RE = /^[^\s@<>"',;:\\]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
   function validEmail(v) { var s = String(v == null ? "" : v).trim(); return !s || (s.length <= 254 && EMAIL_RE.test(s)); }
-  function validFromName(v) { var s = String(v == null ? "" : v).trim(); return s.length <= 60 && !/[<>"\r\n]/.test(s); }
+  // R327 (MONEY-11): a name needs at least one letter ("12345" is not a sender name); empty = the studio name
+  function validFromName(v) { var s = String(v == null ? "" : v).trim(); return s.length <= 60 && !/[<>"\r\n]/.test(s) && (!s || /\p{L}/u.test(s)); }
 
   // ---- pure: one {state, label, meta} per card. state: on (Live) | wait (Simulated) | off (Not connected) ----
   function emailStatus(ov, srv) {
@@ -231,21 +232,22 @@
     // not. Say so up front (with a Set up two-step button) when this account has no two-step yet - Save stays on,
     // so the sender name alone can always be saved.
     var note = doc.getElementById("itgReplyTo2fa"), noteBtn = doc.getElementById("itgReplyTo2faBtn");
-    var showNote = function (on) { if (note) note.hidden = !on; };
+    var showNote = function (on) { if (note) note.hidden = !on; }, blockedSave = false;
     Promise.resolve().then(function () { return S.auth && S.auth.mfa && S.auth.mfa.verifiedTotp ? S.auth.mfa.verifiedTotp() : null; })
       .then(function (f) { if (Array.isArray(f)) showNote(f.length === 0); }, function () {});
     if (noteBtn) noteBtn.addEventListener("click", function () {
       var A = global.HelmAuthUI;
       if (A && A.openTwoStepSetup) {
-        Promise.resolve(A.openTwoStepSetup({ reason: "Changing the reply-to address needs two-step sign-in. Set it up now (about 2 minutes), then save again.", doneLabel: "Back to e-mail settings" }))
-          .then(function (on) { if (on === true) { showNote(false); showResult(doc, "itgEmailResult", { state: "on", text: "Two-step is on. Press Save e-mail settings again." }); } }, function () {});
+        // R327 (MONEY-16): the "save again" reason only after a save was refused; otherwise a plain intro
+        Promise.resolve(A.openTwoStepSetup({ reason: blockedSave ? "Changing the reply-to address needs two-step sign-in. Set it up now (about 2 minutes), then save again." : "", doneLabel: "Back to e-mail settings" }))
+          .then(function (on) { if (on === true) { showNote(false); showResult(doc, "itgEmailResult", { state: "on", text: blockedSave ? "Two-step is on. Press Save e-mail settings again." : "Two-step is on." }); blockedSave = false; } }, function () {});
       } else if (A && A.openAccount) A.openAccount({ section: "settings", focus: "mfa" });
     });
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var nm = nameEl.value.trim(), rt = rtEl.value.trim().toLowerCase(), bad = false;
       var rtBefore = String(state.es.reply_to || "").toLowerCase();
-      setErr(doc, "itgFromName", validFromName(nm) ? "" : (bad = true, "Up to 60 characters, no < > or quotes."));
+      setErr(doc, "itgFromName", validFromName(nm) ? "" : (bad = true, "Use a name with letters, up to 60 characters, no < > or quotes."));
       setErr(doc, "itgReplyTo", validEmail(rt) ? "" : (bad = true, "Enter one e-mail address, e.g. bookings@yourstudio.com."));
       if (bad) { (doc.querySelector("#itgEmailForm [aria-invalid=true]") || nameEl).focus(); return; }
       busy(doc.getElementById("itgEmailSave"), async function () {
@@ -258,7 +260,7 @@
           var txt = friendly(e);
           // R154: the save is all-or-nothing - name it plainly and offer the way out instead of the generic payment text
           if (e && e.stepUp === "setup" && rt !== rtBefore) {
-            showNote(true);
+            showNote(true); blockedSave = true;
             txt = "Not saved – changing the reply-to address needs two-step sign-in on your account. Press Set up two-step, or put the reply-to back " + (rtBefore ? "to " + rtBefore : "to empty") + " to save only the sender name.";
           }
           showResult(doc, "itgEmailResult", { state: "off", text: txt });
@@ -285,9 +287,18 @@
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
         var p = parseE164(numEl.value);
+        // R327 (MONEY-02): letters the box dropped are an error, not "no number"
+        if (p.ok && !p.digits && numEl.getAttribute("data-phone-junk") === "1") p = { ok: false, error: "Use digits only, starting with + and the country code." };
         setErr(doc, "itgWaNum", p.ok ? "" : p.error);
         if (!p.ok) { numEl.focus(); return; }
-        busy(doc.getElementById("itgWaSave"), async function () {
+        var had = /^[0-9]{8,15}$/.test(String(state.ov.studio_whatsapp || ""));
+        if (!p.digits && !had) { setErr(doc, "itgWaNum", "No number to remove. Enter your studio WhatsApp number, e.g. +91 98765 43210."); numEl.focus(); return; }
+        var saveBtn = doc.getElementById("itgWaSave");
+        Promise.resolve(!p.digits && global.BPUI && global.BPUI.confirm
+          ? global.BPUI.confirm("Remove your studio WhatsApp number? WhatsApp messages to clients and staff stop until you add a number again.", { title: "Remove WhatsApp number?", okLabel: "Remove", cancelLabel: "Keep it", danger: true })
+          : true).then(function (go) {
+          if (!go) { numEl.value = showPhone(state.ov.studio_whatsapp); return; }
+          busy(saveBtn, async function () {
           try {
             var cfg = await S.comms.set({ studio_whatsapp: p.digits || null });
             state.ov.studio_whatsapp = (cfg && cfg.studio_whatsapp) || p.digits || null;
@@ -295,6 +306,7 @@
             repaint();
             showResult(doc, "itgWaResult", { state: "on", text: p.digits ? "Number saved." : "Number removed. WhatsApp messages are off for your studio." });
           } catch (e) { showResult(doc, "itgWaResult", { state: "off", text: friendly(e) }); }
+          });
         });
       });
       doc.getElementById("itgWaTest").addEventListener("click", function () {

@@ -245,7 +245,7 @@
       var gw = Math.max(62, Math.min(96, (W - padL - 8) / Math.max(rows.length, 1)));
       var vw = Math.max(W, Math.round(padL + gw * rows.length + 8));
       if (vw > W) box.classList.add("ic-scroll");
-      var svg = S("svg", { viewBox: "0 0 " + vw + " " + Hh, width: vw, height: Hh, role: "img", "aria-label": "Revenue, cost and profit by event", class: "ic-svg" }, box);
+      var svg = S("svg", { viewBox: "0 0 " + vw + " " + Hh, width: vw, height: Hh, role: "group", "aria-label": "Revenue, cost and profit by event", class: "ic-svg" }, box);
       var max = 0, min = 0;
       rows.forEach(function (r) { max = Math.max(max, num(r.revenue), costOf(r), num(r.profit)); min = Math.min(min, num(r.profit)); });
       var tk = ticks(min, max), top = tk.hi, bot = tk.lo, ih = Hh - padT - padB;
@@ -280,7 +280,7 @@
       var wrap = H("div", "ic-donut", null, host), total = CATS.reduce(function (a, k) { return a + Math.max(0, t[k.k]); }, 0);
       if (!(total > 0)) { H("div", "ic-empty", "No costs recorded for these events yet. Add cost lines on the event's Budget page, vendor bills or expense claims.", wrap); return; }
       var R = 70, r0 = 44, cx = 80, cy = 80;
-      var svg = S("svg", { viewBox: "0 0 160 160", width: 160, height: 160, role: "img", "aria-label": "Cost breakdown by category", class: "ic-svg ic-pie" }, wrap);
+      var svg = S("svg", { viewBox: "0 0 160 160", width: 160, height: 160, role: "group", "aria-label": "Cost breakdown by category", class: "ic-svg ic-pie" }, wrap);
       var a0 = -Math.PI / 2, list = H("ul", "ic-cats", null, wrap);
       CATS.forEach(function (k, i) {
         var v = Math.max(0, t[k.k]); if (!(v > 0)) return;
@@ -323,7 +323,7 @@
       var tr = trend(rows, st.from, st.to), bk = tr.buckets;
       if (bk.filter(function (b) { return b.n; }).length < 2) { H("div", "ic-empty", "Pick a longer period (or one with events in two or more " + tr.unit + "s) to see a trend.", host); return; }
       var W = Math.max(260, Math.round(host.clientWidth || 640)), Hh = 210, padL = hidden() ? 12 : 54, padB = 30, padT = 10, ih = Hh - padT - padB;
-      var svg = S("svg", { viewBox: "0 0 " + W + " " + Hh, width: W, height: Hh, role: "img", "aria-label": "Revenue, cost and profit by " + tr.unit, class: "ic-svg" }, H("div", "ic-chart", null, host));
+      var svg = S("svg", { viewBox: "0 0 " + W + " " + Hh, width: W, height: Hh, role: "group", "aria-label": "Revenue, cost and profit by " + tr.unit, class: "ic-svg" }, H("div", "ic-chart", null, host));
       var max = 0, min = 0; bk.forEach(function (b) { max = Math.max(max, b.revenue, b.cost, b.profit); min = Math.min(min, b.profit); });
       var tk = ticks(min, max), top = tk.hi, bot = tk.lo;
       var y = function (v) { return padT + (top - v) / (top - bot) * ih; }, step = (W - padL - 16) / Math.max(bk.length - 1, 1), x = function (i) { return padL + 8 + step * i; };

@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (441 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (442 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -17,7 +17,7 @@
 -- Cron jobs / realtime publication rows are only checked where cron.job / the publication exist and are readable
 -- (else they are not counted and the note says so).
 --
--- What is checked (5767 objects): body 277, bucket 9, col 324, con 441, cron 22, exec 19, fn 2626, idx 639, marker 190, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 506, view 2.
+-- What is checked (5783 objects): body 283, bucket 9, col 324, con 441, cron 22, exec 19, fn 2633, idx 639, marker 190, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 509, view 2.
 --   fn = function by name + argument types (pg_proc); body = md5 of the function body this migration wrote
 --   (the newest version); pre = old bodies kept as *__preNNNN; table / view / seq / column / index / policy /
 --   trigger / constraint / type / schema / cron job / storage bucket / realtime publication table by name;
@@ -3484,7 +3484,6 @@ with o(m, k, s, n, x) as (values
   ('0299_r58_crew_events_hardening', 'pre', null, '__pre0299', null),
   ('0299_r58_crew_events_hardening', 'fn', 'public', 'inventory_costs', 'uuid[]'),
   ('0300_r59_settings_money_hardening', 'body', 'public', 'admin_get_role_access', '|901dd217deb00d2ebc2093e05bacc4f6'),
-  ('0300_r59_settings_money_hardening', 'body', 'public', 'set_pricing_config', 'jsonb|798bd619a964d9c61a27eb2c8b508ee8'),
   ('0300_r59_settings_money_hardening', 'body', 'public', 'upload_scan_bucket', 'text|b175b0c41eb0c40ac05e559398072d79'),
   ('0300_r59_settings_money_hardening', 'body', 'public', 'privacy_pin_reset', '|8c36f14bbd3213a3b60920cfaed6dfa6'),
   ('0300_r59_settings_money_hardening', 'body', 'public', 'admin_set_role_access', 'text,text,boolean,boolean|a7511dfea60db587496b839cea389823'),
@@ -5791,7 +5790,24 @@ with o(m, k, s, n, x) as (values
   ('0500_e2e_privacy', 'pol', 'public.audit_log', 'r500_audit_staff_pay', null),
   ('0500_e2e_privacy', 'fn', 'public', '_r500_sees_prices', ''),
   ('0500_e2e_privacy', 'pol', 'public.item_rate_cards', 'r500_rate_cards_price_roles', null),
-  ('0501_e2e_link_ip', 'body', 'public', '_lv261_req', '|4fcf7ac5a79a67f129b790b2ad63b6c4')
+  ('0501_e2e_link_ip', 'body', 'public', '_lv261_req', '|4fcf7ac5a79a67f129b790b2ad63b6c4'),
+  ('0502_r326_round2', 'body', 'public', 'generate_approval_token', 'uuid|3f5e6edb3325bc8e5be1cf01242d3567'),
+  ('0502_r326_round2', 'body', 'public', 'set_plan_lock', 'uuid,boolean|7e58ad63bd6b8b32a0505f5c88c129cb'),
+  ('0502_r326_round2', 'body', 'public', 'set_pricing_config', 'jsonb|ad9744786b3d9db3cc9d10bcf3cf08df'),
+  ('0502_r326_round2', 'body', 'public', 'booklet_share', 'uuid,integer,uuid[],text,text|174436dcde0e71efb6896a9f7663d9f2'),
+  ('0502_r326_round2', 'body', 'public', 'crew_event_brief', 'uuid|d4af2933b12b6706a78028c8eab28fba'),
+  ('0502_r326_round2', 'body', 'public', 'quote_stage_allowed', 'text,text|56d34c4ef83658bcac2b7a3d56e3b98f'),
+  ('0502_r326_round2', 'body', 'public', '_r388_vis', 'uuid,uuid|f07029af275b47992cb7d21a0b3be1f0'),
+  ('0502_r326_round2', 'fn', 'public', '_r502_reopen_stage', 'uuid'),
+  ('0502_r326_round2', 'fn', 'public', '_r502_link_guard', 'uuid'),
+  ('0502_r326_round2', 'fn', 'public', '_r502_menu_locked', 'uuid'),
+  ('0502_r326_round2', 'fn', 'public', '_r502_tg_plan', ''),
+  ('0502_r326_round2', 'fn', 'public', '_r502_tg_menu_items', ''),
+  ('0502_r326_round2', 'fn', 'public', '_r502_tg_closed', ''),
+  ('0502_r326_round2', 'trg', 'public.event_plan', 'zz_r502_plan_lock', null),
+  ('0502_r326_round2', 'trg', 'public.event_menu_items', 'zz_r502_menu_lock', null),
+  ('0502_r326_round2', 'trg', 'public.event_checklist', 'zz_r502_closed', null),
+  ('0502_r326_round2', 'fn', 'public', '_r502_pricing_limits', 'jsonb,jsonb')
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -6234,7 +6250,8 @@ mig(ord, m, ov, note) as (values
   (438, '0498_e2e_preaccount_takeover', null, null),
   (439, '0499_e2e_data_integrity', null, null),
   (440, '0500_e2e_privacy', null, null),
-  (441, '0501_e2e_link_ip', null, 'E2E-1226 LINKS-03: _lv261_req re-issued to read the trusted address (_r57_trusted_ip) - checked by its body (if APPLY-0261 was run again later, run APPLY-0501 again)')
+  (441, '0501_e2e_link_ip', null, 'E2E-1226 LINKS-03: _lv261_req re-issued to read the trusted address (_r57_trusted_ip) - checked by its body (if APPLY-0261 was run again later, run APPLY-0501 again)'),
+  (442, '0502_r326_round2', null, 'R326 round 2: checked by its new helpers / triggers and the re-issued bodies. close_event__pre0042, reopen_event and request_otp__base are patched in place (r326-0502 text), _r401_vis is made again from _r388_vis. If APPLY-0445 or APPLY-0334 is run again later, run APPLY-0502 again')
 ),
 env as (
   select

@@ -10,7 +10,7 @@
 import * as L from "./email-layout.mjs";
 const e = L.escHtml, C = L.C, F = L.FONT;
 const arrows = (s) => s.replace(/ *-&gt; */g, " &rarr; ");
-const row = (inner, pad, extra = "") => `<tr><td class="body" style="padding:${pad};font-family:${F};font-size:15px;line-height:24px;color:${C.body};${extra}">${inner}</td></tr>`;
+const row = (inner, pad, extra = "") => `<tr><td class="body" style="padding:${pad};font-family:${F};font-size:15px;line-height:24px;color:${C.body};${L.WRAP}${extra}">${inner}</td></tr>`;   // R326: long words / addresses wrap on phones
 
 // what the button says, by the page it opens (first match; the path comes from our own code, never from a person)
 const LABELS = [

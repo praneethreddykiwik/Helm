@@ -36,3 +36,7 @@
 /* builder item prices + capacity limits: the "(default ₹…)" note sits on its own line and the boxes line up at the bottom */
 #itemPriceList.grid,#app .card .grid:has(#cap_guests){align-items:end}
 #itemPriceList .fld>label>span{display:block;margin-top:2px}
+/* R327 (MONEY-04 / MONEY-15): the "Fix the fields marked in red" line beside a disabled Save; placeholders read as hints */
+.pf-fix,.btn.pf-fix{background:none;border:0;box-shadow:none;min-height:0;padding:0 10px 0 0;font:inherit;font-size:13px;font-weight:500;color:var(--danger,#b42318);text-decoration:underline;cursor:pointer;align-self:center}
+.pf-fix[hidden],.btn.pf-fix[hidden]{display:none}
+#pst_upi::placeholder,#pst_note::placeholder{color:var(--ink-3,#8a8f98);opacity:1;font-style:italic}

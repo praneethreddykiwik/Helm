@@ -110,7 +110,7 @@ t('trial.js: the strip title is a button only with trialV2 and only while the tr
   const tm = TJS.slice(TJS.indexOf('function toggleMeter('), TJS.indexOf('function render(spec)'));
   assert.ok(!/innerHTML/.test(tm), 'textContent only');
   assert.match(tm, /st\.subscription\.limits\(\)/);
-  assert.match(API, /const TRIAL_BANNER_VERSION = "22";/);
+  assert.match(API, /const TRIAL_BANNER_VERSION = "23";/);
 });
 
 // ---- getting-started.js: the invite nudge ----------------------------------------------------------------------------

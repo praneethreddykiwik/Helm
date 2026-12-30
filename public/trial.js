@@ -357,7 +357,9 @@
       bar.appendChild(ab); bar.appendChild(am);
     }
     if (spec.keep) { var kp = doc.createElement("span"); kp.className = "htr-keep"; kp.textContent = spec.keep; bar.appendChild(kp); }
-    doc.body.insertBefore(bar, doc.body.firstChild);
+    // R326 a11y: the "Skip to content" link stays the first Tab stop - the trial strip goes right after it
+    var skipL = doc.querySelector("body > .skip-link, body > a[href='#main']");
+    doc.body.insertBefore(bar, skipL ? skipL.nextSibling : doc.body.firstChild);
     // 0183: read-only studio -> html.helm-read-only hides the few create / compose controls a page does not gate itself
     if (spec.locked) { doc.documentElement.classList.add("helm-trial-locked"); doc.documentElement.classList.add("helm-read-only"); }
   }

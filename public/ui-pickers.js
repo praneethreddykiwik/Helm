@@ -67,6 +67,10 @@
   function hostFor(anchor) { var d = anchor.closest && anchor.closest("dialog[open]"); return d || doc.body; }
   function mountPopover(pop, anchor, onClose) {
     var host = hostFor(anchor);
+    // R327 (owner: "the Search box in Ask a vendor does not work"): a list opened from a field inside a page pop-up sits on <body>, outside the pop-up.
+    // The pop-up's focus guard (store-api onFocusin) pulled the cursor back to the pop-up's first button, so the search box never got the typing.
+    // data-bpui-keep tells that guard the list belongs to the open pop-up.
+    pop.setAttribute("data-bpui-keep", "");
     host.appendChild(pop);
     place(pop, anchor);
     requestAnimationFramePoly(function () { pop.classList.add("uip-open"); });

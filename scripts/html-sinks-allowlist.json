@@ -1,1249 +1,1256 @@
 {
- "_doc": "Reviewed exceptions for scripts/check-html-sinks.mjs. safeHelpers: functions read and confirmed to return escaped/fixed markup. sites: a specific interpolated value at a sink (file :: expression) with the reason it cannot carry attacker HTML. max: how many sites with that exact file + expression the entry approves (default 1); a new site reusing a reviewed name fails until reviewed and max is raised (audit run-3 ci/check-html-sinks). R32b (R2-CLI-01): every safeHelper names the files it was reviewed in (\"files\"); the same helper name in any other file is NOT accepted (card / tab / opt / cardHtml are different functions in different files). The lists were set to the files where the scan already accepted each reviewed helper (node scripts/check-html-sinks.mjs --helpers); an empty list = the helper is no longer used at a sink (or is a duplicate entry). A new file needs its own review before it is added.",
- "safeHelpers": [
-  {
-   "name": "gsMarkup",
-   "why": "getting-started.js (0059): every step title/why/icon/href is a fixed constant from STEPS and is still esc()'d; counts go through Number(); ring values are numeric",
-   "files": [
-    "public/getting-started.js"
-   ]
-  },
-  {
-   "name": "inr",
-   "why": "number → '₹'+Number(n).toLocaleString(); digits/commas only",
-   "files": [
-    "public/budget-plan.js",
-    "public/budget.html",
-    "public/builder.js",
-    "public/closure.html",
-    "public/flow.html",
-    "public/logistics.html",
-    "public/plan.html",
-    "public/portal.html",
-    "public/quotes.html",
-    "public/settlement.html"
-   ]
-  },
-  {
-   "name": "num",
-   "why": "Number(...).toLocaleString / numAttr: always a finite number",
-   "files": [
-    "public/control.html",
-    "public/inventory.html",
-    "public/resources.html"
-   ]
-  },
-  {
-   "name": "fmt",
-   "why": "leads/crm: '₹'+Number(n).toLocaleString(); auth-ui fmt formats a timestamp",
-   "files": [
-    "public/crm.html"
-   ]
-  },
-  {
-   "name": "fmtU",
-   "why": "builder.js: Math.round(...).toString() — a number",
-   "files": [
-    "public/builder.js"
-   ]
-  },
-  {
-   "name": "fmtDate",
-   "why": "toLocaleDateString of a parsed date; inventory/calendar esc() fallback; invite.html result is esc()'d by caller",
-   "files": [
-    "public/quotes.html"
-   ]
-  },
-  {
-   "name": "grp",
-   "why": "optgroup builder: label args are string constants at every call site; every name/role/id esc()'d",
-   "files": [
-    "public/inventory.html"
-   ]
-  },
-  {
-   "name": "bucket",
-   "why": "dashboard: key/label/cls are literals at call sites; rows rendered by row() which esc()s",
-   "files": [
-    "public/dashboard.html"
-   ]
-  },
-  {
-   "name": "prowAvatar",
-   "why": "chat: colorFor() palette constant + esc(avatar_path) + esc(initials)",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "inviteHint",
-   "why": "chat.html (chatfix-1018): returns one of two fixed sentences; the only interpolation is the constant INVITE_HREF (\"control.html#users\") - no caller or user data",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "statBadge",
-   "why": "returns one of three fixed badge strings",
-   "files": [
-    "public/dashboard.html"
-   ]
-  },
-  {
-   "name": "apprBadge",
-   "why": "returns one of fixed badge strings",
-   "files": []
-  },
-  {
-   "name": "stageOptions",
-   "why": "STAGES constant keys + esc(label)",
-   "files": [
-    "public/leads.html"
-   ]
-  },
-  {
-   "name": "crewAv",
-   "why": "ops: esc(avatar_path) + esc(initials)",
-   "files": [
-    "public/ops.html"
-   ]
-  },
-  {
-   "name": "catColor",
-   "why": "builder.js: CSS custom property value from our own stylesheet",
-   "files": []
-  },
-  {
-   "name": "whoCell",
-   "why": "audit: esc(title)/esc(text)",
-   "files": [
-    "public/audit.html"
-   ]
-  },
-  {
-   "name": "toHexColor",
-   "why": "builder.js: HEXRE-validated hex or '#cccccc'",
-   "files": []
-  },
-  {
-   "name": "scheduleHtml",
-   "why": "invite: every time/label esc()'d",
-   "files": [
-    "public/invite.html"
-   ]
-  },
-  {
-   "name": "galleryHtml",
-   "why": "invite: cssUrl() percent-encodes quotes/parens then esc()",
-   "files": [
-    "public/invite.html"
-   ]
-  },
-  {
-   "name": "inlineHtml",
-   "why": "invite (r23): photos placed after a section - each url through cssUrl() (percent-encodes quotes/parens, then esc()); the section name esc()'d",
-   "files": [
-    "public/invite.html"
-   ]
-  },
-  {
-   "name": "rsvpHtml",
-   "why": "invite E10: host name / date esc()'d; wa.me number digits only + esc; text encodeURIComponent + esc; tel digits only + esc",
-   "files": [
-    "public/invite.html"
-   ]
-  },
-  {
-   "name": "factsHtml",
-   "why": "invite: every field esc()'d; map URL https-only + esc",
-   "files": [
-    "public/invite.html"
-   ]
-  },
-  {
-   "name": "renderPricing",
-   "why": "approve: labels esc()'d, amounts via inr()",
-   "files": [
-    "public/approve.html"
-   ]
-  },
-  {
-   "name": "renderChange",
-   "why": "audit: every key/value esc()'d",
-   "files": []
-  },
-  {
-   "name": "refCls",
-   "why": "returns one of four fixed class names",
-   "files": [
-    "public/settlement.html"
-   ]
-  },
-  {
-   "name": "railHtml",
-   "why": "design: esc(revision), esc(LABEL)",
-   "files": [
-    "public/design.html"
-   ]
-  },
-  {
-   "name": "advanceControls",
-   "why": "design: every id/label esc()'d",
-   "files": [
-    "public/design.html"
-   ]
-  },
-  {
-   "name": "photoAttr",
-   "why": "chat: esc(avatar path) attribute or ''",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "peopleSelectHTML",
-   "why": "logistics: elId is a literal at call sites; names esc()'d; grp labels constant",
-   "files": [
-    "public/logistics.html"
-   ]
-  },
-  {
-   "name": "numAttr",
-   "why": "control: Number.isFinite(n)?n:default",
-   "files": []
-  },
-  {
-   "name": "lastPreview",
-   "why": "chat: esc(name)/esc(body)/esc(cardLabel), ticksHtml fixed svg",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "isArchived",
-   "why": "returns a boolean (true/false text only)",
-   "files": []
-  },
-  {
-   "name": "highlight",
-   "why": "chat: esc() on every slice, only <mark> added",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "eventCell",
-   "why": "inventory: esc(name), esc(date)",
-   "files": [
-    "public/audit.html"
-   ]
-  },
-  {
-   "name": "cssUrl",
-   "why": "percent-encodes quotes/parens/backslash/space then esc()",
-   "files": [
-    "public/invite-studio.html"
-   ]
-  },
-  {
-   "name": "colorFor",
-   "why": "chat: picks from NAME_COLORS constant palette",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "assetGlyph",
-   "why": "builder.js: fixed SVG per asset type",
-   "files": [
-    "public/builder.js"
-   ]
-  },
-  {
-   "name": "personAv",
-   "why": "chat: colorFor palette + photoAttr + esc(initials); style arg literal",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "avHtml",
-   "why": "chat: a.bg from palette, esc(a.txt); id arg literal",
-   "files": [
-    "public/chat.html"
-   ]
-  },
-  {
-   "name": "clampStars",
-   "why": "integer 0..5",
-   "files": []
-  },
-  {
-   "name": "kpi",
-   "why": "insights (0076): n / l / h / cls are each esc()'d inside the template",
-   "files": [
-    "public/insights.html"
-   ]
-  },
-  {
-   "name": "changeCell",
-   "why": "audit (0076): esc(describe(...)) or renderChange (itself a reviewed helper)",
-   "files": [
-    "public/audit.html"
-   ]
-  },
-  {
-   "name": "eventCell",
-   "why": "audit (0076): encodeURIComponent(quote_id), esc(code/title)",
-   "files": []
-  },
-  {
-   "name": "restoreCell",
-   "why": "crm.html (0139): returns '' or fixed markup; every data value (archive id, name, restored_at) goes through esc()",
-   "files": [
-    "public/crm.html"
-   ]
-  },
-  {
-   "name": "workerLinksBlock",
-   "why": "ops.html (1017): returns '' or fixed markup; every data value (assignee name, worker link) goes through esc()",
-   "files": [
-    "public/ops.html"
-   ]
-  },
-  {
-   "name": "statusBadge",
-   "why": "event.html (qts-1018): <span class=stat ...> with STAT_CLS constant class and esc()'d key / title / label from BPStore.quoteStatus",
-   "files": [
-    "public/event.html"
-   ]
-  },
-  {
-   "name": "statusPill",
-   "why": "quotes.html (qts-1018): <span class=stat hs-pill ...> with PILL constant class and esc()'d key / title / label from BPStore.quoteStatus",
-   "files": [
-    "public/quotes.html"
-   ]
-  },
-  {
-   "name": "cardHtml",
-   "why": "event.html (R32 CLI-01 review): module card - c.ic / c.title are constant module labels, c.sum is markup built in the module table from esc()'d values and counts, every action label / href / act goes through esc()",
-   "files": [
-    "public/event.html"
-   ]
-  },
-  {
-   "name": "card",
-   "why": "leads.html + vendors.html (R32 CLI-01 review): lead / partner card - every name, phone, e-mail, date, source, service, history line and id goes through esc(); amounts through fmt(); counts are numbers",
-   "files": [
-    "public/leads.html",
-    "public/vendors.html"
-   ]
-  },
-  {
-   "name": "rowChk",
-   "why": "logistics.html (R32 CLI-01 review): checklist row - title / detail / owner / date / id / status esc()'d; status options are the fixed CHK_ST labels",
-   "files": [
-    "public/logistics.html"
-   ]
-  },
-  {
-   "name": "rowGuest",
-   "why": "logistics.html (R32 CLI-01 review): guest-group row - title / qty / id / status esc()'d; options are fixed labels",
-   "files": [
-    "public/logistics.html"
-   ]
-  },
-  {
-   "name": "rowPay",
-   "why": "logistics.html (R32 CLI-01 review): payment milestone row - label / date esc()'d, amount via inr(), status options are the fixed PAY_ST labels, payCells() emits numbers only",
-   "files": [
-    "public/logistics.html"
-   ]
-  },
-  {
-   "name": "tab",
-   "why": "nurture.html (R32 CLI-01 review): template tab button - occasion_type and its label esc()'d; aria-pressed is a boolean",
-   "files": [
-    "public/nurture.html"
-   ]
-  },
-  {
-   "name": "opt",
-   "why": "nurture.html (R32 CLI-01 review): template <option> - key and emoji+label esc()'d",
-   "files": [
-    "public/nurture.html"
-   ]
-  },
-  {
-   "name": "crewOption",
-   "why": "ops.html (R32 CLI-01 review): crew <option> - id, name, department, phone esc()'d; the link mark is a constant",
-   "files": [
-    "public/ops.html"
-   ]
-  },
-  {
-   "name": "taskRow",
-   "why": "ops.html (R32 CLI-01 review): task row - title / label / id / status / vendor name esc()'d; status label from the fixed STATUS_LABEL table; chips come from reviewed helpers",
-   "files": [
-    "public/ops.html"
-   ]
-  },
-  {
-   "name": "personCard",
-   "why": "staff.html (R32 CLI-01 review): staff card - name, initials, department, type, skills, attributes, phone, e-mail, avatar path, id esc()'d; money via studioMoney(); links encodeURIComponent()",
-   "files": [
-    "public/staff.html"
-   ]
-  },
-  {
-   "name": "personMailBtn",
-   "why": "R170/R171/R172 ops.html: returns '' or fixed <button> markup whose ids (task id, crew id) and person name are all esc()'d; no other caller value is emitted",
-   "files": [
-    "public/ops.html"
-   ]
-  },
-  {
-   "name": "mh",
-   "why": "r221: '<span data-money>'+esc(inr(n))+'</span>' - the formatted amount is esc()'d inside a fixed span (masked by Hide amounts)",
-   "files": [
-    "public/budget.html",
-    "public/closure.html",
-    "public/event.html",
-    "public/settlement.html"
-   ]
-  },
-  {
-   "name": "vendorActs",
-   "why": "settlement.html (R261): buttons built from fixed words; the vendor name and every id go through esc(), the link through encodeURIComponent, the due amount is a Number",
-   "files": [
-    "public/settlement.html"
-   ]
-  },
-  {
-   "name": "leftTxt",
-   "why": "resources.html (R261): one fixed chip; its only text goes through esc()",
-   "files": [
-    "public/resources.html"
-   ]
-  }
- ],
- "sites": [
-  {
-   "file": "public/tour.js",
-   "expr": "artHtml(artKind(step, C.first, C.last))",
-   "why": "R319 tour cards: artHtml() returns fixed markup from a switch over a closed list of picture names (ARTS); no step text, user data or URL ever goes into it (test/r319-tour-cards.test.mjs checks every picture)."
-  },
-  {
-   "file": "public/approve.html",
-   "expr": "kind",
-   "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "c",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
-   "max": 4
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "catBadge",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "chairs",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "fitNote",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "html",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "idx",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "k",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "m.guests",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "n",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "note",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "o.cols",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "o.rows",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "o.total",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 2
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "opts",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "pv",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "r[0]",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "r[1]",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "rows",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "s",
-   "why": "status-bar text: round1(toU(...)) numbers + literal &nbsp;/⌖ glyphs"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "tables",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "tax",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "toHexColor(it.color)===c",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "typeSpec",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "u",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
-   "max": 5
-  },
-  {
-   "file": "public/builder.js",
-   "expr": "unit",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
-  },
-  {
-   "file": "public/calendar.html",
-   "expr": "(upcoming.length||past.length) ? html : '<div class=\"empty\">No dated events yet.</div>'",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/calendar.html",
-   "expr": "ico[c.type]||\"⚠\"",
-   "why": "lookup in a local literal map (icon/pill table) with literal fallback"
-  },
-  {
-   "file": "public/chat.html",
-   "expr": "c._unread>99?'99+':c._unread",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/chat.html",
-   "expr": "e",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
-  },
-  {
-   "file": "public/chat.html",
-   "expr": "html",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 4
-  },
-  {
-   "file": "public/chat.html",
-   "expr": "i",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/chat.html",
-   "expr": "rows.indexOf(r)",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/closure.html",
-   "expr": "(()=>{ const n=clampStars(r.stars); return `<span class=\"rstars\" role=\"img\" aria-label=\"${n} of 5 stars\">${\"★\".repeat(n)}${\"☆\".repeat(5-n)}</span>`; })()",
-   "why": "n=clampStars() integer 0..5"
-  },
-  {
-   "file": "public/closure.html",
-   "expr": "(pl.actCost&&pl.actCost>=pl.finalCost)?\" (actual)\":pl.actCost?\" (actual + est.)\":\" (estimated)\"",
-   "why": "all branches are literals"
-  },
-  {
-   "file": "public/closure.html",
-   "expr": "n",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/control.html",
-   "expr": "cols",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "html",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/control.html",
-   "expr": "html || `<tr><td colspan=\"${cols}\" class=\"nnone\" style=\"text-align:left\">No notification matches your search.</td></tr>`",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "i",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "k",
-   "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function",
-   "max": 14
-  },
-  {
-   "file": "public/control.html",
-   "expr": "label",
-   "why": "restores the button's own previous innerHTML (captured from our markup before the export)"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "msg.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))",
-   "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "t.body",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "t.head",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/dashboard.html",
-   "expr": "badge",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/dashboard.html",
-   "expr": "conf.cards.join(\"\")",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/dashboard.html",
-   "expr": "open",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/design.html",
-   "expr": "pill",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/event.html",
-   "expr": "html",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/event.html",
-   "expr": "scan[f.storage_path]===\"pending\"?'<span class=\"muted\" style=\"font-size:12px\" role=\"status\">Scanning…</span>':scan[f.storage_path]===\"rejected\"?'<span style=\"font-size:12px;color:#b42318\" role=\"status\">Blocked — failed the safety check</span>':''",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/event.html",
-   "expr": "state.count",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/event.html",
-   "expr": "warn",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "ic[a.kind]||'•'",
-   "why": "lookup in a local literal map (icon/pill table) with literal fallback"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "label",
-   "why": "literal section label passed by the caller"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "paid.length ? '<div style=\"font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);margin-bottom:4px\">Receipts</div>'",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "paid.map(p=>`<div class=\"rowline\"><span class=\"g\">${esc(p.receipt_no||p.provider_ref||'')} · ${esc(payHow(p.method||p.provider))}</span><span data-money>${inr(p.amount)}</span><span class=\"meta\">${esc(p.paid_at?BPStore.fmtStudioDate(p.paid_at):'')}</span></div>`).join('') : '<div style=\"font-size:12px;color:var(--ink-3)\">No payments recorded yet.</div>'",
-   "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "phone",
-   "why": "digits only: .replace(/[^0-9]/g,'')"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "rows",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/flow.html",
-   "expr": "waText",
-   "why": "encodeURIComponent(...) — URL-encoded, no HTML metacharacters"
-  },
-  {
-   "file": "public/inventory.html",
-   "expr": "html",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/invite-studio.html",
-   "expr": "i",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 6
-  },
-  {
-   "file": "public/invite-studio.html",
-   "expr": "i+1",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 4
-  },
-  {
-   "file": "public/invite-studio.html",
-   "expr": "n",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/invite-studio.html",
-   "expr": "t.k",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
-   "max": 2
-  },
-  {
-   "file": "public/invite.html",
-   "expr": "heroBlock",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/invite.html",
-   "expr": "bgBlock",
-   "why": "r23: HTML fragment built just above the sink - the photo url through cssUrl() (percent-encode + esc()), blur/opacity are clamped integers from HelmInvitePlace.blur()/dim()"
-  },
-  {
-   "file": "public/issues.html",
-   "expr": "open",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/leads.html",
-   "expr": "more",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/leads.html",
-   "expr": "n",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 2
-  },
-  {
-   "file": "public/leads.html",
-   "expr": "s.c",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
-  },
-  {
-   "file": "public/leads.html",
-   "expr": "s.k",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
-   "max": 2
-  },
-  {
-   "file": "public/leads.html",
-   "expr": "s.label",
-   "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
-  },
-  {
-   "file": "public/logistics.html",
-   "expr": "done",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/logistics.html",
-   "expr": "total",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/media.html",
-   "expr": "media",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/media.html",
-   "expr": "thumb",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/nurture.html",
-   "expr": "k",
-   "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
-  },
-  {
-   "file": "public/nurture.html",
-   "expr": "waLink(d)",
-   "why": "waLink builds the anchor itself: digits-only phone, encodeURIComponent text and the name all go through esc(); '' when the phone is invalid"
-  },
-  {
-   "file": "public/nurture.html",
-   "expr": "tplMoreOpen",
-   "why": "boolean (let tplMoreOpen=false; only ever set to true/false) rendered as aria-expanded=\"true\"/\"false\""
-  },
-  {
-   "file": "public/ops.html",
-   "expr": "html",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/ops.html",
-   "expr": "kind",
-   "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
-  },
-  {
-   "file": "public/ops.html",
-   "expr": "vendors.length ? `<option value=\"\">— pick vendor —</option>`",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/ops.html",
-   "expr": "vendors.map(v=>`<option value=\"${esc(v.id)}\">${esc(v.name)}${v.category?\" · \"+esc(v.category):\"\"}${v.phone?\" · \"+esc(v.phone):\" · (no phone)\"}</option>`).join(\"\") : `<option value=\"\">No vendors — add them in Vendors</option>`",
-   "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
-  },
-  {
-   "file": "public/plan.html",
-   "expr": "editable?1:.6",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/plan.html",
-   "expr": "guests",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/plan.html",
-   "expr": "l",
-   "why": "each line is built with esc(client_name/status) + toLocaleDateString"
-  },
-  {
-   "file": "public/plan.html",
-   "expr": "n",
-   "why": "Math.round(n).toLocaleString via inr()/number in this function"
-  },
-  {
-   "file": "public/portal.html",
-   "expr": "/^#[0-9a-f]{3,8}$/i.test(c)?c:\"transparent\"",
-   "why": "regex-validated hex colour or literal"
-  },
-  {
-   "file": "public/portal.html",
-   "expr": "apBadge",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/portal.html",
-   "expr": "i+1",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/proposal-view.html",
-   "expr": "/^#[0-9a-f]{3,8}$/i.test(c)?c:\"transparent\"",
-   "why": "regex-validated hex colour or literal"
-  },
-  {
-   "file": "public/proposal-view.html",
-   "expr": "cell",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
-   "max": 2
-  },
-  {
-   "file": "public/proposal-view.html",
-   "expr": "i+1",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/proposal.html",
-   "expr": "c",
-   "why": "palette entry rendered only when HEX.test() passes (ok flag), otherwise literal"
-  },
-  {
-   "file": "public/proposal.html",
-   "expr": "i",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/proposal.html",
-   "expr": "i+1",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 3
-  },
-  {
-   "file": "public/proposal.html",
-   "expr": "opts(r.status)",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/quote-doc.js",
-   "expr": "html",
-   "why": "R305: the quotation / invoice from build(): every value goes through esc(); the rest is literal markup and invTitle() fixed text"
-  },
-  {
-   "file": "public/quotes.html",
-   "expr": "p.serviceChargePct",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/quotes.html",
-   "expr": "sh(x) ? // in Archive / Deleted (0040) → put it back, look at it, download it — never erase `${canEdit?`<button type=\"button\" class=\"ic restore\" data-act=\"restore\" title=\"Put it back in your quotes\" aria-label=\"Restore ${esc(x.code)}\">↩ Restore</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button>` : isArchived(x) ? // finished event → read-only set: review its details, download (the quote name opens the workspace) `${canEdit&&canUncancel&&x.status===\"cancelled\"?`<button type=\"button\" class=\"ic restore\" data-act=\"uncancel\" title=\"Undo the cancellation - its links stay off until you re-share them\" aria-label=\"Restore cancelled event ${esc(x.code)}\">↺ Restore event</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"details\" title=\"View closure, P&amp;L and feedback for this completed event\" aria-label=\"Details for ${esc(x.code)}\">📄 Details</button> <button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"View the quotation, pricing and floor layout (don't save changes to a closed event)\" aria-label=\"View quote and layout for ${esc(x.code)}\">👁 View quote &amp; layout</button> ${egReady&&egIndex[x.id]?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" aria-label=\"Open the event group for ${esc(x.code)}\">💬 Event group</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}` : // active event → the full working set `<button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"${canEditLayouts?\"Edit the floor layout in the builder\":\"View the floor layout in the builder (your role can't change layouts)\"}\" aria-label=\"${canEditLayouts?\"Edit\":\"View\"} layout for ${esc(x.code)}\">${canEditLayouts?\"Edit\":\"View\"} layout</button> ${canEdit?`<button type=\"button\" class=\"ic confirm\" data-act=\"confirm\" aria-label=\"${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"} ${esc(x.code)}\">${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"}</button>`:\"\"} ${canEdit&&x.status===\"confirmed\"?`<button type=\"button\" class=\"ic\" data-act=\"link\" title=\"Get the client approval link\" aria-label=\"Approval link for ${esc(x.code)}\">🔗 Approve link</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"ops\" title=\"Assign & track work\" aria-label=\"Operations for ${esc(x.code)}\" data-ico=\"ops\">Ops</button> ${egReady&&(egIndex[x.id]||(canEdit&&x.status===\"confirmed\"))?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" title=\"${egIndex[x.id]?\"Open this event's team chat\":\"Create a team chat for this event\"}\" aria-label=\"${egIndex[x.id]?\"Open event group\":\"Create event group\"} for ${esc(x.code)}\">${egIndex[x.id]?\"💬 Open event group\":\"💬 Create event group\"}</button>`:\"\"} ${canMarkPaid&&x.approvalStatus===\"approved\"?`<button type=\"button\" class=\"ic confirm\" data-act=\"paid\" title=\"${payLive?\"Mark payment received\":\"Record the amount you received\"}\" aria-label=\"${payLive?\"Mark\":\"Record a payment for\"} ${esc(x.code)}${payLive?\" paid\":\"\"}\">${payLive?\"Mark paid\":\"Record payment\"}</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${shelf.ready&&canEdit?`<button type=\"button\" class=\"ic\" data-act=\"archive\" title=\"Move to the Archive (restorable)\" aria-label=\"Archive ${esc(x.code)}\">🗄 Archive</button>`:\"\"} ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}`",
-   "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow (re-reviewed after PR #46 added the View quote & layout button: only constant markup and esc() values)"
-  },
-  {
-   "file": "public/quotes.html",
-   "expr": "taxRows",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/ready.html",
-   "expr": "act",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/ready.html",
-   "expr": "cls",
-   "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
-  },
-  {
-   "file": "public/ready.html",
-   "expr": "icon",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/reports.html",
-   "expr": "k",
-   "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "label",
-   "why": "literal status label chosen by a ternary in this function",
-   "max": 5
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "opts",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "s",
-   "why": "literal option/status string from a constant list in this function"
-  },
-  {
-   "file": "public/store-api.js",
-   "expr": "v.html",
-   "why": "bellPanelView() escapes every title/body (covered by test/chat-bell-noise.test.mjs)"
-  },
-  {
-   "file": "public/store-api.js",
-   "expr": "v.tabsHtml",
-   "why": "bellPanelView() escapes every title/body (covered by test/chat-bell-noise.test.mjs)"
-  },
-  {
-   "file": "public/teardown.html",
-   "expr": "s",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/templates.html",
-   "expr": "items.length-6",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/vendors.html",
-   "expr": "eventBookings",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/work.html",
-   "expr": "acts",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/work.html",
-   "expr": "i",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
-  },
-  {
-   "file": "public/work.html",
-   "expr": "i+1",
-   "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
-   "max": 2
-  },
-  {
-   "file": "public/trusted-types.js",
-   "expr": "raw.createHTML(String(html))",
-   "why": "the sanitizer itself: parses into an inert <template> (no script runs, nothing loads) and then strips everything not on the allowlist; R139: HelmPrintDoc parses the print markup the same way, then cleans it before importing the nodes into the pop-up",
-   "max": 2
-  },
-  {
-   "file": "public/trusted-types.js",
-   "expr": "html",
-   "why": "R139 HelmPrintDoc fallback for browsers WITHOUT Trusted Types (same document.write as before); every caller's markup is checked at its own HelmPrintDoc(w, html) site (quotes.html / flow.html entries)"
-  },
-  {
-   "file": "public/onboarding.js",
-   "expr": "stepsNav",
-   "why": "Onboarding wizard step list: built in render() from constant step labels, Number() indexes and esc() values only (reviewed after PR #50)."
-  },
-  {
-   "file": "public/onboarding.js",
-   "expr": "body",
-   "why": "Onboarding wizard body: output of renderInput/Map/Preview/Result/Finish, which escape every CSV/user value with esc() or Number() (reviewed after PR #50)."
-  },
-  {
-   "file": "public/manual-old.js",
-   "expr": "res.html",
-   "why": "R287: the OLD manual (pre-R284 renderer, the fallback while the new per-role manual is off). DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/iframe/object/embed/link/meta/base/form/template removed, every on* / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page. The manual HTML itself is the studio's own published copy in the private helm-manual bucket."
-  },
-  {
-   "file": "public/manual.js",
-   "expr": "String(r.html || \"\")",
-   "why": "R284 (0467): one chapter from manual_chapter (Helm's own text from docs/manual/roles, written by the migration; only the reader's escaped name / studio watermark is added by the server). DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/style/iframe/object/embed/link/meta/base/form/template/img/svg/video/audio removed, every on* / style / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page."
-  },
-  {
-   "file": "public/crew-schedule.js",
-   "expr": "(sh ? '<div class=\"cs-pop-s\">' + (allCrew() ? \"Shifts\" : \"Work\") + \"</div><ul>\" + sh + \"</ul>\" : \"\")",
-   "why": "crew schedule popover: sh is built in openPop from esc()'d shift title/time/crew + a fixed status word/class from workOf()"
-  },
-  {
-   "file": "public/crew-schedule.js",
-   "expr": "teamGrid(rg, all, today)",
-   "why": "crew schedule: teamGrid returns markup where every RPC value goes through esc() (names, ids via esc/encodeURIComponent, chips via chip())"
-  },
-  {
-   "file": "public/crew-schedule.js",
-   "expr": "monthGrid(rg, all, today)",
-   "why": "crew schedule: monthGrid returns markup where every value is esc()'d (dates, aria labels) or a fixed status class; chips via chip()"
-  },
-  {
-   "file": "public/crew-schedule.js",
-   "expr": "timeGrid(rg, all, today)",
-   "why": "crew schedule: timeGrid returns markup of numeric positions (toFixed) + fixed class names; chips via chip() which esc()'s all RPC text"
-  },
-  {
-   "file": "public/quotes.html",
-   "expr": "dLines",
-   "why": "confirm-1018 discount rows: HelmPriceLines.discountLines -> <div> rows with esc()'d key / label and inr() amounts only"
-  },
-  {
-   "file": "public/control.html",
-   "expr": "off(x,v)",
-   "why": "coupon list (cc-pricing-validation): off() returns esc(v)+'% off' or esc(studioMoney(v))+' off' - every value esc()'d, fixed suffix text"
-  },
-  {
-   "file": "public/quotes.html",
-   "expr": "nf(p.chairs)",
-   "why": "confirm-1018 totals: nf = Number(v||0).toLocaleString('en-IN') - digits and separators only"
-  },
-  {
-   "file": "public/quotes.html",
-   "expr": "nf(p.guests)",
-   "why": "confirm-1018 totals: nf = Number(v||0).toLocaleString('en-IN') - digits and separators only"
-  },
-  {
-   "file": "public/events-calendar.js",
-   "expr": "viewMarkup(rg, m, today, cx)",
-   "why": "events calendar (cal-events-1018): month / week / day / agenda markup where every item field (title, code, venue, type, time, href) goes through esc(), dates are YYYY-MM-DD strings built by toS(), day numbers are getUTCDate() numbers and classes are fixed status words (KINDS)"
-  },
-  {
-   "file": "public/events-calendar.js",
-   "expr": "typeOptions",
-   "why": "events calendar type filter: fixed first option + one <option> per event type with value and label esc()'d"
-  },
-  {
-   "file": "public/plan.html",
-   "expr": "lines.length ? lines.map(l=>`<div>${l}</div>`).join(\"\") : setOnQuote ? `<div class=\"muted\">${st===\"paid\"?\"Marked approved and paid on the quote\":\"Marked approved on the quote\"} — no online consent or payment record here. Payments recorded by the studio are on the event's Payments &amp; invoice page.</div>` : '<div class=\"muted\">No consent or payment recorded yet.</div>'",
-   "why": "r20-coord: plan approval note - every line is built from esc()-escaped values (consent name/phone, payment status, studio-zone dates); the other branches are fixed text with a fixed status choice."
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "rpItemOpts(c.item_id)",
-   "why": "r24: <option> list - every item id and name is esc()'d inside rpItemOpts, the first option is a literal"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "rpTypeSel(c,label)",
-   "why": "r24: <select> of the three fixed KIND options; the need id goes through esc(), label is the esc()'d need label, disabled is a literal"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "rpActions(c,label)",
-   "why": "r24: action buttons - ids esc()'d, counts through num()/Math.min of numbers, label is the esc()'d need label, the tooltip is esc(OUTSIDE_TIP); everything else is literal markup"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "rpStatusPill(c)",
-   "why": "r24: status pill - the vendor name and the tooltip are esc()'d, counts through num(), the unit through esc(); the rest is literal markup"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "sub.join(\"\")",
-   "why": "r24: fragments built just above the sink: the item <select> (rpItemOpts), assigned people names and the need note, each through esc(); literal spans otherwise"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "haveTxt",
-   "why": "r24: num() of the covered count plus a literal 'assigned' / 'reserved' span, or a literal dash"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "on?'<em class=\"cov ok\">assigned</em>':!ph?'<em class=\"muted\">no phone - add it in Staff</em>':!p.available?'<em class=\"cov out\">busy that day</em>':p.match?'<em class=\"cov ok\">good match</em>':\"\"",
-   "why": "r24: a ternary that only picks one of four literal tags (no data)"
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "vn",
-   "why": "r24: vendor name, esc()'d where vn is defined (const vn=esc(...)) just above the sink",
-   "max": 5
-  },
-  {
-   "file": "public/resources.html",
-   "expr": "rqTxt",
-   "why": "r24: request status pill built just above the sink: class through esc(), text esc(statusLabel(...)); empty string otherwise"
-  },
-  {
-   "file": "public/command.html",
-   "expr": "personSelect(opts)",
-   "why": "r24 helper defined just above renderStock: optgroup labels are literals, every name / id / kind / role esc()'d"
-  },
-  {
-   "file": "public/command.html",
-   "expr": "det",
-   "why": "r24: built just above from esc()'d issued_to / fmtWhen / coSummary text or a literal"
-  },
-  {
-   "file": "public/command.html",
-   "expr": "acts",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/command.html",
-   "expr": "form",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/inventory.html",
-   "expr": "acts",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/inventory.html",
-   "expr": "lossRows || '<tr><td colspan=\"10\" class=\"empty\">Nothing missing or damaged — everything came back. 🎉</td></tr>'",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink); fallback is a literal"
-  },
-  {
-   "file": "public/teardown.html",
-   "expr": "forms",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/teardown.html",
-   "expr": "acts",
-   "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
-  },
-  {
-   "file": "public/events-calendar.js",
-   "expr": "VIEWS.map(function (v) { return '<button type=\"button\" data-v=\"' + v + '\">' + v.charAt(0).toUpperCase() + v.slice(1) + \"</button>\"; }).join(\"\")",
-   "why": "R32 CLI-01 review: v iterates the constant VIEWS array (day / week / month / ...); no data value reaches the markup"
-  },
-  {
-   "file": "public/events-calendar.js",
-   "expr": "kinds.map(function (k) { return '<button type=\"button\" class=\"evc-lg evc-k-' + k + '\" data-k=\"' + k + '\" aria-pressed=\"true\" title=\"' + esc(KLABEL[k] + \": \" + KHINT[k] + \" (click to show / hide)\") + '\"><i aria-hidden=\"true\"></i>' + KLABEL[k] + ' <span class=\"evc-cnt\" data-cnt=\"' + k + '\"></span></button>'; }).join(\"\")",
-   "why": "R32 CLI-01 review: k iterates the calendar's fixed kind keys (KLABEL / KHINT tables); the title text is esc()'d; no data value reaches the markup"
-  },
-  {
-   "file": "public/inventory.html",
-   "expr": "give",
-   "why": "R258 review: giveHtml() - item name / id / max / draft values are esc()'d, peopleHtml is built from esc()'d options"
-  },
-  {
-   "file": "public/inventory.html",
-   "expr": "peopleHtml",
-   "why": "R258 review: option list built in fillPeople() - every name, id, kind and role is esc()'d, group labels are literals",
-   "max": 4
-  },
-  {
-   "file": "public/teardown.html",
-   "expr": "w",
-   "why": "R258 review: ' (' + esc(person) + ')' or empty, defined just above the sink",
-   "max": 2
-  }
- ]
+  "_doc": "Reviewed exceptions for scripts/check-html-sinks.mjs. safeHelpers: functions read and confirmed to return escaped/fixed markup. sites: a specific interpolated value at a sink (file :: expression) with the reason it cannot carry attacker HTML. max: how many sites with that exact file + expression the entry approves (default 1); a new site reusing a reviewed name fails until reviewed and max is raised (audit run-3 ci/check-html-sinks). R32b (R2-CLI-01): every safeHelper names the files it was reviewed in (\"files\"); the same helper name in any other file is NOT accepted (card / tab / opt / cardHtml are different functions in different files). The lists were set to the files where the scan already accepted each reviewed helper (node scripts/check-html-sinks.mjs --helpers); an empty list = the helper is no longer used at a sink (or is a duplicate entry). A new file needs its own review before it is added.",
+  "safeHelpers": [
+    {
+      "name": "gsMarkup",
+      "why": "getting-started.js (0059): every step title/why/icon/href is a fixed constant from STEPS and is still esc()'d; counts go through Number(); ring values are numeric",
+      "files": [
+        "public/getting-started.js"
+      ]
+    },
+    {
+      "name": "inr",
+      "why": "number → '₹'+Number(n).toLocaleString(); digits/commas only",
+      "files": [
+        "public/budget-plan.js",
+        "public/budget.html",
+        "public/builder.js",
+        "public/closure.html",
+        "public/flow.html",
+        "public/logistics.html",
+        "public/plan.html",
+        "public/portal.html",
+        "public/quotes.html",
+        "public/settlement.html"
+      ]
+    },
+    {
+      "name": "num",
+      "why": "Number(...).toLocaleString / numAttr: always a finite number",
+      "files": [
+        "public/control.html",
+        "public/inventory.html",
+        "public/resources.html"
+      ]
+    },
+    {
+      "name": "fmt",
+      "why": "leads/crm: '₹'+Number(n).toLocaleString(); auth-ui fmt formats a timestamp",
+      "files": [
+        "public/crm.html"
+      ]
+    },
+    {
+      "name": "fmtU",
+      "why": "builder.js: Math.round(...).toString() — a number",
+      "files": [
+        "public/builder.js"
+      ]
+    },
+    {
+      "name": "fmtDate",
+      "why": "toLocaleDateString of a parsed date; inventory/calendar esc() fallback; invite.html result is esc()'d by caller",
+      "files": [
+        "public/quotes.html"
+      ]
+    },
+    {
+      "name": "grp",
+      "why": "optgroup builder: label args are string constants at every call site; every name/role/id esc()'d",
+      "files": [
+        "public/inventory.html"
+      ]
+    },
+    {
+      "name": "bucket",
+      "why": "dashboard: key/label/cls are literals at call sites; rows rendered by row() which esc()s",
+      "files": [
+        "public/dashboard.html"
+      ]
+    },
+    {
+      "name": "prowAvatar",
+      "why": "chat: colorFor() palette constant + esc(avatar_path) + esc(initials)",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "inviteHint",
+      "why": "chat.html (chatfix-1018): returns one of two fixed sentences; the only interpolation is the constant INVITE_HREF (\"control.html#users\") - no caller or user data",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "statBadge",
+      "why": "returns one of three fixed badge strings",
+      "files": [
+        "public/dashboard.html"
+      ]
+    },
+    {
+      "name": "apprBadge",
+      "why": "returns one of fixed badge strings",
+      "files": []
+    },
+    {
+      "name": "stageOptions",
+      "why": "STAGES constant keys + esc(label)",
+      "files": [
+        "public/leads.html"
+      ]
+    },
+    {
+      "name": "crewAv",
+      "why": "ops: esc(avatar_path) + esc(initials)",
+      "files": [
+        "public/ops.html"
+      ]
+    },
+    {
+      "name": "catColor",
+      "why": "builder.js: CSS custom property value from our own stylesheet",
+      "files": []
+    },
+    {
+      "name": "whoCell",
+      "why": "audit: esc(title)/esc(text)",
+      "files": [
+        "public/audit.html"
+      ]
+    },
+    {
+      "name": "toHexColor",
+      "why": "builder.js: HEXRE-validated hex or '#cccccc'",
+      "files": []
+    },
+    {
+      "name": "scheduleHtml",
+      "why": "invite: every time/label esc()'d",
+      "files": [
+        "public/invite.html"
+      ]
+    },
+    {
+      "name": "galleryHtml",
+      "why": "invite: cssUrl() percent-encodes quotes/parens then esc()",
+      "files": [
+        "public/invite.html"
+      ]
+    },
+    {
+      "name": "inlineHtml",
+      "why": "invite (r23): photos placed after a section - each url through cssUrl() (percent-encodes quotes/parens, then esc()); the section name esc()'d",
+      "files": [
+        "public/invite.html"
+      ]
+    },
+    {
+      "name": "rsvpHtml",
+      "why": "invite E10: host name / date esc()'d; wa.me number digits only + esc; text encodeURIComponent + esc; tel digits only + esc",
+      "files": [
+        "public/invite.html"
+      ]
+    },
+    {
+      "name": "factsHtml",
+      "why": "invite: every field esc()'d; map URL https-only + esc",
+      "files": [
+        "public/invite.html"
+      ]
+    },
+    {
+      "name": "renderPricing",
+      "why": "approve: labels esc()'d, amounts via inr()",
+      "files": [
+        "public/approve.html"
+      ]
+    },
+    {
+      "name": "renderChange",
+      "why": "audit: every key/value esc()'d",
+      "files": []
+    },
+    {
+      "name": "refCls",
+      "why": "returns one of four fixed class names",
+      "files": [
+        "public/settlement.html"
+      ]
+    },
+    {
+      "name": "railHtml",
+      "why": "design: esc(revision), esc(LABEL)",
+      "files": [
+        "public/design.html"
+      ]
+    },
+    {
+      "name": "advanceControls",
+      "why": "design: every id/label esc()'d",
+      "files": [
+        "public/design.html"
+      ]
+    },
+    {
+      "name": "photoAttr",
+      "why": "chat: esc(avatar path) attribute or ''",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "peopleSelectHTML",
+      "why": "logistics: elId is a literal at call sites; names esc()'d; grp labels constant",
+      "files": [
+        "public/logistics.html"
+      ]
+    },
+    {
+      "name": "numAttr",
+      "why": "control: Number.isFinite(n)?n:default",
+      "files": []
+    },
+    {
+      "name": "lastPreview",
+      "why": "chat: esc(name)/esc(body)/esc(cardLabel), ticksHtml fixed svg",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "isArchived",
+      "why": "returns a boolean (true/false text only)",
+      "files": []
+    },
+    {
+      "name": "highlight",
+      "why": "chat: esc() on every slice, only <mark> added",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "eventCell",
+      "why": "inventory: esc(name), esc(date)",
+      "files": [
+        "public/audit.html"
+      ]
+    },
+    {
+      "name": "cssUrl",
+      "why": "percent-encodes quotes/parens/backslash/space then esc()",
+      "files": [
+        "public/invite-studio.html"
+      ]
+    },
+    {
+      "name": "colorFor",
+      "why": "chat: picks from NAME_COLORS constant palette",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "assetGlyph",
+      "why": "builder.js: fixed SVG per asset type",
+      "files": [
+        "public/builder.js"
+      ]
+    },
+    {
+      "name": "personAv",
+      "why": "chat: colorFor palette + photoAttr + esc(initials); style arg literal",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "avHtml",
+      "why": "chat: a.bg from palette, esc(a.txt); id arg literal",
+      "files": [
+        "public/chat.html"
+      ]
+    },
+    {
+      "name": "clampStars",
+      "why": "integer 0..5",
+      "files": []
+    },
+    {
+      "name": "kpi",
+      "why": "insights (0076): n / l / h / cls are each esc()'d inside the template",
+      "files": [
+        "public/insights.html"
+      ]
+    },
+    {
+      "name": "changeCell",
+      "why": "audit (0076): esc(describe(...)) or renderChange (itself a reviewed helper)",
+      "files": [
+        "public/audit.html"
+      ]
+    },
+    {
+      "name": "eventCell",
+      "why": "audit (0076): encodeURIComponent(quote_id), esc(code/title)",
+      "files": []
+    },
+    {
+      "name": "restoreCell",
+      "why": "crm.html (0139): returns '' or fixed markup; every data value (archive id, name, restored_at) goes through esc()",
+      "files": [
+        "public/crm.html"
+      ]
+    },
+    {
+      "name": "workerLinksBlock",
+      "why": "ops.html (1017): returns '' or fixed markup; every data value (assignee name, worker link) goes through esc()",
+      "files": [
+        "public/ops.html"
+      ]
+    },
+    {
+      "name": "statusBadge",
+      "why": "event.html (qts-1018): <span class=stat ...> with STAT_CLS constant class and esc()'d key / title / label from BPStore.quoteStatus",
+      "files": [
+        "public/event.html"
+      ]
+    },
+    {
+      "name": "statusPill",
+      "why": "quotes.html (qts-1018): <span class=stat hs-pill ...> with PILL constant class and esc()'d key / title / label from BPStore.quoteStatus",
+      "files": [
+        "public/quotes.html"
+      ]
+    },
+    {
+      "name": "cardHtml",
+      "why": "event.html (R32 CLI-01 review): module card - c.ic / c.title are constant module labels, c.sum is markup built in the module table from esc()'d values and counts, every action label / href / act goes through esc()",
+      "files": [
+        "public/event.html"
+      ]
+    },
+    {
+      "name": "card",
+      "why": "leads.html + vendors.html (R32 CLI-01 review): lead / partner card - every name, phone, e-mail, date, source, service, history line and id goes through esc(); amounts through fmt(); counts are numbers",
+      "files": [
+        "public/leads.html",
+        "public/vendors.html"
+      ]
+    },
+    {
+      "name": "rowChk",
+      "why": "logistics.html (R32 CLI-01 review): checklist row - title / detail / owner / date / id / status esc()'d; status options are the fixed CHK_ST labels",
+      "files": [
+        "public/logistics.html"
+      ]
+    },
+    {
+      "name": "rowGuest",
+      "why": "logistics.html (R32 CLI-01 review): guest-group row - title / qty / id / status esc()'d; options are fixed labels",
+      "files": [
+        "public/logistics.html"
+      ]
+    },
+    {
+      "name": "rowPay",
+      "why": "logistics.html (R32 CLI-01 review): payment milestone row - label / date esc()'d, amount via inr(), status options are the fixed PAY_ST labels, payCells() emits numbers only",
+      "files": [
+        "public/logistics.html"
+      ]
+    },
+    {
+      "name": "tab",
+      "why": "nurture.html (R32 CLI-01 review): template tab button - occasion_type and its label esc()'d; aria-pressed is a boolean",
+      "files": [
+        "public/nurture.html"
+      ]
+    },
+    {
+      "name": "opt",
+      "why": "nurture.html (R32 CLI-01 review): template <option> - key and emoji+label esc()'d",
+      "files": [
+        "public/nurture.html"
+      ]
+    },
+    {
+      "name": "crewOption",
+      "why": "ops.html (R32 CLI-01 review): crew <option> - id, name, department, phone esc()'d; the link mark is a constant",
+      "files": [
+        "public/ops.html"
+      ]
+    },
+    {
+      "name": "taskRow",
+      "why": "ops.html (R32 CLI-01 review): task row - title / label / id / status / vendor name esc()'d; status label from the fixed STATUS_LABEL table; chips come from reviewed helpers",
+      "files": [
+        "public/ops.html"
+      ]
+    },
+    {
+      "name": "personCard",
+      "why": "staff.html (R32 CLI-01 review): staff card - name, initials, department, type, skills, attributes, phone, e-mail, avatar path, id esc()'d; money via studioMoney(); links encodeURIComponent()",
+      "files": [
+        "public/staff.html"
+      ]
+    },
+    {
+      "name": "personMailBtn",
+      "why": "R170/R171/R172 ops.html: returns '' or fixed <button> markup whose ids (task id, crew id) and person name are all esc()'d; no other caller value is emitted",
+      "files": [
+        "public/ops.html"
+      ]
+    },
+    {
+      "name": "mh",
+      "why": "r221: '<span data-money>'+esc(inr(n))+'</span>' - the formatted amount is esc()'d inside a fixed span (masked by Hide amounts)",
+      "files": [
+        "public/budget.html",
+        "public/closure.html",
+        "public/event.html",
+        "public/settlement.html"
+      ]
+    },
+    {
+      "name": "vendorActs",
+      "why": "settlement.html (R261): buttons built from fixed words; the vendor name and every id go through esc(), the link through encodeURIComponent, the due amount is a Number",
+      "files": [
+        "public/settlement.html"
+      ]
+    },
+    {
+      "name": "leftTxt",
+      "why": "resources.html (R261): one fixed chip; its only text goes through esc()",
+      "files": [
+        "public/resources.html"
+      ]
+    },
+    {
+      "name": "peopleSearch",
+      "why": "R327 chat.html: returns either an empty string or one fixed <input type=search> literal; no user or server data is ever inserted",
+      "files": [
+        "public/chat.html"
+      ]
+    }
+  ],
+  "sites": [
+    {
+      "file": "public/tour.js",
+      "expr": "artHtml(artKind(step, C.first, C.last))",
+      "why": "R319 tour cards: artHtml() returns fixed markup from a switch over a closed list of picture names (ARTS); no step text, user data or URL ever goes into it (test/r319-tour-cards.test.mjs checks every picture)."
+    },
+    {
+      "file": "public/approve.html",
+      "expr": "kind",
+      "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "c",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
+      "max": 4
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "catBadge",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "chairs",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "fitNote",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "html",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "idx",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "k",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "m.guests",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "n",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "note",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "o.cols",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "o.rows",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "o.total",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 2
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "opts",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "pv",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "r[0]",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "r[1]",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "rows",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "s",
+      "why": "status-bar text: round1(toU(...)) numbers + literal &nbsp;/⌖ glyphs"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "tables",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "tax",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "toHexColor(it.color)===c",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "typeSpec",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "u",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
+      "max": 5
+    },
+    {
+      "file": "public/builder.js",
+      "expr": "unit",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
+    },
+    {
+      "file": "public/calendar.html",
+      "expr": "(upcoming.length||past.length) ? html : '<div class=\"empty\">No dated events yet.</div>'",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/calendar.html",
+      "expr": "ico[c.type]||\"⚠\"",
+      "why": "lookup in a local literal map (icon/pill table) with literal fallback"
+    },
+    {
+      "file": "public/chat.html",
+      "expr": "c._unread>99?'99+':c._unread",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/chat.html",
+      "expr": "e",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
+    },
+    {
+      "file": "public/chat.html",
+      "expr": "html",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 4
+    },
+    {
+      "file": "public/chat.html",
+      "expr": "i",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/chat.html",
+      "expr": "rows.indexOf(r)",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/closure.html",
+      "expr": "(()=>{ const n=clampStars(r.stars); return `<span class=\"rstars\" role=\"img\" aria-label=\"${n} of 5 stars\">${\"★\".repeat(n)}${\"☆\".repeat(5-n)}</span>`; })()",
+      "why": "n=clampStars() integer 0..5"
+    },
+    {
+      "file": "public/closure.html",
+      "expr": "(pl.actCost&&pl.actCost>=pl.finalCost)?\" (actual)\":pl.actCost?\" (actual + est.)\":\" (estimated)\"",
+      "why": "all branches are literals"
+    },
+    {
+      "file": "public/closure.html",
+      "expr": "n",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/control.html",
+      "expr": "cols",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "html",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/control.html",
+      "expr": "html || `<tr><td colspan=\"${cols}\" class=\"nnone\" style=\"text-align:left\">No notification matches your search.</td></tr>`",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "i",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "k",
+      "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function",
+      "max": 14
+    },
+    {
+      "file": "public/control.html",
+      "expr": "label",
+      "why": "restores the button's own previous innerHTML (captured from our markup before the export)"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "msg.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))",
+      "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "t.body",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "t.head",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/dashboard.html",
+      "expr": "badge",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/dashboard.html",
+      "expr": "conf.cards.join(\"\")",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/dashboard.html",
+      "expr": "open",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/design.html",
+      "expr": "pill",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/event.html",
+      "expr": "html",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/event.html",
+      "expr": "scan[f.storage_path]===\"pending\"?'<span class=\"muted\" style=\"font-size:12px\" role=\"status\">Scanning…</span>':scan[f.storage_path]===\"rejected\"?'<span style=\"font-size:12px;color:#b42318\" role=\"status\">Blocked — failed the safety check</span>':''",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/event.html",
+      "expr": "state.count",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/event.html",
+      "expr": "warn",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "ic[a.kind]||'•'",
+      "why": "lookup in a local literal map (icon/pill table) with literal fallback"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "label",
+      "why": "literal section label passed by the caller"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "paid.length ? '<div style=\"font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);margin-bottom:4px\">Receipts</div>'",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "paid.map(p=>`<div class=\"rowline\"><span class=\"g\">${esc(p.receipt_no||p.provider_ref||'')} · ${esc(payHow(p.method||p.provider))}</span><span data-money>${inr(p.amount)}</span><span class=\"meta\">${esc(p.paid_at?BPStore.fmtStudioDate(p.paid_at):'')}</span></div>`).join('') : '<div style=\"font-size:12px;color:var(--ink-3)\">No payments recorded yet.</div>'",
+      "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "phone",
+      "why": "digits only: .replace(/[^0-9]/g,'')"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "rows",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/flow.html",
+      "expr": "waText",
+      "why": "encodeURIComponent(...) — URL-encoded, no HTML metacharacters"
+    },
+    {
+      "file": "public/inventory.html",
+      "expr": "html",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/invite-studio.html",
+      "expr": "i",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 6
+    },
+    {
+      "file": "public/invite-studio.html",
+      "expr": "i+1",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 4
+    },
+    {
+      "file": "public/invite-studio.html",
+      "expr": "n",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/invite-studio.html",
+      "expr": "t.k",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
+      "max": 2
+    },
+    {
+      "file": "public/invite.html",
+      "expr": "heroBlock",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/invite.html",
+      "expr": "bgBlock",
+      "why": "r23: HTML fragment built just above the sink - the photo url through cssUrl() (percent-encode + esc()), blur/opacity are clamped integers from HelmInvitePlace.blur()/dim()"
+    },
+    {
+      "file": "public/issues.html",
+      "expr": "open",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/leads.html",
+      "expr": "more",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/leads.html",
+      "expr": "n",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 2
+    },
+    {
+      "file": "public/leads.html",
+      "expr": "s.c",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
+    },
+    {
+      "file": "public/leads.html",
+      "expr": "s.k",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data",
+      "max": 2
+    },
+    {
+      "file": "public/leads.html",
+      "expr": "s.label",
+      "why": "field of a hard-coded constant table in this file (STAGES/TEMPLATES/SWATCH_CATS/COLORWAYS/ASSETS/INS_EMOJI/attach menu) or uLabel() unit literal — never user data"
+    },
+    {
+      "file": "public/logistics.html",
+      "expr": "done",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/logistics.html",
+      "expr": "total",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/media.html",
+      "expr": "media",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/media.html",
+      "expr": "thumb",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/nurture.html",
+      "expr": "k",
+      "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
+    },
+    {
+      "file": "public/nurture.html",
+      "expr": "waLink(d)",
+      "why": "waLink builds the anchor itself: digits-only phone, encodeURIComponent text and the name all go through esc(); '' when the phone is invalid"
+    },
+    {
+      "file": "public/nurture.html",
+      "expr": "tplMoreOpen",
+      "why": "boolean (let tplMoreOpen=false; only ever set to true/false) rendered as aria-expanded=\"true\"/\"false\""
+    },
+    {
+      "file": "public/ops.html",
+      "expr": "html",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/ops.html",
+      "expr": "kind",
+      "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
+    },
+    {
+      "file": "public/ops.html",
+      "expr": "vendors.length ? `<option value=\"\">— pick vendor —</option>`",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/ops.html",
+      "expr": "vendors.map(v=>`<option value=\"${esc(v.id)}\">${esc(v.name)}${v.category?\" · \"+esc(v.category):\"\"}${v.phone?\" · \"+esc(v.phone):\" · (no phone)\"}</option>`).join(\"\") : `<option value=\"\">No vendors — add them in Vendors</option>`",
+      "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow"
+    },
+    {
+      "file": "public/plan.html",
+      "expr": "editable?1:.6",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/plan.html",
+      "expr": "guests",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/plan.html",
+      "expr": "l",
+      "why": "each line is built with esc(client_name/status) + toLocaleDateString"
+    },
+    {
+      "file": "public/plan.html",
+      "expr": "n",
+      "why": "Math.round(n).toLocaleString via inr()/number in this function"
+    },
+    {
+      "file": "public/portal.html",
+      "expr": "/^#[0-9a-f]{3,8}$/i.test(c)?c:\"transparent\"",
+      "why": "regex-validated hex colour or literal"
+    },
+    {
+      "file": "public/portal.html",
+      "expr": "apBadge",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/portal.html",
+      "expr": "i+1",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/proposal-view.html",
+      "expr": "/^#[0-9a-f]{3,8}$/i.test(c)?c:\"transparent\"",
+      "why": "regex-validated hex colour or literal"
+    },
+    {
+      "file": "public/proposal-view.html",
+      "expr": "cell",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)",
+      "max": 2
+    },
+    {
+      "file": "public/proposal-view.html",
+      "expr": "i+1",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/proposal.html",
+      "expr": "c",
+      "why": "palette entry rendered only when HEX.test() passes (ok flag), otherwise literal"
+    },
+    {
+      "file": "public/proposal.html",
+      "expr": "i",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/proposal.html",
+      "expr": "i+1",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 3
+    },
+    {
+      "file": "public/proposal.html",
+      "expr": "opts(r.status)",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/quote-doc.js",
+      "expr": "html",
+      "why": "R305: the quotation / invoice from build(): every value goes through esc(); the rest is literal markup and invTitle() fixed text"
+    },
+    {
+      "file": "public/quotes.html",
+      "expr": "p.serviceChargePct",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/quotes.html",
+      "expr": "sh(x) ? // in Archive / Deleted (0040) → put it back, look at it, download it — never erase `${canEdit?`<button type=\"button\" class=\"ic restore\" data-act=\"restore\" title=\"Put it back in your quotes\" aria-label=\"Restore ${esc(x.code)}\">↩ Restore</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button>` : isArchived(x) ? // finished event → read-only set: review its details, download (the quote name opens the workspace) `${canEdit&&canUncancel&&x.status===\"cancelled\"?`<button type=\"button\" class=\"ic restore\" data-act=\"uncancel\" title=\"Undo the cancellation - its links stay off until you re-share them\" aria-label=\"Restore cancelled event ${esc(x.code)}\">↺ Restore event</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"details\" title=\"View closure, P&amp;L and feedback for this completed event\" aria-label=\"Details for ${esc(x.code)}\">📄 Details</button> <button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"View the quotation, pricing and floor layout (don't save changes to a closed event)\" aria-label=\"View quote and layout for ${esc(x.code)}\">👁 View quote &amp; layout</button> ${egReady&&egIndex[x.id]?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" aria-label=\"Open the event group for ${esc(x.code)}\">💬 Event group</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}` : // active event → the full working set `<button type=\"button\" class=\"ic go\" data-act=\"edit\" title=\"${canEditLayouts?\"Edit the floor layout in the builder\":\"View the floor layout in the builder (your role can't change layouts)\"}\" aria-label=\"${canEditLayouts?\"Edit\":\"View\"} layout for ${esc(x.code)}\">${canEditLayouts?\"Edit\":\"View\"} layout</button> ${canEdit?`<button type=\"button\" class=\"ic confirm\" data-act=\"confirm\" aria-label=\"${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"} ${esc(x.code)}\">${x.status===\"confirmed\"?\"Re-price\":\"Confirm\"}</button>`:\"\"} ${canEdit&&x.status===\"confirmed\"?`<button type=\"button\" class=\"ic\" data-act=\"link\" title=\"Get the client approval link\" aria-label=\"Approval link for ${esc(x.code)}\">🔗 Approve link</button>`:\"\"} <button type=\"button\" class=\"ic go\" data-act=\"ops\" title=\"Assign & track work\" aria-label=\"Operations for ${esc(x.code)}\" data-ico=\"ops\">Ops</button> ${egReady&&(egIndex[x.id]||(canEdit&&x.status===\"confirmed\"))?`<button type=\"button\" class=\"ic go\" data-act=\"egroup\" title=\"${egIndex[x.id]?\"Open this event's team chat\":\"Create a team chat for this event\"}\" aria-label=\"${egIndex[x.id]?\"Open event group\":\"Create event group\"} for ${esc(x.code)}\">${egIndex[x.id]?\"💬 Open event group\":\"💬 Create event group\"}</button>`:\"\"} ${canMarkPaid&&x.approvalStatus===\"approved\"?`<button type=\"button\" class=\"ic confirm\" data-act=\"paid\" title=\"${payLive?\"Mark payment received\":\"Record the amount you received\"}\" aria-label=\"${payLive?\"Mark\":\"Record a payment for\"} ${esc(x.code)}${payLive?\" paid\":\"\"}\">${payLive?\"Mark paid\":\"Record payment\"}</button>`:\"\"} <button type=\"button\" class=\"ic\" data-act=\"download\" aria-label=\"Download ${esc(x.code)}\">Download</button> ${shelf.ready&&canEdit?`<button type=\"button\" class=\"ic\" data-act=\"archive\" title=\"Move to the Archive (restorable)\" aria-label=\"Archive ${esc(x.code)}\">🗄 Archive</button>`:\"\"} ${canDelete&&canOfferDelete(x)?`<button type=\"button\" class=\"ic del\" data-act=\"del\" title=\"${shelf.ready?\"Move to Deleted quotes (restorable)\":\"Delete permanently\"}\" aria-label=\"Delete ${esc(x.code)}\">✕</button>`:\"\"}`",
+      "why": "every dynamic part is esc()'d / inr()'d inside this expression; the checker cannot see through the nested template/arrow (re-reviewed after PR #46 added the View quote & layout button: only constant markup and esc() values)"
+    },
+    {
+      "file": "public/quotes.html",
+      "expr": "taxRows",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/ready.html",
+      "expr": "act",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/ready.html",
+      "expr": "cls",
+      "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
+    },
+    {
+      "file": "public/ready.html",
+      "expr": "icon",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/reports.html",
+      "expr": "k",
+      "why": "CSS class token: literal ('ok'/'err'/'done'/'active'…) at every call site / computed from literals in this function"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "label",
+      "why": "literal status label chosen by a ternary in this function",
+      "max": 5
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "opts",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "s",
+      "why": "literal option/status string from a constant list in this function"
+    },
+    {
+      "file": "public/store-api.js",
+      "expr": "v.html",
+      "why": "bellPanelView() escapes every title/body (covered by test/chat-bell-noise.test.mjs)"
+    },
+    {
+      "file": "public/store-api.js",
+      "expr": "v.tabsHtml",
+      "why": "bellPanelView() escapes every title/body (covered by test/chat-bell-noise.test.mjs)"
+    },
+    {
+      "file": "public/teardown.html",
+      "expr": "s",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/templates.html",
+      "expr": "items.length-6",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/vendors.html",
+      "expr": "eventBookings",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/work.html",
+      "expr": "acts",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/work.html",
+      "expr": "i",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)"
+    },
+    {
+      "file": "public/work.html",
+      "expr": "i+1",
+      "why": "integer/number computed locally (array index, .length count, reduce sum, or Number()-coerced pricing field)",
+      "max": 2
+    },
+    {
+      "file": "public/trusted-types.js",
+      "expr": "raw.createHTML(String(html))",
+      "why": "the sanitizer itself: parses into an inert <template> (no script runs, nothing loads) and then strips everything not on the allowlist; R139: HelmPrintDoc parses the print markup the same way, then cleans it before importing the nodes into the pop-up",
+      "max": 2
+    },
+    {
+      "file": "public/trusted-types.js",
+      "expr": "html",
+      "why": "R139 HelmPrintDoc fallback for browsers WITHOUT Trusted Types (same document.write as before); every caller's markup is checked at its own HelmPrintDoc(w, html) site (quotes.html / flow.html entries)"
+    },
+    {
+      "file": "public/onboarding.js",
+      "expr": "stepsNav",
+      "why": "Onboarding wizard step list: built in render() from constant step labels, Number() indexes and esc() values only (reviewed after PR #50)."
+    },
+    {
+      "file": "public/onboarding.js",
+      "expr": "body",
+      "why": "Onboarding wizard body: output of renderInput/Map/Preview/Result/Finish, which escape every CSV/user value with esc() or Number() (reviewed after PR #50)."
+    },
+    {
+      "file": "public/manual-old.js",
+      "expr": "res.html",
+      "why": "R287: the OLD manual (pre-R284 renderer, the fallback while the new per-role manual is off). DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/iframe/object/embed/link/meta/base/form/template removed, every on* / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page. The manual HTML itself is the studio's own published copy in the private helm-manual bucket."
+    },
+    {
+      "file": "public/manual.js",
+      "expr": "String(r.html || \"\")",
+      "why": "R284 (0467): one chapter from manual_chapter (Helm's own text from docs/manual/roles, written by the migration; only the reader's escaped name / studio watermark is added by the server). DOMParser.parseFromString builds an INERT document (scripts never run, no network); the result goes through sanitize(doc) (script/style/iframe/object/embed/link/meta/base/form/template/img/svg/video/audio removed, every on* / style / srcset / formaction attribute and javascript:/data:/vbscript: URLs stripped) before any node is adopted into the page."
+    },
+    {
+      "file": "public/crew-schedule.js",
+      "expr": "(sh ? '<div class=\"cs-pop-s\">' + (allCrew() ? \"Shifts\" : \"Work\") + \"</div><ul>\" + sh + \"</ul>\" : \"\")",
+      "why": "crew schedule popover: sh is built in openPop from esc()'d shift title/time/crew + a fixed status word/class from workOf()"
+    },
+    {
+      "file": "public/crew-schedule.js",
+      "expr": "teamGrid(rg, all, today)",
+      "why": "crew schedule: teamGrid returns markup where every RPC value goes through esc() (names, ids via esc/encodeURIComponent, chips via chip())"
+    },
+    {
+      "file": "public/crew-schedule.js",
+      "expr": "monthGrid(rg, all, today)",
+      "why": "crew schedule: monthGrid returns markup where every value is esc()'d (dates, aria labels) or a fixed status class; chips via chip()"
+    },
+    {
+      "file": "public/crew-schedule.js",
+      "expr": "timeGrid(rg, all, today)",
+      "why": "crew schedule: timeGrid returns markup of numeric positions (toFixed) + fixed class names; chips via chip() which esc()'s all RPC text"
+    },
+    {
+      "file": "public/quotes.html",
+      "expr": "dLines",
+      "why": "confirm-1018 discount rows: HelmPriceLines.discountLines -> <div> rows with esc()'d key / label and inr() amounts only"
+    },
+    {
+      "file": "public/control.html",
+      "expr": "off(x,v)",
+      "why": "coupon list (cc-pricing-validation): off() returns esc(v)+'% off' or esc(studioMoney(v))+' off' - every value esc()'d, fixed suffix text"
+    },
+    {
+      "file": "public/quotes.html",
+      "expr": "nf(p.chairs)",
+      "why": "confirm-1018 totals: nf = Number(v||0).toLocaleString('en-IN') - digits and separators only"
+    },
+    {
+      "file": "public/quotes.html",
+      "expr": "nf(p.guests)",
+      "why": "confirm-1018 totals: nf = Number(v||0).toLocaleString('en-IN') - digits and separators only"
+    },
+    {
+      "file": "public/events-calendar.js",
+      "expr": "viewMarkup(rg, m, today, cx)",
+      "why": "events calendar (cal-events-1018): month / week / day / agenda markup where every item field (title, code, venue, type, time, href) goes through esc(), dates are YYYY-MM-DD strings built by toS(), day numbers are getUTCDate() numbers and classes are fixed status words (KINDS)"
+    },
+    {
+      "file": "public/events-calendar.js",
+      "expr": "typeOptions",
+      "why": "events calendar type filter: fixed first option + one <option> per event type with value and label esc()'d"
+    },
+    {
+      "file": "public/plan.html",
+      "expr": "lines.length ? lines.map(l=>`<div>${l}</div>`).join(\"\") : setOnQuote ? `<div class=\"muted\">${st===\"paid\"?\"Marked approved and paid on the quote\":\"Marked approved on the quote\"} — no online consent or payment record here. Payments recorded by the studio are on the event's Payments &amp; invoice page.</div>` : '<div class=\"muted\">No consent or payment recorded yet.</div>'",
+      "why": "r20-coord: plan approval note - every line is built from esc()-escaped values (consent name/phone, payment status, studio-zone dates); the other branches are fixed text with a fixed status choice."
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "rpItemOpts(c.item_id)",
+      "why": "r24: <option> list - every item id and name is esc()'d inside rpItemOpts, the first option is a literal"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "rpTypeSel(c,label)",
+      "why": "r24: <select> of the three fixed KIND options; the need id goes through esc(), label is the esc()'d need label, disabled is a literal"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "rpActions(c,label)",
+      "why": "r24: action buttons - ids esc()'d, counts through num()/Math.min of numbers, label is the esc()'d need label, the tooltip is esc(OUTSIDE_TIP); everything else is literal markup"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "rpStatusPill(c)",
+      "why": "r24: status pill - the vendor name and the tooltip are esc()'d, counts through num(), the unit through esc(); the rest is literal markup"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "sub.join(\"\")",
+      "why": "r24: fragments built just above the sink: the item <select> (rpItemOpts), assigned people names and the need note, each through esc(); literal spans otherwise"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "haveTxt",
+      "why": "r24: num() of the covered count plus a literal 'assigned' / 'reserved' span, or a literal dash"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "on?'<em class=\"cov ok\">assigned</em>':!ph?'<em class=\"muted\">no phone - add it in Staff</em>':!p.available?'<em class=\"cov out\">busy that day</em>':p.match?'<em class=\"cov ok\">good match</em>':\"\"",
+      "why": "r24: a ternary that only picks one of four literal tags (no data)"
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "vn",
+      "why": "r24: vendor name, esc()'d where vn is defined (const vn=esc(...)) just above the sink",
+      "max": 5
+    },
+    {
+      "file": "public/resources.html",
+      "expr": "rqTxt",
+      "why": "r24: request status pill built just above the sink: class through esc(), text esc(statusLabel(...)); empty string otherwise"
+    },
+    {
+      "file": "public/command.html",
+      "expr": "personSelect(opts)",
+      "why": "r24 helper defined just above renderStock: optgroup labels are literals, every name / id / kind / role esc()'d"
+    },
+    {
+      "file": "public/command.html",
+      "expr": "det",
+      "why": "r24: built just above from esc()'d issued_to / fmtWhen / coSummary text or a literal"
+    },
+    {
+      "file": "public/command.html",
+      "expr": "acts",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/command.html",
+      "expr": "form",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/inventory.html",
+      "expr": "acts",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/inventory.html",
+      "expr": "lossRows || '<tr><td colspan=\"10\" class=\"empty\">Nothing missing or damaged — everything came back. 🎉</td></tr>'",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink); fallback is a literal"
+    },
+    {
+      "file": "public/teardown.html",
+      "expr": "forms",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/teardown.html",
+      "expr": "acts",
+      "why": "HTML fragment variable built in this function from esc()'d values, numbers and literals (reviewed at the definition just above the sink)"
+    },
+    {
+      "file": "public/events-calendar.js",
+      "expr": "VIEWS.map(function (v) { return '<button type=\"button\" data-v=\"' + v + '\">' + v.charAt(0).toUpperCase() + v.slice(1) + \"</button>\"; }).join(\"\")",
+      "why": "R32 CLI-01 review: v iterates the constant VIEWS array (day / week / month / ...); no data value reaches the markup"
+    },
+    {
+      "file": "public/events-calendar.js",
+      "expr": "kinds.map(function (k) { return '<button type=\"button\" class=\"evc-lg evc-k-' + k + '\" data-k=\"' + k + '\" aria-pressed=\"true\" title=\"' + esc(KLABEL[k] + \": \" + KHINT[k] + \" (click to show / hide)\") + '\"><i aria-hidden=\"true\"></i>' + KLABEL[k] + ' <span class=\"evc-cnt\" data-cnt=\"' + k + '\"></span></button>'; }).join(\"\")",
+      "why": "R32 CLI-01 review: k iterates the calendar's fixed kind keys (KLABEL / KHINT tables); the title text is esc()'d; no data value reaches the markup"
+    },
+    {
+      "file": "public/inventory.html",
+      "expr": "give",
+      "why": "R258 review: giveHtml() - item name / id / max / draft values are esc()'d, peopleHtml is built from esc()'d options"
+    },
+    {
+      "file": "public/inventory.html",
+      "expr": "peopleHtml",
+      "why": "R258 review: option list built in fillPeople() - every name, id, kind and role is esc()'d, group labels are literals",
+      "max": 4
+    },
+    {
+      "file": "public/teardown.html",
+      "expr": "w",
+      "why": "R258 review: ' (' + esc(person) + ')' or empty, defined just above the sink",
+      "max": 2
+    }
+  ]
 }
