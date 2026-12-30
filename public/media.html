@@ -58,10 +58,10 @@
   .sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);width:min(380px,96vw);padding:24px}
   .sheet h3{margin:0 0 12px}.foot{display:flex;gap:10px;justify-content:flex-end}.fld2{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.fld2 label{font-size:12px;font-weight:600;color:var(--ink-2)}.fld2 input{height:38px;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:0 12px;font-family:inherit}
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -121,7 +121,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -183,8 +183,11 @@
 
   function addMedia(){
     return BPUI.guard($("#m_add"), async()=>{
-      const url=$("#m_url").value.trim(); if(!url){ $("#m_url").focus(); return; }
-      if(!isUrl(url)){ BPUI.toast("Enter a full link starting with https://",{type:"err"}); $("#m_url").focus(); return; }
+      // R327 (LEADS-12): an empty box said nothing; "https://", a link with spaces and an http:// link (blocked on the page) were saved
+      const url=$("#m_url").value.trim(), bad=(m)=>{ if(BPUI.fieldError) BPUI.fieldError($("#m_url"),m); else $("#m_url").focus(); BPUI.toast(m,{type:"err"}); };
+      if(!url){ bad("Paste a full https:// link."); return; }
+      let u=null; try{ u=/\s/.test(url)?null:new URL(url); }catch(_){}
+      if(!u||u.protocol!=="https:"||!/^[^.]+\..+[^.]$/.test(u.hostname)){ bad("Enter a full link starting with https:// (for example https://example.com/photo.jpg)."); return; }
       const inGal=$("#m_gal").checked;
       try{ await BPStore.media.add(id,{ kind:$("#m_kind").value, url, caption:$("#m_cap").value.trim()||null, in_gallery:inGal }); $("#m_url").value=""; $("#m_cap").value=""; $("#m_gal").checked=false; await render(); BPUI.toast(inGal?"Added to the client gallery.":"Added. The client does not see it until you tick \"gallery\" on it.",{type:"ok"}); }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"add the media",setupHint:"phase25-media.sql"}),{type:"err"}); }

@@ -229,7 +229,7 @@
   }
   function steps(t) {
     var s = stateOf(t), lvl = s.key === "done" ? 3 : s.key === "started" ? 2 : s.key === "accepted" ? 1 : s.key === "waiting" ? 0 : -1;
-    var wrap = h("span", { cls: "mon-steps", label: "Progress: " + s.label });
+    var wrap = h("span", { cls: "mon-steps", role: "img", label: "Progress: " + s.label });   // R326 a11y: aria-label needs a role
     ["Given", "Accepted", "Started", "Done"].forEach(function (lb, i) {
       var cls = "mon-step" + (s.key === "rejected" ? " is-off" : i <= lvl ? " is-on" : "") + (s.late && lateOn() && i === lvl + 1 ? " is-late" : "");
       wrap.appendChild(h("span", { cls: cls, "data-step": lb }));
@@ -1036,8 +1036,16 @@
       h("label", { cls: "mon-lbl", for: "monIssTitle", text: "What is wrong?" }), title,
       h("label", { cls: "mon-lbl", for: "monIssSev", text: "How serious" }), sev, pk.el, err, h("div", { cls: "mon-issform-f" }, [go, no])]);
     function done() { S.issOpen = false; box._sig = ""; renderIssues(); var b = $("#monIssLog"); if (b) try { b.focus(); } catch (e) {} }
-    no.addEventListener("click", done);
-    form.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); if (!go.disabled) done(); } });
+    // R327 (TEAM-04): Esc / Cancel with a typed issue asks "Discard changes?" first (same rule as the Staff form)
+    var asking = false;
+    function askDone() {
+      if (asking || go.disabled) return;
+      if (!String(title.value || "").trim() || !(window.BPUI && BPUI.confirmDiscard)) { done(); return; }
+      asking = true;
+      BPUI.confirmDiscard(function () { return true; }).then(function (ok) { asking = false; if (ok && S.issOpen && form.isConnected) done(); else try { title.focus(); } catch (x) {} }, function () { asking = false; });
+    }
+    no.addEventListener("click", askDone);
+    form.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); askDone(); } });
     form.addEventListener("submit", async function (e) {
       e.preventDefault(); if (go.disabled) return;
       var t = String(title.value || "").replace(/\s+/g, " ").trim(), w = pk.value();

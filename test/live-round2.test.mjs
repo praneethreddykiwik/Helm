@@ -144,7 +144,7 @@ t('C4 fill-only migration note documented', () => {
   assert.match(d, /disable trigger quotes_set_updated/); assert.match(d, /enable trigger quotes_set_updated/); assert.match(d, /0091/);
 });
 t('versions bumped', () => {
-  assert.match(read('public/flow.html'), /store-api\.js\?v=450/);
+  assert.match(read('public/flow.html'), /store-api\.js\?v=452/);
   assert.match(read('public/inventory.html'), /smart-import-core\.js\?v=8/);
   assert.match(read('public/builder.html'), /layout-wizard\.js\?v=21/); assert.match(read('public/builder.html'), /builder\.js\?v=107/);
 });

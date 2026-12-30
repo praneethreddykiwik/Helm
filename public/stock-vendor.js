@@ -446,7 +446,7 @@
   var flowP = null;
   function flowLib() {
     if (root.HelmVendorFlow) return Promise.resolve(root.HelmVendorFlow);
-    if (!flowP) flowP = new Promise(function (ok2, no) { var sc = doc.createElement("script"); sc.src = "/vendor-flow.js?v=3"; sc.onload = function () { ok2(root.HelmVendorFlow); }; sc.onerror = function () { flowP = null; sc.remove(); no(new Error("vendor-flow")); }; doc.head.appendChild(sc); });
+    if (!flowP) flowP = new Promise(function (ok2, no) { var sc = doc.createElement("script"); sc.src = "/vendor-flow.js?v=5"; sc.onload = function () { ok2(root.HelmVendorFlow); }; sc.onerror = function () { flowP = null; sc.remove(); no(new Error("vendor-flow")); }; doc.head.appendChild(sc); });
     return flowP;
   }
   api.open = open; api.askMany = askMany; api.canUse = canUse;

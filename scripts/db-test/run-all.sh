@@ -738,6 +738,12 @@ run "e2e-apply-0500" "APPLY-0500: ALL OK" bash -c 'h() { psql -X -q -A -t -c "se
 run "e2e-link-ip-0501" "E2E-LINK-IP-0501: ALL PASS \(10/10\)" psql -q -f tests/db/e2e-link-ip-0501.sql
 # e2e-1226: APPLY-0501 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
 run "e2e-apply-0501" "APPLY-0501: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0501.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 4 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0501: ALL OK (twice)"'
+# r326 (0502): re-open only a closed event (back to its earlier stage), no new client link for a cancelled / closed event, menu lock +
+# closed-event lock on event_plan / event_menu_items / event_checklist (photos stay open), client / crew / worker Inbox = own notices only,
+# event brief 42501, capacity / advance settings checked, plain OTP message; applied twice, rolled back
+run "r326-round2-0502" "R326-ROUND2-0502: ALL PASS \(40/40\)" psql -q -f tests/db/r326-round2-0502.sql
+# r326: APPLY-0502 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
+run "r326-apply-0502" "APPLY-0502: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0502.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 7 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0502: ALL OK (twice)"'
 # r316 (speed): every function the page now shares as a read is STABLE / IMMUTABLE in the migrated database
 run "r316-read-rpcs" "R316-READ-RPCS: PASS" bash tests/db/r316-read-rpcs.sh
 # every table, every person: nobody sees, changes or deletes another studio's rows (late: the earlier suites leave data of two studios)

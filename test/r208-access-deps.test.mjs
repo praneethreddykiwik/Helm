@@ -172,7 +172,7 @@ await t('Settings: "What can this role do?" in plain yes / no for the selected r
 });
 
 await t('Settings page wiring: scripts, boxes, the fix button handled before the save, same save path, no inline style', () => {
-  assert.match(C, /<script src="role-defaults\.js\?v=5"><\/script><script src="access-deps\.js\?v=2"><\/script>/);
+  assert.match(C, /<script src="role-defaults\.js\?v=5"><\/script><script src="access-deps\.js\?v=3"><\/script>/);
   assert.match(C, /<link rel="stylesheet" href="roles-matrix\.css\?v=2">/);
   // the hint sits in the sticky role header, so it is on screen next to whatever row was just switched
   assert.match(C, /<div class="rm-bar" id="rmBar"><\/div>\s*<div class="rm-dep" id="rmDep" role="status" hidden><\/div>\s*<\/div>/);
@@ -195,10 +195,10 @@ await t('Tasks & Crew + monitor ask canAssignTasks; Templates - Can change off -
   assert.match(OPS, /else if\(!canTpl\)\{ const b=\$\("#tpl_add"\), i=\$\("#tpl_title"\); if\(b\) b\.textContent="\+ Add for this event";/);
   assert.match(OPS, /if\(!canTpl\)\{ const l=oneOff\[cat\]=oneOff\[cat\]\|\|\[\];[^\n]*\n[^\n]*setMsg\("ok",`Added "\$\{title\.slice\(0,120\)\}" for this event - ticked below\.`\); lastOkMsg=""; return; \}\n\s*try\{ await BPStore\.ops\.addTemplate\(cat,title\); \}/);
   assert.match(OPS, /\(this event only\)/);
-  assert.match(OPS, /<script src="ops-board\.js\?v=20"><\/script>/);
+  assert.match(OPS, /<script src="ops-board\.js\?v=21"><\/script>/);
   const mon = r('public/monitor.js');
   assert.match(mon, /S\.canEdit = !!\(await \(A\.canAssignTasks \? A\.canAssignTasks\(\) : A\.canEditArea\("staff"\)\)\);/);
-  assert.match(r('public/monitor.html'), /monitor\.js\?v=25/);
+  assert.match(r('public/monitor.html'), /monitor\.js\?v=26/);
   assert.match(r('public/ops-board.js'), /Your role can view this page only\. To give out work, an admin switches on “Assign & send tasks”/);
   // open shifts + days off keep their own Staff - Can change checks
   assert.match(r('public/crew-shifts.js'), /canEdit = await B\.auth\.canEditArea\("staff"\)/);

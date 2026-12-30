@@ -70,6 +70,7 @@
   }
   function field(label, input, cls) { return h("label", { cls: cls || null }, [label, input]); }
   function msgLine(host) { var p = h("p", { cls: "cs-msg2", role: "status", "aria-live": "polite" }); host.appendChild(p); return p; }
+  var WAGE_MAX = 9999999;   // R327: the server takes a wage under 1 crore (0265 shift_post)
   function say(p, text, kind) { if (!p) return; p.textContent = text || ""; p.className = "cs-msg2 " + (kind || ""); }
 
   // =====================================================================================================
@@ -108,7 +109,7 @@
       var title = h("input", { id: "cs_title", maxlength: "80", placeholder: "e.g. Waiter", required: true, autocomplete: "off" });
       var date = h("input", { id: "cs_date", type: "date", min: today(), value: (ev && ev.eventDate && ev.eventDate >= today()) ? ev.eventDate : today() });
       var start = h("input", { id: "cs_start", type: "time" }), end = h("input", { id: "cs_end", type: "time" });
-      var wage = h("input", { id: "cs_wage", type: "number", min: "0", step: "1", inputmode: "numeric", placeholder: "e.g. 1000" });
+      var wage = h("input", { id: "cs_wage", type: "number", min: "0", max: String(WAGE_MAX), step: "1", inputmode: "numeric", placeholder: "e.g. 1000", "data-no-clamp": "" });   // R327: never cut silently; checked below
       var basis = h("select", { id: "cs_basis" }, [h("option", { value: "day", text: "per day" }), h("option", { value: "hour", text: "per hour" })]);
       var needed = h("input", { id: "cs_needed", type: "number", min: "1", max: "100", step: "1", value: "1", inputmode: "numeric" });
       var dept = h("select", { id: "cs_dept" }, [h("option", { value: "", text: "Anyone on the Staff list" })].concat(
@@ -125,14 +126,35 @@
       var row = h("div", { cls: "cs-row wide" }, [go]); f.appendChild(row);
       var m = msgLine(row);
       toggle.addEventListener("click", function () { f.hidden = !f.hidden; toggle.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) title.focus(); });
-      f.addEventListener("submit", function (e) {
+      // R327 (TEAM-03): the message also shows UNDER the field it is about (it was only beside Post shift, off-screen on a phone),
+      // the field is marked (red, aria-invalid) and scrolled into view. Typing in it clears the mark.
+      function unmark() { Array.prototype.forEach.call(f.querySelectorAll(".cs-ferr"), function (x) { x.parentNode.removeChild(x); });
+        Array.prototype.forEach.call(f.querySelectorAll("[aria-invalid=true]"), function (x) { x.removeAttribute("aria-invalid"); x.removeAttribute("aria-describedby"); }); }
+      function bad(input, text) {
+        unmark(); say(m, text, "err");
+        var at = input.closest("label") || input.parentNode, p = h("p", { cls: "cs-msg2 err cs-ferr", id: input.id + "_err", role: "alert", text: text });
+        at.appendChild(p); input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", p.id);
+        var off = function () { unmark(); say(m, ""); input.removeEventListener("input", off); input.removeEventListener("change", off); };
+        input.addEventListener("input", off); input.addEventListener("change", off);
+        try { input.scrollIntoView({ block: "center" }); input.focus({ preventScroll: true }); } catch (x) { input.focus(); }
+      }
+      f.addEventListener("submit", async function (e) {
         e.preventDefault();
         var t = title.value.trim(), n = Math.trunc(Number(needed.value)), w = wage.value.trim();
-        if (t.length < 2) { say(m, "Give the role (e.g. Waiter).", "err"); title.focus(); return; }
-        if (!date.value || date.value < today()) { say(m, "Pick a date from today on.", "err"); date.focus(); return; }
-        if (end.value && !start.value) { say(m, "Give a start time with the end time.", "err"); start.focus(); return; }
-        if (!(n >= 1 && n <= 100)) { say(m, "People needed must be 1 to 100.", "err"); needed.focus(); return; }
-        if (w !== "" && !(Number(w) >= 0)) { say(m, "Wage must be 0 or more.", "err"); wage.focus(); return; }
+        unmark(); say(m, "");
+        if (t.length < 2) { bad(title, "Give the role (e.g. Waiter)."); return; }
+        if (!/\p{L}/u.test(t)) { bad(title, "Write the role in words (e.g. Waiter), not only numbers."); return; }
+        if (!date.value || date.value < today()) { bad(date, "Pick a date from today on."); return; }
+        if (end.value && !start.value) { bad(start, "Give a start time with the end time."); return; }
+        if (!(n >= 1 && n <= 100)) { bad(needed, "People needed must be 1 to 100."); return; }
+        if (/[<>]/.test(noteIn.value)) { bad(noteIn, "Leave out < and > in the note."); return; }   // R327: said, not stripped by the server
+        if ((wage.validity && wage.validity.badInput) || (w !== "" && !(Number(w) >= 0 && Number(w) <= WAGE_MAX))) { bad(wage, "Wage can be at most " + WAGE_MAX.toLocaleString("en-IN") + "."); return; }
+        // R327: an end time before the start is only fine for an overnight shift - ask
+        if (start.value && end.value && end.value <= start.value) {
+          if (end.value === start.value) { bad(end, "The end time is the same as the start time."); return; }
+          if (!(await global.BPUI.confirm("The shift ends at " + end.value + ", before it starts at " + start.value + ". Is this an overnight shift that ends the next day?",
+            { title: "Overnight shift?", okLabel: "Yes, overnight", cancelLabel: "Change the time" }))) { end.focus(); return; }
+        }
         global.BPUI.guard(go, async function () {
           try {
             var r = await B.ops.shifts.post(q, { title: t, date: date.value, start: start.value || null, end: end.value || null,
@@ -168,7 +190,7 @@
             try { await B.ops.shifts.decide(c.id, true); toast((c.name || "They") + " is on the shift - a task was added."); await reload(); }
             catch (e) { toast(errText(e, "approve"), "err"); } }); });
           no.addEventListener("click", async function () {
-            var why = await global.BPUI.prompt("Reason (shown to " + (c.name || "them") + " on their crew link, optional):", { title: "Decline this claim?", label: "Reason", okLabel: "Decline", required: false });
+            var why = await global.BPUI.prompt("Reason (shown to " + (c.name || "them") + " on their crew link, optional):", { title: "Decline this claim?", label: "Reason", okLabel: "Decline", required: false, maxLength: 300, validate: noAngle });
             if (why === null) return;
             global.BPUI.guard(no, async function () { try { await B.ops.shifts.decide(c.id, false, why); toast("Declined."); await reload(); } catch (e) { toast(errText(e, "decline"), "err"); } });
           });
@@ -380,7 +402,7 @@
           }; })(o, c.name));
           else b.addEventListener("click", (function (crewId, day, wasOff, btn, name) { return async function () {
             var note = null;
-            if (!wasOff) { note = await global.BPUI.prompt("Reason (optional):", { title: name + " can't work on " + fmtDay(day) + "?", label: "Reason", okLabel: "Mark can't work", required: false }); if (note === null) return; }
+            if (!wasOff) { note = await global.BPUI.prompt("Reason (optional):", { title: name + " can't work on " + fmtDay(day) + "?", label: "Reason", okLabel: "Mark can't work", required: false, maxLength: 200, validate: noAngle }); if (note === null) return; }
             btn.disabled = true;
             try { await B.ops.shifts.setCrewAvailability(crewId, day, wasOff ? "available" : "unavailable", note); await draw(); }
             catch (e) { btn.disabled = false; toast(errText(e, "change the day"), "err"); }
@@ -397,6 +419,8 @@
   // Staff: day-off requests (R187, 0370)
   // =====================================================================================================
   // Approve / Turn down one request, with an optional note to the staff member. done() after a decision.
+  // R327: the reason / note boxes say "Leave out < and >" under the box instead of the server stripping them without a word
+  function noAngle(v) { return /[<>]/.test(String(v || "")) ? "Leave out < and >." : null; }
   async function decideRequest(item, done) {
     var B = S(), U = global.BPUI; if (!B || !U) return;
     var d = String(item.day).slice(0, 10), who = item.name || "This staff member";
@@ -411,7 +435,7 @@
       decision = "reject";
     }
     var note = U.prompt ? await U.prompt(decision === "approve" ? "A note for " + who + " (optional)" : "Tell " + who + " why (optional)",
-      { title: decision === "approve" ? "Approve the day off" : "Turn down the day off", label: "Note", required: false,
+      { title: decision === "approve" ? "Approve the day off" : "Turn down the day off", label: "Note", required: false, maxLength: 200, validate: noAngle,
         okLabel: decision === "approve" ? "Approve" : "Turn down" }) : "";
     if (note === null) return;
     try {
@@ -485,7 +509,7 @@
     async function quick(x, decision, btn) {
       var U = global.BPUI, d = String(x.day).slice(0, 10), who = x.name || "this staff member";
       var note = U && U.prompt ? await U.prompt(decision === "approve" ? "A note for " + who + " (optional)" : "Tell " + who + " why (optional)",
-        { title: (decision === "approve" ? "Approve " : "Turn down ") + weekday(d) + " " + fmtDay(d) + " off?", label: "Note", required: false,
+        { title: (decision === "approve" ? "Approve " : "Turn down ") + weekday(d) + " " + fmtDay(d) + " off?", label: "Note", required: false, maxLength: 200, validate: noAngle,
           okLabel: decision === "approve" ? "Approve" : "Turn down" }) : "";
       if (note === null) return;
       btn.disabled = true;

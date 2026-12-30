@@ -64,10 +64,10 @@
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="resources-polish.css?v=8">
-<link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/resource-steps.css?v=2"><link rel="stylesheet" href="/vendor-flow.css?v=3">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="/event-flow-line.css?v=1"><link rel="stylesheet" href="/resource-steps.css?v=2"><link rel="stylesheet" href="/vendor-flow.css?v=4">
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -212,7 +212,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="pick-event.js?v=1"></script><script src="delivery-tracker.js?v=4"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="pick-event.js?v=2"></script><script src="delivery-tracker.js?v=4"></script>
 <div id="offerModal" class="lmodal" hidden role="dialog" aria-modal="true" aria-labelledby="om_title">
   <div class="sheet rp-sheet">
     <h3 class="s-015a5e7"><span id="om_title">Offer</span><button type="button" class="close s-af04dd5" id="om_close" aria-label="Close" data-close>×</button></h3>
@@ -220,7 +220,7 @@
   </div>
 </div>
 
-<script src="/event-flow-line.js?v=1"></script><script src="/resource-steps.js?v=4"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-state.js?v=1"></script>
+<script src="/event-flow-line.js?v=2"></script><script src="/resource-steps.js?v=4"></script><script src="/vendor-flow.js?v=5"></script><script src="/vendor-state.js?v=1"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -478,14 +478,16 @@
     // the two ways to assign: only a new assignment offers both; an edit is "already agreed", a re-send is a request
     $("#bk_modeWrap").hidden = !!(existing||forBooking) || !canRequest();
     setMode(existing ? "note" : forBooking ? "send" : (canRequest() ? "send" : "note"));
-    $("#bm_err").hidden=true; $("#bookModal").hidden=false; bookDirty.clean(); setTimeout(()=>$(existing?"#bk_label":"#bk_vendor").focus(),50);
+    $("#bm_err").hidden=true; if(window.BPUI&&BPUI.fieldError) BPUI.fieldError($("#bk_vendor"),""); $("#bookModal").hidden=false; bookDirty.clean(); setTimeout(()=>$(existing?"#bk_label":"#bk_vendor").focus(),50);
   }
   const bookDirty=BPUI.trackDirty($("#bookModal"));
   function closeBooking(){ $("#bookModal").hidden=true; bookNeed=null; editBk=null; sendBk=null; $("#bk_vendor").disabled=false; $("#bk_status").disabled=false; bookDirty.clean(); }
   async function requestCloseBooking(){ if($("#bookModal").hidden) return; if(!(await BPUI.confirmDiscard(bookDirty))) return; closeBooking(); }
+  // R327: a missing pick is said under the select itself (marked red + aria-invalid), not only in the line at the bottom
+  const bmFieldErr=(el,m)=>{ if(window.BPUI&&BPUI.fieldError&&el){ $("#bm_err").hidden=true; BPUI.fieldError(el,m); return; } bmErr(m,el); };
   const bmErr=(m,el)=>{ $("#bm_err").textContent=m; $("#bm_err").hidden=false; try{ if(el) el.focus(); }catch(_){} };
   async function sendRequest(){
-    const vendor_id=$("#bk_vendor").value||null; if(!vendor_id) return bmErr("Choose the vendor.",$("#bk_vendor"));
+    const vendor_id=$("#bk_vendor").value||null; if(!vendor_id) return bmFieldErr($("#bk_vendor"),"Choose the vendor.");
     const many=vrEd?vrEd.read():null; if(many&&many.error) return bmErr(many.error,many.el);
     const what=many?many.lines.map(l=>l.name).join(", "):$("#bk_label").value.trim(); if(!what||/[<>]/.test(what)) return bmErr("Say what the vendor brings (no < or >).",$("#bk_label"));
     const qv=$("#vr_qty").value; const qty=many?null:qv===""?null:Number(qv); if(qty!==null && !(qty>0)) return bmErr("Quantity must be above 0.",$("#vr_qty"));
@@ -531,7 +533,7 @@
     if(!editBk && $("#bk_modeSend").checked && !$("#bk_modeWrap").hidden) return sendRequest();
     if(sendBk) return sendRequest();
     const vendor_id=$("#bk_vendor").value||null;
-    if(!editBk && !vendor_id) return bmErr("Choose the vendor.",$("#bk_vendor"));
+    if(!editBk && !vendor_id) return bmFieldErr($("#bk_vendor"),"Choose the vendor.");
     const label=$("#bk_label").value.trim() || (vendor_id&&vendors.find(v=>v.id===vendor_id)?vendors.find(v=>v.id===vendor_id).name:"Vendor");
     const v=vendors.find(x=>x.id===vendor_id);
     const V=BPStore.validate;

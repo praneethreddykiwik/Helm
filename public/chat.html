@@ -220,6 +220,7 @@
   .modal .gerr{margin:0 12px 6px;color:var(--danger);font-size:12.5px}
   .modal .btn[aria-disabled="true"]{opacity:.55}
   .modal .gcount{margin:0 12px 6px;color:var(--ink-3);font-size:12.5px}
+  .modal .prow[hidden]{display:none}
   .modal .btn:disabled{opacity:.5;cursor:not-allowed}
   .modal .invite{padding:16px;color:var(--ink-3);font-size:14px;line-height:1.5}
   .modal .invite a{color:var(--accent);font-weight:600;text-decoration:underline}
@@ -261,7 +262,7 @@
   @media(max-width:420px){.composer{padding:8px 10px}.cbar{gap:6px}.cbar .ic{width:34px;height:34px}#camBtn{display:none}}
 </style>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#msgs">Skip to messages</a>
@@ -375,12 +376,12 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="event-group-picker.js?v=8"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="event-group-picker.js?v=8"></script>
 <script>
 (function(){function hy(r){if(!r||!r.querySelectorAll)return;var l=r.matches&&r.matches("[data-st]")?[r]:[];l=l.concat([].slice.call(r.querySelectorAll("[data-st]")));l.forEach(function(e){e.style.cssText+=";"+e.getAttribute("data-st");e.removeAttribute("data-st");});}new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(hy);});}).observe(document.documentElement,{childList:true,subtree:true});})();
 (function(){
@@ -1135,18 +1136,31 @@
   function groupCheck(rawName,ids){ const name=String(rawName||"").replace(/\s+/g," ").trim(), count=(ids||[]).length;
     if(!name) return {ok:false,field:"name",msg:"Give the group a name.",name,count};
     if(name.length>GROUP_NAME_MAX) return {ok:false,field:"name",msg:"Keep the name to "+GROUP_NAME_MAX+" characters.",name,count};
+    if(!/\p{L}/u.test(name)) return {ok:false,field:"name",msg:"Give the group a name with letters, not only numbers.",name,count};   // R327 (TEAM-06)
     if(!count) return {ok:false,field:"members",msg:"Pick at least one teammate.",name,count};
     return {ok:true,name,count}; }
   function others(){ return (BPStore.chat.isLocal()?BPStore.chat.localRoster():Object.values(roster)).filter(p=>p.id!==ME.id); }
   function prowAvatar(p){ return `<div class="av" data-st="width:40px;height:40px;font-size:14px;background:${colorFor(p.id)}"${p.avatar_path?` data-avatar-path="${esc(p.avatar_path)}"`:""}>${esc(initials(pname(p)))}<span data-presence-uid="${esc(p.id)}" data-presence-corner data-presence-size="10px" hidden></span></div>`; }
+  /* R327 (TEAM-08): a long people list gets a search box (same rule as the other pickers: more than 8) */
+  const PEOPLE_SEARCH_MIN=9;
+  function peopleSearch(people){ return people.length>=PEOPLE_SEARCH_MIN?'<input class="gname" id="pSearch" type="search" placeholder="Search people…" aria-label="Search people" autocomplete="off">':""; }
+  function wirePeopleSearch(ov){ const q=$("#pSearch",ov); if(!q) return; const none=document.createElement("p"); none.className="gcount"; none.textContent="No one matches."; none.hidden=true; $(".body",ov).appendChild(none);
+    q.addEventListener("input",()=>{ const t=q.value.trim().toLowerCase(); let n=0; ov.querySelectorAll(".prow").forEach(r=>{ const nm=(r.querySelector(".nm")||r).textContent.toLowerCase(), rl=(r.querySelector(".rl")||{textContent:""}).textContent.toLowerCase(); const hit=!t||nm.includes(t)||rl.includes(t); r.hidden=!hit; if(hit) n++; }); none.hidden=n>0; });
+    q.addEventListener("keydown",e=>{ if(e.key==="Enter") e.preventDefault(); }); }
   function newDmModal(){ const people=others(); const ov=document.createElement("div"); ov.className="ov"; ov.id="modalOv";
-    ov.innerHTML=`<div class="modal"><h3>New chat</h3><div class="body">${people.map(p=>`<button type="button" class="prow" data-id="${esc(p.id)}" aria-label="${esc("Chat with "+pname(p)+", "+roleLbl(p.role))}">${prowAvatar(p)}<div class="nm">${esc(pname(p))}</div><span class="rl">${esc(roleLbl(p.role))}</span></button>`).join("")||'<div class="invite"><b>No teammates in your studio yet.</b><br>'+inviteHint()+'</div>'}</div><div class="foot"><button class="btn" data-close>Cancel</button></div></div>`;
-    showModal(ov); paintAv(ov); ov.addEventListener("click",e=>{ if(e.target===ov||e.target.hasAttribute("data-close")) closeModal(); });
+    ov.innerHTML=`<div class="modal"><h3>New chat</h3>${peopleSearch(people)}<div class="body">${people.map(p=>`<button type="button" class="prow" data-id="${esc(p.id)}" aria-label="${esc("Chat with "+pname(p)+", "+roleLbl(p.role))}">${prowAvatar(p)}<div class="nm">${esc(pname(p))}</div><span class="rl">${esc(roleLbl(p.role))}</span></button>`).join("")||'<div class="invite"><b>No teammates in your studio yet.</b><br>'+inviteHint()+'</div>'}</div><div class="foot"><button class="btn" data-close>Cancel</button></div></div>`;
+    showModal(ov); paintAv(ov); wirePeopleSearch(ov); ov.addEventListener("click",e=>{ if(e.target===ov||e.target.hasAttribute("data-close")) closeModal(); });
     ov.querySelectorAll(".prow").forEach(r=>r.addEventListener("click",async()=>{ closeModal(); try{ const id=await BPStore.chat.startDm(r.dataset.id); await openNewConv(id,convs.some(c=>c.id===id)?null:{kind:"dm",dm_key:[ME.id,r.dataset.id].sort().join(":"),created_by:ME.id,_members:[{user_id:ME.id},{user_id:r.dataset.id}]}); }catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"start the chat"}),{type:"err"}); } })); }
   function newGroupModal(){ const people=others(); const ov=document.createElement("div"); ov.className="ov"; ov.id="modalOv";
     /* chatfix-1018: a group needs a name (max 80) and at least one teammate - Create stays off until both are there */
-    ov.innerHTML=`<div class="modal"><h3>New group</h3><input class="gname" id="gName" placeholder="Group name" aria-label="Group name" maxlength="${GROUP_NAME_MAX}" aria-required="true" aria-describedby="gErr gCount" autocomplete="off"><p class="gerr" id="gErr" role="alert" hidden></p><p class="gcount" id="gCount" aria-live="polite"></p><div class="body">${people.map(p=>`<label class="prow">${prowAvatar(p)}<div class="nm">${esc(pname(p))}</div><input type="checkbox" value="${esc(p.id)}" aria-label="${esc("Add "+pname(p))}"></label>`).join("")||'<div class="invite"><b>No teammates to add yet.</b><br>'+inviteHint()+'</div>'}</div><div class="foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="gCreate" aria-disabled="true">Create</button></div></div>`;
-    showModal(ov); paintAv(ov); ov.addEventListener("click",e=>{ if(e.target===ov||e.target.hasAttribute("data-close")) closeModal(); });
+    ov.innerHTML=`<div class="modal"><h3>New group</h3><input class="gname" id="gName" placeholder="Group name" aria-label="Group name" maxlength="${GROUP_NAME_MAX}" aria-required="true" aria-describedby="gErr gCount" autocomplete="off"><p class="gerr" id="gErr" role="alert" hidden></p><p class="gcount" id="gCount" aria-live="polite"></p>${peopleSearch(people)}<div class="body">${people.map(p=>`<label class="prow">${prowAvatar(p)}<div class="nm">${esc(pname(p))}</div><input type="checkbox" value="${esc(p.id)}" aria-label="${esc("Add "+pname(p))}"></label>`).join("")||'<div class="invite"><b>No teammates to add yet.</b><br>'+inviteHint()+'</div>'}</div><div class="foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="gCreate" aria-disabled="true">Create</button></div></div>`;
+    showModal(ov); paintAv(ov); wirePeopleSearch(ov);
+    // R327 (TEAM-04): Esc / Cancel / backdrop with a typed name or ticked teammates asks first (same as the Staff form)
+    let asking=false;
+    ov.addEventListener("click",async e=>{ if(!(e.target===ov||e.target.hasAttribute("data-close"))) return; if(asking) return;
+      const dirty=!!$("#gName",ov).value.trim()||picked().length>0;
+      if(dirty){ asking=true; let go=false; try{ go=await BPUI.confirmDiscard(()=>true); }finally{ asking=false; } if(!go||!ov.isConnected) return; }
+      closeModal(); });
     const picked=()=>[...ov.querySelectorAll("input[type=checkbox]:checked")].map(c=>c.value);
     // B30: Create is never a dead button - pressing it with no name / no teammate says what is missing
     const sync=()=>{ const v=groupCheck($("#gName",ov).value,picked()); $("#gCreate",ov).setAttribute("aria-disabled",v.ok?"false":"true");

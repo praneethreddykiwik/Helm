@@ -59,7 +59,7 @@ t('B6 review: a switched-off coupon is re-saved EXACTLY as stored (tg_quote_mone
   assert.equal(api.state().appliedCouponCode, 'demo-welcome10', 'stored spelling kept - an upper-cased code would be "changed" and refused as inactive');
 });
 t('B20 review: a step-1 save clears a step 7 / 8 error it painted; hints + badge know a recorded advance', () => {
-  assert.match(FLOW, /\["layout","quote"\]\.forEach\(k=>\{ if\(badgeSt\[k\]==="invalid"\) paintBadge\(k,"idle"\); \}\);\n\s*saved\("client"\);/);
+  assert.match(FLOW, /\["layout","quote"\]\.forEach\(k=>\{ if\(badgeSt\[k\]==="invalid"\) paintBadge\(k,"idle"\); \}\);\n\s*saved\("client",sentSnap\);/);
   assert.match(FLOW, /BPStore\.quoteStatus\(ev,\{advance:PAID_SUM>0\}\)\.key/);
   assert.match(FLOW, /PAID_SUM=paid\.reduce[^\n]*try\{ paintStatusBadge\(\); \}catch\(_\)\{ \}/);
   assert.match(read('public/invite-site-share.js'), /el\("div", "ish-log-h", "Send history"\); logH\.hidden = true;/);

@@ -70,11 +70,11 @@
   html[data-theme="dark"] .tabs button.on{background:#047857;color:#fff}
 </style>
 <link rel="stylesheet" href="vendors-polish.css?v=3">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
-<link rel="stylesheet" href="vendor-requests.css?v=3"><link rel="stylesheet" href="/vendor-flow.css?v=3"><link rel="stylesheet" href="/vendor-items.css?v=1">
+<link rel="stylesheet" href="vendor-requests.css?v=3"><link rel="stylesheet" href="/vendor-flow.css?v=4"><link rel="stylesheet" href="/vendor-items.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -104,7 +104,7 @@
       <button type="button" data-k="rental" aria-pressed="false">Rentals</button>
       <button type="button" data-k="supplier" aria-pressed="false">Suppliers</button>
     </div>
-    <input id="search" class="search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" name="helmSearch" placeholder="Search name, service…" aria-label="Search partners">
+    <input id="search" class="search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" name="helmSearch" placeholder="Search name, service, phone…" aria-label="Search partners">
     <span class="spacer"></span>
     <label class="s-af1acab" title="Also show partners you've deactivated (hidden by default). Nothing changes if you haven't deactivated any."><input type="checkbox" id="showInactive"> Show inactive</label>
     <button id="newBtn" class="btn primary" hidden>＋ Add partner</button>
@@ -123,6 +123,7 @@
         <button type="button" data-f="closed" aria-pressed="false">Declined &amp; closed</button>
         <button type="button" data-f="all" aria-pressed="false">All</button>
       </div>
+      <input id="vrqSearch" class="search" type="search" autocomplete="off" placeholder="Search vendor, product, event…" aria-label="Search requests">
       <span class="vrq-count" id="vrqCount"></span>
       <span class="spacer"></span>
       <button type="button" id="vrqNew" class="btn primary" hidden>＋ New request</button>
@@ -139,7 +140,7 @@
     <div class="fgrid">
       <div class="fld"><label for="v_name">Name *</label><input id="v_name" maxlength="120" placeholder="e.g. Spotlight AV Rentals"></div>
       <div class="fld"><label for="v_kind">Type</label><select id="v_kind"><option value="vendor">Vendor</option><option value="freelancer">Freelancer</option><option value="rental">Rental</option><option value="supplier">Supplier</option></select></div>
-      <div class="fld"><label for="v_cat">Category</label><input id="v_cat" placeholder="e.g. Lighting, Catering"></div>
+      <div class="fld"><label for="v_cat">Category</label><input id="v_cat" maxlength="200" placeholder="e.g. Lighting, Catering"></div>
       <div class="fld"><label for="v_phone">Phone</label><input id="v_phone" type="tel" inputmode="tel" autocomplete="off" maxlength="16"></div>
       <div class="fld"><label for="v_email">Email</label><input id="v_email" type="email" autocomplete="off" placeholder="name@email.com"></div>
       <div class="fld"><label for="v_services">Services (comma separated)</label><input id="v_services" placeholder="e.g. LED walls, trussing"></div>
@@ -169,12 +170,12 @@
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
-<script src="phone-input.js?v=10"></script>
-<script src="form-validate.js?v=7"></script>
+<script src="phone-input.js?v=11"></script>
+<script src="form-validate.js?v=8"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -231,7 +232,7 @@
   // history of just its partners. list = partners loaded so far for the current filters.
   let pager=null, anyPartners=true;
   async function fetchPage(offset){
-    const r=await BPStore.vendors.page({ offset, includeInactive:showInactive, kind:kindF, ids:(quoteId&&eventOnly)?[...eventVendors]:null, search:filter.trim() });
+    const r=await BPStore.vendors.page({ offset, includeInactive:showInactive, kind:kindF, ids:(quoteId&&eventOnly)?[...eventVendors]:null, search:searchText(filter) });
     // vendor→event history for this page: its bookings + a light lookup of those events
     try{ const bk=await BPStore.bookings.forVendors(r.rows.map(v=>v.id)); ALLBOOK=ALLBOOK.concat(bk);
       const need=[...new Set(bk.map(b=>b.quote_id).filter(id=>id&&!QMAP[id]))];
@@ -263,6 +264,8 @@
     $("#grid").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openForm(list.find(x=>x.id===b.dataset.edit))));
   }
 
+  // R327 VEND-11: a phone typed with spaces ("98765 00003", "+91 98765-00003") is searched as its digits (the saved number has none)
+  function searchText(f){ const t=String(f||"").trim(); return /^\+?[\d\s\-().]{5,}$/.test(t)&&/\d{5}/.test(t.replace(/\D/g,""))?t.replace(/\D/g,"").slice(-10):t; }
   // B29: every saved number is shown the same way ("+91 98765 43210"), whether it was typed with spaces or not
   function phoneTxt(p){ const c=String(p==null?"":p).replace(/[\s\-().]/g,""); try{ if(window.HelmPhone&&HelmPhone.display&&/^\+\d{7,15}$/.test(c)) return HelmPhone.display(c); }catch(e){} return String(p==null?"":p); }
   function openForm(v){
@@ -278,7 +281,7 @@
   // Bound on the first open, so the phone field is already the HelmPhone component (flag + country code from the studio).
   let vFv=null;
   const vFvBind=()=>{ const HV=window.HelmValidate; if(!HV||!HV.bind) return [];
-    return [ HV.bind($("#v_name"),{rule:"text",label:"Name",max:120}), HV.bind($("#v_phone"),{rule:"phone",label:"Phone"}), HV.bind($("#v_email"),{rule:"email"}) ]; };
+    return [ HV.bind($("#v_name"),{rule:"text",label:"Name",max:120,letters:true,required:true}), HV.bind($("#v_phone"),{rule:"phone",label:"Phone"}), HV.bind($("#v_email"),{rule:"email"}) ]; };
   function closeForm(){ $("#vModal").hidden=true; editingId=null; formDirty.clean(); }
   async function requestCloseForm(){ if($("#vModal").hidden) return; if(!(await BPUI.confirmDiscard(formDirty))) return; closeForm(); }
   // B14: the trial's sample rows are named "Demo \u00b7 <name>" - the prefix is not part of the name, so
@@ -303,14 +306,17 @@
   }
   async function save(){
     const fail=(m)=>{ $("#vm_err").textContent=m; $("#vm_err").hidden=false; };
+    // R327 VEND-06: the message also sits under the field (red box), and the form scrolls to it and puts the cursor there
+    const failAt=(sel,m)=>{ fail(m); const el=$(sel); try{ if(el._fv) el._fv.setError(m); else el.setAttribute("aria-invalid","true"); }catch(e){} try{ el.scrollIntoView({block:"center"}); el.focus({preventScroll:true}); }catch(e){} };
     const V=BPStore.validate;
-    const name=$("#v_name").value.trim(); if(!name){ fail("Name is required."); return; }
+    const name=$("#v_name").value.trim(); if(!name){ failAt("#v_name","Name is required."); return; }
+    if(!/[A-Za-z\u00C0-\uFFFF]/.test(name)){ failAt("#v_name","Write the name in words, not only a number."); return; }   // R327 VEND-09
     let phone=null;
     // B15: one phone rule for every contact (BPStore.staff.phoneE164: per-country length, India = 10 digits) -
     // "+91 12345" used to pass the loose 7-15 digit check and was saved as +9112345
-    if($("#v_phone").value.trim()){ const pv=BPStore.staff.phoneE164($("#v_phone").value,false); if(!pv.ok){ fail(pv.error); try{ const fv=$("#v_phone")._fv; if(fv) fv.setError(pv.error); }catch(e){} try{ $("#v_phone").focus(); }catch(e){} return; } phone=pv.value; }
+    if($("#v_phone").value.trim()){ const pv=BPStore.staff.phoneE164($("#v_phone").value,false); if(!pv.ok){ failAt("#v_phone",pv.error); return; } phone=pv.value; }
     let email=null;
-    if($("#v_email").value.trim()){ const ev=V.email($("#v_email").value); if(!ev.ok){ fail(ev.error); return; } email=ev.value; }
+    if($("#v_email").value.trim()){ const ev=V.email($("#v_email").value); if(!ev.ok){ failAt("#v_email",ev.error); return; } email=ev.value; }
     const services=$("#v_services").value.split(",").map(x=>x.trim()).filter(Boolean);
     const rec={ name, kind:$("#v_kind").value, category:$("#v_cat").value.trim()||null, phone,
       email, services, notes:$("#v_notes").value.trim()||null };
@@ -398,7 +404,7 @@
   });
 </script>
 <script src="delivery-tracker.js?v=4"></script>
-<script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=3"></script><script src="/vendor-state.js?v=1"></script><script src="/vendor-charges.js?v=1"></script><script src="vendor-requests-ui.js?v=8"></script>
+<script src="/vendor-items.js?v=1"></script><script src="/vendor-flow.js?v=5"></script><script src="/vendor-state.js?v=1"></script><script src="/vendor-charges.js?v=2"></script><script src="vendor-requests-ui.js?v=9"></script>
 <script src="saved-filters.js?v=6"></script>
 </body>
 </html>

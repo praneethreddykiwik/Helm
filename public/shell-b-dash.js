@@ -387,6 +387,7 @@
       if (chip.__href) { location.href = chip.__href; return; }
       var open = !document.documentElement.classList.contains("hd-gs-open");
       document.documentElement.classList.toggle("hd-gs-open", open); chip.setAttribute("aria-expanded", String(open));
+      if (open) { try { gs.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { try { gs.scrollIntoView(true); } catch (x) {} } }   // R327 (LEADS-13): the list opened far down the page, so the chip looked dead
     });
     chip.__allowed = true;
     /* Free trial: the studio is ready-made with sample data and has no studio set-up, so no "Setup x% done" pill
@@ -829,6 +830,12 @@
     var perRow = el("div", "hd-per-row hd-s-full"); perRow.hidden = true; root.appendChild(perRow);   // universal period control (money roles)
     var kpis = enter(el("div", "hd-kpis hd-s-full"), 1); kpis.setAttribute("aria-label", "Key numbers"); kpis.setAttribute("role", "group"); kpis.setAttribute("data-tour", "kpis");
     var tiles = [];
+    /* R326 (ROLES-09): hide a KPI tile the role cannot use; the strip keeps one even row of the tiles left */
+    function kpiHide(t) {
+      if (!t) return; t.hidden = true; t.style.setProperty("display", "none");
+      var n = tiles.filter(function (x) { return !x.hidden; }).length;
+      if (n > 0 && n <= 2) kpis.style.setProperty("grid-template-columns", "repeat(" + n + ", minmax(0, 1fr))"); else kpis.style.removeProperty("grid-template-columns");
+    }
     for (var i = 0; i < 4; i++) { var t = el("div", "hd-kpi"); t.appendChild(el("div", "hd-skel hd-skel-line")); t.appendChild(el("div", "hd-skel hd-skel-big")); kpis.appendChild(t); tiles.push(t); }
     root.appendChild(kpis);
 
@@ -904,6 +911,9 @@
     // QA1017 (sales role): no "View all" links into pages this role cannot open, and no empty
     // "All quotes" list for a role without the quotes area (it only ever showed an empty state).
     var vCal = perms[5] && !signedOut;
+    // R326 (ROLES-09): the money numbers (dashboard_money_for) answer only quotes OR finance view - same rule as the server,
+    // so a sales role without either no longer gets a 403 in the console
+    var vFin = !signedOut && (await canView("finance"));
     // r20 / 0239: the Business page has its own area (admin only by default). A role without it (e.g. a planner
     // with finance) gets the payment strip linked to the events list instead, or plain text without quotes either.
     var vBiz = !signedOut && (await canView("business"));
@@ -1000,7 +1010,7 @@
       tasks: signedOut ? Promise.resolve(null) : safe(function () { return S().myTasks(); }, null),
       audit: vAudit ? safe(function () { return S().audit.list({ limit: 12 }); }, null) : Promise.resolve(null),
       // 0108: exact server numbers (ledger-based collected, overdue, pipeline). null = not installed -> fallback below
-      money: (vQuotes || isMoney) && !signedOut && S().dashboard && S().dashboard.money ? safe(function () { return S().dashboard.money(12); }, null) : Promise.resolve(null),
+      money: (vQuotes || vFin) && !signedOut && S().dashboard && S().dashboard.money ? safe(function () { return S().dashboard.money(12); }, null) : Promise.resolve(null),
       // r23 (0261): quotes the client viewed but has not approved (null = server older than 0261)
       lv: vQuotes && !signedOut && S().linkViews ? safe(function () { return S().linkViews.attention(); }, null) : Promise.resolve(null)
     };
@@ -1241,7 +1251,7 @@
           tile(tiles[1], { label: "Confirmed", tip: "Confirmed events not yet closed. The arrow compares confirmations in the chosen period with the period before it.", ic: IC.check, value: confN,
             delta: delta(w.cur, w.prev, true, dpVs(k)), sub: w.cur + " confirmed in the last " + dpName(k), href: "quotes.html" });
         });
-        else tile(tiles[1], { label: "Confirmed events", ic: IC.check, value: null, sub: "No access to quotes" });
+        else kpiHide(tiles[1]);   // R326 (ROLES-09): a tile the role cannot use is hidden, not shown as "No access"
         var mo = mStage("open"), ms = mStage("sent");
         var openN = mo && ms ? mo.n + ms.n : counts && typeof counts.quote === "number" ? counts.quote : rows.filter(function (q) { return q.status === "quote"; }).length;
         var waitN = rows.filter(function (q) { return q.status === "quote" && (q.approvalStatus === "sent" || q.approvalStatus === "viewed"); }).length;
@@ -1250,7 +1260,7 @@
           tile(tiles[2], { label: "Open quotes", tip: "Quotes still in progress, including ones sent to clients. The arrow compares quotes created in the chosen period with the period before it.", ic: IC.doc, value: openN,
             delta: delta(w.cur, w.prev, true, dpVs(k)), sub: w.cur + " new in the last " + dpName(k) + " · " + (waitN ? waitN + " sent, waiting for client reply" : "None waiting on a client"), subKind: waitN ? "wait" : null, href: "quotes.html" });
         });
-        else tile(tiles[2], { label: "Open quotes", ic: IC.doc, value: null, sub: "No access to quotes" });
+        else kpiHide(tiles[2]);
         if (vLeads) {
           dpTile(tiles[3], "leads", false, function (k) {
             var w = dpBack(leads, function (l) { return tsOf(l.created_at); }, nowT, dpDays(k));
@@ -1442,9 +1452,26 @@
     function HM() { return window.HelmMoney || null; }
     function mny(n) { var h = HM(); if (h && h.money) return h.money(n); n.setAttribute("data-money", ""); return n; }
     function cmpM(n) { var h = HM(); return h && h.compact ? h.compact(n) : CUR + " " + num(n); }
+    /* R326 (REALTIME-02): the money is read again every 60 s while the page is visible and when the person comes back to it
+       (tab / window focus), so a payment a teammate records shows without a reload. One dashboard_money read; the card is
+       redrawn only when the answer changed, and a failed / missing answer keeps what is shown. */
+    function revMoney(x) {
+      var m = x && typeof x === "object" && Array.isArray(x.months) ? x : null;
+      if (m && (m.currency ? String(m.currency).toUpperCase() : null) !== CUR) m = null;   // never mix currencies
+      return m;
+    }
     if (isMoney && vQuotes && !signedOut && !isCrew) canView("finance").then(function (fin) {
       if (!fin) return;
       try { if (HM() && HM().setCurrency) HM().setCurrency(CUR); } catch (e) {}
+      drawRev(M, true);
+      var revSig = JSON.stringify(M);
+      if (M && S().refresher && S().dashboard && S().dashboard.money) S().refresher(function () {
+        if (!document.body.contains(cRev)) return;
+        return S().dashboard.money(12).then(function (x) { var m2 = revMoney(x); if (!m2) return; var sg = JSON.stringify(m2); if (sg === revSig) return; revSig = sg; drawRev(m2, false); }, function () { return false; });
+      }, 60000);
+    });
+    function drawRev(M, first) {
+      var MP = M && M.pipeline ? M.pipeline : null, MT = (M && M.totals) || {}, MFIN = !!(M && M.finance && MT.outstanding != null);
       var booked = M ? M.months.slice(-12).map(function (m) { return mN(m.booked); })
         : monthSeries(curRows.filter(function (q) { return q.status === "confirmed"; }), function (q) { return q.confirmedAt || q.eventDate || q.updatedAt; }, function (q) { return Number(q.total) || 0; }, 12);
       while (booked.length < 12) booked.unshift(0);
@@ -1452,7 +1479,7 @@
       if (collected) while (collected.length < 12) collected.unshift(0);
       cRev.hidden = false; var b = body(cRev);
       var tot = booked.reduce(function (x, v) { return x + v; }, 0), totC = collected ? collected.reduce(function (x, v) { return x + v; }, 0) : 0;
-      var hd = el("div", "hd-rv-head"), big = mny(el("b", "hd-rv-total")); countUp(big, tot, cmpM); hd.appendChild(big);
+      var hd = el("div", "hd-rv-head"), big = mny(el("b", "hd-rv-total")); if (first) countUp(big, tot, cmpM); else big.textContent = cmpM(tot); hd.appendChild(big);
       hd.appendChild(el("span", "hd-rv-muted", "booked in the last 12 months"));
       if (collected) { var cc = el("span", "hd-rv-muted"); cc.appendChild(document.createTextNode("· ")); cc.appendChild(mny(el("span", null, cmpM(totC)))); cc.appendChild(document.createTextNode(" collected")); hd.appendChild(cc); }
       b.appendChild(hd);
@@ -1474,7 +1501,7 @@
       var nConf = MP && MP.confirmed && MP.closed ? mN(MP.confirmed.count) + mN(MP.closed.count) : rows.filter(function (q) { return q.status === "confirmed"; }).length;
       if (!tot) b.appendChild(el("p", "hd-note", nConf ? "Your confirmed events add no booked value in the last 12 months yet \u2014 check that their quotes have a price." : "Revenue appears once your first quote is confirmed."));
       b.appendChild(el("p", "hd-caption", (M ? "Exact numbers from your payment ledger. " : "Estimated from your latest quotes. ") + "Booked = total value of events confirmed in that month (" + CUR + ")." + (collected ? " Collected = payments actually received in that month." : "")));
-    });
+    }
 
     /* ---- S4b "Your month": month grid + selected day's events (real events, by date) ---- */
     if (!cCal.classList.contains("hd-off") && !signedOut) (function () {

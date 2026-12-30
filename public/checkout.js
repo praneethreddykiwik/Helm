@@ -290,6 +290,10 @@
     if (st.busy) return;
     showErr("");
     var b = $("#coSwitch"), m = $("#coSwitchMsg");
+    // R326 (DEVICES_A11Y-03): the ticked Terms box is saved first, as the top trial button (cardTrial) does - the server's
+    // my_pending_start_trial needs the Terms on record (else 400 terms_required although the box is ticked)
+    if (!(await recordTerms())) { if (m) m.textContent = "Please accept the Terms first."; return; }
+    if (st.busy) return;
     st.busy = true; b.disabled = true; b.setAttribute("aria-busy", "true");
     clear(b); b.appendChild(el("span", "spin")); b.appendChild(el("span", null, "Starting your trial…"));
     try {

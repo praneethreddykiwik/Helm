@@ -53,13 +53,27 @@
     var a = doc.activeElement; if (a && a !== doc.body && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return true;
     var d = doc.querySelectorAll('[role="dialog"],[role="alertdialog"]'), i;
     for (i = 0; i < d.length; i++) if (!d[i].hidden && shown(d[i])) return true;
-    var f = root && root.querySelectorAll ? root.querySelectorAll("input,textarea") : [];
-    for (i = 0; i < f.length; i++) {
-      if (f[i].type === "checkbox" || f[i].type === "radio") continue;
-      if (shown(f[i]) && f[i].value !== f[i].defaultValue) return true;
-    }
+    var f = root && root.querySelectorAll ? root.querySelectorAll("input,textarea,select") : [];
+    for (i = 0; i < f.length; i++) if (shown(f[i]) && changed(f[i])) return true;
     return false;
   }
+  /* R326 review: a box differs from what the page drew - text: value vs defaultValue; tick box / radio: checked vs
+     defaultChecked; list: any option selected vs defaultSelected (a page that sets .value without the default counts too) */
+  function changed(el) {
+    var t = String(el.type || "").toLowerCase(), tag = String(el.tagName || "").toUpperCase(), j, o;
+    if (t === "checkbox" || t === "radio") return !!el.checked !== !!el.defaultChecked;
+    if (tag === "SELECT" || t === "select-one" || t === "select-multiple") {
+      o = el.options || [];
+      for (j = 0; j < o.length; j++) if (!!o[j].selected !== !!o[j].defaultSelected) {
+        // a single list with no default marked shows its first option: that is not a change
+        if (!el.multiple && j === 0 && o[j].selected && !hasDefault(o)) continue;
+        return true;
+      }
+      return false;
+    }
+    return el.value !== el.defaultValue;
+  }
+  function hasDefault(o) { for (var k = 0; k < o.length; k++) if (o[k].defaultSelected) return true; return false; }
   function onReturn(fn, busy) {
     if (!doc || !doc.addEventListener) return; var last = Date.now(), running = false;
     function go() {

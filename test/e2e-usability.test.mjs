@@ -123,7 +123,7 @@ t('E8 IN/AE "Monday, 28 December 2026 · 7:00 PM", US "Monday, December 28, 2026
 // ---- E9 map link
 t('E9 editor: only https:// map links, inline error; the old check read the wrong object', () => {
   assert.match(studio, /id="f_mapUrlErr" role="alert" hidden/);
-  assert.match(studio, /g\.data&&g\.data\.mapUrl && !\(MAP_RE\.test\(g\.data\.mapUrl\)/);
+  assert.match(studio, /if\(d\.mapUrl && !\(MAP_RE\.test\(d\.mapUrl\)/);   // R327: d = g.data
   assert.doesNotMatch(studio, /if\(g\.mapUrl &&/);
   const MAP_RE = /^https:\/\/[^\s"'<>\\]+$/i;
   assert.ok(!MAP_RE.test('javascript:alert(1)')); assert.ok(!MAP_RE.test('http://maps.google.com')); assert.ok(MAP_RE.test('https://maps.app.goo.gl/abc'));
@@ -206,7 +206,7 @@ t('APPLY-0101.sql: ASCII, one transaction, verify rows', () => {
 });
 t('versions bumped', () => {
   for (const f of [flow, approve, portal, invite, studio, settle, closure]) { assert.match(f, /event-name\.js\?v=9/); assert.match(f, /country-profile\.js\?v=7/); }
-  for (const f of [flow, studio, settle, closure]) assert.match(f, /store-api\.js\?v=450/);
+  for (const f of [flow, studio, settle, closure]) assert.match(f, /store-api\.js\?v=452/);
   for (const f of [approve, portal, invite]) assert.match(f, /client-api\.js\?v=\d+/);   // R216: client link pages
   assert.match(read('public/booklet.html'), /booklet\.js\?v=42/); assert.match(flow, /booklet\.js\?v=42/);
 });

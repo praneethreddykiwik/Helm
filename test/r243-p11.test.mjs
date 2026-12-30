@@ -188,8 +188,8 @@ await t('B3a phone read-back: a valid number shows how it was read ("Saved as +9
   const g = { };
   const HP = (() => { const m = { exports: {} }; vm.runInNewContext(read('public/phone-input.js'), { module: m, window: undefined, globalThis: g }); return m.exports; })();
   const FV = (() => { const m = { exports: {} }; vm.runInNewContext(read('public/form-validate.js'), { module: m, window: { HelmPhone: HP } }); return m.exports; })();
-  assert.equal(FV.rules.phoneShown('+919876543210'), 'Saved as +91 98765 43210 · India');
-  assert.match(FV.rules.phoneShown('+12025550123'), /^Saved as \+1 .*United States$/);
+  assert.equal(FV.rules.phoneShown('+919876543210'), 'Will be saved as +91 98765 43210 · India');
+  assert.match(FV.rules.phoneShown('+12025550123'), /^Will be saved as \+1 .*United States$/);
   assert.equal(FV.rules.phoneShown(''), '');
 });
 await t('B3b e-mails: one date style everywhere ("20 Oct 2026"), times kept, anything odd unchanged', async () => {

@@ -80,8 +80,11 @@ do $$ declare a uuid := 'a0000000-0000-4000-8000-000000000001'; q uuid := 'a0000
   e := pg_temp.try(format('select public.reopen_event(%L, %L)', q, 'client asked for a late change'));
   perform pg_temp.res('14 admin reopens', e = '', e);
   perform pg_temp.su();
-  perform pg_temp.res('15 closed_at cleared + stage settlement',
-    (select closed_at is null from public.event_closure where quote_id = q) and (select lifecycle_stage from public.quotes where id = q) = 'settlement');
+  -- r326-0502: re-open goes back to the stage before closing (from the activity log); this event went to 'closed' straight from
+  -- Quote, so Quote comes back (with no record at all it would be Settlement, the old behaviour)
+  perform pg_temp.res('15 closed_at cleared + stage back to the stage before closing (Quote)',
+    (select closed_at is null from public.event_closure where quote_id = q) and (select lifecycle_stage from public.quotes where id = q) = 'quote',
+    (select lifecycle_stage from public.quotes where id = q));
   select count(*) into n from public.audit_log where action = 'event_reopen' and quote_id = q and changed ->> 'reason' = 'client asked for a late change';
   perform pg_temp.res('16 audit row written', n = 1, n::text);
   perform pg_temp.login('a_admin@a.test');

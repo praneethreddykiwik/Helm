@@ -96,7 +96,7 @@ test('reports: the studio\'s own day, skipped and archived events are said, butt
   assert.match(REP, /All events \(not archived\)/); assert.match(API, /async archivedDays\(\)/);
 });
 test('small ones: Reject asks, plain zero, the first page waits for the currency, advance returned?, invoice before tax', () => {
-  assert.match(BUD, /Reject “\$\{b\.dataset\.name\|\|""\}”\? It is locked afterwards\./); assert.doesNotMatch(SET, /greater than "\+BPStore\.studioMoney\(0\)/); assert.equal(SET.split('greater than zero.').length, 4);
+  assert.match(BUD, /Reject “\$\{b\.dataset\.name\|\|""\}”\? It is locked afterwards\./); assert.doesNotMatch(SET, /greater than "\+BPStore\.studioMoney\(0\)/); assert.equal(SET.split(/(?:greater|more) than zero\./).length, 4);   // R327: payment, the shared amount check (expense) and the refund check
   for (const f of ['shell-b-dash.js', 'shell-b-money.js']) assert.match(read(f), /await S\(\)\.studioTaxReady\(\);[^\n]*\n\s*try \{ CUR = S\(\)\.studioCurrency\(\)/);
   assert.match(RES, /Was the advance returned\?/); assert.match(read('vendor-requests-ui.js'), /var over = exSoFar \+ exTax\(i\) > Number\(r\.agreed_amount/); assert.match(read('vendor-request.js'), /p\.taxable > Number\(ag\) \+ 0\.005/);
   assert.match(read('settlement-polish.css'), /#invBody td\.num\{overflow-wrap:normal;white-space:nowrap\}/); assert.match(read('budget-polish.css'), /minmax\(190px,1fr\)/);

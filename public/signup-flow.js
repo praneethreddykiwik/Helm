@@ -61,13 +61,18 @@
   //   and Studio setup reuse it); inStates = the India state list (HelmCountry) when known - the server checks it too
   function detailsCheck(d, inStates) {
     d = d && typeof d === "object" ? d : {};
-    var name = String(d.name == null ? "" : d.name).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    // R326 (MAIL_INPUTS-05): the studio name is permanent - tabs / new lines become one space; other hidden control
+    // characters and right-to-left override marks (which make a name read backwards in lists and e-mails) and < > are refused
+    var rawName = String(d.name == null ? "" : d.name).replace(/[\t\n\r\v\f]/g, " ");
+    var name = rawName.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
     var city = String(d.city == null ? "" : d.city).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
     var team = TEAM_SIZES.some(function (t) { return t[0] === d.teamSize; }) ? d.teamSize : "";
     var codes = EVENT_TYPES.map(function (e) { return e[0]; });
     var types = (Array.isArray(d.eventTypes) ? d.eventTypes : []).filter(function (t, i, a) { return codes.indexOf(t) >= 0 && a.indexOf(t) === i; });
     var errors = {};
-    if (name.length < 2) errors.name = "Please enter your studio or business name (at least 2 characters).";
+    if (/[\u0000-\u001f\u007f\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/.test(rawName)) errors.name = "The studio name can't contain hidden control characters - type it again instead of pasting it.";
+    else if (/[<>]/.test(name)) errors.name = "The studio name can't contain < or >.";
+    else if (name.length < 2) errors.name = "Please enter your studio or business name (at least 2 characters).";
     else if (name.length > 80) errors.name = "Please keep the studio name to 80 characters or fewer.";
     var country = String(d.country == null || d.country === "" ? "IN" : d.country).trim().toUpperCase();
     if (!/^(IN|AE|US)$/.test(country)) { errors.country = "Please choose your country."; country = "IN"; }

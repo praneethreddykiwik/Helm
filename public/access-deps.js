@@ -12,6 +12,8 @@
  *   - Close with money owed is only asked inside the close-event gate ("Close events - Can change");
  *   - Photo renders need "Quotes & workspace - Can change" too (0095 can_render);
  *   - Settlement's expense claims also need "Budget & finance - Can change" (settlement.html canClaims).
+ *   - R326 (CTL-06): the Business page reads vendor_payables_summary (refused without "Budget & finance - Can see") and its
+ *     tiles read the quotes ("Quotes & workspace - Can see"), so Business overview alone shows a half-empty page.
  * "uses" = helpful but not required (the area still works without it).
  * ASCII only.
  */
@@ -28,7 +30,8 @@
     settlement: { needs: [q()], uses: [{ area: "finance", level: "edit", on: "edit", why: "to record expense claims" }] },
     command: { needs: [q()] }, issues: { needs: [q()] }, media: { needs: [q()] }, runsheet: { needs: [q()] },
     logistics: { needs: [q()] }, ready: { needs: [q()] }, plan: { needs: [q()] }, resources: { needs: [q()] },
-    discovery: { needs: [q()] }, proposal: { needs: [q()] }, finance: { needs: [q()] }, closure: { needs: [q()] }
+    discovery: { needs: [q()] }, proposal: { needs: [q()] }, finance: { needs: [q()] }, closure: { needs: [q()] },
+    business: { needs: [{ area: "finance", level: "view", why: "the studio money figures come from Budget & finance" }, q("view", "the tiles count the studio's quotes and events")] }
   };
   // logins that never give out work (the database refuses them for Assign & send tasks)
   var NO_TASKS = { client: 1, crew: 1, worker: 1 };

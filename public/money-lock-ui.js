@@ -27,6 +27,8 @@
     return (e && e.message) ? String(e.message).slice(0, 240) : "Something went wrong - try again.";
   }
   function toast(t, kind) { try { if (global.BPUI && global.BPUI.toast) global.BPUI.toast(t, { type: kind || "ok" }); } catch (_) {} }
+  // R327 (QUOTE-09): a missing / wrong value is said under its field (marked red); a toast only when the helper is missing
+  function ferr(inp, t) { if (global.BPUI && global.BPUI.fieldError) global.BPUI.fieldError(inp, t); else { toast(t, "err"); try { inp.focus(); } catch (_) {} } }
   function niceDate(iso) {
     if (!iso) return ""; var d = new Date(String(iso).length <= 10 ? iso + "T00:00:00" : iso); if (isNaN(d.getTime())) return "";
     return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -165,8 +167,8 @@
         box.appendChild(f);
         ab.addEventListener("click", async function () {
           var n = B.moneyLock.amount(am.value), why = rs.value.trim();
-          if (!isFinite(n) || n === 0) { toast("Enter the amount to add, or a minus amount to take off.", "err"); am.focus(); return; }
-          if (why.length < 5) { toast("Give a reason of at least 5 characters.", "err"); rs.focus(); return; }
+          if (!isFinite(n) || n === 0) { ferr(am, "Enter the amount to add, or a minus amount to take off."); return; }
+          if (why.length < 5) { ferr(rs, "Give a reason of at least 5 characters."); return; }
           busy(ab, true);
           // R239 (0404): one key per correction form (kept across a reload until the server answers)
           var cks = "corr-add:" + id, ck = B.moneySafety ? B.moneySafety.key.get(cks, [cs.value, n, why].join("|")) : null;
@@ -298,7 +300,8 @@
             var rb = btn("Reverse", "mlk-link"); ac.appendChild(rb);
             rb.setAttribute("aria-label", "Reverse TDS of " + fmt(x.amount));
             rb.addEventListener("click", async function () {
-              var why = null; try { why = await global.BPUI.prompt("A minus row cancels this TDS entry (nothing is deleted). Why?", { title: "Reverse this TDS?", label: "Reason (5 to 300 characters)", required: true, okLabel: "Reverse" }); } catch (e) { why = null; }
+              var why = null; try { why = await global.BPUI.prompt("A minus row cancels this TDS entry (nothing is deleted). Why?", { title: "Reverse this TDS?", label: "Reason (5 to 300 characters)", required: true, okLabel: "Reverse",
+                validate: function (v) { var t = String(v || "").trim(); return t.length < 5 ? "Give a reason of at least 5 characters." : t.length > 300 ? "Keep the reason under 300 characters." : ""; } }); } catch (e) { why = null; }
               if (!why) return; busy(rb, true);
               try { await B.moneyLock.reverseTds(x.id, why); toast("TDS entry reversed."); after(); } catch (e) { toast(errText(e), "err"); busy(rb, false); }
             });
@@ -314,8 +317,13 @@
         f.appendChild(field("TDS amount", am, "Suggested " + num(d.default_rate) + TW("% of the invoice without GST."))); f.appendChild(field("Section", sec)); f.appendChild(field("Note", nt));
         var sb = btn("Record TDS", "primary"), aw = el("div", "mlk-fld mlk-act"); aw.appendChild(sb); f.appendChild(aw); box.appendChild(f);
         sb.addEventListener("click", async function () {
-          var n = Number(am.value); if (!isFinite(n) || n <= 0) { toast("Enter the TDS amount the client deducted.", "err"); am.focus(); return; }
-          busy(sb, true);
+          var rjT = S().validate && S().validate.rejected ? S().validate.rejected(am) : ""; if (rjT) { ferr(am, rjT); return; }
+          var n = Number(am.value); if (String(am.value).trim() === "" || !isFinite(n) || n <= 0) { ferr(am, "Enter the TDS amount the client deducted."); return; }
+          // R327 (QUOTE-06): the amount is pre-filled with a suggestion, so one click must not record it - ask first (as Record payment does)
+          busy(sb, true, sb.textContent);
+          var okT = false; try { okT = await global.BPUI.confirm("Record " + fmt(n) + " TDS (" + (sec.value.trim() || "194C") + ") as received? The balance due goes down by this amount.", { title: "Record TDS?", okLabel: "Record TDS" }); } catch (_) { okT = false; }
+          if (!okT) { busy(sb, false); return; }
+          sb.textContent = "Saving…";
           var tks = "tds-add:" + id, tk = B.moneySafety ? B.moneySafety.key.get(tks, [n, sec.value.trim(), nt.value.trim()].join("|")) : null;   // R239 (0404)
           try { await B.moneyLock.recordTds(id, n, sec.value.trim(), d.default_rate, nt.value.trim(), tk); if (B.moneySafety) B.moneySafety.key.done(tks); toast("TDS recorded - it counts as received."); after(); }
           catch (e) { toast(errText(e), "err"); busy(sb, false); }
@@ -369,10 +377,20 @@
     var form = el("div", "mlk-set"), ctl = {};
     function group(title) { var g = el("fieldset", "mlk-group"); g.appendChild(el("legend", null, title)); form.appendChild(g); return g; }
     function chk(g, key, label) { var x = check(label, c[key]); x.box.disabled = !c.can_edit; ctl[key] = { get: function () { return x.box.checked; } }; g.appendChild(x.wrap); return x; }
+    // R326 (SETTINGS-01): every money-rule number box keeps what was typed (data-no-clamp - the number-box guard never cuts it to
+    // the limit) and a number out of range is named under its own box, with Save kept off until it is fixed. It used to become
+    // the nearest limit silently (6x overtime saved as 5x, a 25-hour day as 24) and the card still said "Saved."
+    var ranged = [];
+    function rangeBox(i, label, attrs, f) {
+      i.setAttribute("data-no-clamp", "");
+      var m = el("p", "mlk-hint mlk-ferr"); m.id = i.id + "_err"; m.hidden = true; m.style.color = "var(--danger,#b42318)"; m.style.fontWeight = "600"; m.setAttribute("role", "alert"); f.appendChild(m);
+      i.setAttribute("aria-describedby", m.id);
+      ranged.push({ input: i, msg: m, label: label, min: attrs && attrs.min != null && attrs.min !== "" ? Number(attrs.min) : null, max: attrs && attrs.max != null && attrs.max !== "" ? Number(attrs.max) : null });
+    }
     function nf(g, key, label, attrs, hint, nullable) {
-      var i = input("number", has(c[key]) ? c[key] : "", attrs); i.disabled = !c.can_edit;
+      var i = input("number", has(c[key]) ? c[key] : "", Object.assign({}, attrs, { "data-no-clamp": "" })); i.disabled = !c.can_edit;
       ctl[key] = { get: function () { var t = String(i.value).trim(); if (t === "") return nullable ? null : undefined; var n = Number(t); return isFinite(n) ? n : NaN; } };
-      g.appendChild(field(label, i, hint));
+      var f = field(label, i, hint); g.appendChild(f); rangeBox(i, label, attrs, f);
     }
     var g1 = group("Crew wages");
     chk(g1, "half_day", "Pay half days (0.5 day = half the day rate). Off: a part day is paid as a full day.");
@@ -381,14 +399,15 @@
     ctl.ot_mode = { get: function () { return om.value; } }; g1.appendChild(field("Overtime rate", om));
     nf(g1, "ot_multiplier", "Overtime multiplier", { min: "1", max: "5", step: "0.1", inputmode: "decimal" }, "e.g. 1.5");
     nf(g1, "ot_rate", "Overtime per hour", { min: "0", step: "1", inputmode: "decimal" }, "Used when the rate is a fixed amount per hour.", true);
-    var sh = input("number", has(c.std_hours_set) ? c.std_hours_set : "", { min: "1", max: "24", step: "0.5", inputmode: "decimal", placeholder: String(c.std_hours || 8) }); sh.disabled = !c.can_edit;
+    var shA = { min: "1", max: "24", step: "0.5", inputmode: "decimal", placeholder: String(c.std_hours || 8) };
+    var sh = input("number", has(c.std_hours_set) ? c.std_hours_set : "", Object.assign({}, shA, { "data-no-clamp": "" })); sh.disabled = !c.can_edit;
     ctl.std_hours = { get: function () { var t = String(sh.value).trim(); if (t === "") return null; var n = Number(t); return isFinite(n) ? n : NaN; } };
-    g1.appendChild(field("Standard day (hours)", sh, "Empty = the day hours set for Crew (now " + (c.std_hours || 8) + ")."));
+    var shF = field("Standard day (hours)", sh, "Empty = the day hours set for Crew (now " + (c.std_hours || 8) + ")."); g1.appendChild(shF); rangeBox(sh, "Standard day (hours)", shA, shF);
     chk(g1, "allowance_enabled", "Pay a food / travel allowance");
     nf(g1, "allowance_default", "Allowance per day", { min: "0", step: "1", inputmode: "decimal" }, "Suggested on Confirm attendance; can be changed per person.");
     var g2 = group("Client TDS");
     chk(g2, "tds_enabled", "Show \"TDS deducted by the client\" on Settlement");
-    nf(g2, "tds_rate", "Suggested TDS %", { min: "0", max: "30", step: "0.5", inputmode: "decimal", "data-no-clamp": "" });   // R324: refused, never saved as 30
+    nf(g2, "tds_rate", "Suggested TDS %", { min: "0", max: "30", step: "0.5", inputmode: "decimal" });   // R324: refused, never saved as 30 (data-no-clamp: nf)
     var ts = input("text", c.tds_section || "194C", { maxlength: "7" }); ts.disabled = !c.can_edit; ctl.tds_section = { get: function () { return ts.value.trim().toUpperCase(); } };
     g2.appendChild(field("Suggested section", ts)); if (!india()) g2.hidden = true;
     var g3 = group("Margin checks");
@@ -408,18 +427,52 @@
     chk(g4, "cancelled_in_pnl", "Count cancelled events in the monthly profit (money kept minus money already paid out)");
     box.appendChild(form);
     var msg = el("div", null); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite"); box.appendChild(msg);
+    // the one sentence for a box out of range ("Overtime multiplier can be 1 to 5."), or "" when it is fine / empty / hidden
+    function rangeProblem(r) {
+      var t = String(r.input.value).trim();
+      // R327 (MONEY-08): a "-" the box refused is not saved as a positive number or as blank
+      if (r.input.getAttribute && r.input.getAttribute("data-rejected") === "negative") return r.label + " can't be negative. Clear the box and enter " + (r.min != null ? r.min : 0) + " or more.";
+      if (t === "") return r.input.validity && r.input.validity.badInput ? r.label + ": enter a number." : "";
+      var n = Number(t); if (!isFinite(n)) return r.label + ": enter a number.";
+      var out = (r.min != null && n < r.min) || (r.max != null && n > r.max);
+      if (!out) return "";
+      return r.max != null ? r.label + " can be " + r.min + " to " + r.max + "." : r.label + " can't be less than " + r.min + ".";
+    }
+    function shown(r) { for (var n = r.input; n && n !== box; n = n.parentNode) if (n.hidden) return false; return true; }
+    function checkRanges(focus) {
+      var first = null;
+      ranged.forEach(function (r) {
+        var why = shown(r) ? rangeProblem(r) : "";
+        r.msg.textContent = why; r.msg.hidden = !why;
+        if (why) { r.input.setAttribute("aria-invalid", "true"); if (!first) first = r; } else r.input.removeAttribute("aria-invalid");
+      });
+      if (sv && !sv.__busy) { sv.disabled = !!first; sv.title = first ? "Fix the field marked in red to save." : ""; }
+      // R327 (MONEY-04): a visible line beside the grey Save says why and takes you to the box
+      if (fixBtn) { var nBad = ranged.filter(function (r) { return r.msg && !r.msg.hidden; }).length;
+        fixBtn.hidden = !first; fixBtn.textContent = first ? "Fix the " + (nBad === 1 ? "field" : nBad + " fields") + " marked in red" : ""; fixBtn.__first = first; }
+      if (first && focus) try { first.input.focus({ preventScroll: true }); first.input.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { try { first.input.focus(); } catch (x) {} }
+      return first;
+    }
+    var sv = null, fixBtn = null;
     if (c.can_edit) {
-      var acts = el("div", "actions"), sv = btn("Save money rules", "primary"); acts.appendChild(sv); box.appendChild(acts);
+      var acts = el("div", "actions"); sv = btn("Save money rules", "primary");
+      fixBtn = btn("", "pf-fix"); fixBtn.hidden = true;
+      fixBtn.addEventListener("click", function () { checkRanges(true); });
+      acts.appendChild(fixBtn); acts.appendChild(sv); box.appendChild(acts);
+      ranged.forEach(function (r) { r.input.addEventListener("input", function () { checkRanges(false); }); r.input.addEventListener("change", function () { checkRanges(false); }); });
+      checkRanges(false);
       sv.addEventListener("click", async function () {
         var patch = {}, bad = null;
+        var out = checkRanges(true);
+        if (out) { msg.className = "msg err"; msg.textContent = out.msg.textContent + " Nothing was saved."; return; }
         Object.keys(ctl).forEach(function (k) { var v = ctl[k].get(); if (v === undefined) return; if (typeof v === "number" && isNaN(v)) bad = bad || k; else patch[k] = v; });
         if (bad) { msg.className = "msg err"; msg.textContent = "Check the numbers - one of them is not a number."; return; }
         // R324: the box is no longer cut to 30 silently - a wrong rate is named here instead of the database's vague refusal
         if (patch.tds_rate != null && !(patch.tds_rate >= 0 && patch.tds_rate <= 30)) { msg.className = "msg err"; msg.textContent = "Suggested TDS % must be from 0 to 30."; var tb = box.querySelector('[data-no-clamp][max="30"]'); if (tb) tb.focus(); return; }
-        busy(sv, true); msg.className = "msg info"; msg.textContent = "Saving…";
+        sv.__busy = true; busy(sv, true); msg.className = "msg info"; msg.textContent = "Saving…";
         try { c = await B.moneyLock.saveSettings(patch) || c; msg.className = "msg ok"; msg.textContent = "Saved. The new rules apply to open events; closed events keep their frozen numbers."; }
         catch (e) { msg.className = "msg err"; msg.textContent = errText(e); }
-        finally { busy(sv, false); }
+        finally { sv.__busy = false; busy(sv, false); checkRanges(false); }
       });
     }
   }

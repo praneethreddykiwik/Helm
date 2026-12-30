@@ -52,6 +52,8 @@
     if (!n) return { ok: false, error: "Type a dish name." };
     if (n.length > 120) return { ok: false, error: "Dish names can be at most 120 characters." };
     if (/[<>]/.test(n)) return { ok: false, error: "Dish names can't contain < or >." };
+    // R327 (QUOTE-03): "12345" is not a dish
+    if (!/\p{L}/u.test(n)) return { ok: false, error: "A dish name needs letters, not only numbers." };
     return { ok: true, value: n };
   }
 
@@ -136,6 +138,13 @@
       host.appendChild(list);
       if (editable) host.appendChild(addForm());
     }
+    // R327 (QUOTE-03): the dish the dropdown has highlighted (ArrowDown), or null when no option is active.
+    // Enter must add THAT dish, not the few letters typed (our keydown runs before the picker's).
+    function activeOption(inp) {
+      if (!inp.getAttribute || inp.getAttribute("aria-expanded") !== "true") return null;
+      const id = inp.getAttribute("aria-activedescendant"); const o = id && doc.getElementById(id);
+      const t = o && (o.querySelector(".uip-opt-t") || o); return t ? t.textContent : null;
+    }
     function startRename(li, m) {
       li.textContent = "";
       const inp = el("input", "dish-in"); inp.type = "text"; inp.value = m.dish_name; inp.maxLength = 120;
@@ -145,7 +154,7 @@
       const done = async () => { if (await renameDish(m, inp.value, save)) return; };
       save.addEventListener("click", done);
       cancel.addEventListener("click", () => render());
-      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(); } else if (e.key === "Escape") { e.preventDefault(); render(); } });
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const pick = activeOption(inp); if (pick != null) inp.value = pick; done(); } else if (e.key === "Escape") { if (inp.getAttribute && inp.getAttribute("aria-expanded") === "true") return; e.preventDefault(); render(); } });
       li.appendChild(inp); li.appendChild(save); li.appendChild(cancel); inp.focus(); inp.select();
     }
     function addForm() {
@@ -159,13 +168,21 @@
       const dl = el("datalist"); dl.id = "dishCatList";
       catalog.forEach((d) => { const o = el("option"); o.value = d.name; dl.appendChild(o); });
       const b = el("button", "btn sm", "＋ Add dish"); b.type = "button";
+      // R327 (QUOTE-09): a bad name is said under the Dish field (and the field marked), not only in a toast
+      const fe = el("p", "fv-msg dish-ferr"); fe.id = nid + "_err"; fe.setAttribute("role", "alert"); fe.hidden = true;
+      inp.setAttribute("aria-describedby", fe.id);
+      const clearErr = () => { fe.hidden = true; fe.textContent = ""; if (inp.removeAttribute) inp.removeAttribute("aria-invalid"); };
+      inp.addEventListener("input", clearErr);
       const go = async () => {
+        const v = validName(inp.value);
+        if (!v.ok) { fe.textContent = v.error; fe.hidden = false; inp.setAttribute("aria-invalid", "true"); inp.focus(); return; }
+        clearErr();
         const hit = findDish(catalog, inp.value);
         if (await addDish(hit ? hit.category : sel.value, inp.value, b)) { const n = doc.getElementById(nid); if (n) n.focus(); }
       };
       b.addEventListener("click", go);
-      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
-      [lc, sel, ln, inp, dl, b].forEach((x) => f.appendChild(x));
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const pick = activeOption(inp); if (pick != null) inp.value = pick; go(); } });
+      [lc, sel, ln, inp, dl, b, fe].forEach((x) => f.appendChild(x));
       return f;
     }
 

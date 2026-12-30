@@ -755,6 +755,15 @@
 
   /* ----------------------------------------------------- account panel */
   var panel = null;
+  // R327 (MONEY-09): Esc, the x, Close and a click outside ask "Discard changes?" when the profile form has unsaved typing
+  // (the same as the Change request pop-up and the Settings cards). Saved or untouched: it closes at once.
+  function requestClosePanel() {
+    if (!panel) return;
+    var pf = panel.querySelector("#hauProfile"), U = global.BPUI;
+    if (!(pf && pf._hauDirty) || !U || !U.confirmDiscard) { closePanel(); return; }
+    var p0 = panel;
+    U.confirmDiscard(function () { return true; }).then(function (ok) { if (ok && panel === p0) closePanel(); }, function () {});
+  }
   function closePanel() {
     if (!panel) return;
     var back = panel._hauReturn; try { panel.remove(); } catch (e) {} panel = null;
@@ -838,7 +847,7 @@
     hdT.appendChild(el("p", { class: "hau-muted" }, "Signed in as " + (u.email || "")));
     hd.appendChild(hdT);
     var x = el("button", { type: "button", class: "hau-x", "aria-label": "Close" }); x.appendChild(pathIcon("M6 6l12 12M18 6L6 18"));
-    x.addEventListener("click", closePanel); hd.appendChild(x);
+    x.addEventListener("click", requestClosePanel); hd.appendChild(x);
     dlg.appendChild(hd);
     var card = el("div", { class: "hau-acc-bd" });
     dlg.appendChild(card);
@@ -942,15 +951,15 @@
     var host = (card.parentNode && card.parentNode !== panel) ? card.parentNode : card;   // r22: the footer sits under the scrolling body
     var foot = el("div", { class: "hau-row hau-foot" });
     var close = el("button", { type: "button", class: "hau-btn", "data-close": "" }, "Close");
-    close.addEventListener("click", closePanel);
+    close.addEventListener("click", requestClosePanel);
     foot.appendChild(close); host.appendChild(foot);
-    panel.addEventListener("click", function (e) { if (e.target === panel) closePanel(); });
+    panel.addEventListener("click", function (e) { if (e.target === panel) requestClosePanel(); });
     panel.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       // an open country picker (phone-input.js) owns Escape: close just the picker, keep the profile modal
       var hp = panel.querySelector(".hp.is-open");
       if (hp) { var b = hp.querySelector(".hp-cc"); if (b) b.click(); e.preventDefault(); return; }
-      closePanel();
+      e.preventDefault(); requestClosePanel();
     });
     doc.body.appendChild(panel);
     if (!focusProfile) setTimeout(function () { try { close.focus(); } catch (e) {} }, 30);
@@ -1105,7 +1114,7 @@
     ]).then(function (r) { return r[0] && r[1]; });
     return libsP;
   }
-  var FORM_LIB_V = "7", PHONE_LIB_V = "10";
+  var FORM_LIB_V = "8", PHONE_LIB_V = "11";
   function pathIcon(path, cls) {
     var ns = "http://www.w3.org/2000/svg", s = doc.createElementNS(ns, "svg");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "16"); s.setAttribute("height", "16"); s.setAttribute("aria-hidden", "true"); if (cls) s.setAttribute("class", cls);
@@ -1303,7 +1312,7 @@
 
     // ---- About you
     var sA = section("About you", "How your team will see and reach you.", false);
-    field(sA, "full_name", "Full name", { req: setup || hadName, core: true, ac: "name", max: 50, ph: "e.g. Ananya Rao", value: P.full_name || (sug.full_name && sug.full_name.value), wide: true });
+    field(sA, "full_name", "Full name", { req: setup || hadName, core: true, ac: "name", max: 80,   /* R326 (MAIL_INPUTS-06): the server limit (80) */ ph: "e.g. Ananya Rao", value: P.full_name || (sug.full_name && sug.full_name.value), wide: true });
     var mob = field(sA, "phone", "Mobile number", { req: setup || hadPhone, core: true, type: "tel", ac: "tel", max: 24, mobile: true, value: P.phone || (sug.phone && sug.phone.value) || "", wide: true,
       hint: "We'll use this for event-day check-ins and urgent updates." });
     // WhatsApp is parked for launch (owner, Oct 2026): while config.liveChannels.whatsapp is off,
@@ -1616,7 +1625,7 @@
       });
       if (!HV || !HV.bind) return;
       var reqName = function () { return !!vopts.requireName; }, reqPhone = function () { return !!vopts.requirePhone; };
-      binds.full_name = HV.bind(inputs.full_name, { rule: "name", label: "full name", required: reqName, max: 50, msgEl: errs.full_name, onChange: progress });
+      binds.full_name = HV.bind(inputs.full_name, { rule: "name", label: "full name", required: reqName, max: 80, msgEl: errs.full_name, onChange: progress });
       binds.phone = HV.bind(inputs.phone, { rule: "phone", label: "mobile number", required: reqPhone, mobile: true, msgEl: errs.phone, onChange: function () { progress(); vPaint(); } });
       binds.whatsapp = HV.bind(inputs.whatsapp, { rule: "phone", label: "WhatsApp number", required: function () { return !same.checked; }, mobile: true, msgEl: errs.whatsapp, onChange: progress });
       binds.job_title = HV.bind(inputs.job_title, { rule: "text", label: "Job title", max: lim.text, msgEl: errs.job_title, onChange: progress });
@@ -1641,11 +1650,16 @@
       // 2) the SQL-mirror rules (what the server will accept)
       var fields = collect();
       var r = st.profile.validate(fields, vopts);
+      // R326 (MAIL_INPUTS-06): a NEW full name needs at least 2 characters (a saved 1-letter name is left as it is)
+      if (!r.errors.full_name && fields.full_name && Array.from(fields.full_name).length < 2 && fields.full_name !== String(P.full_name || "").trim()) {
+        r = Object.assign({}, r, { ok: false, errors: Object.assign({}, r.errors, { full_name: "Full name needs at least 2 characters." }) });
+      }
       if (!firstBad) ORDER.forEach(function (k) { if (r.errors[k]) setErr(k, r.errors[k]); });
       if (firstBad || !r.ok) {
         var bad = ORDER.filter(function (k) { return r.errors[k] || (binds[k] && binds[k].input.getAttribute("aria-invalid") === "true"); });
         bad.forEach(function (k) { var d = inputs[k].closest && inputs[k].closest("details"); if (d) d.open = true; });
-        showAlert(bad.length > 1 ? "Please check the " + bad.length + " highlighted fields." : (r.errors[bad[0]] || "Please check the highlighted field."));
+        // R327: the field already says what is wrong under it - the line at the bottom does not say it a second time
+        showAlert(bad.length > 1 ? "Please check the " + bad.length + " highlighted fields." : "Please check the highlighted field.");
         try { inputs[bad[0] || "full_name"].focus(); } catch (x) {}
         return;
       }
@@ -1698,8 +1712,8 @@
     var a = isAdmin && acct && typeof acct === "object" ? acct : {};
     var o = isAdmin && studio && typeof studio === "object" ? studio : {};
     var b = o.brand && typeof o.brand === "object" ? o.brand : {}, bill = b.billing && typeof b.billing === "object" ? b.billing : {};
-    var n = t(meta.full_name, 50) || t(meta.name, 50);
-    if (!has("full_name")) { if (n) out.full_name = { value: n, from: "signup" }; else if (t(a.primary_contact_name, 50)) out.full_name = { value: t(a.primary_contact_name, 50), from: "studio" }; }
+    var n = t(meta.full_name, 80) || t(meta.name, 80);
+    if (!has("full_name")) { if (n) out.full_name = { value: n, from: "signup" }; else if (t(a.primary_contact_name, 80)) out.full_name = { value: t(a.primary_contact_name, 80), from: "studio" }; }
     // a mobile number in E.164 only (the profile keeps +<country><number>); the free trial is India, so a bare
     // 10-digit Indian mobile (or 0 / 91 + it) becomes +91...; anything else (a landline, a short code) is not offered
     function e164(v) { var d = v.replace(/\D/g, "");
@@ -1733,6 +1747,9 @@
   // r20-coord: soloHead = the panel opened on the profile alone - its <h2> already says "Your profile", so no second heading
   function profileSection(st, focusIt, soloHead) {
     var sec = el("div", { class: "hau-sec", id: "hauProfile" });
+    // R327 (MONEY-09): typing by the person (not the filled-in suggestions) marks the form unsaved until Save profile works
+    var markDirty = function (e) { if (e && e.isTrusted) sec._hauDirty = true; };
+    sec.addEventListener("input", markDirty); sec.addEventListener("change", markDirty);
     if (!soloHead) sec.appendChild(el("h3", { id: "hauProfileTitle" }, "Your profile"));
     var body = el("div", null); body.appendChild(el("p", { class: "hau-muted" }, "Loading…"));
     sec.appendChild(body);
@@ -1746,7 +1763,7 @@
       else if (!p.complete) body.appendChild(el("p", { class: "hau-muted", style: "font-weight:600" }, "Add your full name and mobile number to complete your profile."));
       var u = st.auth.user() || {};
       var f = profileForm(st, { mode: "panel", idp: "hap", profile: p, email: u.email, labelledBy: soloHead ? "hauTitle" : "hauProfileTitle", submitLabel: "Save profile", suggest: sg,
-        onSaved: function (row) { if (row && row.complete) hideProfileBanner(); } });
+        onSaved: function (row) { sec._hauDirty = false; if (row && row.complete) hideProfileBanner(); } });
       body.appendChild(f.el);
       if (focusIt) { try { sec.scrollIntoView({ block: "start" }); } catch (e) {} f.focusFirst(); }
       });
@@ -1787,7 +1804,7 @@
     notes.sort(function (a, b) { return a.priority - b.priority; });
     var max = NOTE_MAX; try { if (global.matchMedia && global.matchMedia("(max-width:600px)").matches) max = 1; } catch (e) {}
     var slot = noteSlot(), fl = 0, inl = 0;
-    if (slot && !inlineHost) inlineHost = el("div", { class: "hau-notes is-inline", "aria-label": "Notices" });
+    if (slot && !inlineHost) inlineHost = el("div", { class: "hau-notes is-inline", role: "region", "aria-label": "Notices" });
     if (slot && inlineHost && inlineHost.parentNode !== slot) slot.appendChild(inlineHost);
     notes.forEach(function (n) {
       if (n.inline && slot && inlineHost) { n.node.hidden = false; inlineHost.appendChild(n.node); inl++; return; }
@@ -1835,7 +1852,7 @@
   function showNote(o) {
     if (!doc.body || notes.some(function (n) { return n.id === o.id; })) return null;
     css();
-    if (!noteHost || !noteHost.isConnected) { noteHost = el("div", { class: "hau-notes", "aria-label": "Notices" }); doc.body.appendChild(noteHost); }
+    if (!noteHost || !noteHost.isConnected) { noteHost = el("div", { class: "hau-notes", role: "region", "aria-label": "Notices" }); doc.body.appendChild(noteHost); }
     var card = el("div", { class: "hau-note" + (o.tone ? " " + o.tone : "") + (o.compact ? " compact" + (o.dock === false ? "" : " dock-left") : ""), id: o.id, role: o.role || "status", "aria-labelledby": o.id + "T" });
     var ic = el("div", { class: "hau-note-ic" }); ic.appendChild(svgIcon(o.icon)); card.appendChild(ic);
     var mid = el("div", null);
@@ -2168,6 +2185,8 @@
     return r === "client";
   }
   var menu = { root: null, btn: null, pop: null, open: false, model: null, avImgs: [], btnImg: null };
+  // R326 a11y (WCAG 2.5.3 label in name): the name starts with the visible initials so voice control ("click KG") finds it
+  function avLabel(m) { return (m && m.initials ? m.initials + ", open" : "Open") + " profile menu for " + ((m && m.name) || "your account"); }
   function avatarNode(m, cls) {
     var w = el("span", { class: "hau-av hau-c" + m.color + (cls ? " " + cls : ""), "aria-hidden": "true" });
     w.appendChild(el("span", { class: "hau-av-i" }, m.initials));
@@ -2234,7 +2253,7 @@
     if (id === "suggest" || id === "suggest_mine") {
       var view = id === "suggest" ? "send" : "mine";
       if (window.HelmSuggest) return window.HelmSuggest.open({ view: view });
-      var sc = doc.createElement("script"); sc.src = "/suggest.js?v=10";
+      var sc = doc.createElement("script"); sc.src = "/suggest.js?v=11";
       sc.onload = function () { if (window.HelmSuggest) window.HelmSuggest.open({ view: view }); };
       doc.head.appendChild(sc); return;
     }
@@ -2301,7 +2320,7 @@
       menu.model = m;
       var ini = menu.btn.querySelector(".hau-av-i"); if (ini) ini.textContent = m.initials;
       var av = menu.btn.querySelector(".hau-av"); if (av) av.className = "hau-av hau-c" + m.color;
-      menu.btn.setAttribute("aria-label", "Open profile menu for " + m.name);
+      menu.btn.setAttribute("aria-label", avLabel(m));
       if (menu.open) buildPop();
       paintAvatar(m.avatarPath);
     });
@@ -2342,7 +2361,7 @@
     root.appendChild(el("div", { id: "helm-topbar-search", class: "hau-tb-slot" }));   // studio search mounts here
     var wrap = el("div", { class: "hau-mw" });
     var btn = el("button", { type: "button", id: "hauAccountBtn", class: "hau-avbtn", "aria-haspopup": "menu", "aria-expanded": "false",
-      "aria-controls": "hauMenu", "aria-label": "Open profile menu for " + m.name, title: "Profile and account" });
+      "aria-controls": "hauMenu", "aria-label": avLabel(m), title: "Profile and account" });
     var av = avatarNode(m); btn.appendChild(av); menu.btnImg = av.querySelector("img");
     var pop = el("div", { id: "hauMenu", class: "hau-menu", role: "menu", "aria-labelledby": "hauAccountBtn" }); pop.hidden = true;
     wrap.appendChild(btn); wrap.appendChild(pop); root.appendChild(wrap);
@@ -2506,6 +2525,11 @@
       if (!v) { out.push({ key: k, msg: ACC_REQ[k] }); return; }
       if (/_email$/.test(k)) { var r = em ? em(v) : { ok: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) }; if (!r || !r.ok) out.push({ key: k, msg: (r && r.error ? r.error : "Enter a valid email address") + " (" + (k === "billing_contact_email" ? "billing e-mail" : "main contact e-mail") + ")." }); }
     });
+    // R327 (MONEY-11 / MONEY-12): a contact name needs letters ("99999" is not a name); a PAN is 5 letters, 4 digits, 1 letter
+    var nm = String((vals || {}).primary_contact_name == null ? "" : vals.primary_contact_name).trim();
+    if (nm && !/\p{L}/u.test(nm)) out.push({ key: "primary_contact_name", msg: "Enter the main contact's name with letters, e.g. Priya Sharma." });
+    var pan = String((vals || {}).pan == null ? "" : vals.pan).trim();
+    if (pan && !/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(pan)) out.push({ key: "pan", msg: "Enter a 10-character PAN, e.g. ABCDE1234F." });
     return out;
   }
   // B12: human labels for the tax-ID type (stored values unchanged)
@@ -2603,13 +2627,15 @@
       var save = el("button", { type: "button", class: "hau-btn primary" }, "Save account details");
       var em = st.validate && typeof st.validate.email === "function" ? st.validate.email : null;
       save.addEventListener("click", function () {
-        Object.keys(ACC_REQ).forEach(function (k) { inputs[k].removeAttribute("aria-invalid"); });
+        var U = global.BPUI, ferr = function (k, t) { if (U && U.fieldError && inputs[k]) U.fieldError(inputs[k], t); };
+        Object.keys(inputs).forEach(function (k) { inputs[k].removeAttribute("aria-invalid"); ferr(k, ""); });
         var vals = {}; Object.keys(inputs).forEach(function (k) { vals[k] = inputs[k].value; });
-        var miss = accRequired(vals, em);
+        var miss = accRequired(vals, em).filter(function (m) { return inputs[m.key]; });
         if (miss.length) {
-          miss.forEach(function (m) { inputs[m.key].setAttribute("aria-invalid", "true"); });
-          msg.textContent = (miss.length > 1 ? "Please fill in the " + miss.length + " boxes marked *. " : "") + miss[0].msg;
-          var d0 = inputs[miss[0].key].closest("details"); if (d0) d0.open = true; try { inputs[miss[0].key].focus(); } catch (x) {}
+          // R327 (MONEY-12): each message under its own box (red); the first is opened, focused and scrolled to
+          miss.slice().reverse().forEach(function (m) { var d = inputs[m.key].closest("details"); if (d) d.open = true; inputs[m.key].setAttribute("aria-invalid", "true"); ferr(m.key, m.msg); });
+          msg.textContent = (miss.length > 1 ? "Please fix the " + miss.length + " boxes marked in red. " : "") + miss[0].msg;
+          try { inputs[miss[0].key].focus(); } catch (x) {}
           return;
         }
         var ticked = cb.checked;
@@ -2630,7 +2656,8 @@
           function (e) { msg.textContent = accErr(e);
             // the server names the field: open its group and put the cursor there
             var k = e && e.code === "22023" ? ACC_FIELDS.map(function (f) { return f[0]; }).sort(function (x, y) { return y.length - x.length; }).filter(function (k) { return String(e.message || "").replace(/ /g, "_").indexOf(k) >= 0 || String(e.message || "").indexOf(k) >= 0; })[0] : null;
-            if (k && inputs[k]) { if (ACC_SYNC.indexOf(k) >= 0 && !cb.checked) { cb.checked = true; paint(); } var d = inputs[k].closest("details"); if (d) d.open = true; try { inputs[k].focus(); } catch (x) {} }
+            if (k && inputs[k]) { if (ACC_SYNC.indexOf(k) >= 0 && !cb.checked) { cb.checked = true; paint(); } var d = inputs[k].closest("details"); if (d) d.open = true;
+              inputs[k].setAttribute("aria-invalid", "true"); if (global.BPUI && global.BPUI.fieldError) global.BPUI.fieldError(inputs[k], msg.textContent); try { inputs[k].focus(); } catch (x) {} }
           }).then(function () { save.disabled = false; });
       });
       var foot = el("div", { class: "actions acc-foot" }); foot.appendChild(msg); foot.appendChild(save);

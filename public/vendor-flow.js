@@ -17,7 +17,7 @@
  * button that says so is pressed. DOM calls only (textContent), no HTML strings, no inline styles. */
 (function (global) {
   "use strict";
-  var doc = global.document, CSS_V = "/vendor-flow.css?v=3";
+  var doc = global.document, CSS_V = "/vendor-flow.css?v=4";
   var STEPS = ["Asked", "Available", "Confirmed", "Invoice asked", "Invoice received", "Approved", "Paid", "Closed"];
 
   /* ---------------------------------------------------------------- pure */
@@ -52,11 +52,37 @@
     for (var i = 0; i < rows.length; i++) {
       var n = clean(rows[i].name), q = amount(rows[i].qty), p = amount(rows[i].price);
       if (!n || n.length > 120 || /[<>]/.test(n)) return { error: "Say what is needed (no < or >).", at: i, field: "name" };
+      if (!/[A-Za-z\u00C0-\uFFFF]/.test(n)) return { error: "Write the product in words (e.g. Chairs), not only a number.", at: i, field: "name" };   // R327 (owner: a product called "200" was accepted)
       if (!(q > 0)) return { error: "Enter how many of " + n + ".", at: i, field: "qty" };
+      if (q > MAXQ) return { error: "Up to " + qn(MAXQ) + " of " + n + " in one request.", at: i, field: "qty" };   // R327 VEND-07
       if (p !== null && isNaN(p)) return { error: "Enter the price of " + n + " as a number, or leave it empty.", at: i, field: "price" };
+      if (p !== null && r2(q * p) >= MAXT) return { error: "The total of " + n + " is too large.", at: i, field: "price" };
       var l = { name: n, qty: q, price: p }; if (rows[i].unit) l.unit = clean(rows[i].unit).slice(0, 20); if (rows[i].need_id) l.need_id = rows[i].need_id; out.push(l);
     }
+    var t = total(out); if (t != null && t >= MAXT) return { error: "The total is too large.", at: out.length - 1, field: "price" };
     return { lines: out };
+  }
+  // R327 VEND-07: the server refuses a total of 1,000,000,000,000 or more; a quantity above a million is a typing slip
+  var MAXT = 1e12, MAXQ = 1000000;
+  // R327 VEND-01: the server's own reason (22023 / 23514 raised for people, e.g. "the time must be within the next 400 days") with a capital
+  // first letter, instead of "Something went wrong". A technical text (a constraint name, a column) is never shown: "" then.
+  var TECH = /TypeError|ReferenceError|SyntaxError|\bundefined\b|\bnull\b|NaN|JSON|Unexpected token|Cannot read|is not a function|violates|constraint|column|relation|syntax error|PGRST|SQLSTATE|permission denied|row-level security/i;
+  function said(e) {
+    var c = String((e && e.code) || ""), m = String((e && e.message) || "").replace(/\s+/g, " ").trim();
+    if ((c !== "22023" && c !== "23514") || !m || m.length > 300 || TECH.test(m)) return "";
+    m = m.charAt(0).toUpperCase() + m.slice(1); return /[.!?]$/.test(m) ? m : m + ".";
+  }
+  // R327 VEND-01: the dates of a request checked before sending (the same limits as the server). d = "YYYY-MM-DD" needed on,
+  // rb = reply by (ms) or null, now (ms), today "YYYY-MM-DD" -> "" or the message
+  function addDays(d, n) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); if (!m) return ""; return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)).toISOString().slice(0, 10); }
+  function checkDates(d, rb, rbDay, now, today) {
+    if (d && d < addDays(today, -1)) return { error: "Needed on cannot be in the past.", field: "day" };   // the server allows up to a day back
+    if (d && d > addDays(today, 400)) return { error: "The date must be within the next 400 days.", field: "day" };
+    if (rb != null) {
+      if (!(rb >= now + 30 * 60000) || rb > now + 30 * 86400000) return { error: "Reply by must be between 30 minutes and 30 days from now.", field: "rb" };
+      if (d && rbDay > d) return { error: "Reply by cannot be after the Needed on date.", field: "rb" };
+    }
+    return null;
   }
   // the offer against what was asked: [{ name, asked, qty, askedPrice, price, total, diff }]
   function compare(o) {
@@ -93,7 +119,7 @@
   }
   var WHY = { no_email: "This vendor has no e-mail saved. Share the link instead.", trial_no_send: "Free trial: nothing is sent. Share the link after you upgrade.", sample_event: "This is a sample event: nothing is sent.", recent: "The e-mail was already asked for a moment ago. It is not sent twice.", already: "This e-mail was already asked for.", email_off: "E-mail is switched off for this studio." };
   function why(k) { return WHY[k] || "The e-mail can't be sent right now. Share the link instead."; }
-  var pure = { amount: amount, stateOf: stateOf, info: info, total: total, checkLines: checkLines, compare: compare, zoned: zoned, askMail: askMail, mailMoney: mailMoney, isFlow: isFlow, STEPS: STEPS, why: why };
+  var pure = { sentText: sentText, said: said, checkDates: checkDates, MAXT: MAXT, amount: amount, stateOf: stateOf, info: info, total: total, checkLines: checkLines, compare: compare, zoned: zoned, askMail: askMail, mailMoney: mailMoney, isFlow: isFlow, STEPS: STEPS, why: why };
   var api = { _pure: pure, money: function (n, c) { return money(n, c); }, STEPS: STEPS, info: info, stateOf: stateOf };
   global.HelmVendorFlow = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -110,7 +136,7 @@
   function clear(e) { while (e && e.firstChild) e.removeChild(e.firstChild); }
   function btn(t, fn, cls, label) { return h("button", { type: "button", cls: "hvf-btn" + (cls ? " " + cls : ""), text: t, "aria-label": label || null, on: { click: fn } }); }
   function toast(m, t) { try { U().toast(m, { type: t || "ok" }); } catch (e) {} }
-  function friendly(e, a) { if (e && e.userText) return e.userText; if (e && /^(r447_|vendor_)/.test(String(e.hint || "")) && e.message) return up(e.message); try { return U().friendlyError(e, { action: a }); } catch (x) { return (e && e.message) || "Something went wrong."; } }
+  function friendly(e, a) { if (e && e.userText) return e.userText; if (e && /^(r447_|vendor_)/.test(String(e.hint || "")) && e.message) return up(e.message); if (said(e)) return said(e); try { return U().friendlyError(e, { action: a }); } catch (x) { return (e && e.message) || "Something went wrong."; } }
   function up(t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); }
   function money(n, cur) { var B = S(), v = num(n);
     try { if ((cur || B.studioCurrency()) === "INR" && Math.round(v * 100) % 100) return "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); } catch (e) {} try { if (B && B.moneyIn) return B.moneyIn(num(n), cur || (B.studioCurrency && B.studioCurrency())); } catch (e) {} return (cur || "") + " " + num(n).toLocaleString("en-IN"); }
@@ -128,18 +154,43 @@
     var prev = opt.returnFocus || doc.activeElement, id = "hvfH" + (++uid), body = h("div", { cls: "hvf-body" }), foot = h("div", { cls: "hvf-foot" }), x = h("button", { type: "button", cls: "hvf-x", "aria-label": "Close", text: "×" }), box = { closed: false };
     var wrap = h("div", { cls: "hvf", role: "dialog", "aria-modal": "true", "aria-labelledby": id }, [h("div", { cls: "hvf-sheet" }, [h("div", { cls: "hvf-head" }, [h("h2", { cls: "hvf-h", id: id, text: title }), x]), body, foot])]);
     function key(e) {
-      if (e.key === "Escape") { e.stopPropagation(); box.close(null); return; }
+      if (e.key === "Escape") { if (doc.querySelector(".uip-pop, .hp-pop:not([hidden])") || box.asking || doc.querySelector('.bpui-overlay[data-bpui="dialog"]')) return; e.stopPropagation(); box.cancel(); return; }   // R327: Esc in an open list closes only the list
       if (e.key !== "Tab") return;
       var f = Array.prototype.filter.call(wrap.querySelectorAll("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)"), function (n) { return n.offsetParent !== null; }); if (!f.length) return;
       if (e.shiftKey && doc.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && doc.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
     box.close = function (v) { if (box.closed || box.busy) return; box.closed = true; doc.removeEventListener("keydown", key, true); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); try { if (prev && prev.focus && prev.isConnected) prev.focus(); } catch (e) {} if (box.onclose) box.onclose(v); };
-    x.addEventListener("click", function () { box.close(null); });
-    wrap.addEventListener("mousedown", function (e) { if (e.target === wrap) box.close(null); });
+    // R327 VEND-04: Esc, × and a click outside ask "Discard changes?" once something was typed (as Add partner does); Cancel buttons too
+    var typed = false, mark = function (e) { var t = e.target; if (t && t.type !== "checkbox" && !t.readOnly) typed = true; };
+    body.addEventListener("input", mark); body.addEventListener("change", mark);
+    box.dirty = function () { return typed && !box.closed; }; box.clean = function () { typed = false; };
+    box.cancel = function () {
+      if (box.closed || box.busy || box.asking) return;
+      var B = U(); if (!typed || !B || !B.confirmDiscard) return box.close(null);
+      box.asking = true; Promise.resolve(B.confirmDiscard(function () { return typed; })).then(function (ok) { box.asking = false; if (ok) box.close(null); }, function () { box.asking = false; });
+    };
+    x.addEventListener("click", function () { box.cancel(); });
+    wrap.addEventListener("mousedown", function (e) { if (e.target === wrap) box.cancel(); });
     doc.addEventListener("keydown", key, true); doc.body.appendChild(wrap);
     box.body = body; box.foot = foot; box.wrap = wrap; box.err = h("p", { cls: "hvf-err", role: "alert", hidden: true });
-    box.fail = function (m, f) { box.err.textContent = m; box.err.hidden = false; try { if (f) f.focus(); else box.err.scrollIntoView({ block: "nearest" }); } catch (e) {} };
-    box.ok = function () { box.err.hidden = true; };
+    // R327 (owner: "no validation"): the message was only at the bottom of the form, out of sight. It now also shows under the field itself,
+    // the field turns red, and the form scrolls to it. Typing in the field clears its message.
+    function unmark() { Array.prototype.forEach.call(wrap.querySelectorAll(".hvf-ferr"), function (n) { n.parentNode.removeChild(n); }); Array.prototype.forEach.call(wrap.querySelectorAll("[aria-invalid=true]"), function (n) { n.removeAttribute("aria-invalid"); n.removeAttribute("aria-describedby"); }); }
+    box.fail = function (m, f) {
+      unmark(); box.err.textContent = m; box.err.hidden = false;
+      try {
+        if (f && f.isConnected) {
+          var at = (f.closest && f.closest(".hvf-c, .hvf-f")) || f, msg = h("p", { cls: "hvf-ferr", id: "hvfE" + (++uid), role: "alert", text: m });
+          f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-describedby", msg.id); at.appendChild(msg);
+          var off = function () { if (msg.parentNode) msg.parentNode.removeChild(msg); f.removeAttribute("aria-invalid"); f.removeAttribute("aria-describedby"); try { f.closest(".uip-date-wrap").querySelector(".uip-date-face").classList.remove("uip-invalid"); } catch (e) {} f.removeEventListener("input", off); f.removeEventListener("change", off); };
+          f.addEventListener("input", off); f.addEventListener("change", off);
+          var dw = f.closest && f.closest(".uip-date-wrap"), face = dw && dw.querySelector(".uip-date-face"), tg = face && f.offsetParent === null ? face : f;   // R327: a calendar box focuses its visible button
+          if (face) face.classList.add("uip-invalid");
+          tg.scrollIntoView({ block: "center" }); tg.focus({ preventScroll: true });
+        } else box.err.scrollIntoView({ block: "nearest" });
+      } catch (e) {}
+    };
+    box.ok = function () { box.err.hidden = true; unmark(); };
     box.run = function (b, label, fn) { if (box.busy) return; box.busy = true; box.ok(); var was = b.textContent; b.disabled = true; b.textContent = label; b.setAttribute("aria-busy", "true");
       var end = function () { box.busy = false; b.disabled = false; b.textContent = was; b.removeAttribute("aria-busy"); };
       return Promise.resolve().then(fn).then(function (v) { end(); return v; }, function (e) { end(); box.fail(friendly(e, "do this")); return undefined; }); };
@@ -170,9 +221,11 @@
     function lab(t, i, c, need) { return h("label", { cls: "hvf-c" + (c || "") }, [h("span", { cls: "hvf-cl", text: t }), i, need > 0 ? h("small", { cls: "hvf-need", text: "Needed " + qn(need) }) : null]); }   // R262
     function sum() {
       var ls = rows.map(function (r) { return { qty: amount(r.q.value), price: amount(r.p.value) }; });
-      rows.forEach(function (r, i) { var l = ls[i]; r.t.textContent = l.qty > 0 && l.price != null && !isNaN(l.price) ? money(r2(l.qty * l.price), cur) : ""; if (r.t.textContent) r.t.setAttribute("data-money", ""); else r.t.removeAttribute("data-money"); r.x.disabled = rows.length < 2; });
+      rows.forEach(function (r, i) { var l = ls[i], has = l.qty > 0 && l.price != null && !isNaN(l.price); var big = has && (l.qty > MAXQ || r2(l.qty * l.price) >= MAXT); r.t.textContent = big ? "Too large" : has ? money(r2(l.qty * l.price), cur) : "—"; r.t.title = big ? "This total is too large to show exactly." : has ? "" : "No price yet: the vendor tells you"; r.t.classList.toggle("is-none", !has); if (has && !big) r.t.setAttribute("data-money", ""); else r.t.removeAttribute("data-money"); r.x.setAttribute("aria-label", rows.length < 2 ? "Clear this product" : "Remove this product"); r.x.title = rows.length < 2 ? "Clear" : "Remove"; });   // R327: "—" instead of an empty box; the only line can be cleared
       var ok = ls.every(function (l) { return l.qty > 0 && !isNaN(l.price); }), t = ok ? total(ls) : null;
-      tot.hidden = t == null; clear(tot); if (t != null) { tot.appendChild(h("span", { text: "Agreed total" })); tot.appendChild(h("b", { text: money(t, cur), "data-money": "" })); }
+      // R327: a total past the cap is never shown as an imprecise figure (Send says why)
+      var tBig = t != null && t >= MAXT;
+      tot.hidden = t == null; clear(tot); if (t != null) { tot.appendChild(h("span", { text: "Agreed total" })); tot.appendChild(tBig ? h("b", { text: "Too large" }) : h("b", { text: money(t, cur), "data-money": "" })); }
       E.total = t; drawChips(); if (E.onchange) E.onchange(t);
     }
     function add(l, focus) {
@@ -181,7 +234,7 @@
       r.t = h("span", { cls: "hvf-t" }); r.x = h("button", { type: "button", cls: "hvf-rm", "aria-label": "Remove this product", text: "×" });
       r.el = h("div", { cls: "hvf-row", role: "group", "aria-label": "Product " + n }, [lab("Product", r.n, " hvf-c-name"), lab("Quantity", r.q, "", l.needed), lab(pl, r.p), r.t, r.x]);
       [r.n, r.q, r.p].forEach(function (i) { i.addEventListener("input", sum); });
-      r.x.addEventListener("click", function () { if (rows.length < 2) return; rows.splice(rows.indexOf(r), 1); list.removeChild(r.el); sum(); if (rows.length) rows[rows.length - 1].n.focus(); });
+      r.x.addEventListener("click", function () { if (rows.length < 2) { r.n.value = ""; r.q.value = "1"; r.p.value = ""; r.need_id = null; r.unit = null; [r.n, r.q, r.p].forEach(function (i) { i.dispatchEvent(new Event("input", { bubbles: true })); }); sum(); r.n.focus(); return; }   /* R328: the input event also clears an old red message under the line */ rows.splice(rows.indexOf(r), 1); list.removeChild(r.el); sum(); if (rows.length) rows[rows.length - 1].n.focus(); });
       rows.push(r); list.appendChild(r.el); if (focus) r.n.focus(); sum();
     }
     function drawChips() {
@@ -198,18 +251,20 @@
   var VEND = null;
   function vendors() { if (VEND && Date.now() - VEND.at < 60000) return Promise.resolve(VEND.v); return Promise.resolve(S().vendors.listAll(false)).then(function (v) { VEND = { at: Date.now(), v: (v || []).filter(function (x) { return x && x.active !== false; }) }; return VEND.v; }); }
   function sn(n) { try { return S().sampleName ? S().sampleName(n) : n; } catch (e) { return n; } }
+  // R327 VEND-08: the event list by date (undated last), then by code
+  function byDate(a, b) { var x = String(a.eventDate || "").slice(0, 10), y = String(b.eventDate || "").slice(0, 10); if (x !== y) return !x ? 1 : !y ? -1 : x < y ? -1 : 1; return String(a.code || "").localeCompare(String(b.code || ""), "en", { numeric: true }); }
   api.ask = function (o) {
     o = o || {}; var key = uuid(), sig = "";
     return new Promise(function (done) {
       var d = dialog(o.title || "Ask a vendor", o); d.onclose = function (v) { done(v || null); if (o.onDone) o.onDone(v || null); };
       d.body.appendChild(h("p", { cls: "hvf-note", role: "status", text: "Loading…" }));
-      var ev = !o.quoteId && S().quotes && S().quotes.list ? Promise.resolve(S().quotes.list()).then(function (l) { return (l || []).filter(function (q) { var s = String(q.status || "").toLowerCase(); return q.id && s !== "lost" && s !== "cancelled"; }).slice(0, 200); }) : Promise.resolve(null);
+      var ev = !o.quoteId && S().quotes && S().quotes.list ? Promise.resolve(S().quotes.list()).then(function (l) { return (l || []).filter(function (q) { var s = String(q.status || "").toLowerCase(); return q.id && s !== "lost" && s !== "cancelled"; }).sort(byDate).slice(0, 200); }) : Promise.resolve(null);
       var one = o.quoteId && !o.date && S().quotes && S().quotes.get ? Promise.resolve(S().quotes.get(o.quoteId)).catch(function () { return null; }) : Promise.resolve(null);
       Promise.all([vendors(), ev, one]).then(function (res) {
         if (d.closed) return; var list = res[0], evs = res[1], q1 = res[2]; clear(d.body);
         if (!list.length) { d.body.appendChild(h("p", { text: "Add the vendor under Vendors first." })); d.foot.appendChild(h("a", { cls: "hvf-btn is-main", href: "vendors.html", text: "Open Vendors" })); return; }
         var cur = null; try { cur = q1 && S().quoteCurrency ? S().quoteCurrency(q1) : S().studioCurrency(); } catch (e) {}
-        var es = evs ? h("select", { cls: "hvf-in" }, [h("option", { value: "", text: "Choose the event…" })].concat(evs.map(function (q) { return h("option", { value: q.id, text: (q.code || "") + " · " + (q.title || "Event") + (q.eventDate ? " · " + String(q.eventDate).slice(0, 10).split("-").reverse().join("/") : "") }); }))) : null;
+        var es = evs ? h("select", { cls: "hvf-in" }, [h("option", { value: "", text: "Choose the event…" })].concat(evs.map(function (q) { return h("option", { value: q.id, text: (q.code || "") + " · " + (q.title || "Event") + (q.eventDate ? " · " + String(q.eventDate).slice(0, 10).split("-").reverse().join("/") : "") + (String(q.status || "").toLowerCase() === "confirmed" ? "" : " · not confirmed yet") }); }))) : null;   // R327 VEND-12
         var vs = h("select", { cls: "hvf-in" }, [h("option", { value: "", text: "Choose a vendor…" })].concat(list.map(function (v) { return h("option", { value: v.id, text: sn(v.name) + (v.category ? " · " + v.category : "") + (v.email ? "" : " (no e-mail - share the link)") }); })));
         if (o.vendorId) { vs.value = o.vendorId; vs.disabled = !!o.lockVendor && vs.value === o.vendorId; }
         var ed = api.linesEditor({ lines: o.lines, currency: cur, suggest: o.suggest });
@@ -217,6 +272,8 @@
         var wh = inp({ maxlength: "300", placeholder: "e.g. Lawn gate 2", value: o.where || (q1 && q1.client && q1.client.venue ? String(q1.client.venue).slice(0, 300) : "") }), det = h("textarea", { cls: "hvf-in", maxlength: "1000", rows: "2", placeholder: "Anything they must know" }); det.value = o.details || "";
         var at = inp({ inputmode: "decimal", maxlength: "15", placeholder: "Leave empty: the vendor tells you", "data-money": "" }), atF = fld("Agreed total (" + symbol(cur) + ", optional)", at);
         var mail = h("input", { type: "checkbox", checked: true }); mail.checked = true;
+        // R327 VEND-08: choosing the event fills Needed on with its date (only while Needed on is still empty)
+        if (es) es.addEventListener("change", function () { var q = evs.filter(function (x) { return x.id === es.value; })[0]; if (q && q.eventDate && !day.value) day.value = String(q.eventDate).slice(0, 10); });
         ed.onchange = function (t) { atF.hidden = t != null; }; ed.onchange(ed.total);
         d.body.appendChild(h("div", { cls: "hvf-g" }, [es ? fld("Event *", es, true) : null, fld("Vendor *", vs, true)]));
         d.body.appendChild(h("p", { cls: "hvf-lbl", text: "What you need *" })); d.body.appendChild(ed.el);
@@ -229,24 +286,33 @@
           if (!vs.value) return d.fail("Choose the vendor.", vs);
           var v = ed.read(); if (v.error) return d.fail(v.error, v.el);
           var iso = zoned(day.value, tm.value, tz()); if (!iso) return d.fail("Pick the date and time.", day.value ? tm : day);
+          var rbIso = rb.value ? zoned(rb.value, "20:00", tz()) : null, dc = checkDates(day.value, rbIso ? Date.parse(rbIso) : null, rb.value, Date.now(), today());   // R327 VEND-01
+          if (dc) return d.fail(dc.error, dc.field === "rb" ? rb : day);
           var a = amount(at.value); if (!atF.hidden && a !== null && isNaN(a)) return d.fail("Enter the agreed total as a number, or leave it empty.", at);
           if (/[<>]/.test(wh.value + det.value)) return d.fail("Where and details may not contain < or >.", wh);
           var p = { quote_id: eid, vendor_id: vs.value, booking_id: o.bookingId || null, lines: v.lines, when_at: iso, where_text: clean(wh.value) || null, details: det.value.trim() || null, send: mail.checked };
           if (!atF.hidden && a !== null) p.agreed_total = a;
-          if (rb.value) p.respond_by = zoned(rb.value, "20:00", tz());
+          if (rbIso) p.respond_by = rbIso;
           var sg = JSON.stringify(p); if (sg !== sig) { sig = sg; key = uuid(); } p.key = key;
           d.run(go, "Sending…", function () { return Promise.resolve(o.before ? o.before(p) : null).then(function () { return S().vendorRequests.ask(p); }); }).then(function (row) {
-            if (!row) return; row.sent_lines = v.lines; toast("Request sent to " + row.vendor_name + ".");
-            d.close(row); sent(row);
+            if (!row) return; row.sent_lines = v.lines; toast((sentText(row, p.send).title === "Request sent" ? "Request sent to " : "Request saved for ") + row.vendor_name + ".");
+            d.clean(); d.close(row); sent(row, p.send);
           });
         }, "is-main");
-        d.foot.appendChild(btn("Cancel", function () { d.close(null); })); d.foot.appendChild(go);
+        d.foot.appendChild(btn("Cancel", function () { d.cancel(); })); d.foot.appendChild(go);
         try { (es || (o.lockVendor && vs.value ? day : vs)).focus(); } catch (e) {}
       }).catch(function (e) { if (d.closed) return; clear(d.body); d.body.appendChild(h("p", { cls: "hvf-err", role: "alert", text: friendly(e, "load the vendors") })); });
     });
   };
-  function sent(row) {
-    if (row.link && row.link.token) { var u = S().vendorRequests.linkUrl(row.link.token); share(row, { title: "Request sent", text: row.contact_email ? "The e-mail to " + row.contact_email + " is on its way (when studio e-mail is on). You can also share the link yourself:" : row.vendor_name + " has no e-mail saved. Send them this link:", wa: waRequest(row, u) }); }
+  // R327 VEND-02: "Request sent" only when the e-mail box was ticked (mailed = the box; row.mail.queued when the server says); otherwise "Request saved"
+  function sentText(row, mailed) {
+    var q = row && row.mail && typeof row.mail.queued === "boolean" ? row.mail.queued : null, on = mailed !== false && q !== false;
+    if (on && row.contact_email) return { title: "Request sent", text: "The e-mail to " + row.contact_email + " is on its way (when studio e-mail is on). You can also share the link yourself:" };
+    if (!row.contact_email) return { title: "Request saved", text: row.vendor_name + " has no e-mail saved. Nothing was e-mailed. Send them this link:" };
+    return { title: "Request saved", text: "Nothing was e-mailed. Share this link:" };
+  }
+  function sent(row, mailed) {
+    if (row.link && row.link.token) { var u = S().vendorRequests.linkUrl(row.link.token), st = sentText(row, mailed); share(row, { title: st.title, text: st.text, wa: waRequest(row, u) }); }
     else if (row && row.id && global.HelmTrialPreview) global.HelmTrialPreview.open("vendor", { quoteId: row.quote_id, requestId: row.id });   // R125: a trial has no link - the preview instead
   }
   api.sent = sent; api.share = share; api.waRequest = waRequest;
@@ -345,7 +411,7 @@
       var v = clean(t.value); if (v.length < 3) return d.fail("Write a short message.", t); if (/[<>]/.test(v)) return d.fail("Leave out < and >.", t);
       d.run(go, "Sending…", function () { return S().vendorRequests.offerReview(f.id, act, v, ch && mail.checked && !!row.contact_email); }).then(function (r) { if (!r) return; d.close(r); after(o, ch ? "Message sent." : "Offer declined.")(r); });
     }, ch ? "is-main" : "is-bad");
-    d.foot.appendChild(btn("Cancel", function () { d.close(null); })); d.foot.appendChild(go); t.focus();
+    d.foot.appendChild(btn("Cancel", function () { d.cancel(); })); d.foot.appendChild(go); t.focus();
   }
   // told by phone: the same numbers, typed by the studio
   api.record = function (row, o) {
@@ -363,11 +429,15 @@
     }, "is-bad");
     var go = btn("Record: available", function () {
       var t = amount(tot.value), one = t !== null, bad = null, ls = rows.map(function (r) { var q = amount(r.q.value), p = amount(r.p.value); if (!bad && !(q >= 0)) bad = [r.q, "Enter the quantity of " + r.l.name + "."]; if (!bad && q > num(r.l.qty)) bad = [r.q, "Only " + qn(r.l.qty) + " of " + r.l.name + " are asked for."]; if (!bad && !one && q > 0 && (p === null || isNaN(p))) bad = [r.p, "Enter the price of " + r.l.name + ", or one total price."]; return { id: r.l.id, qty: q, price: one ? null : p == null ? 0 : p }; });
-      if (!bad && one && isNaN(t)) bad = [tot, "Enter the total as a number."]; if (!bad && /[<>]/.test(note.value)) bad = [note, "Leave out < and >."]; if (bad) return d.fail(bad[1], bad[0]);
+      if (!bad && one && isNaN(t)) bad = [tot, "Enter the total as a number."];
+      // R327 VEND-01: the server's own rules, said here before sending (at least one quantity; a price above 0 when a price is expected)
+      if (!bad && rows.length && !ls.some(function (l) { return l.qty > 0; })) bad = [rows[0].q, "Enter a quantity for at least one product, or press Not available."];
+      if (!bad && (row.price_open || num(row.agreed_amount) > 0) && !((one ? t : ls.reduce(function (a, l) { return a + (l.qty > 0 ? num(l.qty) * num(l.price) : 0); }, 0)) > 0)) bad = [one ? tot : (rows.filter(function (r) { return amount(r.q.value) > 0; })[0] || rows[0] || { p: tot }).p, "Enter the price (above 0)."];
+      if (!bad && (one ? t : ls.reduce(function (a, l) { return a + num(l.qty) * num(l.price); }, 0)) >= MAXT) bad = [one || !rows[0] ? tot : rows[0].p, "The total is too large."]; if (!bad && /[<>]/.test(note.value)) bad = [note, "Leave out < and >."]; if (bad) return d.fail(bad[1], bad[0]);
       var p = { available: true, approve: true, mode: one ? "total" : "lines", lines: ls, key: key }; if (one) p.total = t; if (clean(note.value)) p.note = clean(note.value);
       d.run(go, "Saving…", function () { return S().vendorRequests.recordOffer(row.id, p); }).then(function (r) { if (!r) return; d.close(r); after(o, "Recorded: " + row.vendor_name + " is booked.")(r); });
     }, "is-main");
-    d.foot.appendChild(btn("Cancel", function () { d.close(null); })); d.foot.appendChild(no); d.foot.appendChild(go);
+    d.foot.appendChild(btn("Cancel", function () { d.cancel(); })); d.foot.appendChild(no); d.foot.appendChild(go);
   };
 
   /* ---------------------------------------------------------------- please send your invoice */
@@ -397,7 +467,7 @@
             else if (global.HelmTrialPreview) global.HelmTrialPreview.open("vendor", { quoteId: r.quote_id, requestId: r.id });
           });
         }
-        d.foot.appendChild(btn("Cancel", function () { d.close(null); })); d.foot.appendChild(link); if (send) d.foot.appendChild(send); (send || link).focus();
+        d.foot.appendChild(btn("Cancel", function () { d.cancel(); })); d.foot.appendChild(link); if (send) d.foot.appendChild(send); (send || link).focus();
       }).catch(function (e) { if (d.closed) return; clear(d.body); d.body.appendChild(h("p", { cls: "hvf-err", role: "alert", text: friendly(e, "ask for the invoice") })); });
     });
   };
@@ -422,7 +492,7 @@
           if (!r) return; if (MK) MK.done(ks); var w = Array.isArray(r.warnings) ? r.warnings.map(function (x) { return x && x.text; }).filter(Boolean).join(" ") : "";
           toast((r.duplicate ? "Already recorded." : "Payment recorded.") + (w ? " " + w : "")); d.close(r); });
       }, "is-main");
-      d.foot.appendChild(btn("Cancel", function () { d.close(null); })); d.foot.appendChild(go);
+      d.foot.appendChild(btn("Cancel", function () { d.cancel(); })); d.foot.appendChild(go);
     });
   };
   api.closeNoPay = function (o) {
@@ -436,7 +506,7 @@
         var t = clean(why2.value); if (t.length < 3) return d.fail("Say why, at least 3 characters.", why2); if (/[<>]/.test(t)) return d.fail("Leave out < and >.", why2);
         d.run(go, "Saving…", function () { return S().bookings.closeNoPay(o.bookingId, t); }).then(function (r) { if (!r) return; toast("Closed without payment."); d.close(true); });
       }, "is-main");
-      d.foot.appendChild(btn("Cancel", function () { d.close(null); })); d.foot.appendChild(go);
+      d.foot.appendChild(btn("Cancel", function () { d.cancel(); })); d.foot.appendChild(go);
     });
   };
 

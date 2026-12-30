@@ -22,13 +22,13 @@ function clockStore(tz) {
 const NUR = r('public/nurture.html');
 function nurtureHarness(addImpl) {
   const els = {}; const mk = (id, v) => (els[id] = { id, value: v || '', checked: false, attrs: {}, focus() { this.focused = true; },
-    setAttribute(k, v2) { this.attrs[k] = v2; }, removeAttribute(k) { delete this.attrs[k]; } });
+    setAttribute(k, v2) { this.attrs[k] = v2; }, removeAttribute(k) { delete this.attrs[k]; }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } });
   ['n_name', 'n_email', 'n_phone', 'n_occ', 'n_occd'].forEach((k) => mk(k)); mk('n_type', 'anniversary'); mk('n_auto'); mk('n_add');
   const toasts = [], added = []; let renders = 0;
   const ctx = {
     $: (s) => els[s.replace(/^#/, '')], toasts, added,
     BPUI: { toast: (m, o) => toasts.push({ m, type: o && o.type }), friendlyError: (e) => String(e && e.message || e) },
-    BPStore: { validate: { email: () => ({ ok: true }) }, staff: { phoneE164: (v) => ({ ok: true, value: v || null }) },
+    BPStore: { todayLocal: () => '2026-12-30', validate: { email: () => ({ ok: true }) }, staff: { phoneE164: (v) => ({ ok: true, value: v || null }) },
       nurture: { add: (row) => addImpl(row, added) } },
     render: async () => { renders++; }, renderAuto: async () => {},
   };
@@ -41,7 +41,7 @@ const slowAdd = (row, added) => new Promise((res) => setTimeout(() => { added.pu
 
 await t('B16: a fast second Add is queued, not dropped; the form resets at once; each save shows a toast', async () => {
   const h = nurtureHarness(slowAdd);
-  h.els.n_name.value = 'QA Nurture 1'; h.els.n_email.value = 'a@x.in'; h.els.n_auto.checked = true;
+  h.els.n_name.value = 'QA Nurture 1'; h.els.n_email.value = 'a@x.in'; h.els.n_occd.value = '2020-02-01'; h.els.n_auto.checked = true;   // R327: auto-send needs the date
   const p1 = h.ctx.addOne();
   assert.equal(h.els.n_name.value, '', 'form resets on click'); assert.equal(h.els.n_email.value, ''); assert.equal(h.els.n_auto.checked, false);
   h.els.n_name.value = 'QA Nurture 2'; const p2 = h.ctx.addOne();          // typed + clicked while the first save is in flight
@@ -149,7 +149,7 @@ await t('B30 leads: no future birthday / anniversary in the picker, readable pho
   const L = r('public/leads.html');
   assert.match(L, /<input id="f_name" required maxlength="80"/);
   assert.match(L, /\{ const td=BPStore\.todayLocal\(\); \$\("#f_bday"\)\.max=td; \$\("#f_anniv"\)\.max=td; \}/);
-  assert.match(L, /if\(bd && bd>td\)\{ fail\("Birthday can't be in the future\."\); return; \}/);
+  assert.match(L, /if\(bd && bd>td\)\{ fail\("Birthday can't be in the future\.",\$\("#f_bday"\)\); return; \}/);
   assert.match(L, /\["Birthday", l\.birthday\?BPStore\.fmtDateIN/);
   assert.match(L, /if\(id && back===id && leadById\(id\)\) openDetail\(id\);/);
   const s = L.indexOf('  const fmtPhone=(p)=>'), e = L.indexOf('return s; };', s) + 11;

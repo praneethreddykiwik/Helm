@@ -59,13 +59,13 @@
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
   :root{--neg:#b42318} html[data-theme="dark"]{--neg:#f87171}
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="/event-flow-line.css?v=1">
 <link rel="stylesheet" href="vendor-bills.css?v=3">
 <link rel="stylesheet" href="money-ledger.css?v=2"><link rel="stylesheet" href="money-lock.css?v=2"><link rel="stylesheet" href="money-header.css?v=2"><link rel="stylesheet" href="extras-bill.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -168,11 +168,11 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="extras-bill.js?v=3"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="save-back.js?v=2"></script><script src="pick-event.js?v=1"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-ledger-ui.js?v=6"></script><script src="money-lock-ui.js?v=6"></script><script src="stock-flow.js?v=4"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="extras-bill.js?v=3"></script><script src="money-cash-ui.js?v=4"></script><script src="money-header-ui.js?v=8"></script><script src="save-back.js?v=2"></script><script src="pick-event.js?v=2"></script><script src="vendor-bills-ui.js?v=18"></script><script src="money-ledger-ui.js?v=6"></script><script src="money-lock-ui.js?v=7"></script><script src="stock-flow.js?v=4"></script>
 <script src="closure-checklist.js?v=6"></script>
-<script src="/event-flow-line.js?v=1"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="/event-flow-line.js?v=2"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,8 +268,9 @@
     if(!dirty.isDirty()) return true;
     BPUI.toast("Your feedback could not be saved, so the event was not "+btnWord+". Save it first, then try again.",{type:"err"}); return false;
   }
-  function addRating(){ const name=$("#r_name").value.trim(); if(!name){ BPUI.toast("Enter who you're rating (pick a vendor or staff member).",{type:"err"}); $("#r_name").focus(); return; }
-    const stars=clampStars($("#r_stars").value); if(!stars){ BPUI.toast("Choose a star rating (1 to 5) first.",{type:"err"}); $("#r_stars").focus(); return; }
+  // R327 (QUOTE-09): the message under the field, the field marked
+  function addRating(){ const name=$("#r_name").value.trim(); if(!name){ BPUI.fieldError($("#r_name"),"Enter who you're rating (pick a vendor or staff member)."); return; }
+    const stars=clampStars($("#r_stars").value); if(!stars){ BPUI.fieldError($("#r_stars"),"Choose a star rating (1 to 5) first."); return; }
     return BPUI.guard($("#r_add"),async()=>{
       try{ await BPStore.closure.addRating(id,{ kind:$("#r_kind").value, name, stars:stars }); $("#r_name").value=""; $("#r_stars").value=""; await renderRatingsSafe(); }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"add the rating"}),{type:"err"}); } }); }

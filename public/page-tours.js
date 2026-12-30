@@ -76,7 +76,7 @@
       { sel: [".bp-priv-slot .hbp-btn", ".bp-priv-slot"], title: "Hide amounts", desc: "The eye hides every price on the screen - handy when a client is looking over your shoulder. Showing them again asks for your PIN." },
       // R154i: on a phone (upright or sideways) the toolbox and the price / inspector panel are drawers that are off screen until
       // opened, so these two steps fall back to their Tools / Inspector buttons there
-      { sel: ["#toolbox", "#toolsToggle", "#bimTools"], side: "right", title: "Drag any asset", desc: "Drag any item onto the floor, or click it: it lands on the nearest free spot in view. Move, resize, rotate. Posters and banners are white: select one, Add picture. Usable area lines are under More. On a phone, tap Tools." },
+      { sel: ["#toolbox", "#toolsToggle", "#bimTools"], side: "right", title: "Drag any asset", desc: "Drag any item onto the floor, or click / tap it: it lands on the nearest free spot in view. Move, resize, rotate. Posters and banners are white: select one, Add picture. Usable area lines are under More. On a phone, tap Tools." },
       { sel: "#fabStack", title: "Zoom & move around", get desc() { return phoneView()
         ? "Zoom in (+), zoom out (−) and FIT the whole floor, full screen (⛶) and this tour. One finger moves the floor, two fingers zoom it. In full screen everything keeps working; ✕ Exit (top left) leaves it."
         : "Zoom out / in, FIT the whole floor, the arrows to pan and fullscreen. These sit under the floor so they never cover it. To hide them, press the down arrow (⌄); the small “⊕ View” button brings them back."; } },

@@ -170,9 +170,9 @@
     .titem input,input[type=checkbox]{min-height:0;width:22px;height:22px}
   }
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="task-reminders.css?v=4"><link rel="stylesheet" href="when-picker.css?v=3"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="task-reminders.css?v=4"><link rel="stylesheet" href="when-picker.css?v=3"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
-<link rel="stylesheet" href="crew-shifts.css?v=9">
+<link rel="stylesheet" href="crew-shifts.css?v=10">
 <link rel="stylesheet" href="/resource-steps.css?v=2">
 <link rel="stylesheet" href="ops-board.css?v=13">
 <link rel="stylesheet" href="event-plan.css?v=3">
@@ -188,7 +188,7 @@
 <link rel="stylesheet" href="/pre-check.css?v=1">
 <link rel="stylesheet" href="/event-extras.css?v=1">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -511,23 +511,23 @@
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
-<script src="phone-input.js?v=10"></script>
+<script src="phone-input.js?v=11"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
 <script src="eve-reminders-ui.js?v=3"></script>
 <script src="task-status.js?v=9"></script>
 <script src="event-plan.js?v=9"></script>
 <script src="day-before.js?v=9"></script>
-<script src="ops-board.js?v=20"></script>
+<script src="ops-board.js?v=21"></script>
 <script src="event-floor.js?v=9"></script>
 <script src="stock-flow.js?v=4"></script>
 <script src="stock-checkin.js?v=2"></script>
-<script src="/event-wrap.js?v=8"></script>
+<script src="/event-wrap.js?v=10"></script>
 <script src="/vendor-items.js?v=1"></script>
 <script src="/event-extras.js?v=3"></script>
 <script src="/event-steps.js?v=10"></script>
 <script src="/issue-assign.js?v=4"></script>
-<script src="/stock-vendor.js?v=5"></script>
+<script src="/stock-vendor.js?v=7"></script>
 <script src="/event-delay.js?v=3"></script>
 <script src="/task-clash.js?v=2"></script>
 <script src="/pre-check.js?v=2"></script>
@@ -708,6 +708,7 @@
     setMsg();
     const cat=String(activeCat||"").trim(), title=($("#tpl_title").value||"").trim();
     if(!cat||!title){ setMsg("err","Type the new task first."); $("#tpl_title").focus(); return; }
+    if(!/\p{L}/u.test(title)){ setMsg("err","Write the task in words (e.g. Set up stage), not only numbers."); $("#tpl_title").focus(); return; }   // R327 (TEAM-06): "98765" was saved to the checklist
     // R208: no Templates - Can change -> this event only (assign_tasks takes any task title; nothing saved to the checklist)
     if(!canTpl){ const l=oneOff[cat]=oneOff[cat]||[]; if(!l.includes(title.slice(0,120))) l.push(title.slice(0,120));
       $("#tpl_title").value=""; await renderTasks(); setMsg("ok",`Added "${title.slice(0,120)}" for this event - ticked below.`); lastOkMsg=""; return; }
@@ -1344,14 +1345,18 @@
     verify:verifyTask, special:toggleSpecial, depRefresh:refreshAsDep,
     sheetOpened:(preset, depId)=>{ setMsg(); lastOkMsg=""; resetAssignEmail(); asRem=null; asDay="none"; $("#as_when").value=""; renderSuggestions(); fillAsDep(preset, depId||undefined); asDepSig=tasks.map(depLabel).join("|")+tasks.map(x=>x.depends_on||"").join(",");
       if(preset) setAsDay("keep"); else { setAsDay("none"); setAsStep(window.OpsBoard&&OpsBoard.sheetStep?OpsBoard.sheetStep():"pre"); $("#selAll").checked=false; } },
+    // R327 (TEAM-04): ticked or typed tasks count as unsaved typing; closing the sheet clears them so it reopens clean
+    sheetDirty:()=>!!(($("#tpl_title")&&$("#tpl_title").value.trim())||$("#taskList").querySelector(".tk:checked")||($("#catNewIn")&&!$("#catNew").hidden&&$("#catNewIn").value.trim())),
+    sheetClosed:()=>{ $("#taskList").querySelectorAll(".tk:checked").forEach(c=>{ c.checked=false; }); if($("#tpl_title")) $("#tpl_title").value=""; if($("#selAll")) $("#selAll").checked=false;
+      if($("#catNew")){ $("#catNew").hidden=true; if($("#catNewIn")) $("#catNewIn").value=""; } updateSel(); },
     // R251: the picked step + the start it would save (null = no start time / a vendor), for the "listed under" note
     sheetPick:()=>({ step:asStep, day:asDay, start:$("#assignKind").value==="outsourced"||!(asDay==="before"||asDay==="event")?null:asStartISO(), vendor:$("#assignKind").value==="outsourced" }),
   };
   BPUI.boot(load);
 </script>
 
-<script src="wa-setup-note.js?v=1"></script><script src="studio-time.js?v=1"></script><script src="when-picker.js?v=3"></script><script src="task-reminders-ui.js?v=10"></script>
-<script src="crew-shifts.js?v=12"></script>
+<script src="wa-setup-note.js?v=1"></script><script src="studio-time.js?v=1"></script><script src="when-picker.js?v=4"></script><script src="task-reminders-ui.js?v=10"></script>
+<script src="crew-shifts.js?v=13"></script>
 <script src="/resource-steps.js?v=4"></script>
 </body>
 </html>

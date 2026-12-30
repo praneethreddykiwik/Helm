@@ -102,7 +102,7 @@ await t('#10 bare settlement / budget / closure show a "Pick an event" list', as
   for (const p of ['settlement', 'budget', 'closure']) {
     const h = r('public/' + p + '.html');
     assert.match(h, /if\(!id\)\{ if\(window\.HelmPickEvent\) HelmPickEvent\.show\(\$\("#notfound"\),"/);
-    assert.match(h, /<script src="pick-event\.js\?v=1"><\/script>/);
+    assert.match(h, /<script src="pick-event\.js\?v=2"><\/script>/);
   }
   const PE = require('../public/pick-event.js');
   assert.equal(PE._href('settlement', 'a b'), 'settlement.html?quote=a%20b');

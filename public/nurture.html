@@ -91,9 +91,9 @@
   .msg.ok{background:#e7f6ee;color:#0f7a43;border:1px solid #b6e3ca} .msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c6c6}
 </style>
 <link rel="stylesheet" href="nurture-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -219,9 +219,9 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script src="nurture-templates.js?v=3"></script>
 <script>
   const $=(s)=>document.querySelector(s);
@@ -309,11 +309,17 @@
   function addOne(){ const v=readForm(); const name=v.n_name.trim();
     // R305: the click on Add itself finished the name and filled in a known client's details - let the person see them first
     if(Date.now()-autoFilledAt<600){ autoFilledAt=0; BPUI.toast("“"+name+"” is already a client, so we filled in the saved details. Check them, then press Add again.",{type:"info"}); return; }
-    if(!name){ if(addPending) return; $("#n_name").focus(); BPUI.toast("Enter a name first.",{type:"info"}); return; }
+    // R327 (LEADS-05/06/07): each refusal also shows under its field (red), not only in a toast
+    const bad=(id,m,t)=>{ const el=$("#"+id); if(BPUI.fieldError) BPUI.fieldError(el,m); else el.focus(); BPUI.toast(m,{type:t||"err"}); };
+    if(!name){ if(addPending) return; bad("n_name","Enter a name first.","info"); return; }
+    if(!/\p{L}/u.test(name)){ bad("n_name","Write the name in letters, not only numbers."); return; }
     const em=v.n_email.trim();
-    if(em){ const r=BPStore.validate.email(em); if(!r.ok){ BPUI.toast("Enter a valid email address.",{type:"err"}); $("#n_email").focus(); return; } }
+    if(em){ const r=BPStore.validate.email(em); if(!r.ok){ bad("n_email","Enter a valid email address."); return; } }
+    if(!v.n_phone.trim() && $("#n_phone").getAttribute("data-phone-junk")==="1"){ bad("n_phone","Enter a valid phone number - use digits only."); return; }
     const pv=BPStore.staff.phoneE164(v.n_phone);
-    if(!pv.ok){ BPUI.toast(pv.error,{type:"err"}); $("#n_phone").focus(); return; }
+    if(!pv.ok){ bad("n_phone",pv.error); return; }
+    if(v.n_occd && /^(birthday|anniversary|client_anniversary)$/.test(v.n_type) && v.n_occd>BPStore.todayLocal()){ bad("n_occd","This date can't be in the future."); return; }
+    if(v.n_auto && !v.n_occd){ bad("n_occd","Pick the occasion date to auto-send a greeting."); return; }
     const row={ name, email:em||null, phone:pv.value, occasion:v.n_occ.trim()||null,
       occasion_type:v.n_type, occasion_date:v.n_occd||null, auto_on:!!v.n_auto };
     resetForm(); $("#n_name").focus();

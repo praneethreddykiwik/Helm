@@ -66,12 +66,12 @@
   html[data-theme="dark"] .tabs button.on{background:#047857;color:#fff}
 </style>
 <link rel="stylesheet" href="logistics-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="/event-flow-line.css?v=1">
 <link rel="stylesheet" href="payment-schedule.css?v=8">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -120,11 +120,11 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
-<script src="payment-schedule.js?v=11"></script>
-<script src="/event-flow-line.js?v=1"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
+<script src="payment-schedule.js?v=12"></script>
+<script src="/event-flow-line.js?v=2"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -203,9 +203,9 @@
       if(!(await BPUI.confirm(`Remove the ${noun} “${b.dataset.name||""}”?`,{title:`Remove ${noun}?`,danger:true}))) return;
       await act(b,async()=>{ await BPStore.checklist.remove(b.dataset.del); await renderPane(); },"remove the "+noun); }));
   }
-  function addChk(section){ const t=$("#a_title").value.trim(); if(!t){ BPUI.toast("Enter the item first.",{type:"err"}); $("#a_title").focus(); return; }
+  function addChk(section){ const t=$("#a_title").value.trim(); if(!t){ BPUI.fieldError($("#a_title"),"Enter the item first."); return; }   // R327 (QUOTE-09)
     // dev pass 3: the date picker's min/max is only a hint in the browser - enforce it
-    const dIn=$("#a_due"), dv=dIn.value; if(dv && ((dIn.min && dv<dIn.min) || (dIn.max && dv>dIn.max))){ BPUI.toast("Pick a due date between "+BPStore.fmtDateIN(dIn.min)+" and "+BPStore.fmtDateIN(dIn.max)+".",{type:"err"}); dIn.focus(); return; }
+    const dIn=$("#a_due"), dv=dIn.value; if(dv && ((dIn.min && dv<dIn.min) || (dIn.max && dv>dIn.max))){ BPUI.fieldError(dIn,"Pick a due date between "+BPStore.fmtDateIN(dIn.min)+" and "+BPStore.fmtDateIN(dIn.max)+"."); return; }
     return act($("#a_add"),async()=>{ await BPStore.checklist.add(id,{ section, title:t, owner:$("#a_owner").value.trim()||null, due_date:$("#a_due").value||null }); await renderPane(); },"add the item"); }
 
   async function renderGuests(){
@@ -285,7 +285,7 @@
       else if(s.value==="waived" && !(await BPUI.confirm(`Mark “${m?m.label:"this milestone"}” (${inr(m&&m.amount)}) as ${PAY_ST[s.value].toLowerCase()}?`,{title:"Change payment status?",okLabel:"Mark "+PAY_ST[s.value].toLowerCase()}))){ s.value=m?m.status:s.value; return; }
       await act(s,async()=>{ await BPStore.milestones.setStatus(s.dataset.mst,s.value,how); await renderPane(); },"update the milestone"); }));
     // R239 (0404): Void (kept, crossed out on Settlement, left out of the schedule) instead of delete; Undo paid = a reversing entry
-    const askWhy=async(msg,title,ok)=>{ let w=null; try{ w=await BPUI.prompt(msg,{title,label:"Reason (5 to 500 characters)",required:true,okLabel:ok}); }catch(_){ w=null; }
+    const askWhy=async(msg,title,ok)=>{ let w=null; try{ w=await BPUI.prompt(msg,{title,label:"Reason (5 to 500 characters)",required:true,okLabel:ok,validate:(v)=>{ const t=String(v||"").trim(); return t.length<5?"Give a reason of at least 5 characters.":t.length>500?"Keep the reason under 500 characters.":""; }}); }catch(_){ w=null; }
       w=String(w||"").trim(); if(!w) return null; if(w.length<5){ BPUI.toast("Give a reason of at least 5 characters.",{type:"err"}); return null; } return w; };
     document.querySelectorAll("#pane [data-mvoid]").forEach(b=>b.addEventListener("click",async()=>{
       const m=ms.find(x=>x.id===b.dataset.mvoid);

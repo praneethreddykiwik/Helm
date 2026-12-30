@@ -29,16 +29,19 @@ export const C = {
   accent: "#34d399", accentEdge: "#10b981", btnInk: "#052e1c", band: "#e8f5ee", bandRule: "#c9e9d6",
 };
 
+// R326 (MAIL_INPUTS-01): a long e-mail address or word wraps instead of pushing the mail wider than a phone (390 px)
+export const WRAP = "word-break:break-word;overflow-wrap:anywhere;-ms-word-break:break-all;";
+
 export const escHtml = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export const h1 = (t) =>
-  `<tr><td class="ink" style="padding:0 0 12px;font-family:${FONT};font-size:24px;line-height:31px;font-weight:700;letter-spacing:-.01em;color:${C.ink};">${t}</td></tr>`;
+  `<tr><td class="ink" style="padding:0 0 12px;font-family:${FONT};font-size:24px;line-height:31px;font-weight:700;letter-spacing:-.01em;color:${C.ink};${WRAP}">${t}</td></tr>`;
 export const para = (t, pad = "0 0 20px") =>
-  `<tr><td class="body" style="padding:${pad};font-family:${FONT};font-size:15px;line-height:24px;color:${C.body};">${t}</td></tr>`;
-export const strong = (t) => `<strong class="ink" style="color:${C.ink};font-weight:600;">${t}</strong>`;
+  `<tr><td class="body" style="padding:${pad};font-family:${FONT};font-size:15px;line-height:24px;color:${C.body};${WRAP}">${t}</td></tr>`;
+export const strong = (t) => `<strong class="ink" style="color:${C.ink};font-weight:600;${WRAP}">${t}</strong>`;
 export const note = (t) =>
-  `<tr><td class="rule muted" style="border-top:1px solid ${C.rule};padding:18px 0 0;font-family:${FONT};font-size:13px;line-height:20px;color:${C.muted};">${t}</td></tr>`;
+  `<tr><td class="rule muted" style="border-top:1px solid ${C.rule};padding:18px 0 0;font-family:${FONT};font-size:13px;line-height:20px;color:${C.muted};${WRAP}">${t}</td></tr>`;
 export const link = (href, label) => `<a href="${href}" class="lnk" style="color:${C.brand};text-decoration:underline;">${label}</a>`;
 
 /** big primary button; href/label must already be escaped (or be a Supabase {{ }} variable) */
@@ -66,7 +69,7 @@ export const codeBox = (code) =>
 const factLabel = (k) => { const t = String(k == null ? "" : k).trim(); return !t || /[:?!.]$/.test(t) ? t : t + ":"; };
 export const facts = (rows) =>
   `<tr><td style="padding:0 0 22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rule" style="border:1px solid ${C.rule};border-radius:12px;">${rows.map(([k, v], i) =>
-    `<tr><td class="muted${i ? " rule" : ""}" style="padding:12px 16px;${i ? `border-top:1px solid ${C.rule};` : ""}font-family:${FONT};font-size:14px;line-height:20px;color:${C.muted};">${factLabel(k)}</td><td align="right" class="ink${i ? " rule" : ""}" style="padding:12px 16px;${i ? `border-top:1px solid ${C.rule};` : ""}font-family:${FONT};font-size:14px;line-height:20px;font-weight:600;color:${C.ink};">${v}</td></tr>`).join("")}</table></td></tr>`;
+    `<tr><td class="muted${i ? " rule" : ""}" style="padding:12px 16px;${i ? `border-top:1px solid ${C.rule};` : ""}font-family:${FONT};font-size:14px;line-height:20px;color:${C.muted};${WRAP}">${factLabel(k)}</td><td align="right" class="ink${i ? " rule" : ""}" style="padding:12px 16px;${i ? `border-top:1px solid ${C.rule};` : ""}font-family:${FONT};font-size:14px;line-height:20px;font-weight:600;color:${C.ink};${WRAP}">${v}</td></tr>`).join("")}</table></td></tr>`;
 
 /**
  * Full document. title + preheader are plain text (escaped here); inner is a set of <tr> rows.
@@ -105,14 +108,14 @@ export function layout(title, preheader, inner, opts = {}) {
     <td class="ink" valign="middle" style="padding-left:12px;font-family:${FONT};font-size:20px;line-height:24px;font-weight:700;letter-spacing:-.02em;color:${C.ink};">Helm <span style="font-weight:500;color:${C.brand};">Events</span></td>
   </tr></table>
 </td></tr>
-<tr><td class="px" bgcolor="${C.card}" style="background:${C.card};border-radius:0 0 17px 17px;padding:36px 44px 40px;">
+<tr><td class="px" bgcolor="${C.card}" style="background:${C.card};border-radius:0 0 17px 17px;padding:36px 44px 40px;${WRAP}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${inner}
 </table>
 </td></tr>
 </table>
 </td></tr>
-<tr><td align="center" class="muted" style="padding:22px 8px 0;font-family:${FONT};font-size:12px;line-height:18px;color:${C.faint};">
+<tr><td align="center" class="muted" style="padding:22px 8px 0;font-family:${FONT};font-size:12px;line-height:18px;color:${C.faint};${WRAP}">
 Helm Events &middot; <a href="${site}" class="muted" style="color:${C.faint};text-decoration:underline;">helm.events</a>${sub ? `<br>${escHtml(sub)}` : ""}${comp}
 </td></tr>
 </table>

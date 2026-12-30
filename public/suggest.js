@@ -95,7 +95,7 @@
   function ensureCss() {
     var l = document.getElementById("helm-suggest-css");
     if (l && l.getAttribute("data-ready")) return Promise.resolve();
-    if (!l) { l = el("link", { id: "helm-suggest-css", rel: "stylesheet", href: "/suggest.css?v=2" }); document.head.appendChild(l); }
+    if (!l) { l = el("link", { id: "helm-suggest-css", rel: "stylesheet", href: "/suggest.css?v=3" }); document.head.appendChild(l); }
     return new Promise(function (res) {
       var done = function () { l.setAttribute("data-ready", "1"); res(); };
       l.addEventListener("load", done); l.addEventListener("error", done); setTimeout(done, 1500);
@@ -104,7 +104,7 @@
   // the shared Wave 16 validators (form-validate.js) - loaded once, the form works without them too
   function ensureValidate() {
     if (window.HelmValidate || document.getElementById("helm-fv-js")) return;
-    var sc = el("script", { id: "helm-fv-js" }); sc.src = "/form-validate.js?v=7"; document.head.appendChild(sc);
+    var sc = el("script", { id: "helm-fv-js" }); sc.src = "/form-validate.js?v=8"; document.head.appendChild(sc);
   }
   function checkText(v) {
     var HV = window.HelmValidate, r;
@@ -135,6 +135,24 @@
     try { window.dispatchEvent(new CustomEvent("helm:suggest-closed")); } catch (e) {}
   }
 
+  // R327 (MONEY-09): Esc, the x, Cancel and a click outside ask before dropping typed text (like the Change request pop-up).
+  // The question is drawn inside this <dialog> (it sits on the top layer, so a page dialog would be hidden under it).
+  function requestClose() {
+    if (!open) return;
+    var p = open.panel, ta = p && p.querySelector("#sgd-msg");
+    if (!(open.view === "send" && open.typed && ta && ta.value.trim())) { close(); return; }
+    var old = p.querySelector(".sgd-discard"); if (old) { var kb = old.querySelector("button"); try { kb.focus(); } catch (e) {} return; }
+    var bar = el("div", { class: "sgd-discard", role: "alertdialog", "aria-labelledby": "sgd-dq", "aria-modal": "false" });
+    bar.appendChild(el("p", { id: "sgd-dq" }, "Discard what you typed? It will not be sent."));
+    var row = el("div", { class: "sgd-row" });
+    var keep = el("button", { type: "button", class: "sgd-btn sgd-ghost" }, "Keep editing");
+    var drop = el("button", { type: "button", class: "sgd-btn sgd-danger" }, "Discard");
+    keep.addEventListener("click", function () { bar.remove(); try { ta.focus(); } catch (e) {} });
+    drop.addEventListener("click", function () { keepDraft(null); if (open) { open.draft = null; open.typed = false; } close(); });
+    row.appendChild(keep); row.appendChild(drop); bar.appendChild(row);
+    p.insertBefore(bar, p.firstChild);
+    try { bar.scrollIntoView({ block: "nearest" }); keep.focus(); } catch (e) {}
+  }
   function openDialog(opts) {
     opts = opts || {};
     if (open) { show(opts.view || "send"); return; }
@@ -146,7 +164,7 @@
     var box = el("div", { class: "sgd-f" });
     var head = el("div", { class: "sgd-hd" });
     head.appendChild(el("h2", { id: "sgd-h" }, "Suggestion box"));
-    var x = el("button", { type: "button", class: "sgd-x", "aria-label": "Close" }, "✕"); x.addEventListener("click", close);
+    var x = el("button", { type: "button", class: "sgd-x", "aria-label": "Close" }, "✕"); x.addEventListener("click", requestClose);
     head.appendChild(x); box.appendChild(head);
     var tabs = el("div", { class: "sgd-tabs", role: "tablist", "aria-label": "Suggestion box" });
     var T = {};
@@ -166,8 +184,15 @@
     box.appendChild(panel);
     dlg.appendChild(box); document.body.appendChild(dlg);
     open = { dlg: dlg, back: back, panel: panel, tabs: T, view: null, data: null, draft: null };
-    dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
-    dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); requestClose(); });
+    // R327: the browser can still close the <dialog> itself (Chrome skips 'cancel' on a second Esc with no click in between).
+    // Then the typed text is kept as the draft (it comes back next time) and the box is cleaned up, so it always opens again.
+    dlg.addEventListener("close", function () {
+      if (!open || open.dlg !== dlg) return;
+      if (open.view === "send") saveDraft();
+      close();
+    });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) requestClose(); });
     try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); }
     show(opts.view || "send");
     var st = store(); if (st && opts.view !== "mine") st.unread().then(badge, function () {});
@@ -222,7 +247,7 @@
       else { err.hidden = true; ta.removeAttribute("aria-invalid"); ta.classList.remove("fv-error"); }
       return r;
     }
-    ta.addEventListener("input", function () { paintCount(); if (touched) check(false); saveDraft(); });
+    ta.addEventListener("input", function (e) { if (e && e.isTrusted && open) open.typed = true; paintCount(); if (touched) check(false); saveDraft(); });
     f.addEventListener("change", saveDraft);
     if (d.text && !open.draft) f.appendChild(el("p", { class: "sgd-sub", role: "status" }, "We kept what you typed last time."));
     ta.addEventListener("blur", function () { if (ta.value.trim()) check(true); });
@@ -236,7 +261,7 @@
     shRow.appendChild(shBox); shRow.appendChild(el("span", null, "Let people in my studio see this and add a +1 (they never see who sent it)"));
     var fail = el("p", { class: "sgd-err", role: "alert" }); fail.hidden = true;
     var row = el("div", { class: "sgd-row" });
-    var cancel = el("button", { type: "button", class: "sgd-btn sgd-ghost" }, "Cancel"); cancel.addEventListener("click", close);
+    var cancel = el("button", { type: "button", class: "sgd-btn sgd-ghost" }, "Cancel"); cancel.addEventListener("click", requestClose);
     var send = el("button", { type: "submit", class: "sgd-btn" }, "Send");
     row.appendChild(cancel); row.appendChild(send);
     [lm, ta, err, count, pgRow, shRow, fail, row].forEach(function (n) { f.appendChild(n); });
@@ -254,7 +279,7 @@
       go.then(function (res) {
         send.disabled = false; send.textContent = "Send";
         if (res.ok && res.data && res.data.ok === true) {
-          open.draft = null; open.data = null; keepDraft(null);
+          open.draft = null; open.data = null; keepDraft(null); open.typed = false;
           clear(p);
           // R299: the server keeps the same text sent again within an hour ONCE (0271: double click / retry) and answers duplicate.
           // Say so - "Thank you!" made the second one look lost. What was typed stays, to reword and send.

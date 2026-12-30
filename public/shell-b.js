@@ -433,6 +433,44 @@
     }
     safe(function () { gateWork(work); });
     safe(adminExtras.bind(null, admin));
+    safe(gateOldNav);
+  }
+
+  /* R326 (ROLES-05): the older pages still carry a small header nav (<nav class="nav">: Home | Quotes | Builder | Settings).
+   * Its links follow the SAME access check as the left menu (BPStore.auth.canView), so crew never sees a Settings or
+   * Quotes link that ends on "Your role can't open ...". Home + Chat are open to everyone (as in the menu); a link to a
+   * page with no known area is left alone. A link is only hidden once the check says no - never on a slow or failed load. */
+  /* "a|b" = either area opens the page (the floor builder opens with Quotes OR Layouts, as its own page gate) */
+  var OLD_NAV_AREA = { "quotes.html": "quotes", "builder.html": "quotes|layouts", "builder": "quotes|layouts", "control.html": "controls",
+    "onboarding.html": "controls", "integrations.html": "controls", "calendar.html": "calendar", "insights.html": "insights",
+    "inventory.html": "inventory", "vendors.html": "vendors", "staff.html": "staff", "leads.html": "leads", "design.html": "design" };
+  function oldNavArea(href) {
+    var p = String(href || "").split("#")[0].split("?")[0].replace(/^\/+/, "").replace(/^.*\//, "").toLowerCase();
+    return Object.prototype.hasOwnProperty.call(OLD_NAV_AREA, p) ? OLD_NAV_AREA[p] : null;
+  }
+  function gateOldNav() {
+    var links = Array.prototype.slice.call(document.querySelectorAll("nav.nav a[href]")).filter(function (a) { return !(a.closest && a.closest("#hbRail")); });
+    if (!links.length) return;
+    waitAuth(function () {
+      links.forEach(function (a) {
+        var area = oldNavArea(a.getAttribute("href")); if (!area) return;
+        navCan(area).then(function (ok) { if (ok === false) { a.hidden = true; a.style.setProperty("display", "none"); } });
+      });
+    });
+  }
+  /* R326 review: true / false only when the access check really answered; null = it could not tell (BPStore.auth missing, the
+     check failed or threw) - the link then stays. "a|b": true when any area says yes, false only when every one says no */
+  function navCan(area) {
+    var a = window.BPStore && BPStore.auth;
+    if (!a || typeof a.canView !== "function") return Promise.resolve(null);
+    var one = function (x) {
+      try { return Promise.resolve(a.canView(x)).then(function (v) { return v === true ? true : v === false ? false : !!v; }, function () { return null; }); }
+      catch (e) { return Promise.resolve(null); }
+    };
+    return Promise.all(String(area).split("|").map(one)).then(function (r) {
+      if (r.indexOf(true) >= 0) return true;
+      return r.length && r.every(function (v) { return v === false; }) ? false : null;
+    });
   }
 
   function waitAuth(cb) {
@@ -557,7 +595,7 @@
   function suggestOpen(view) {
     function go() { if (window.HelmSuggest) window.HelmSuggest.open({ view: view }); }
     if (window.HelmSuggest) { go(); return; }
-    var sc = document.createElement("script"); sc.src = "/suggest.js?v=10"; sc.onload = go; document.head.appendChild(sc);
+    var sc = document.createElement("script"); sc.src = "/suggest.js?v=11"; sc.onload = go; document.head.appendChild(sc);
   }
 
   /* R321: a person-plus "Invite" button in the top bar, beside "New quote" - only for a studio admin (the same people who

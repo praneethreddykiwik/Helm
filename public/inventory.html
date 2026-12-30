@@ -96,14 +96,14 @@
   .attrbox{margin-top:12px}.attrbox summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}.attrline{font-size:12px;color:var(--ink-3);margin-top:2px}
 </style>
 <link rel="stylesheet" href="inventory-polish.css?v=4">
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="stock-flow.css?v=3">
 <link rel="stylesheet" href="inventory-layout.css?v=6">
 <link rel="stylesheet" href="/stock-vendor.css?v=2">
 <link rel="stylesheet" href="/resource-steps.css?v=2">
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -143,7 +143,7 @@
       <div class="sf-legend" aria-hidden="true"><span><span class="sf-pill reserved">Reserved</span>held for the event</span><span><span class="sf-pill out">Given out</span>with a person</span><span><span class="sf-pill back">Back</span>returned</span><span><span class="sf-pill missing">Missing</span>did not come back</span><span><span class="sf-pill damaged">Damaged</span>came back broken</span></div>
       <div class="reserve-row">
         <div class="fld"><label for="rv_item">Item</label><select id="rv_item"></select></div>
-        <div class="fld"><label for="rv_qty">Quantity</label><input id="rv_qty" type="number" min="1" value="1"></div>
+        <div class="fld"><label for="rv_qty">Quantity</label><input id="rv_qty" type="number" min="1" value="1" data-no-clamp></div>
         <div class="fld"><label for="rv_note">Note</label><input id="rv_note" placeholder="Optional"></div>
         <div class="fld"><span class="s-6cb285c" aria-hidden="true">&nbsp;</span><button type="button" class="btn primary" id="rv_add">Reserve</button></div>
       </div>
@@ -210,7 +210,7 @@
         <p class="sub">Give stock to a person: it shows as <b>Given out</b> with their name and the time. When it comes back press <b>Back OK</b>, or <b>Problem</b> when something is damaged, missing or still out. <span id="coEvent" class="onloan" hidden></span></p>
         <div class="reserve-row co-row">
           <div class="fld"><label for="co_item">Item</label><select id="co_item"></select></div>
-          <div class="fld"><label for="co_qty">How many</label><input id="co_qty" type="number" min="1" value="1"></div>
+          <div class="fld"><label for="co_qty">How many</label><input id="co_qty" type="number" min="1" value="1" data-no-clamp></div>
           <div class="fld"><label for="co_to">Given to</label><select id="co_to"><option value="">Select person…</option></select></div>
           <div class="fld"><label for="co_note">Note</label><input id="co_note" placeholder="Optional"></div>
           <div class="fld"><span class="s-6cb285c" aria-hidden="true">&nbsp;</span><button type="button" class="btn primary" id="co_add">Give out</button></div>
@@ -239,7 +239,7 @@
         <label class="sc-check"><input type="checkbox" id="ss_photo"><span>Ask for a photo when items come back damaged or missing</span></label>
         <label class="sc-check"><input type="checkbox" id="ss_portal"><span>Show damage charges to the client on their portal</span></label>
         <label class="sc-check"><input type="checkbox" id="ss_costs"><span>Stock staff without Finance access can see item costs</span></label>
-        <div class="sc-row"><label class="sc-fld" for="ss_buffer"><span>Buffer days after an event (cleaning) before stock is free again</span><input id="ss_buffer" type="number" min="0" max="14" step="1" inputmode="numeric"></label>
+        <div class="sc-row"><label class="sc-fld" for="ss_buffer"><span>Buffer days after an event (cleaning) before stock is free again</span><input id="ss_buffer" type="number" min="0" max="14" step="1" inputmode="numeric" data-no-clamp></label>
           <button type="button" class="btn" id="ss_save">Save settings</button></div>
         <p id="ss_note" class="sc-note" role="status" aria-live="polite"></p>
       </div>
@@ -278,7 +278,7 @@
     <div class="fgrid">
       <div class="fld"><label for="i_name">Name *</label><input id="i_name" maxlength="120" placeholder="e.g. Gold chiavari chair"></div>
       <div class="fld"><label for="i_cat">Category</label><input id="i_cat" placeholder="e.g. Seating" list="catList"></div>
-      <div class="fld hbp-skip"><label for="i_qty">Total quantity</label><input id="i_qty" type="number" min="0" value="0"></div>
+      <div class="fld hbp-skip"><label for="i_qty">Total quantity</label><input id="i_qty" type="number" min="0" max="1000000" value="0" data-no-clamp></div>
       <div class="fld"><label for="i_unit">Unit</label><input id="i_unit" placeholder="pcs, sets, m…"></div>
       <div class="fld"><label for="i_pri">Priority class</label><select id="i_pri">
         <option value="A">A — high value / critical (e.g. walkie-talkies)</option>
@@ -346,17 +346,17 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script>
 <script src="xlsx-lite.js?v=3"></script>
 <script src="smart-import-core.js?v=8"></script>
 <script src="smart-import.js?v=7"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script src="checkout-shortage.js?v=7"></script>
 <script src="stock-flow.js?v=4"></script>
 <script src="stock-checkin.js?v=2"></script>
 <script src="capacity-shortage.js?v=10"></script>
-<script src="/stock-vendor.js?v=5"></script>
+<script src="/stock-vendor.js?v=7"></script>
 <script src="inventory-layout.js?v=8"></script>
 <script src="/resource-steps.js?v=4"></script>
 <script>
@@ -713,15 +713,22 @@
     if(itemSaving) return; itemSaving=true; const sb=$("#im_save"); if(sb) sb.disabled=true;
     try{ return await saveItemOnce(); } finally { itemSaving=false; if(sb) sb.disabled=false; }
   }
+  // R327 VEND-06: the message also shows under the field (red box), and the form scrolls to it and puts the cursor there
+  function imFail(sel,m){ $("#im_err").textContent=m; $("#im_err").hidden=false; $("#itemModal").querySelectorAll(".im-ferr").forEach(n=>{ if(n._for){ n._for.removeAttribute("aria-invalid"); n._for.classList.remove("fv-error"); } n.remove(); });
+    const el=sel&&$(sel); if(!el) return; const p=document.createElement("p"); p.className="fv-msg im-ferr"; p.id="imE_"+el.id; p.textContent=m; p._for=el;
+    el.setAttribute("aria-invalid","true"); el.setAttribute("aria-describedby",p.id); el.classList.add("fv-error"); (el.closest(".fld")||el.parentNode).appendChild(p);
+    const off=()=>{ p.remove(); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); el.classList.remove("fv-error"); el.removeEventListener("input",off); }; el.addEventListener("input",off);
+    try{ el.scrollIntoView({block:"center"}); el.focus({preventScroll:true}); }catch(e){} }
   async function saveItemOnce(){
-    const name=$("#i_name").value.trim(); if(!name){ $("#im_err").textContent="Name is required."; $("#im_err").hidden=false; return; }
+    const name=$("#i_name").value.trim(); if(!name){ imFail("#i_name","Name is required."); return; }
+    if(!/[A-Za-z\u00C0-\uFFFF]/.test(name)){ imFail("#i_name","Write the name in words (e.g. Gold chair), not only a number."); return; }   // R327 VEND-09
     const V=BPStore.validate;
     // r20: text the number box can't read ("5e") reads as "" - that is not a missing value, it is not a number
     const badNum=(sel)=>{ const e=$(sel); return !!(e&&e.validity&&e.validity.badInput); };
-    if(badNum("#i_qty")){ $("#im_err").textContent="Total quantity: enter a valid number."; $("#im_err").hidden=false; return; }
-    if(badNum("#i_cost")){ $("#im_err").textContent="Unit cost: enter a valid number."; $("#im_err").hidden=false; return; }
-    const qr=V.count($("#i_qty").value,{allowZero:true,field:"Total quantity"}); if(!qr.ok){ $("#im_err").textContent=qr.error; $("#im_err").hidden=false; return; }
-    const cr=canCost?V.money($("#i_cost").value,{field:"Unit cost"}):{ok:true,value:null}; if(!cr.ok){ $("#im_err").textContent=cr.error; $("#im_err").hidden=false; return; }
+    if(badNum("#i_qty")){ imFail("#i_qty","Total quantity: enter a valid number."); return; }
+    if(badNum("#i_cost")){ imFail("#i_cost","Unit cost: enter a valid number."); return; }
+    const qr=V.count($("#i_qty").value,{allowZero:true,field:"Total quantity",max:Math.max(1000000,Number((editingItem&&editingItem.total_qty)||0))}); if(!qr.ok){ imFail("#i_qty",/[.!?]$/.test(qr.error)?qr.error:qr.error+"."); return; }   // R327 VEND-09: at most 1,000,000
+    const cr=canCost?V.money($("#i_cost").value,{field:"Unit cost"}):{ok:true,value:null}; if(!cr.ok){ imFail("#i_cost",cr.error); return; }
     const rec={ name, category:$("#i_cat").value.trim()||null, total_qty:qr.value, unit:$("#i_unit").value.trim()||null, notes:$("#i_notes").value.trim()||null, priority:$("#i_pri").value||"C" };
     // R191: a person who cannot see costs never sends one (an edit keeps the item's cost as it is)
     if(canCost) rec.unit_cost=cr.value; else if(!editingId) rec.unit_cost=0;

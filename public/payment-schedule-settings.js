@@ -157,7 +157,8 @@
   // the typed % -> { ok, changed, pct, error }
   function advCheck(raw, now) {
     var t = String(raw == null ? "" : raw).trim(), old = now == null || now === "" ? null : Math.round(Number(now) * 100) / 100;
-    if (t === "") return old == null ? { ok: true, changed: false } : { ok: false, error: "Enter the advance percentage (0 to 100)." };
+    // R326 (SETTINGS-04): an emptied box asks to REMOVE the studio advance (clear: Save confirms first, then saves it as not set)
+    if (t === "") return old == null ? { ok: true, changed: false } : { ok: false, clear: true, changed: true, pct: null, error: "Enter the advance percentage (0 to 100), or confirm removing it." };
     if (!/^\d{1,3}(\.\d{1,2})?$/.test(t) || Number(t) > 100) return { ok: false, error: "The advance percentage must be a number from 0 to 100." };
     return { ok: true, changed: Number(t) !== old, pct: Number(t) };
   }
@@ -178,7 +179,10 @@
     var kind = el("select"); [["percent", "% of total"], ["fixed", "Fixed amount"], ["balance", "Balance (what's left)"]].forEach(function (o) { var x = el("option", "", o[1]); x.value = o[0]; if ((l.kind || "percent") === o[0]) x.selected = true; kind.appendChild(x); });
     kind.dataset.k = "kind"; fld("", "Amount type", kind);
     var val = el("input"); val.type = "number"; val.min = "0"; val.step = "0.01"; val.inputMode = "decimal"; val.value = l.value == null ? "" : String(l.value); val.dataset.k = "value"; fld("", "Value", val);
-    function syncVal() { val.disabled = kind.value === "balance"; if (val.disabled) val.value = ""; }
+    // R327 (MONEY-03): a percentage is not money - it is never hidden as dots when amounts are hidden
+    function syncVal() { val.disabled = kind.value === "balance"; if (val.disabled) val.value = "";
+      var pc = kind.value === "percent"; val.classList.toggle("hbp-skip", pc); val.setAttribute("data-not-money", pc ? "1" : "0");
+      if (pc) { val.classList.remove("hbp-mi"); val.classList.remove("hbp-in"); val.classList.remove("hbp-rv"); } }
     kind.addEventListener("change", syncVal); syncVal();
     var anc = el("select"); [["approval", "Days after approval"], ["event_before", "Days before the event"], ["event_after", "Days after the event"]].forEach(function (o) {
       var x = el("option", "", o[1]); x.value = o[0]; anc.appendChild(x); });
@@ -233,10 +237,30 @@
     preview();
     try { ni.focus(); } catch (e) {}
   }
+  // R327 (MONEY-05): the message goes under the box it is about (red, focused, scrolled to); the line near the buttons stays
+  function boxErr(input, msg) {
+    var U = global.BPUI;
+    if (U && U.fieldError && input) U.fieldError(input, msg); else if (input) { input.setAttribute("aria-invalid", "true"); try { input.focus(); } catch (e) {} }
+  }
+  function lineBox(c) {
+    var rows = $("pst_lines").children, k = c.field === "label" ? "label" : c.field || "value";
+    if (c.line == null && c.kindOf) {   // a total problem: the first % box
+      for (var r = 0; r < rows.length; r++) { var kd = rows[r].querySelector("[data-k='kind']"); if (kd && kd.value === c.kindOf) return rows[r].querySelector("[data-k='value']"); }
+      return null;
+    }
+    var row = rows[c.line]; return row ? row.querySelector("[data-k='" + k + "']") : null;
+  }
   async function saveTemplate(btn) {
     var name = $("pst_name").value.trim();
-    if (!name) { $("pst_ederr").textContent = "Give the schedule a name."; $("pst_name").focus(); return; }
-    var c = PS().cleanLines(readLines()); if (!c.ok) { $("pst_ederr").textContent = c.error; return; }
+    if (!name) { $("pst_ederr").textContent = "Give the schedule a name."; boxErr($("pst_name"), "Give the schedule a name."); return; }
+    // R327 (MONEY-11): a schedule name needs words ("12345" is not a name)
+    if (!/\p{L}/u.test(name)) { $("pst_ederr").textContent = "Use a schedule name with letters, e.g. 50-50 plan."; boxErr($("pst_name"), "Use a schedule name with letters, e.g. 50-50 plan."); return; }
+    // R327 (MONEY-08): a "-" the box refused is not saved as 0 / as the positive number
+    var neg = $("pst_lines").querySelectorAll("[data-k='days'], [data-k='value']");
+    for (var q = 0; q < neg.length; q++) if (neg[q].getAttribute("data-rejected") === "negative" && !neg[q].disabled) {
+      var dk = neg[q].getAttribute("data-k") === "days", t = dk ? "Days can't be negative. Clear the box and pick \u201cDays before the event\u201d to count back." : "The value can't be negative. Clear the box and enter a positive number.";
+      $("pst_ederr").textContent = t; boxErr(neg[q], t); return; }
+    var c = PS().cleanLines(readLines()); if (!c.ok) { $("pst_ederr").textContent = c.error; var bx = lineBox(c); if (bx) boxErr(bx, c.error); return; }
     btn.disabled = true;
     try {
       await global.BPStore.paySchedule.saveTemplate(editing, name, c.lines);
@@ -255,7 +279,14 @@
   }
   async function save() {
     var b = $("pst_save"), ad = $("pst_adv"), ac = { ok: true, changed: false };
-    if (ad && !ad.disabled && advNow() !== undefined) { ac = advCheck(ad.value, advNow()); if (!ac.ok) { say(ac.error, "err"); ad.setAttribute("aria-invalid", "true"); ad.focus(); return; } ad.removeAttribute("aria-invalid"); }
+    if (ad && !ad.disabled && advNow() !== undefined) { ac = advCheck(ad.value, advNow());
+      if (!ac.ok && ac.clear) {
+        var U = global.BPUI, yes = U && U.confirm ? await U.confirm("Remove the studio's advance percentage? New quotes will no longer start with a fixed advance (now " + advNow() + "%). Quotes that already have their own advance keep it. You can set a percentage again at any time.", { title: "Remove the advance?", okLabel: "Remove advance" }) : false;
+        if (!yes) { paintAdvance(); return; }
+        ac = { ok: true, changed: true, pct: null };
+      }
+      // R327 (MONEY-05): also under the box itself - the line near Save is off-screen
+      if (!ac.ok) { say(ac.error, "err"); boxErr(ad, ac.error); return; } ad.removeAttribute("aria-invalid"); if (global.BPUI && global.BPUI.fieldError) global.BPUI.fieldError(ad, ""); }
     b.disabled = true; say("Saving…", "info");
     try {
       var before = S && S.pending ? S.pending.id : null, fx = $("pst_fixed");
@@ -265,7 +296,7 @@
       S = await global.BPStore.paySchedule.saveSettings(patch);
       if (ac.changed) {
         try { await global.HelmPricingCfg.save({ advancePct: ac.pct }); if (S && S.advance_pct !== undefined) S.advance_pct = ac.pct; }
-        catch (e) { paint(); ad.value = String(ac.pct); say("The rest is saved, but the advance percentage is not: " + errText(e), "err"); return; }
+        catch (e) { paint(); ad.value = ac.pct == null ? "" : String(ac.pct); say("The rest is saved, but the advance percentage is not: " + errText(e), "err"); return; }
       }
       if (ad) ad.blur();
       paint();

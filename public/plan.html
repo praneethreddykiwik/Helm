@@ -64,10 +64,10 @@
   .sheet h3{margin:0 0 12px}.foot2{display:flex;gap:10px;justify-content:flex-end}
   .crumb a,.sub a,a#floorLink{text-decoration:underline}
 </style>
-<link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -93,10 +93,10 @@
       <h2>🏛 Venue &amp; access</h2>
       <p class="sub">Where the event happens, and how the staff gets in. <a class="s-a805525" id="floorLink" href="#">Open floor layout →</a></p>
       <div class="grid">
-        <div class="fld"><label for="v_name">Venue name</label><input id="v_name" placeholder="e.g. Grand Ballroom, Taj"></div>
-        <div class="fld"><label for="v_contact">Venue contact</label><input id="v_contact" placeholder="name / phone"></div>
-        <div class="fld full"><label for="v_addr">Address</label><input id="v_addr" placeholder="Full address"></div>
-        <div class="fld full"><label for="v_access">Access / load-in notes</label><textarea id="v_access" placeholder="Gate, lift, load-in window, parking, restrictions…"></textarea></div>
+        <div class="fld"><label for="v_name">Venue name</label><input id="v_name" maxlength="300" placeholder="e.g. Grand Ballroom, Taj"></div>
+        <div class="fld"><label for="v_contact">Venue contact</label><input id="v_contact" maxlength="500" placeholder="name / phone"></div>
+        <div class="fld full"><label for="v_addr">Address</label><input id="v_addr" maxlength="1000" placeholder="Full address"></div>
+        <div class="fld full"><label for="v_access">Access / load-in notes</label><textarea id="v_access" maxlength="8000" placeholder="Gate, lift, load-in window, parking, restrictions…"></textarea></div>
       </div>
       <div class="foot"><span id="v_msg" role="status" aria-live="polite"></span><button type="button" class="btn primary" id="v_save" hidden>Save venue</button></div>
     </div>
@@ -163,14 +163,14 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="save-back.js?v=2"></script><script src="venue-suggest.js?v=4"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="save-back.js?v=2"></script><script src="venue-suggest.js?v=4"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
 <script>
   const $=(s)=>document.querySelector(s);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const id=new URLSearchParams(location.search).get("quote")||new URLSearchParams(location.search).get("id");
-  let canEdit=false, locked=false, ev=null, catalog=[], menuItems=[];
+  let canEdit=false, locked=false, ev=null, catalog=[], menuItems=[], planRow=null;   // planRow: the plan row as last read / saved (R326 review)
   // planFailed: the saved venue/menu (and its lock state) couldn't be loaded — lock is UNKNOWN,
   // so all editing and saving stays blocked until a retry succeeds (never overwrite unseen data).
   let planFailed=false, menuFailed=false;
@@ -293,7 +293,12 @@
     return true;
   }
   function saveVenue(){
-    if(!$("#v_name").value.trim()){ const m=$("#v_msg"); m.className="err"; m.textContent="Enter a venue name before saving."; $("#v_name").focus(); return; }
+    if(!$("#v_name").value.trim()){ const m=$("#v_msg"); m.className="err"; m.textContent="Enter a venue name before saving."; BPUI.fieldError($("#v_name"),"Enter a venue name."); return; }
+    // R327 (QUOTE-10): each box is checked here with its own message (the server only said "Some values are invalid")
+    for(const [sel,lbl,max] of [["#v_name","Venue name",300],["#v_contact","Venue contact",500],["#v_addr","Address",1000],["#v_access","Access notes",8000]]){
+      const el=$(sel); if(!el) continue; const v=String(el.value||"");
+      const bad=v.length>max?lbl+": up to "+max.toLocaleString("en-IN")+" characters.":(sel!=="#v_access"&&/[<>]/.test(v))?lbl+" can't contain < or >.":"";
+      if(bad){ const m=$("#v_msg"); m.className="err"; m.textContent=bad; BPUI.fieldError(el,bad); return; } }
     return savePlan($("#v_save"),$("#v_msg"));
   }
   function saveMenu(){ if(locked){ BPUI.toast("The menu is locked — unlock it first.",{type:"err"}); return; }
@@ -304,13 +309,16 @@
     if(blockedSave()) return;
     return BPUI.guard(btn,async()=>{
       msg.textContent="";
-      try{ await BPStore.plan.save(id, gather()); dirty.clean(); msg.className="ok"; msg.textContent="Saved ✓"; setTimeout(()=>msg.textContent="",1500); }
+      try{ const g=gather(); await BPStore.plan.save(id, g); planRow=Object.assign({}, planRow||{}, g); dirty.clean(); msg.className="ok"; msg.textContent="Saved ✓"; setTimeout(()=>msg.textContent="",1500); }
       catch(e){ msg.className="err"; msg.textContent=BPUI.friendlyError(e,{action:"save",setupHint:"phase13-plan.sql"}); }
     },{busyLabel:"Saving…"});
   }
-  function gather(){ return { venue_name:$("#v_name").value.trim()||null, venue_address:$("#v_addr").value.trim()||null,
+  // R326 review: while the menu is locked the server refuses any package / menu change, so a venue save or the save before
+  // Unlock sends the STORED package / menu (planRow), never the boxes
+  function gather(){ const P=planRow||{};
+    return { venue_name:$("#v_name").value.trim()||null, venue_address:$("#v_addr").value.trim()||null,
     venue_contact:$("#v_contact").value.trim()||null, access_notes:$("#v_access").value.trim()||null,
-    package:$("#p_pkg").value.trim()||null, menu:$("#p_menu").value.trim()||null }; }
+    package:locked?(P.package||null):($("#p_pkg").value.trim()||null), menu:locked?(P.menu||null):($("#p_menu").value.trim()||null) }; }
 
   function openLockModal(){ if(blockedSave()) return; if(locked){ // unlock immediately
       doLock(false,$("#lockBtn")); return; }
@@ -330,7 +338,7 @@
   function doLock(v,btn){
     if(blockedSave()) return;
     return BPUI.guard(btn,async()=>{
-      try{ await BPStore.plan.save(id, gather()); await BPStore.plan.setLock(id, v); dirty.clean(); locked=v; applyLock(); $("#lockModal").hidden=true; BPUI.toast(v?"Menu locked.":"Menu unlocked.",{type:"ok"}); }
+      try{ const g=gather(); await BPStore.plan.save(id, g); planRow=Object.assign({}, planRow||{}, g); await BPStore.plan.setLock(id, v); planRow.menu_locked=v; dirty.clean(); locked=v; applyLock(); $("#lockModal").hidden=true; BPUI.toast(v?"Menu locked.":"Menu unlocked.",{type:"ok"}); }
       catch(e){ BPUI.toast(BPUI.friendlyError(e,{action:"update the lock"}),{type:"err"}); }
     });
   }
@@ -381,7 +389,7 @@
 
   async function load(){
     try{ const p=await BPStore.plan.get(id);
-      planFailed=false; $("#planErr").hidden=true;
+      planRow=p?Object.assign({}, p):null; planFailed=false; $("#planErr").hidden=true;
       if(p){
       $("#v_name").value=p.venue_name||""; $("#v_addr").value=p.venue_address||""; $("#v_contact").value=p.venue_contact||""; $("#v_access").value=p.access_notes||"";
       $("#p_pkg").value=p.package||""; $("#p_menu").value=p.menu||""; locked=!!p.menu_locked; } else locked=false;

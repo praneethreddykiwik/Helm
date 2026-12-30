@@ -89,7 +89,7 @@ t('B15 staff + vendors use that rule on the form (not the loose 7-15 digit check
   assert.doesNotMatch(slice(STAFF, '  function checkPhone(){', '  function checkEmail(){'), /validate\.phone\(/);
   const sv = slice(VEN, '  async function save(){', '  function openLogin(){');
   assert.match(sv, /BPStore\.staff\.phoneE164\(\$\("#v_phone"\)\.value,false\)/); assert.doesNotMatch(sv, /V\.phone\(/);
-  assert.match(sv, /fv\.setError\(pv\.error\)/, 'the message also sits under the phone field');
+  assert.match(sv, /fv\.setError\(pv\.error\)|failAt\("#v_phone",pv\.error\)/, 'the message also sits under the phone field');   // R327: failAt puts it under the field (el._fv.setError)
 });
 const feCtx = { global: {} }; vm.createContext(feCtx);
 vm.runInContext(slice(STORE, '  function errCode(e) {', '  /* ------------------------------------------------------------- toasts */') + '\nthis.fe = friendlyError;', feCtx);

@@ -218,10 +218,10 @@
   .lsheet h2{color:var(--ink);text-transform:none;letter-spacing:0;font-size:18px;margin:0 0 12px}
   .lerr{background:#fdecec;color:#b42318;border:1px solid #f5c6c6;border-radius:8px;padding:8px 11px;font-size:13px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="/ui-pickers.css?v=6">
-<link rel="stylesheet" href="/trial-sim.css?v=2"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="/ui-pickers.css?v=7">
+<link rel="stylesheet" href="/trial-sim.css?v=2"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -453,7 +453,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="/trial-sim.js?v=3"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="/trial-sim.js?v=3"></script>
 <script src="invite-site-share.js?v=16"></script>
 <script src="invite-music.js?v=1"></script><script src="invite-placement.js?v=1"></script><script src="invite-extras.js?v=4"></script>
 <script>
@@ -784,11 +784,37 @@
       const off=siteLoadFailed||readOnly; b.disabled=off; if(off) b.setAttribute("aria-disabled","true"); else b.removeAttribute("aria-disabled"); });
   }
   // input checks shared by Save and Publish: the map link must be https, and "reply by" can't be after the event
-  function inputProblem(g){
-    if(g.data&&g.data.mapUrl && !(MAP_RE.test(g.data.mapUrl)&&g.data.mapUrl.length<=500)){ mapUrlOk(); return "Map link must start with https:// (or leave it blank)."; }
-    if(g.data&&g.data.rsvpBy && g.data.date && g.data.rsvpBy>g.data.date) return "\u201cReply by\u201d can't be after the event date.";
-    if(g.data&&g.data.addressMode==="after_rsvp" && !g.data.rsvpForm) return "\u201cVenue name + city only\u201d needs the RSVP form - otherwise guests can never see the address.";
+  // R327 (LEADS-09/10/11): inputProblem.at = the field to fix. Publishing also needs a name or headline, the date and the venue
+  // (an empty card was published), and a custom song link must be https (an http song never plays on the https page).
+  // publish: true = Publish (all three needed; the message names everything missing). "live" = Save on a live invitation: only a
+  // field that was there and has been emptied is refused - an invitation published before R327 without a venue or date still
+  // saves small edits (it is asked for at Publish).
+  function inputProblem(g,publish){
+    const d=(g&&g.data)||{}, at=(id,m)=>{ inputProblem.at=$("#"+id); return m; }; inputProblem.at=null;
+    if(publish===true){
+      const miss=[]; let first=null;
+      if(!d.names && !d.headline){ miss.push("the name or headline"); first=first||"f_names"; }
+      if(!d.date){ miss.push("the event date"); first=first||"f_date"; }
+      if(!d.venue){ miss.push("the venue name"); first=first||"f_venue"; }
+      if(miss.length) return at(first,"To publish, add "+(miss.length>1?miss.slice(0,-1).join(", ")+" and "+miss[miss.length-1]:miss[0])+" - guests see this invitation.");
+    } else if(publish==="live"){
+      const b=(BASE&&BASE.data)||{};
+      if(!d.names && !d.headline && (b.names||b.headline)) return at("f_names","Add the name or headline - guests see this invitation.");
+      if(!d.date && b.date) return at("f_date","Add the event date - guests see this invitation.");
+      if(!d.venue && b.venue) return at("f_venue","Add the venue name - guests see this invitation.");
+    }
+    if(d.mapUrl && !(MAP_RE.test(d.mapUrl)&&d.mapUrl.length<=500)){ mapUrlOk(); return at("f_mapUrl","Map link must start with https:// (or leave it blank)."); }
+    if(d.music && !/^https:\/\/[^\s"'<>\\]+$/i.test(d.music)) return at("f_musicUrl","Song link must start with https:// (or pick a song from the library).");
+    if(d.rsvpBy && d.date && d.rsvpBy>d.date){ $("#f_date").setAttribute("aria-invalid","true"); return at("f_rsvpBy","\u201cReply by\u201d can't be after the event date."); }
+    if(d.addressMode==="after_rsvp" && !d.rsvpForm) return "\u201cVenue name + city only\u201d needs the RSVP form - otherwise guests can never see the address.";
     return "";
+  }
+  // the message next to the buttons, and under the field itself (red, scrolled to, focused)
+  function showProblem(bad){
+    setMsg(bad,"err"); const el=inputProblem.at; if(!el) return;
+    if(el.id==="f_mapUrl"){ try{ el.scrollIntoView({block:"center"}); el.focus({preventScroll:true}); }catch(_){} return; }   // has its own line (f_mapUrlErr)
+    if(BPUI.fieldError) BPUI.fieldError(el,bad);
+    if(el.id==="f_rsvpBy"){ const off=()=>{ $("#f_date").removeAttribute("aria-invalid"); }; el.addEventListener("change",off,{once:true}); $("#f_date").addEventListener("change",off,{once:true}); }
   }
   // R305: two people on the same invitation. BASE = the form as it was loaded / last saved here. Before every save the row is read
   // again: what somebody else changed meanwhile stays, what was changed on THIS page is written over it.
@@ -811,9 +837,10 @@
   const OTHERS_KEPT=" Changes someone else made meanwhile were kept.";
   function doSave(){
     if(blockedBySiteLoad()) return;
-    { const bad=inputProblem(gather()); if(bad){ setMsg(bad,"err"); return; } }
+    const live=()=>(site&&site.status==="published")?"live":false;   // R327: a live invitation changes at once on Save - it keeps its name, date and venue
+    { const bad=inputProblem(gather(),live()); if(bad){ showProblem(bad); return; } }
     return runAction($("#saveBtn"), async()=>{ setMsg("");
-      try{ await ensureSite(); const others=await takeOthersChanges(), g=gather(), bad=inputProblem(g); if(bad){ setMsg(bad,"err"); return; }
+      try{ await ensureSite(); const others=await takeOthersChanges(), g=gather(), bad=inputProblem(g,live()); if(bad){ showProblem(bad); return; }
         await netRetry(()=>BPStore.sites.save(site.id,g));
         site=Object.assign({},site,g); BASE=g; BASE_UP=null; paintState(); setMsg("Saved."+(others?OTHERS_KEPT:""),"ok"); if(dirty) dirty.clean();
         if(!PASS_STATE||PASS_STATE.noSite) loadPass();   // R284: the passcode can be added once the invitation exists
@@ -822,10 +849,10 @@
   }
   async function doPublish(publish){
     if(blockedBySiteLoad()) return;
-    if(publish){ const bad=inputProblem(gather()); if(bad){ setMsg(bad,"err"); return; } }
+    if(publish){ const bad=inputProblem(gather(),true); if(bad){ showProblem(bad); return; } }
     if(!publish && !(await BPUI.confirm("Guests with the link will see that this invitation is not available. You can turn the same link back on any time.",{title:"Turn off this link?",okLabel:"Turn off link",danger:true}))) return;
     return runAction($(publish?"#pubBtn":"#unpubBtn"), async()=>{ setMsg("");
-      try{ await ensureSite(); const others=await takeOthersChanges(), g=gather(), bad=publish?inputProblem(g):""; if(bad){ setMsg(bad,"err"); return; }
+      try{ await ensureSite(); const others=await takeOthersChanges(), g=gather(), bad=publish?inputProblem(g,true):""; if(bad){ showProblem(bad); return; }
         await netRetry(()=>BPStore.sites.save(site.id,g)); BASE=g; BASE_UP=null;
         const r=await netRetry(()=>publish?BPStore.sites.publish(site.id):BPStore.sites.unpublish(site.id));
         site=Object.assign({},site,(Array.isArray(r)?r[0]:r)||{},{status:publish?"published":"unpublished"}); paintState();

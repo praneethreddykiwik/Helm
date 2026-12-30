@@ -117,16 +117,16 @@
   .egp-rl{margin-left:auto;color:var(--ink-3);font-size:12px} .egp-empty{padding:14px}
   .egp-btns{display:flex;justify-content:flex-end;gap:8px}
 </style>
-<link rel="stylesheet" href="flow-polish.css?v=14"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
+<link rel="stylesheet" href="flow-polish.css?v=15"><link rel="stylesheet" href="flow-done.css?v=1"><link rel="stylesheet" href="flow-after.css?v=1">
 <link rel="stylesheet" href="share-checklist.css?v=5">
-<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=90"><link rel="stylesheet" href="/ui-pickers.css?v=6"><script src="/ui-pickers.js?v=7" defer></script>
+<link rel="stylesheet" href="event-group-picker.css?v=3"><link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <link rel="stylesheet" href="venues.css?v=8"><link rel="stylesheet" href="flow-lead-pick.css?v=1">
 <link rel="stylesheet" href="pages-polish-ops.css?v=2">
 <link rel="stylesheet" href="wa-proposal.css?v=3">
 <link rel="stylesheet" href="quote-validity.css?v=3"><link rel="stylesheet" href="stage-history.css?v=1"><link rel="stylesheet" href="link-views.css?v=2"><link rel="stylesheet" href="payment-schedule.css?v=8">
 <link rel="stylesheet" href="/trial-sim.css?v=2">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=154" id="shellProto"></script>
+<script src="/shell-proto.js?v=156" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -144,6 +144,10 @@
 
   <div id="boot" aria-busy="true"></div>
   <div id="app" hidden>
+    <div id="liveChanged" class="banner reprice" role="status" hidden>
+      <span>A teammate changed this event's details after you opened it. Reload to see their changes before you type more; anything you typed comes back unless they changed the same box.</span>
+      <span class="spacer"></span><button type="button" class="btn sm primary" id="liveReload">Reload</button><button type="button" class="btn sm" id="liveDismiss">Not now</button>
+    </div>
     <div id="reminder" class="banner s-2b583d7" hidden>
       <span>👋 Welcome back — pick up where you left off. Finish the quotation &amp; send for approval below.</span>
       <span class="spacer"></span><button type="button" class="btn sm" id="dismissReminder">Got it</button>
@@ -505,12 +509,12 @@
 <script src="/console-warning.js?v=1"></script>
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
-<script src="phone-input.js?v=10"></script>
+<script src="phone-input.js?v=11"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=450"></script><script src="/trial-sim.js?v=3"></script>
-<script src="page-tours.js?v=101"></script>
-<script src="tour.js?v=119"></script>
-<script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=11"></script><script src="/advance-percent.js?v=2"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=452"></script><script src="/trial-sim.js?v=3"></script>
+<script src="page-tours.js?v=102"></script>
+<script src="tour.js?v=120"></script>
+<script src="payment-followup.js?v=3"></script><script src="payment-schedule.js?v=12"></script><script src="/advance-percent.js?v=2"></script>
 <script src="/studio-time.js?v=1"></script><script src="/task-clash.js?v=2"></script><script src="/event-date-move.js?v=6"></script>
 <script src="booklet.js?v=42"></script>
 <script src="share-checklist.js?v=17"></script>
@@ -523,9 +527,9 @@
 <script src="invite-extras.js?v=4"></script><script src="invite-site-share.js?v=16"></script><script src="flow-after.js?v=2"></script>
 <script src="flow-validate.js?v=9"></script>
 <script src="flow-resume.js?v=12"></script>
-<script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=6"></script>
-<script src="flow-dish-editor.js?v=3"></script>
-<script src="venues-core.js?v=11"></script>
+<script src="quote-state.js?v=4"></script><script src="quote-validity.js?v=7"></script>
+<script src="flow-dish-editor.js?v=4"></script>
+<script src="venues-core.js?v=12"></script>
 <script src="venue-picker.js?v=9"></script>
 <script src="venue-area.js?v=3"></script><script src="wa-proposal.js?v=8"></script><script src="email-send.js?v=10"></script><script src="trial-test-note.js?v=5"></script><script src="event-group-picker.js?v=8"></script><script src="approval-watch.js?v=2"></script><script src="stage-history.js?v=3"></script><script src="link-views.js?v=8"></script>
 <script>
@@ -619,10 +623,15 @@
   function platesVerdict(raw){ return FV.count(raw, Object.assign({ label:"Plates", min:0 }, limRule("q_guests"))); }
   function hallVerdict(fid){ return FV.hall(boxVal(fid), Object.assign({ label:LIM_LABEL[fid] }, limRule(fid))); }
   // the first guest / chair / plate number (+ hall size when withHall) that is refused, or null
+  const QREFUSE=["c_guests","q_chairs","q_guests","q_other","q_discount","q_discountPct"];   // R327: boxes whose refusal blocks the price + save
   function qtyBad(withHall){
     for(const [fid,fn] of [["c_guests",guestsVerdict],["q_chairs",chairsVerdict],["q_guests",platesVerdict]]){
       if(!$("#"+fid)) continue; const r=fn(boxVal(fid)); if(!r.ok) return { id:fid, msg:r.error }; }
     if(withHall) for(const fid of ["g_len","g_wid"]){ if(!$("#"+fid)) continue; const r=hallVerdict(fid); if(!r.ok) return { id:fid, msg:r.error }; }
+    // R327 (QUOTE-08): Décor / setup over its limit is refused like plates - never priced; (QUOTE-07) a box the number guard
+    // refused (a minus, "1e5") is never priced either
+    if($("#q_other")){ const r=FV.money(boxVal("q_other"),{ label:"Décor / setup" }); if(!r.ok) return { id:"q_other", msg:r.error }; }
+    for(const fid of QREFUSE){ const el=$("#"+fid), m=el&&BPStore.validate.rejected?BPStore.validate.rejected(el):""; if(m) return { id:fid, msg:m }; }
     return null; }
   // D5: while one is refused the live price shows no money at all - only what to fix (the phone bar shows "—")
   function paintPriceFix(bad){
@@ -713,22 +722,46 @@
     return FV.hasContent(s, vals(IDS[s]||[]));
   }
   // honest badge: "Saved" only after this section's own save WITH content; empty -> "Not started"
-  function paintBadge(s,state,msg){
-    if(state==="saved"){ edited.delete(s); if(!contentOf(s)) state="empty"; draftSave(); }
+  function paintBadge(s,state,msg,sent){
+    if(state==="saved"){ edited.delete(s); draftRebase(s,sent); if(!contentOf(s)) state="empty"; draftSave(); }
     badgeSt[s]=state; HelmAutosave.paint($("#sv-"+s),state,msg); if(s==="menu") paintMenuBadge();
     try{ updateProgress(); }catch(_){ }
   }
   // ---- unsaved typing survives leaving the page (same tab): sessionStorage, cleared when saved / discarded ----
   const DRAFT_KEY="helm_flow_draft_"+(new URLSearchParams(location.search).get("quote")||new URLSearchParams(location.search).get("id")||"");
+  // R326 (REALTIME-01): what every box held when the page finished loading (= the server's copy this page read). The draft keeps
+  // ONLY the boxes typed since (a box still holding the loaded value is not the person's change), each with that loaded value,
+  // so the restore after a reload can tell "I changed it" from "a teammate changed it" (three-way: loaded / server now / typed).
+  let draftBase=null;
+  const DRAFT_EXTRA=["g_len","g_wid","q_chairs"];
+  function draftSnap(){ const o={}; Object.keys(IDS).forEach(s=>{ (IDS[s]||[]).forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); }); DRAFT_EXTRA.forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); return o; }
+  // the boxes of ONE section as they are now (step 1 also carries the hall size + chairs)
+  function secSnap(s){ const o={}, put=(k)=>{ const el=$("#"+k); if(el) o[k]=el.value; }; (IDS[s]||[]).forEach(put); if(s==="client") DRAFT_EXTRA.forEach(put); return o; }
+  // R326 review: after THIS page saved a section, what it sent is the server's copy now - the base moves to it, so the person's
+  // own saved value plus later typing is never mistaken for a teammate's change. `sent` = the boxes as the save read them
+  // (typing that landed while the save was on its way stays a change); none given = the boxes as they are now
+  function draftRebase(s, sent){ if(!draftBase) return; const now=secSnap(s);
+    Object.keys(now).forEach(k=>{ draftBase[k]=(sent && Object.prototype.hasOwnProperty.call(sent,k)) ? sent[k] : now[k]; }); }
   function draftSave(){
     if(loading) return;
-    try{ const o={};
-      edited.forEach(s=>{ (IDS[s]||[]).forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); if(s==="client") ["g_len","g_wid","q_chairs"].forEach(k=>{ const el=$("#"+k); if(el) o[k]=el.value; }); });
+    try{ const o={}, bv={};
+      const keep=(k)=>{ const el=$("#"+k); if(!el) return; if(draftBase && (k in draftBase) && draftBase[k]===el.value) return; o[k]=el.value; if(draftBase && (k in draftBase)) bv[k]=draftBase[k]; };
+      edited.forEach(s=>{ (IDS[s]||[]).forEach(keep); if(s==="client") DRAFT_EXTRA.forEach(keep); });
       // R324 (FL-07 / FL-11): whether chairs / plates were set by hand comes back with them - automatic chairs stay automatic
       if("q_chairs" in o) o.__chairsManual=chairsManual?"1":""; if("q_guests" in o) o.__platesManual=qGuestsOverridden?"1":"";
-      if(Object.keys(o).length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ at:Date.now(), u:userId, b:discBase(), v:o })); else sessionStorage.removeItem(DRAFT_KEY);
+      if(Object.keys(o).length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ at:Date.now(), u:userId, b:discBase(), bv:bv, v:o })); else sessionStorage.removeItem(DRAFT_KEY);
     }catch(_){ }
   }
+  // pure (unit-tested): three-way choice for one box. base = what the page that typed it had loaded (undefined = not known,
+  // an older draft), now = the server's copy this page just loaded, typed = the draft. -> "same" (nothing to do),
+  // "restore" (only the person changed it), "clash" (a teammate changed it since: keep theirs, tell the person)
+  function draftPick(base, now, typed){
+    const n=String(now==null?"":now), t=String(typed==null?"":typed);
+    if(n===t) return "same";
+    if(base===undefined) return "restore";
+    return String(base==null?"":base)===n ? "restore" : "clash";
+  }
+  function fieldName(k){ try{ const l=document.querySelector('label[for="'+k+'"]'); const t=l&&l.textContent.replace(/\s+/g," ").replace(/[*:]/g,"").trim(); if(t) return t; }catch(_){ } return k; }
   function draftClear(){ try{ sessionStorage.removeItem(DRAFT_KEY); }catch(_){ } }
   function draftRestore(){
     let d=null; try{ d=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||"null"); }catch(_){ d=null; }
@@ -743,11 +776,17 @@
     // the flag keeps the old rule
     const handChairs=!("__chairsManual" in d.v) || d.v.__chairsManual==="1";
     if("__platesManual" in d.v){ qGuestsOverridden=d.v.__platesManual==="1"; try{ syncPlatesUi(); }catch(_){} }   // R324: both ways, and the "match guests" link follows
+    // R326 (REALTIME-01): a box a teammate changed since the typing page loaded keeps THEIR saved value (named below), never ours
+    const bv=d.bv&&typeof d.bv==="object"?d.bv:null, clash=[];
     Object.keys(d.v).forEach(k=>{ if(k.indexOf("__")===0) return; if(k==="q_chairs" && !handChairs) return;
       const el=$("#"+k), v=String(d.v[k]==null?"":d.v[k]);
       if(!el || el.disabled || el.readOnly || el.value===v) return;
+      const pick=draftPick(bv && Object.prototype.hasOwnProperty.call(bv,k) ? bv[k] : undefined, el.value, v);   // older draft: no base = as before
+      if(pick==="same") return;
+      if(pick==="clash"){ clash.push(fieldName(k)); return; }
       el.value=v; n++; const s=(k==="g_len"||k==="g_wid"||k==="q_chairs")?"client":secOfField(k); if(s) secs.add(s); shown.add(k);
       if(k==="d_bmax") budgetTouched=true; if(k==="q_chairs"){ chairsManual=true; chairsPriced=false; } });
+    if(clash.length) BPUI.alert("A teammate changed "+(clash.length>1?"these boxes":"this box")+" after you opened the page, so their saved value is kept and your typing was not put back: "+clash.join(", ")+". Type it again if it should change.",{title:"Not restored: changed by a teammate"});
     if(!n){ draftClear(); return; }
     secs.forEach(s=>{ edited.add(s); if(s==="client") syncClientMem(); if(s==="venue") syncVenueMem(); check(s); if(AS&&AS.has(s)) AS.schedule(s); });
     renderPrice(); renderName();
@@ -764,6 +803,20 @@
   function markDirty(e){ if(loading || !canEdit) return; if(e&&e.target&&e.target.closest&&e.target.closest("#sec-payplan,#sec-after,#sec-invite")) return; const s=sectionOf(e&&e.target); if(s){ edited.add(s); AS.schedule(s); draftSoon(); return; } dirty=true;
     const t=e&&e.target, card=t&&t.closest?t.closest("section.card"):null; if(!(card && card.querySelector("#sv-quote"))) dirtyOther=true; }
   const draftSoon=debounce(draftSave,400);
+  // R326 (REALTIME-05): a teammate's change to the details showed nowhere until this page's own save was refused. Every 30 s
+  // while the page is visible (and when the person comes back to it) one tiny read asks whether the details lock token moved;
+  // if it did, a soft bar says so (Reload / Not now). Never while this page's own save is on its way.
+  let detailsWatch=null, detailsOff=false;
+  function watchDetails(){
+    if(detailsWatch || detailsOff || !id || !BPStore.refresher || !BPStore.quotes.detailsChanged) return;
+    detailsWatch=BPStore.refresher(async()=>{
+      const bar=$("#liveChanged"); if(!bar || !bar.hidden || leaving || !ev || !ev.updatedAt) return;
+      if(AS && AS.pending && AS.pending()) return;
+      const at=ev.updatedAt, ch=await BPStore.quotes.detailsChanged(id, at);
+      if(ch===null) return false;   // can't tell (offline): ask less often for a while
+      if(ch===true && !leaving && !detailsOff && ev.updatedAt===at && !(AS && AS.pending && AS.pending())) bar.hidden=false;
+    },30000);
+  }
   // ---- per-section load failures ----
   // If a section's data didn't load, its form shows placeholders/fallbacks
   // (default rates, empty layout, blank venue/proposal). Saving that would
@@ -793,7 +846,7 @@
     }
   }
 
-  function saved(which){ paintBadge(which,"saved"); }
+  function saved(which,sent){ paintBadge(which,"saved",undefined,sent); }
   function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms||600); }; }
 
   /* ---------- pricing (shared engine) ---------- */
@@ -1039,6 +1092,7 @@
       if(sec!=="client") paintBadge(sec,"invalid",e0.msg);
       const el=$("#"+e0.id); if(el) el.focus(); toastOnce("Step "+(STEP_NO[sec]||1)+" not saved: "+e0.msg,{type:"err"}); return false;
     }
+    const sentSnap=secSnap("client");   // R326 review: the boxes this save reads (the draft base moves to them once it is saved)
     const emailRaw=$("#c_email").value.trim(), phoneRaw=$("#c_phone").value.trim();
     const guestsN=FV.guests(boxVal("c_guests"), limRule("c_guests")).value;
     let budgetN=(ev.client||{}).budget!=null?(ev.client||{}).budget:null;   // untouched range: keep the stored budget as-is
@@ -1061,6 +1115,7 @@
         client.source=lp.source||null; }
       if(lpOld && !(lp&&lp.id===lpOld.id)){ await BPStore.leads.unlinkQuote(lpOld.id, id, lpOld.status); if(!lp) client.source=null; }   // another lead was picked / cleared
       $("#c_type").value=canonType($("#c_type").value);   // save the canonical list spelling ("wedding" -> "Wedding")
+      sentSnap.c_type=$("#c_type").value;   // R326 review: the spelling this save sends
       const patch={ client, eventType:$("#c_type").value.trim()||null, eventDate:$("#c_date").value||null }, tmNew=timeTyped();
       if(tmNew!==origTime) patch.eventTime=tmNew||null;   // R261: only when it was changed here - the event page edits the same field
       const row=await BPStore.quotes.updateMeta(id, patch, ev.updatedAt);
@@ -1100,7 +1155,7 @@
     [["g_len",hallKept.len],["g_wid",hallKept.wid]].forEach(([f,v])=>{ const el=$("#"+f); if(el){ if(v!=null) el.setAttribute("data-limit-keep", String(v)); else el.removeAttribute("data-limit-keep"); } });
     // B20: step 1 saved, so the hall size / chairs it carries are valid - a step 7 / 8 error it painted is cleared
     ["layout","quote"].forEach(k=>{ if(badgeSt[k]==="invalid") paintBadge(k,"idle"); });
-    saved("client"); renderPrice(); askOldBooklet(client).catch(()=>{});
+    saved("client",sentSnap); renderPrice(); askOldBooklet(client).catch(()=>{});
     if(LEADP) LEADP.saved(lp0);
   }
   // R305: the e-mail / phone was corrected - a booklet link already sent to the old one still opens with the same prices. Never switched off by itself.
@@ -1130,6 +1185,7 @@
     const r=check("discovery", quiet===false), p=firstErr(r,"discovery"); if(p) return { invalid:p.msg };
     // ONLY this section's fields; the budget (step 1) and location (Discovery page) keep their stored values
     // R305: only what was really changed HERE is written; everything else is taken from the server as it is now
+    const sentSnap=secSnap("discovery");   // R326 review: the boxes this save reads (the draft base moves to them once saved)
     const was=discBase(), typed=discTyped(), srv=discFields(await BPStore.discovery.get(id)), now=discBase(srv), row=Object.assign({}, srv);
     const mine=DISC_IDS.filter(k=>typed[k]!==was[k]), clash=mine.find(k=>now[k]!==was[k] && now[k]!==typed[k]);
     if(clash) return { invalid:"someone else changed “"+DISC_NAME[clash]+"” since you opened this page. Copy your text, reload the page, then add it" };
@@ -1139,12 +1195,12 @@
     const base=Object.assign({}, row), cur=discTyped();
     DISC_IDS.forEach(k=>{ if(mine.indexOf(k)>=0) return; if(cur[k]!==was[k]) base[DISC_COL[k]]=was[k]||null; else if(now[k]!==was[k]) $("#"+k).value=row[DISC_COL[k]]||""; });
     discRow=base; persisted.discovery=!!(row.meet_date||row.mode||row.attendees||row.notes);
-    saved("discovery");
+    saved("discovery",sentSnap);
   }
   async function saveVenue(quiet){
     if(failed.plan) throw blockedError("venue & menu");
     const r=check("venue", quiet===false), p=firstErr(r,"venue"); if(p) return { invalid:p.msg };
-    const pl=gatherPlan("venue"); await BPStore.plan.save(id, pl); planRow=Object.assign({}, planRow||{}, pl);
+    const sentSnap=secSnap("venue"), pl=gatherPlan("venue"); await BPStore.plan.save(id, pl); planRow=Object.assign({}, planRow||{}, pl);
     // Venue is entered ONCE here; mirror it back onto the client record so the
     // quote header, lists and lead stay in sync (no separate re-entry elsewhere).
     const vn=$("#v_name").value.trim(), va=$("#v_addr").value.trim();
@@ -1167,26 +1223,29 @@
       persistedClient=client; ev.client=Object.assign({}, ev.client||{}, vkeys); if(row&&row.updated_at) ev.updatedAt=row.updated_at;
     }
     persisted.venue=!!(pl.venue_name||pl.venue_address||pl.venue_contact||pl.access_notes||vs);
-    saved("venue");
+    saved("venue",sentSnap);
   }
   async function saveMenuNotes(quiet){ if(failed.plan) throw blockedError("venue & menu");
     const r=check("menu", quiet===false), p=firstErr(r,"menu"); if(p) return { invalid:p.msg };
-    const pl=gatherPlan("menu"); await BPStore.plan.save(id, pl); planRow=Object.assign({}, planRow||{}, pl); persisted.menu=!!pl.menu; saved("menu"); }
+    const sentSnap=secSnap("menu"), pl=gatherPlan("menu"); await BPStore.plan.save(id, pl); planRow=Object.assign({}, planRow||{}, pl); persisted.menu=!!pl.menu; saved("menu",sentSnap); }
   // the plan row holds venue (4) AND menu notes (5): a section writes its own fields from the form and the
   // other section's fields as last saved, so one section's half-typed / invalid text is never saved by the other
+  // R326 review: while the menu is locked the server refuses any package / menu change - every save then sends the STORED
+  // package / menu (planRow, else the plan row as read), never the applied package's name or the notes box
   function gatherPlan(which){ const P=planRow||{}, ven=which==null||which==="venue", men=which==null||which==="menu";
+    const L=!!(plan&&plan.menu_locked), S=planRow||plan||{};
     return { venue_name:ven?(FV.clean($("#v_name").value)||null):(P.venue_name||null), venue_address:ven?(FV.clean($("#v_addr").value)||null):(P.venue_address||null),
     venue_contact:ven?(FV.clean($("#v_contact").value)||null):(P.venue_contact||null), access_notes:ven?($("#v_access").value.trim()||null):(P.access_notes||null),
-    package:appliedPkg?appliedPkg.name:( $("#p_menu").dataset.pkg||null), menu:men?($("#p_menu").value.trim()||null):(P.menu||null) }; }
+    package:L?(S.package||null):(appliedPkg?appliedPkg.name:( $("#p_menu").dataset.pkg||null)), menu:L?(S.menu||null):(men?($("#p_menu").value.trim()||null):(P.menu||null)) }; }
   async function saveProposal(quiet){
     if(failed.proposal) throw blockedError("proposal");
     const r=check("proposal", quiet===false), p=firstErr(r,"proposal"); if(p) return { invalid:p.msg };
-    const scope=FV.scopeLines($("#pr_scope").value);
+    const sentSnap=secSnap("proposal"), scope=FV.scopeLines($("#pr_scope").value);
     const concept=FV.clean($("#pr_concept").value)||null, theme=FV.clean($("#pr_theme").value)||null;
     await BPStore.proposal.save(id,{ concept, theme, scope });
     persisted.proposal=!!(concept||theme||scope.length);
     vocabAdd("concepts",$("#pr_concept").value); vocabAdd("themes",$("#pr_theme").value); fillVocab();  // remember custom concept/theme
-    saved("proposal");
+    saved("proposal",sentSnap);
   }
   // Keep ev.client fresh in memory as the user types WITHOUT persisting, so an
   // explicit "Save quotation" snapshots the current client/venue. Real writes
@@ -1333,6 +1392,10 @@
     { const g=guestsVerdict(boxVal("c_guests")); if(!g.ok){ shown.add("c_guests"); FV.setMsg(document,"c_guests",g.error);
         if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+g.error; }
         BPUI.toast("Quotation not saved: "+g.error,{type:"err"}); const er=new Error(g.error); er.code="INVALID"; throw er; } }
+    // R327 (QUOTE-07): a refused number box ("-1000" typed) is never saved as the positive number left in it
+    for(const fid of QREFUSE){ const el=$("#"+fid), m=el&&BPStore.validate.rejected?BPStore.validate.rejected(el):""; if(!m) continue;
+      if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+m; }
+      try{ el.scrollIntoView({block:"center"}); }catch(_){ } el.focus(); const er=new Error(m); er.code="INVALID"; throw er; }
     // flow-validation: quantities / amounts / package price checked inline first (nothing saved while invalid)
     { const r=check("quote",true), pe=firstErr(r,"quote");
       if(pe){ if($("#q_msg")){ $("#q_msg").style.color="var(--danger-text,#b42318)"; $("#q_msg").textContent="Not saved — "+pe.msg; }
@@ -1871,14 +1934,18 @@
     // Checked only on this deliberate action (never on draft save / save-on-leave), so
     // it can't lose in-progress typing.
     { const nm=($("#c_name")?$("#c_name").value:"").trim(), ph=($("#c_phone")?$("#c_phone").value:"").trim();
-      if(!nm){ BPUI.toast("Add the client's name (section 1 · Client) before confirming the booking.",{type:"err"}); if($("#c_name")){ $("#c_name").scrollIntoView({block:"center"}); $("#c_name").focus(); } return; }
-      if(!ph){ BPUI.toast("Add the client's phone (section 1 · Client) before confirming the booking.",{type:"err"}); if($("#c_phone")){ $("#c_phone").scrollIntoView({block:"center"}); $("#c_phone").focus(); } return; }
-      const pv=BPStore.validate.phone(ph); if(!pv.ok){ BPUI.toast(pv.error,{type:"err"}); if($("#c_phone")){ $("#c_phone").focus(); } return; } }
+      // R327 (QUOTE-09): the message goes under the field (scrolled to it), not only in a toast far from where the person is
+      const fe=(sel,m)=>{ const el=$(sel); if(el){ shown.add(el.id); FV.setMsg(document,el.id,m); try{ el.scrollIntoView({block:"center"}); }catch(_){ } el.focus(); } BPUI.toast(m,{type:"err"}); };
+      if(!nm){ fe("#c_name","Add the client's name (section 1 · Client) before confirming the booking."); return; }
+      if(!ph){ fe("#c_phone","Add the client's phone (section 1 · Client) before confirming the booking."); return; }
+      const pv=BPStore.validate.phone(ph); if(!pv.ok){ fe("#c_phone",pv.error); return; } }
     let canc=ev.status==="cancelled"; try{ const f=await BPStore.quotes.get(id); if(f&&f.status) canc=f.status==="cancelled"; }catch(_){}   // R305: maybe cancelled elsewhere since this page opened
     if(!canc && window.HelmCapacity && !(await HelmCapacity.gate({ quoteId:id, quote:ev, why:"confirm" }))) return;   // 0197 over-capacity decision
     const method=$("#pay_method").value;
+    // R327 (QUOTE-07 / 09): a refused "-500" is never recorded as 500; the message is under the amount
+    { const rj=BPStore.validate.rejected?BPStore.validate.rejected($("#pay_amount")):""; if(rj){ BPUI.fieldError($("#pay_amount"),rj); return; } }
     const vr=BPStore.validate.money($("#pay_amount").value,{field:"Advance amount"});
-    if(!vr.ok || !(vr.value>0)){ BPUI.toast(vr.ok?"Enter the advance amount.":vr.error,{type:"err"}); $("#pay_amount").focus(); return; }
+    if(!vr.ok || !(vr.value>0)){ BPUI.fieldError($("#pay_amount"),vr.ok?"Enter the advance amount.":vr.error); return; }
     const amount=vr.value;
     const nx=payNext(Math.round(payTotal()*Math.min(100,Math.max(0,+$("#pay_pct").value||0))/100));
     // More than the balance due is allowed by the client check but never silently
@@ -2125,12 +2192,18 @@
     { // a link is only useful if the client can be reached: need a valid email or phone
       const em=$("#c_email").value.trim(), ph=$("#c_phone").value.trim();
       const VV=BPStore.validate, er=em?VV.email(em):null, pr=ph?VV.phone(ph):null;
-      const flag=(sel,msg)=>{ $(sel).setAttribute("aria-invalid","true"); $(sel).focus(); BPUI.toast(msg,{type:"err"}); $("#apprState").textContent=msg; };
-      if(er && !er.ok){ flag("#c_email", "Fix the client email in step 1 before sending: "+er.error); return; }
-      if(pr && !pr.ok){ flag("#c_phone", "Fix the client phone in step 1 before sending: "+pr.error); return; }
-      if(!er && !pr){ flag("#c_phone", "Add the client's email or phone in step 1 before sending for approval."); return; }
+      // R327 (QUOTE-14): every problem is marked; the FIRST field on the page (client name before phone) gets the focus
+      const probs=[];
+      const flag=(sel,msg)=>{ probs.push([sel,msg]); };
+      if(!$("#c_name").value.trim()) flag("#c_name", "Add the client's name in step 1 before sending for approval.");
+      if(er && !er.ok) flag("#c_email", "Fix the client email in step 1 before sending: "+er.error);
+      if(pr && !pr.ok) flag("#c_phone", "Fix the client phone in step 1 before sending: "+pr.error);
+      else if(!er && !pr) flag("#c_phone", "Add the client's email or phone in step 1 before sending for approval.");
       // R305: the client's one-time code is tied to the mobile number on file - without it their Approve button can't work (a free trial uses a test code)
-      if(!pr && !(window.HelmTrialTestNote && HelmTrialTestNote.approvalTestMode===true)){ flag("#c_phone", "Add the client's mobile number in step 1 first. The approval code needs it."); return; }
+      else if(!pr && !(window.HelmTrialTestNote && HelmTrialTestNote.approvalTestMode===true)) flag("#c_phone", "Add the client's mobile number in step 1 first. The approval code needs it.");
+      if(probs.length){ probs.forEach(([sel])=>$(sel).setAttribute("aria-invalid","true"));
+        const first=$(probs[0][0]); try{ first.scrollIntoView({block:"center"}); }catch(_){ } first.focus();
+        const msg=probs.map(p=>p[1]).join(" "); BPUI.toast(msg,{type:"err"}); $("#apprState").textContent=msg; return; }
     }
     if(window.HelmCapacity && !(await HelmCapacity.gate({ quoteId:id, quote:ev, why:"send" }))) return;   // 0197 over-capacity decision
     { let df=null; try{ df=priceDiff(BPStore.pricing.quoteTotal(currentInputs()).total); }catch(_){}   // R255: the client gets the SAVED price
@@ -2412,7 +2485,9 @@
     ["client","discovery","venue","menu","proposal"].forEach(s=>{ if(!contentOf(s)) paintBadge(s,"empty"); });
     if(!badgeSt.menu) badgeSt.menu="idle"; paintMenuBadge();
     updateProgress();
+    draftBase=draftSnap();   // R326 (REALTIME-01): the server's copy as loaded, before any old typing is put back
     if(canEdit) draftRestore();
+    watchDetails();          // R326 (REALTIME-05)
     // back from the floor builder (Save & back, or a fresh load after it): re-price from the latest layout
     const fromBuilder = HelmFlowLayout.consume(sessionStorage, id) || new URLSearchParams(location.search).get("from")==="builder";
     if(fromBuilder){ try{ const u=new URL(location.href); u.searchParams.delete("from"); history.replaceState(history.state,"",u.pathname+u.search+u.hash); }catch{} }
@@ -2751,6 +2826,11 @@
       location.href="builder.html?"+p.toString();
     }).catch(()=>{}));
     $("#dismissReminder").addEventListener("click",()=>$("#reminder").hidden=true);
+    $("#liveReload").addEventListener("click",async()=>{
+      // step 8's numbers and other boxes that are not autosaved do not come back after a reload: say so first
+      if((dirty || planDirty() || invDirty()) && !(await BPUI.confirm("Some changes on this page (for example the quotation numbers) are not saved yet and will be lost if you reload now. Reload anyway?",{title:"Reload the page?",okLabel:"Reload",cancelLabel:"Stay"}))) return;
+      draftSave(); leaving=true; location.reload(); });
+    $("#liveDismiss").addEventListener("click",()=>{ $("#liveChanged").hidden=true; if(detailsWatch){ detailsWatch.stop(); detailsWatch=null; } detailsOff=true; });
     $("#repriceBtn").addEventListener("click",()=>{ BPUI.guard($("#repriceBtn"),applyReprice,{busyLabel:"Re-pricing…"}).catch(()=>{}); });
     $("#repriceDismiss").addEventListener("click",()=>{ const d=repriceDiff(); try{ if(d) sessionStorage.setItem(dismissKey(), d.sig); }catch(_){} $("#repriceBanner").hidden=true; });
 

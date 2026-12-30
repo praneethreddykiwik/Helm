@@ -14,7 +14,7 @@
   var qs = new URLSearchParams(global.location.search);
   var quoteId = qs.get("quote") || qs.get("id") || null;
   var wantReq = /^[0-9a-f-]{36}$/i.test(qs.get("req") || "") ? qs.get("req") : null;   // R261: a notice opens its own request
-  var state = { rows: [], filter: wantReq ? "all" : "open", pay: {}, arr: {}, ev: {}, seeMoney: false, canAssign: false, canReview: false, vendors: null, events: null, loaded: false };
+  var state = { q: "", rows: [], filter: wantReq ? "all" : "open", pay: {}, arr: {}, ev: {}, seeMoney: false, canAssign: false, canReview: false, vendors: null, events: null, loaded: false };
 
   function h(tag, attrs, kids) {
     var el = doc.createElement(tag);
@@ -29,7 +29,29 @@
   }
   function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
   function toast(msg, type) { try { U().toast(msg, { type: type || "info" }); } catch (e) { /* ignore */ } }
-  function friendly(e, action) { try { return U().friendlyError(e, { action: action }); } catch (x) { return (e && e.message) || "Something went wrong."; } }
+  // R327 VEND-01: the server's own reason first ("TDS cannot be more than the invoice"), never only "Something went wrong"
+  function friendly(e, action) { var t = F() && F()._pure && F()._pure.said ? F()._pure.said(e) : ""; if (t) return t; try { return U().friendlyError(e, { action: action }); } catch (x) { return (e && e.message) || "Something went wrong."; } }
+  // R327 VEND-06: a message under the field itself (red box, aria-invalid, scrolled to and focused) plus the line at the bottom
+  function fieldFail(errEl, el, msg) {
+    errEl.textContent = msg; errEl.hidden = false;
+    var root = errEl.parentNode; if (root) Array.prototype.forEach.call(root.querySelectorAll(".vrq-ferr"), function (n) { var f = n._for; if (f) { f.removeAttribute("aria-invalid"); f.classList.remove("fv-error"); } n.parentNode.removeChild(n); });
+    if (!el || !el.isConnected) return false;
+    var m = h("p", { cls: "fv-msg vrq-ferr", id: "vrqE" + (++ferrN), text: msg }); m._for = el;
+    el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", m.id); el.classList.add("fv-error");
+    (el.closest(".fld") || el.parentNode).appendChild(m);
+    var off = function () { if (m.parentNode) m.parentNode.removeChild(m); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); el.classList.remove("fv-error"); try { el.closest(".uip-date-wrap").querySelector(".uip-date-face").classList.remove("uip-invalid"); } catch (e) { /* not a calendar box */ } el.removeEventListener("input", off); el.removeEventListener("change", off); };
+    el.addEventListener("input", off); el.addEventListener("change", off);
+    var w = el.closest && el.closest(".uip-date-wrap"), face = w && w.querySelector(".uip-date-face"), tg = face && el.offsetParent === null ? face : el;   // a calendar box: its visible button
+    if (face) face.classList.add("uip-invalid");
+    try { tg.scrollIntoView({ block: "center" }); tg.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    return false;
+  }
+  var ferrN = 0;
+  // R327 VEND-03: a short reason is refused inside the prompt (it stays open and keeps the text), not after it closed
+  function reason3(v) { v = String(v || "").replace(/\s+/g, " ").trim(); if (v.length < 3) return "Write at least 3 characters."; if (/[<>]/.test(v)) return "Leave out < and >."; return null; }
+  // R327 VEND-01: the invoice's date "DD/MM/YYYY" (or "YYYY-MM-DD") -> "YYYY-MM-DD" | ""
+  function isoDay(t) { var m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(t || ""); if (m) return m[3] + "-" + m[2] + "-" + m[1]; return /^\d{4}-\d\d-\d\d$/.test(t || "") ? t : ""; }
+  function plusDays(d, n) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)).toISOString().slice(0, 10) : ""; }
   function inr(n, cur) { var v = Number(n); if (!isFinite(v)) return ""; try { if (F() && F().money) return F().money(v, cur); if (S() && S().moneyIn) return S().moneyIn(v, cur || S().studioCurrency()); } catch (e) { /* older store */ } return "₹" + v.toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
   function F() { return global.HelmVendorFlow || null; }
   // the invoice is asked from the event day on (the e-mail thanks them for their work)
@@ -109,9 +131,16 @@
     if (f === "closed") return r.status === "rejected" || r.status === "cancelled" || r.status === "reassigned";
     return true;
   }
+  // R327 VEND-11: the search box of Requests & invoices: vendor, product, event code / name, invoice number (any order of words)
+  function found(r, q) {
+    // R327: each word must START a word in the card ("Partner D" used to match every card through the "d" inside other words)
+    var w = String(q || "").toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return true;
+    var t = " " + [r.vendor_name, r.what, r.event_code, r.event_title, r.where_text].concat((r.lines || []).map(function (l) { return l && l.name; })).concat((r.invoices || []).map(function (i) { return i && i.invoice_no; })).join(" ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+    return w.every(function (x) { x = x.replace(/[^\p{L}\p{N}]+/gu, " ").trim(); return !x || t.indexOf(" " + x) >= 0; });
+  }
   function render() {
     var box = doc.getElementById("vrqList"); clear(box);
-    var rows = state.rows.filter(function (r) { return matches(r); });
+    var rows = state.rows.filter(function (r) { return matches(r) && found(r, state.q); });
     box.classList.toggle("is-one", rows.length === 1);
     Array.prototype.forEach.call(doc.querySelectorAll("#vrqFilters [data-f]"), function (b) {   // R261: how many in each filter
       var k = b.getAttribute("data-f"), c = state.rows.filter(function (r) { return matches(r, k); }).length, n = b.querySelector(".vrq-fn"); if (!n) { n = h("span", { cls: "vrq-fn" }); b.appendChild(n); }
@@ -125,7 +154,7 @@
         state.canAssign ? h("button", { type: "button", cls: "btn primary", text: "＋ New request", on: { click: function () { openForm(); } } }) : null]));
       return;
     }
-    if (!rows.length) { box.appendChild(h("div", { cls: "empty", text: "Nothing in this filter." })); return; }
+    if (!rows.length) { box.appendChild(h("div", { cls: "empty", text: state.q ? "No request matches the search." : "Nothing in this filter." })); return; }
     rows.forEach(function (r) { box.appendChild(card(r)); });
   }
 
@@ -286,13 +315,13 @@
         return S().vendorRequests.setStatus(r.id, status, note).then(function () { toast(status === "accepted" ? "Recorded: accepted." : "Recorded: declined.", "ok"); return load(); },
           function (e) { toast(friendly(e, "record the answer"), "err"); });
       };
-      if (yes) return U().prompt("Note (optional)", { title: "Accepted", label: "Note (optional)", maxLength: 500 }).then(function (n) { if (n === null) return; return go("accepted", n); });
-      return U().prompt("Why did they decline?", { title: "Declined", label: "Reason", maxLength: 500, required: true }).then(function (n) {
+      if (yes) return U().prompt("Note (optional)", { title: "Accepted", label: "Note (optional)", maxLength: 500, validate: function (v) { return /[<>]/.test(String(v || "")) ? "Leave out < and >." : null; } }).then(function (n) { if (n === null) return; return go("accepted", n); });
+      return U().prompt("Why did they decline?", { title: "Declined", label: "Reason", maxLength: 500, required: true, validate: reason3 }).then(function (n) {
         if (n === null) return; if (String(n).trim().length < 3) { toast("Say why the vendor declined.", "err"); return; } return go("rejected", n); });
     });
   }
   function cancel(r) {
-    U().prompt("Why is this request cancelled?\n\nHelm does not message the vendor about it. Please call or message them yourself.", { title: "Cancel the request to " + r.vendor_name, label: "Reason", maxLength: 500, required: true, okLabel: "Cancel request", cancelLabel: "Keep it" }).then(function (n) {
+    U().prompt("Why is this request cancelled?\n\nHelm does not message the vendor about it. Please call or message them yourself.", { title: "Cancel the request to " + r.vendor_name, label: "Reason", maxLength: 500, required: true, okLabel: "Cancel request", cancelLabel: "Keep it", validate: reason3 }).then(function (n) {
       if (n === null) return; if (String(n).trim().length < 3) { toast("Say why it is cancelled.", "err"); return; }
       return S().vendorRequests.cancel(r.id, n).then(function () { toast("Request cancelled. " + r.vendor_name + " was not told automatically - call or message them.", "ok"); return load(); },
         function (e) { toast(friendly(e, "cancel the request"), "err"); });
@@ -313,7 +342,7 @@
   }
   function reviewNote(i, action) {
     U().prompt(action === "query" ? "What should the vendor fix or add?" : "Why is this invoice rejected?",
-      { title: (action === "query" ? "Query invoice " : "Reject invoice ") + i.invoice_no, label: "Message to the vendor", maxLength: 500, required: true, multiline: true,
+      { title: (action === "query" ? "Query invoice " : "Reject invoice ") + i.invoice_no, label: "Message to the vendor", maxLength: 500, required: true, multiline: true, validate: reason3,
         okLabel: action === "query" ? "Send query" : "Reject invoice" }).then(function (n) {
       if (n === null) return; if (String(n).trim().length < 3) { toast("Tell the vendor what is wrong.", "err"); return; }
       return S().vendorRequests.review(i.id, action, n, {}).then(function () { toast(action === "query" ? "Query sent - the vendor sees it on their link." : "Invoice rejected.", "ok"); return load(); },
@@ -353,11 +382,12 @@
       var opts = {};
       if (claim.value) opts.gst_claimable = claim.value === "yes";
       if (tdsS.value) opts.tds_section = tdsS.value;
-      if (tdsA.value !== "") { var t = Number(tdsA.value); if (!isFinite(t) || t < 0) { errEl.textContent = "TDS must be 0 or more."; errEl.hidden = false; return; } opts.tds_amount = Math.round(t * 100) / 100; }
-      if (due.value) opts.due_date = due.value;
-      if (over) { if (!allow.checked) { errEl.textContent = "Tick “Approve above the agreed amount” to go ahead."; errEl.hidden = false; return; } opts.allow_over = true; }
+      if (tdsA.value !== "" || (tdsA.validity && tdsA.validity.badInput)) { var t = Number(tdsA.value); if (tdsA.value === "" || !isFinite(t) || t < 0) return fieldFail(errEl, tdsA, "TDS must be 0 or more.");
+        if (t > Number(i.total_amount || 0) + 0.004) return fieldFail(errEl, tdsA, "TDS cannot be more than the invoice (" + inr(i.total_amount, r.currency) + ")."); opts.tds_amount = Math.round(t * 100) / 100; }   // R327 VEND-01
+      if (due.value) { var iv = isoDay(i.invoice_date); if (iv && (due.value < iv || due.value > plusDays(iv, 365))) return fieldFail(errEl, due, "Pay by must be within a year of the invoice date (" + i.invoice_date + ")."); opts.due_date = due.value; }
+      if (over) { if (!allow.checked) return fieldFail(errEl, allow, "Tick “Approve above the agreed amount” to go ahead."); opts.allow_over = true; }
       go.disabled = true;
-      S().vendorRequests.review(i.id, "approve", null, opts).then(function () { close(); toast("Invoice approved - it is now in the event's costs.", "ok"); return load(); },
+      S().vendorRequests.review(i.id, "approve", null, opts).then(function () { close(true); toast("Invoice approved - it is now in the event's costs.", "ok"); return load(); },
         function (e) { go.disabled = false; errEl.textContent = friendly(e, "approve the invoice"); errEl.hidden = false; });
     });
   }
@@ -381,11 +411,13 @@
     var key = "vrq-" + i.id + "-" + Date.now();
     go.addEventListener("click", function () {
       var a = Number(amt.value);
-      if (!(a > 0) || a > Number(i.balance) + 0.004) { errEl.textContent = "Enter an amount above 0 and up to " + inr(i.balance, cur) + "."; errEl.hidden = false; return; }
+      if (!(a > 0) || a > Number(i.balance) + 0.004) return fieldFail(errEl, amt, "Enter an amount above 0 and up to " + inr(i.balance, cur) + ".");
+      var td = ""; try { td = S().todayLocal(); } catch (e) { td = new Date().toISOString().slice(0, 10); }
+      if (!day.value || day.value > td) return fieldFail(errEl, day, "Pick the day it was paid, today or before.");   // R327 VEND-11: no silent "today"
       go.disabled = true;
       // R239 (0404, PAY-02): the key is kept in sessionStorage until the server answers (a reload + retry reuses it)
       var MK = S().moneySafety && S().moneySafety.key, ks = "vrq-pay:" + i.id; if (MK) key = MK.get(ks, [a, day.value || "", method.value].join("|"));
-      S().vendorBills.pay(i.bill_id, a, day.value || null, method.value, ref.value.trim() || null, key).then(function () { if (MK) MK.done(ks); close(); toast("Payment recorded.", "ok"); return load(); },
+      S().vendorBills.pay(i.bill_id, a, day.value || null, method.value, ref.value.trim() || null, key).then(function () { if (MK) MK.done(ks); close(true); toast("Payment recorded.", "ok"); return load(); },
         function (e) { go.disabled = false; errEl.textContent = friendly(e, "record the payment"); errEl.hidden = false; });
     });
   }
@@ -452,19 +484,21 @@
         go.disabled = true;
         S().vendorRequests.save({ quote_id: q, vendor_id: vs.value, what: w, qty: qn, when_at: iso, where_text: where.value.trim() || null,
           details: det.value.trim() || null, agreed_amount: Math.round(a * 100) / 100, send: !!send.checked }).then(function (row) {
-          close(); toast("Request sent to " + row.vendor_name + ".", "ok");
-          load().then(function () { if (row.link && row.link.token) shareFromRow(row); });
+          close(true); toast((send.checked ? "Request sent to " : "Request saved for ") + row.vendor_name + ".", "ok");
+          load().then(function () { if (row.link && row.link.token) shareFromRow(row, !!send.checked); });
         }, function (e) { go.disabled = false; fail(friendly(e, "send the request")); });
       });
       setTimeout(function () { try { (ev || vs).focus(); } catch (e) { /* ignore */ } }, 30);
     }).catch(function (e) { toast(friendly(e, "load vendors"), "err"); });
   }
   // right after sending: the fresh link is shown once so it can go on WhatsApp too
-  function shareFromRow(row) {
+  function shareFromRow(row, mailed) {
     var url = S().vendorRequests.linkUrl(row.link.token);
     if (!url) return;
-    sheet("Request sent", [
-      h("p", { cls: "meta", text: row.contact_email ? "The request e-mail is queued for " + row.contact_email + " (sent when studio e-mail is switched on). You can also share the link yourself:" : row.vendor_name + " has no e-mail on file - share this link with them:" }),
+    // R327 VEND-02: the same words as vendor-flow (nothing e-mailed when the box was unticked)
+    var st = F() && F()._pure && F()._pure.sentText ? F()._pure.sentText(row, mailed) : { title: "Request sent", text: row.contact_email ? "The request e-mail is queued for " + row.contact_email + " (sent when studio e-mail is switched on). You can also share the link yourself:" : row.vendor_name + " has no e-mail on file - share this link with them:" };
+    sheet(st.title, [
+      h("p", { cls: "meta", text: st.text }),
       h("input", { cls: "vrq-link", value: url, readonly: true, "aria-label": "Request link", on: { focus: function (e) { e.target.select(); } } }),
       h("div", { cls: "foot" }, [
         h("a", { cls: "btn", href: "https://wa.me/" + String(row.contact_phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent("Hello " + row.vendor_name + ", please confirm " + row.what + " for our event (" + (row.when_text || "") + "): " + url), target: "_blank", rel: "noopener noreferrer", text: "Open in WhatsApp" }),
@@ -485,12 +519,13 @@
           h("div", { cls: "fld full" }, [h("label", { for: "vrqRN", text: "Note (optional)" }), note])]),
         errEl, h("div", { cls: "foot" }, [go])]);
       go.addEventListener("click", function () {
-        if (!vs.value) { errEl.textContent = "Choose the new vendor."; errEl.hidden = false; return; }
+        if (!vs.value) return fieldFail(errEl, vs, "Choose the new vendor.");
         var a = r.agreed_amount != null && amt.value !== "" ? Number(amt.value) : null;
-        if (a !== null && !(a >= 0)) { errEl.textContent = "Enter the agreed amount (0 or more)."; errEl.hidden = false; return; }
+        if (a !== null && !(a >= 0)) return fieldFail(errEl, amt, "Enter the agreed amount (0 or more).");
+        if (/[<>]/.test(note.value)) return fieldFail(errEl, note, "Leave out < and > in the note.");   // R327 VEND-01
         go.disabled = true;
         S().vendorRequests.reassign(r.id, vs.value, a, note.value.trim() || null).then(function (row) {
-          close(); toast("Reassigned to " + row.vendor_name + ".", "ok");
+          close(true); toast("Reassigned to " + row.vendor_name + ".", "ok");
           load().then(function () { if (row.link && row.link.token) shareFromRow(row); });
         }, function (e) { go.disabled = false; errEl.textContent = friendly(e, "reassign"); errEl.hidden = false; });
       });
@@ -505,9 +540,16 @@
     var sh = h("div", { cls: "sheet" }, [h("h3", {}, [h("span", { text: title }), closeBtn])].concat(body));
     ov.appendChild(sh); doc.body.appendChild(ov);
     var close = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); doc.removeEventListener("keydown", onKey); try { if (prev && prev.focus) prev.focus(); } catch (e) { /* ignore */ } };
-    var onKey = function (e) { if (e.key === "Escape") close(); };
-    closeBtn.addEventListener("click", close);
-    ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
+    // R327 VEND-04: Esc, × and a click outside ask "Discard changes?" once something was typed (close() after a save does not ask)
+    var typed = false, asking = false, mark = function (e) { var t = e.target; if (t && t.type !== "checkbox" && !t.readOnly) typed = true; };
+    sh.addEventListener("input", mark); sh.addEventListener("change", mark);
+    var ask = function () {
+      if (asking || !ov.parentNode) return; if (!typed || !U() || !U().confirmDiscard) return close();
+      asking = true; Promise.resolve(U().confirmDiscard(function () { return typed; })).then(function (ok) { asking = false; if (ok) close(); }, function () { asking = false; });
+    };
+    var onKey = function (e) { if (e.key !== "Escape" || asking || doc.querySelector('.bpui-overlay[data-bpui="dialog"]') || doc.querySelector(".uip-pop")) return; ask(); };
+    closeBtn.addEventListener("click", ask);
+    ov.addEventListener("click", function (e) { if (e.target === ov) ask(); });
     doc.addEventListener("keydown", onKey);
     setTimeout(function () { var f = sh.querySelector("input:not([type=checkbox]),select,textarea,button.btn"); try { (f || closeBtn).focus(); } catch (e) { /* ignore */ } }, 30);
     return close;
@@ -523,6 +565,7 @@
         Array.prototype.forEach.call(doc.querySelectorAll("#vrqFilters [data-f]"), function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
         render(); }); });
     var nb = doc.getElementById("vrqNew"); if (nb) nb.addEventListener("click", function () { openForm(); });
+    var sq = doc.getElementById("vrqSearch"), sqT = null; if (sq) sq.addEventListener("input", function () { clearTimeout(sqT); sqT = setTimeout(function () { state.q = sq.value.trim(); render(); }, 200); });
     var st = S(); if (!st || !st.vendorRequests) { tabs.hidden = true; return; }
     st.init().then(function () { return Promise.all([st.auth.canEditArea("vendors").catch(function () { return false; }), st.auth.canEditArea("finance").catch(function () { return false; }), st.auth.canView("finance").catch(function () { return false; })]); })
       .then(function (r) { state.canAssign = !!r[0]; state.canReview = !!r[1]; state.seeMoney = !!r[2]; if (nb) nb.hidden = !state.canAssign;

@@ -236,7 +236,8 @@ const INTERVALS = {
   'approval-watch.js': 1, 'auth-visual.js': 1, 'auth-ui.js': 1, 'builder-inspector-ui.js': 1, 'crew-self.js': 1, 'delivery-tracker.js': 1,
   'home.js': 2, 'google-gis.js': 1, 'hq-referrals.js': 1, 'inbox.js': 1, 'hq.js': 1, 'live-board.js': 1, 'marketing-features.js': 1,
   'mobile-nav.js': 1, 'monitor.js': 1, 'ops-board.js': 1, 'quote-validity.js': 1, 'shell-b-privacy.js': 3, 'shell-b-dash.js': 2,
-  'store-api.js': 3, 'shell-b.js': 3, 'trial-lock.js': 1, 'when-picker.js': 1, 'task-status.js': 1,
+  'store-api.js': 4,   // R326: + BPStore.refresher (skips hidden tabs; callers read only when signed in)
+  'shell-b.js': 3, 'trial-lock.js': 1, 'when-picker.js': 1, 'task-status.js': 1,
   'chat.html': 1, 'login.html': 2, 'work.html': 2,
   // R284 (R99): the 3D stale-frame check, 2 Hz, no network, skips hidden tabs, runs only while the 3D view is on (floor-3d.js = generated copy)
   'builder-3d.js': 1, 'floor-3d.js': 1,

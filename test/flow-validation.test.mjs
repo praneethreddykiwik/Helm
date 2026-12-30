@@ -144,8 +144,9 @@ t('flow.html: budget saves with step 1, never marks Discovery; only edited secti
   assert.match(flow, /d_bmin:"client", d_bmax:"client"/);
   const sa = flow.slice(flow.indexOf('async function saveAll(){'), flow.indexOf('const confirmLeaveAnyway'));
   assert.match(sa, /if\(!edited\.has\(s\)\) return;/);
-  assert.match(flow, /function paintBadge\(s,state,msg\)\{\s*if\(state==="saved"\)\{ edited\.delete\(s\); if\(!contentOf\(s\)\) state="empty";/);
-  assert.match(flow, /function saved\(which\)\{ paintBadge\(which,"saved"\); \}/);
+  // R326 review: a save also moves the draft base to what it sent (draftRebase)
+  assert.match(flow, /function paintBadge\(s,state,msg,sent\)\{\s*if\(state==="saved"\)\{ edited\.delete\(s\); draftRebase\(s,sent\); if\(!contentOf\(s\)\) state="empty";/);
+  assert.match(flow, /function saved\(which,sent\)\{ paintBadge\(which,"saved",undefined,sent\); \}/);
   assert.match(flow, /badge:\(s,state,msg\)=>paintBadge\(s,state,typeof msg==="string"\?msg:""\)/);
   // each section writes only its own fields (plan row shared by venue + menu notes; discovery row holds the budget)
   assert.match(flow, /function gatherPlan\(which\)\{ const P=planRow\|\|\{\}, ven=which==null\|\|which==="venue", men=which==null\|\|which==="menu";/);
@@ -223,7 +224,7 @@ t('resume v3: one browser entry PER QUOTE (fallback), unfinished quotes only, de
   assert.doesNotMatch(flow, /await resumeP/);
 });
 t('unsaved typing survives leaving (same tab), never over a newer server copy', () => {
-  assert.match(flow, /sessionStorage\.setItem\(DRAFT_KEY, JSON\.stringify\(\{ at:Date\.now\(\), u:userId, b:discBase\(\), v:o \}\)\)/);
+  assert.match(flow, /sessionStorage\.setItem\(DRAFT_KEY, JSON\.stringify\(\{ at:Date\.now\(\), u:userId, b:discBase\(\), bv:bv, v:o \}\)\)/);   // R326: + the loaded value of each typed box (three-way restore)
   assert.match(flow, /if\(isFinite\(srv\) && \+d\.at && srv>\+d\.at\+1000\)\{ draftClear\(\); return; \}/);
   assert.match(flow, /dirty=false; draftClear\(\); \$\("#leaveModal"\)\.hidden=true;/);
 });
@@ -231,10 +232,11 @@ t('new quotes elsewhere: lead Convert + quote modal refuse a past event date (st
   const L = read('public/leads.html'), Q = read('public/quotes.html');
   assert.match(L, /Event date can't be in the past — this lead's date \("\+dd\+"\) has passed/);
   assert.match(L, /timeZone:\(\(\(window\.BPStore&&BPStore\.studioTax&&BPStore\.studioTax\(\)\)\|\|\{\}\)\.country==="AE"\?"Asia\/Dubai":"Asia\/Kolkata"\)/);
-  assert.match(Q, /if\(\(dv && dv<today && dv!==sv\) \|\| \(!dv && de\.getAttribute\("data-date-rejected"\)==="past"\)\)\{ errEl\.textContent="Event date can't be in the past\.";/);
+  // R327 (QUOTE-01): the message goes under the date field (cmFieldErr), not the box at the bottom of the pop-up
+  assert.match(Q, /if\(\(dv && dv<today && dv!==sv\) \|\| \(!dv && de\.getAttribute\("data-date-rejected"\)==="past"\)\)\{ cmFieldErr\("#c_date", "Event date can't be in the past\."\);/);
 });
 t('pins', () => {
   assert.match(flow, /flow-validate\.js\?v=9/); assert.match(flow, /flow-resume\.js\?v=([7-9]|\d{2,})/);
-  assert.match(flow, /flow-autosave\.js\?v=5/); assert.match(flow, /flow-polish\.css\?v=14/);
+  assert.match(flow, /flow-autosave\.js\?v=5/); assert.match(flow, /flow-polish\.css\?v=15/);
 });
 console.log(`flow-validation: ${n} passed`);

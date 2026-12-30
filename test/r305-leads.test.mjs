@@ -104,7 +104,7 @@ test('Leads board: Undo works with the card off screen and keeps the step when t
 test('lead form: only changed boxes are sent, a clash is asked about, a short phone is refused', () => {
   const save = cut(LEADS, '  async function saveLead(){', '  $("#newBtn").addEventListener');
   assert.match(save, /if\(nowV\[k\]===formWas\[k\]\) delete patch\[k\]/); assert.match(save, /Object\.keys\(patch\)\.length\) await BPStore\.leads\.update\(id, patch\)/);
-  assert.match(save, /This lead was changed/); assert.match(save, /HelmPhone\.validate\(phone\); if\(!hv\.ok\)\{ fail\(hv\.error\); return; \}/);
+  assert.match(save, /This lead was changed/); assert.match(save, /HelmPhone\.validate\(phone\); if\(!hv\.ok\)\{ fail\(hv\.error,\$\("#f_phone"\)\); return; \}/);
   assert.match(save, /d\.length>=10\?d\.slice\(-10\):d/);
   assert.match(save, /if\(!cur && toStage\) patch\.status=toStage/, 'a stage change on a card that left the board is saved or refused, never lost in silence');
   assert.match(save, /saved=\(editingId&&leadWas\|\|\{\}\)\.event_date/);

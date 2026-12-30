@@ -220,10 +220,19 @@
     hh.addEventListener("input", function () {
       if (takeWhole(hh)) return;
       var v = hh.value.replace(/\D/g, "").slice(0, 2);
+      // R327: "13".."23" typed as a 24-hour hour means that hour PM (so "1832" gives 6:32 PM)
+      if (v.length === 2 && +v > 12 && +v <= 23) { v = String(+v - 12); setAp(true); hh.value = v; commit(); mm.focus(); try { mm.select(); } catch (e) {} return; }
+      // R327: "24".."29" is hour 2 and the second digit starts the minutes ("245" -> 2:45)
+      if (v.length === 2 && +v > 23 && v.charAt(0) === "2") {
+        hh.value = "2"; commit(); mm.focus(); mm.value = v.charAt(1); lastKeyIn = mm; mm.dispatchEvent(new Event("input", { bubbles: true })); return;
+      }
       if (v.length === 2 && +v > 12) v = v.charAt(0) === "0" ? v.charAt(1) : v.charAt(0);
       hh.value = v;
-      if (v.length === 2 || (v.length === 1 && +v > 1)) { mm.focus(); try { mm.select(); } catch (e) {} }
+      // R327: save the typed hour BEFORE moving to the minutes box. Moving focus blurs the hour box, and its blur repaints
+      // the boxes from input.value - which still held the OLD time, so the typed hour was lost (4 -> 30 -> p gave 9:30 PM).
       commit();
+      // R327: a first digit of 0, 1 or 2 waits for a second digit (so 20-23 can be typed as 24-hour times)
+      if (v.length === 2 || (v.length === 1 && +v > 2)) { mm.focus(); try { mm.select(); } catch (e) {} }
     });
     mm.addEventListener("input", function () {
       if (takeWhole(mm)) return;
@@ -236,10 +245,14 @@
     mm.addEventListener("blur", function () { if (/^\d$/.test(mm.value)) { mm.value = pad(+mm.value); commit(); } else show(); });
     function stepH(n) { var h = hourOk() ? +hh.value : 9; h = ((h - 1 + n) % 12 + 12) % 12 + 1; hh.value = String(h); if (!minOk()) mm.value = "00"; commit(); }
     function stepM(n) { var m = minOk() ? +mm.value : 0; m = ((m + n) % 60 + 60) % 60; mm.value = pad(m); if (!hourOk()) hh.value = String(+((opts.defaultTime || "09:00").slice(0, 2)) % 12 || 12); commit(); }
+    var lastKeyIn = null;   // the box the previous keystroke went to (null after a blur)
     function keys(e, isH) {
       var k = e.key, sg = isH ? hh : mm;
-      // a digit typed into a full box (no selection) starts it over - like a phone clock, never "blocked by maxLength"
-      if (/^\d$/.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey && sg.selectionStart === sg.selectionEnd && String(sg.value).length >= 2) {
+      var fresh = lastKeyIn !== sg; lastKeyIn = sg;
+      // a digit typed into a full box (no selection) starts it over - like a phone clock, never "blocked by maxLength".
+      // R327: the first digit of a new typing run also starts over, even when the box shows one digit ("9" then "1" is 1, not 19)
+      if (/^\d$/.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey && sg.selectionStart === sg.selectionEnd &&
+          (String(sg.value).length >= 2 || (fresh && String(sg.value).length >= 1))) {
         e.preventDefault(); sg.value = k; sg.dispatchEvent(new Event("input", { bubbles: true })); return;
       }
       if (k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); var n = k === "ArrowUp" ? 1 : -1; if (isH) stepH(n); else stepM(e.shiftKey ? n * 15 : n); return; }
@@ -258,6 +271,7 @@
     // tap / click selects the whole box, so the next digits replace it (a click would otherwise drop the selection)
     [hh, mm].forEach(function (sgm) {
       sgm.addEventListener("focus", function () { try { sgm.select(); } catch (e) {} });
+      sgm.addEventListener("blur", function () { if (lastKeyIn === sgm) lastKeyIn = null; });
       sgm.addEventListener("mouseup", function (e) { if (sgm.selectionStart === sgm.selectionEnd) { e.preventDefault(); try { sgm.select(); } catch (er) {} } });
     });
     bAM.addEventListener("click", function () { setAp(false); commit(); });

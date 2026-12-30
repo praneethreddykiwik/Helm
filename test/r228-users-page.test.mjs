@@ -40,7 +40,8 @@ await t('page header: one primary "Invite people" button (moved into the Setting
   assert.match(C, /<button type="button" class="btn primary um-invite-btn" id="um_invite_btn" data-cs-head-for="users" aria-expanded="false" aria-controls="um_invite">/);
   assert.match(C, /<section class="um-invite" id="um_invite" aria-labelledby="inv_h" data-cs-reveal hidden>/);
   assert.match(C, /<button type="button" class="um-invite-x" id="um_invite_x" aria-label="Close the invite panel">/);
-  assert.match(C, /\$\("#um_invite_btn"\)\.addEventListener\("click",\(\)=>\{ umInvitePanel\(\$\("#um_invite"\)\.hidden, true\); \}\);/);
+  // R327 (TEAM-04): closing asks first when an e-mail is typed (umInviteClose); opening is unchanged
+  assert.match(C, /\$\("#um_invite_btn"\)\.addEventListener\("click",async\(\)=>\{ if\(\$\("#um_invite"\)\.hidden\) umInvitePanel\(true, true\); else await umInviteClose\(\); \}\);/);
   assert.match(C, /p\.hidden=!open; if\(b\) b\.setAttribute\("aria-expanded", String\(!!open\)\);/);
   assert.match(C, /\$\("#um_invite"\)\.addEventListener\("cs:reveal",\(\)=>umInvitePanel\(true\)\);/, 'a settings search hit inside opens it');
   assert.match(C, /box\.hidden=false; umInvitePanel\(true\);/, 'a refusal message is never hidden in a closed panel');

@@ -16,7 +16,7 @@
    the free-trial flag gets the full store-api.js exactly as before ("full mode"): its calls then go through
    supabase-js with that member's session, so nothing changes for studio members either.
    ========================================================================= */
-var STORE_API_V = "450";   // the store-api.js ?v= of the staff pages (filled in by the generator)
+var STORE_API_V = "452";   // the store-api.js ?v= of the staff pages (filled in by the generator)
 var __HELM_CLIENT_FULL__ = (function () {
   try {
     // a sign-in / auth-link return (?code=, #access_token=...) is store-api.js's job
@@ -686,6 +686,7 @@ if (!__HELM_CLIENT_FULL__) {
     ".bpui-dialog textarea{min-height:96px;resize:vertical}",
     ".bpui-dialog [aria-invalid=true]{border-color:var(--bpui-danger);box-shadow:0 0 0 1px var(--bpui-danger)}",
     ".bpui-dialog .bpui-field-err{color:var(--bpui-danger);font-size:13px;font-weight:600;margin:6px 0 0}",
+    ".bpui-dialog .bpui-count{font-size:12px;color:var(--bpui-ink-2);margin:4px 0 0;text-align:right}",
     "html[data-theme=dark] .bpui-dialog .bpui-field-err{color:#ff9ea3}",
     ".bpui-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}",
     ".bpui-btn{min-height:40px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--bpui-line);background:var(--bpui-bg);color:var(--bpui-ink);",
@@ -752,7 +753,7 @@ if (!__HELM_CLIENT_FULL__) {
     /* paged lists: loading row / Load more / end of list (BPUI.pager) */
     ".bpui-pager{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px 4px;color:var(--bpui-ink-2);font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center}",
     ".bpui-pager[hidden]{display:none}",
-    ".bpui-pager .bpui-pager-end{font-size:12px;opacity:.8}",
+    ".bpui-pager .bpui-pager-end{font-size:12px;color:#5f6f69}",
     ".bpui-pager .bpui-pager-err{color:var(--bpui-ink)}",
     "[aria-busy=true].bpui-busy{cursor:progress}",
     "@media (prefers-reduced-motion:no-preference){",
@@ -896,7 +897,7 @@ if (!__HELM_CLIENT_FULL__) {
     if (e && e.hint === "money_frozen" && e.message && !TECHNICAL.test(e.message)) return pre + endDot(clip(String(e.message), 240));
     // R257: the event-day lock is gone (0442); a database without it still refuses plan changes on the event day
     if (e && /plan_locked:/.test(String(e.message || ""))) return pre + "The database still refuses changes on the event day (needs database update 0442). An admin or event manager can press Unlock on Tasks & Crew.";
-    if (e && (e.hint === "event_closed" || /^r442_/.test(String(e.hint || ""))) && e.message) return pre + endDot(clip(String(e.message), 240));
+    if (e && (e.hint === "event_closed" || e.hint === "refund_over_paid" || e.hint === "not_confirmed" || /^r442_/.test(String(e.hint || ""))) && e.message) return pre + endDot(clip(String(e.message), 240));   // R327 (QUOTE-10): the server's own plain words
     // 0159: a directly created studio is read-only until its plan is paid (or it switches to the trial)
     if (e && e.hint === "payment_pending") return pre + "Choose a plan and complete payment to start using Helm — or start a free trial instead.";
     // r35 (0285): payment details / sensitive settings need a fresh two-step code (or two-step set up / a flag cleared)
@@ -943,6 +944,8 @@ if (!__HELM_CLIENT_FULL__) {
     if (c === "23505") return pre + "That already exists — use a different value.";
     if (c === "23503") return pre + "It’s linked to other records, so it can’t be changed or removed.";
     if (c === "23502") return pre + "A required field is missing.";
+    // R327 MONEY-06: a named money guard (hint set, e.g. refund_over_paid) raises a sentence written for people
+    if (c === "23514" && e && e.hint && m && /^[A-Z][^]*[.!?]$/.test(m) && !TECHNICAL.test(m)) return pre + clip(m, 300);
     if (c === "23514" || c === "22P02" || c === "22003" || c === "22007" || c === "22008") return pre + "Some values are invalid — check them and try again.";
     if (c === "40001" || c === "40P01" || st === 409) return pre + "Someone else changed this at the same time — reload and try again.";
     if (c === "57014" || st === 504 || st === 408) return pre + "The server took too long — try again.";
@@ -1122,7 +1125,7 @@ if (!__HELM_CLIENT_FULL__) {
     if (!text || text.length < 3) return null;
     if (text.length > 300) text = text.slice(0, 297).replace(/\s+\S*$/, "") + "…";
     var shared = /\s(msg|alert)\s/.test(cls) && /\s(err|ok|warn|info)\s/.test(cls) || /\serrbar\s/.test(cls);
-    if (/\s(ferr|fmsg|fhint|cm-ferr|lerr|cc-row-errs)\s/.test(cls)) return null;   // field-level messages stay next to the field
+    if (/\s(ferr|fmsg|fhint|cm-ferr|lerr|cc-row-errs|bpui-ferr)\s/.test(cls)) return null;   // field-level messages stay next to the field
     if (!shared) { if (!info.alertRole || info.onScreen) return null; }            // other alerts: only when scrolled away
     var type = /\s(err|errbar|error)\s/.test(cls) || (!shared && info.alertRole) ? "err" : /\s(ok|success)\s/.test(cls) ? "ok" : /\swarn\s/.test(cls) ? "warn" : "info";
     return { text: text, type: type, timeout: type === "err" ? 0 : type === "ok" ? 5000 : 7000 };
@@ -1272,6 +1275,7 @@ if (!__HELM_CLIENT_FULL__) {
     if (!stack.length) return;
     var top = topEntry(); if (!top) return;
     if (e.key === "Escape" || e.key === "Esc") {
+      if (doc.querySelector(".uip-pop, .hp-pop:not([hidden])")) return;   // R327: Esc in an open list, date picker or phone country list closes only that list, not the pop-up under it
       if (top.el.getAttribute("data-dismissible") === "false") { if (top.own) { e.preventDefault(); e.stopPropagation(); } return; }
       if (top.onEscape) { e.preventDefault(); e.stopPropagation(); top.onEscape(); return; }
       var c = top.el.querySelector("[data-close]");
@@ -1363,7 +1367,14 @@ if (!__HELM_CLIENT_FULL__) {
           if (o.maxLength) input.setAttribute("maxlength", o.maxLength);
           input.value = o.value == null ? "" : String(o.value);
           errEl = h("p", { id: id + "-e", class: "bpui-field-err", hidden: true });
-          form.appendChild(input); form.appendChild(errEl);
+          form.appendChild(input);
+          // R327 (TEAM-07): a limited box shows how much room is left, so what is typed is what is saved
+          if (o.maxLength && !o.options) {
+            var cnt = h("p", { class: "bpui-count", "aria-live": "polite" });
+            var paintCnt = function () { cnt.textContent = String(input.value.length) + " / " + o.maxLength; };
+            input.addEventListener("input", paintCnt); paintCnt(); form.appendChild(cnt);
+          }
+          form.appendChild(errEl);
         }
         var actions = h("div", { class: "bpui-actions" });
         var cancelBtn = null;
@@ -1474,9 +1485,15 @@ if (!__HELM_CLIENT_FULL__) {
     var label = null;
     if (el) { if (busy) busy.add(el); el.setAttribute("aria-busy", "true"); el.classList.add("bpui-busy"); }
     targets.forEach(function (t) { t.disabled = true; });
-    if (o.busyLabel && el && el.tagName === "BUTTON") { label = el.textContent; el.textContent = o.busyLabel; }
+    // R327 (QUOTE-04): the busy button keeps its width, so a shorter "Saving…" never slides the next button under the
+    // pointer (a double click on Save then landed on "Download quote PDF")
+    var minW = null;
+    if (o.busyLabel && el && el.tagName === "BUTTON") {
+      if (el.style) { minW = el.style.minWidth || ""; var w = el.offsetWidth; if (w > 0) el.style.minWidth = w + "px"; }
+      label = el.textContent; el.textContent = o.busyLabel;
+    }
     var restore = function () {
-      if (el) { if (busy) busy.delete(el); el.removeAttribute("aria-busy"); el.classList.remove("bpui-busy"); if (label != null) el.textContent = label; }
+      if (el) { if (busy) busy.delete(el); el.removeAttribute("aria-busy"); el.classList.remove("bpui-busy"); if (label != null) el.textContent = label; if (minW != null && el.style) el.style.minWidth = minW; }
       targets.forEach(function (t) { t.disabled = false; });
     };
     var back = focusBack(el), p;
@@ -1619,7 +1636,8 @@ if (!__HELM_CLIENT_FULL__) {
   function trackDirty(root) {
     var dirty = false;
     var t = {
-      mark: function () { dirty = true; },
+      // R327: typing in a picker's own search (the phone country list, .hp-pop) is not a change to the form
+      mark: function (e) { var g = e && e.target; if (g && g.closest && g.closest(".hp-pop,[data-dirty-ignore]")) return; dirty = true; },
       clean: function () { dirty = false; },
       isDirty: function () { return dirty; },
       dispose: function () {
@@ -1930,6 +1948,8 @@ if (!__HELM_CLIENT_FULL__) {
   }
   // L13: a form-level error ("Contact name is required.") goes away as soon as a field in the dialog is changed;
   // the cap message (data-cap) stays - it is not about a field. Bound once per dialog.
+  // R327 (QUOTE-09 / MONEY-10 / LEADS): ONE shared fieldError, see below (before global.BPUI).
+
   function clearErrOnEdit(box, errEl) {
     if (!box || !errEl || box.__bpuiErrClear) return;
     box.__bpuiErrClear = true;
@@ -1939,7 +1959,6 @@ if (!__HELM_CLIENT_FULL__) {
     };
     box.addEventListener("input", clear, true); box.addEventListener("change", clear, true);
   }
-
   // r22 (live QA): a native date box shows the date in the BROWSER's order (mm/dd/yyyy on an en-US browser), not the
   // studio's. dateHint(input) adds a small line under it that spells the picked day in the studio's format
   // ("Thu, 29 Oct 2026"; a US studio "Thu, Oct 29, 2026"), so the date can never be read the wrong way round.
@@ -1974,8 +1993,68 @@ if (!__HELM_CLIENT_FULL__) {
     return hint;
   }
 
+  // R327 (QUOTE-09 / MONEY-10 / LEADS-02): the ONE shared field message. fieldError(el, msg, o) shows msg right UNDER the
+  // field (theme.css .fv-msg), linked to it (aria-describedby), the field marked red + aria-invalid, scrolled into view and
+  // focused; typing or picking again clears it. fieldError(el, "") clears. el may be a CSS selector.
+  //  - a field bound with HelmValidate (form-validate.js) uses its own message line (el._fv.setError)
+  //  - a phone box (phone-input.js) / calendar date box (ui-pickers.js): the message goes after the whole row; a date box
+  //    whose real input is hidden marks and focuses its calendar button
+  //  - a field inside a closed <details> fold opens the fold first
+  //  - o.after: put the message after this node instead; o.focus === false: mark only, do not move focus
+  //  - class bpui-ferr: a field-level message, never copied into a floating toast (bannerToastSpec)
+  // Text only. Returns the message node (null when cleared / a HelmValidate field).
+  function fieldError(el, msg, o) {
+    o = o || {};
+    if (typeof el === "string") el = document.querySelector(el);
+    if (!el || el.isConnected === false) return null;
+    var p = null;
+    try {
+      var d = el.ownerDocument || document, box = (el.helmPhone && el.helmPhone.wrap) || el;
+      var dw = (el.closest && el.closest(".uip-date-wrap")) || null, face = dw && dw.querySelector ? dw.querySelector(".uip-date-face") : null;
+      if (el._fv && el._fv.setError) { el._fv.setError(msg || ""); }
+      else {
+        var m = el.__fe;
+        if (!msg) {
+          if (m && m.parentNode) m.parentNode.removeChild(m);
+          el.__fe = null; if (box.classList) box.classList.remove("fv-error"); el.removeAttribute("aria-invalid");
+          if (m && m.id) { var keep = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (x) { return x && x !== m.id; });
+            if (keep.length) el.setAttribute("aria-describedby", keep.join(" ")); else el.removeAttribute("aria-describedby"); }
+          if (face && face.classList) face.classList.remove("uip-invalid");
+          return null;
+        }
+        if (!m || m.isConnected === false || !m.parentNode) {
+          var after = o.after || (box === el && dw) || box;
+          if (!after.parentNode) return null;
+          m = d.createElement("p"); m.className = "fv-msg bpui-ferr"; m.id = (el.id || "fe" + (++seq)) + "_fe"; m.setAttribute("role", "alert");
+          after.parentNode.insertBefore(m, after.nextSibling); el.__fe = m;
+          var db = el.getAttribute("aria-describedby") || "";
+          if ((" " + db + " ").indexOf(" " + m.id + " ") < 0) el.setAttribute("aria-describedby", (db ? db + " " : "") + m.id);
+          if (!el.__feClr) {
+            el.__feClr = true;
+            // the number guard's own correction event (e.helmGuard) is not the person editing: the message stays
+            var off = function (e) { if (e && e.helmGuard) return; if (el.__fe) fieldError(el, ""); };
+            el.addEventListener("input", off); el.addEventListener("change", off);
+          }
+        }
+        m.textContent = String(msg); if (box.classList) box.classList.add("fv-error"); el.setAttribute("aria-invalid", "true");
+        p = m;
+      }
+      if (face && face.classList) { if (msg) face.classList.add("uip-invalid"); else face.classList.remove("uip-invalid"); }
+      if (msg) {
+        for (var dd = el.parentElement; dd; dd = dd.parentElement) if (dd.tagName === "DETAILS" && !dd.open) dd.open = true;   // a closed fold hides the box
+        if (o.focus !== false) {
+          var to = face && el.offsetParent === null ? face : el;
+          try { to.scrollIntoView({ block: "center" }); } catch (e) {}
+          try { to.focus({ preventScroll: true }); } catch (e) { try { to.focus(); } catch (e2) {} }
+        }
+      }
+    } catch (e) {}
+    return p;
+  }
+
   global.BPUI = {
     version: 1,
+    fieldError: fieldError,   // R327: the one shared field message (above)
     dateHint: dateHint, dateHintText: dateHintText,
     trialCap: trialCap, capText: capText, capGate: capGate,
     capDialog: capDialog, capDialogReset: capDialogReset, capLimit: capLimit, isCapError: isCapError, capToast: capToast, clearErrOnEdit: clearErrOnEdit,
@@ -2017,8 +2096,10 @@ if (!__HELM_CLIENT_FULL__) {
     var n = Number(s);
     if (!isFinite(n)) return { ok: false, error: "must be a finite number" };
     if (!opt.allowNeg && n < 0) return { ok: false, error: "cannot be negative" };
-    if (opt.min != null && n < opt.min) return { ok: false, error: "must be at least " + opt.min };
-    if (opt.max != null && n > opt.max) return { ok: false, error: "must be at most " + opt.max };
+    // R327: limits are written with separators (10,00,000 - not 1000000)
+    var fmtLim = function (x) { try { return Number(x).toLocaleString("en-IN"); } catch (_) { return String(x); } };
+    if (opt.min != null && n < opt.min) return { ok: false, error: "must be at least " + fmtLim(opt.min) };
+    if (opt.max != null && n > opt.max) return { ok: false, error: "must be at most " + fmtLim(opt.max) };
     if (opt.gtZero && n <= 0) return { ok: false, error: "must be greater than 0" };
     return { ok: true, value: n };
   }
@@ -2038,8 +2119,19 @@ if (!__HELM_CLIENT_FULL__) {
     required: function (raw, label) { var s = String(raw == null ? "" : raw).trim(); return s ? { ok: true, value: s } : { ok: false, error: (label || "This field") + " is required" }; },
     url: function (raw) { var s = String(raw == null ? "" : raw).trim(); if (!s) return { ok: false, error: "URL is required" }; if (!/^https?:\/\/[^\s]+$/i.test(s)) return { ok: false, error: "Enter a valid http(s) URL" }; return { ok: true, value: s }; },
     // validate a list; returns {ok, errors:[...], value:{}}. spec = [[getter,'kind',opts]]
-    all: function (checks) { var out = { ok: true, errors: [] }; checks.forEach(function (c) { var r = c; if (!r.ok) { out.ok = false; out.errors.push(r.error); } }); return out; }
+    all: function (checks) { var out = { ok: true, errors: [] }; checks.forEach(function (c) { var r = c; if (!r.ok) { out.ok = false; out.errors.push(r.error); } }); return out; },
+    // R327 (QUOTE-07): a number box the guard refused (a minus typed, or letters such as "1e5") - the message to show, else "".
+    // The box keeps this mark until it is emptied, so "-500" can never be saved as 500.
+    rejected: function (el) {
+      if (typeof el === "string") el = document.querySelector(el);
+      var r = el && el.getAttribute && el.getAttribute("data-rejected"), st = el && el.__helmNum;
+      // R327 (MONEY-08): a value the page put in since the refusal (a save reset the box) does not count
+      if (st && st.refused && st.seen !== el.value) return "";
+      return r === "negative" ? NEG_REFUSED : r === "notnumber" ? NAN_REFUSED : "";
+    }
   };
+  var NEG_REFUSED = "Negative numbers aren\u2019t allowed here \u2014 clear the box and enter a positive amount.";
+  var NAN_REFUSED = "Numbers only \u2014 clear the box and type the number again.";
   BPStore.validate = V;
 
   // ---- country-based tax (0079) ------------------------------------------------
@@ -2721,11 +2813,29 @@ if (!__HELM_CLIENT_FULL__) {
       if (!h || !h.isConnected) {
         __helmAdoptNegCss();
         h = document.createElement("span"); h.className = "neg-hint"; h.setAttribute("role", "status"); h.setAttribute("aria-live", "polite");
-        el.insertAdjacentElement("afterend", h); el.__negHint = h;
+        negPlace(el, h); el.__negHint = h;
       }
       h.textContent = text || NEG_HINT;
       h.hidden = false; clearTimeout(h.__t); h.__t = setTimeout(function () { h.hidden = true; }, ms || 3500);
     } catch (_) {}
+  }
+  // R327: the note goes UNDER the box, never beside it. In a grid it takes a whole row of its own; in a side-by-side
+  // (flex) row that does not wrap it goes below that row - inside the row it squeezed the box to a sliver and covered it.
+  function negPlace(el, h) {
+    var anchor = el;
+    try {
+      for (var i = 0; i < 3; i++) {
+        var par = anchor.parentElement; if (!par || /^(FORM|DIALOG|BODY|TD|TH|LI)$/.test(par.tagName)) break;
+        var cs = getComputedStyle(par), d = cs.display || "";
+        if (/grid/.test(d)) { h.style.gridColumn = "1 / -1"; break; }
+        if (/flex/.test(d) && !/column/.test(cs.flexDirection || "")) {
+          if (/wrap/.test(cs.flexWrap || "") && !/nowrap/.test(cs.flexWrap || "")) { h.style.flexBasis = "100%"; break; }
+          anchor = par; continue;
+        }
+        break;
+      }
+    } catch (_) { anchor = el; }
+    anchor.insertAdjacentElement("afterend", h);
   }
   var __negCss = false;
   function __helmAdoptNegCss() { if (__negCss) return; __negCss = true;
@@ -2741,6 +2851,17 @@ if (!__HELM_CLIENT_FULL__) {
     } finally { if (st) st.busy = false; }
   }
   var BAD_INPUT_HINT = "Numbers only \u2014 no commas, spaces or letters (e.g. 100000)";
+  // R327 (QUOTE-07): refuse a number (a minus, or "1e5"): the box is marked and says so until it is emptied
+  function refuse(el, why) {
+    el.setAttribute("data-rejected", why); el.setAttribute("aria-invalid", "true");
+    if (el.__helmNum) { el.__helmNum.refused = why; el.__helmNum.selAll = false; el.__helmNum.seen = el.value; }
+    negHint(el, why === "negative" ? NEG_REFUSED : NAN_REFUSED, 600000);
+  }
+  function unrefuse(el) {
+    var st = el.__helmNum; if (!st || !st.refused) return;
+    st.refused = null; el.removeAttribute("data-rejected"); el.removeAttribute("aria-invalid");
+    if (el.__negHint) el.__negHint.hidden = true;
+  }
   function harden(el) {
     if (el.getAttribute("data-hardened") === "1") return;
     el.setAttribute("data-hardened", "1");
@@ -2752,13 +2873,20 @@ if (!__HELM_CLIENT_FULL__) {
     // R324 (C1-16): typed = a number was typed / pasted / stepped in THIS visit to the box; atFocus = the box when it was
     // entered. Only a number the person typed is ever corrected - a number a page put there (a saved 1,20,000, a count kept
     // over a lowered limit) is never changed by clicking in and out of the box.
-    var st = { typed: false, atFocus: null, busy: false };
+    var st = { typed: false, atFocus: null, busy: false, seen: el.value };
     el.__helmNum = st;
-    el.addEventListener("focus", function () { st.typed = false; st.atFocus = el.value; });
+    el.addEventListener("focus", function () { st.typed = false; st.atFocus = el.value;
+      // R327: the page put a new value in the box (a save reset it) - a "-" typed before no longer applies
+      if (st.refused && el.value !== st.seen) unrefuse(el); });
     el.addEventListener("keydown", function (e) {
+      // R327: select-all AFTER a refusal, then a new number = the person started again (select-all BEFORE the minus is not)
+      if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A") && st.refused) st.selAll = true;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "e" || e.key === "E" || e.key === "+") { e.preventDefault(); return; }
-      if (e.key === "-" && !allowNeg) { e.preventDefault(); negHint(el); return; }
+      // R326 (MAIL_INPUTS-04): the blocked key is named, not dropped without a word ("1e6" used to become 16 silently)
+      if (e.key === "e" || e.key === "E" || e.key === "+") { e.preventDefault(); if (String(el.value).trim() !== "" && (e.key === "e" || e.key === "E")) { refuse(el, "notnumber"); return; } negHint(el, "Numbers only \u2014 \u201c" + e.key + "\u201d can\u2019t be typed here", 3500); return; }
+      // R327 (QUOTE-07): a minus is refused, not dropped - "-500" used to become 500 without a word. The box is marked
+      // (data-rejected=negative, aria-invalid) until it is emptied, and every save that reads BPStore.validate.rejected refuses it.
+      if (e.key === "-" && !allowNeg) { e.preventDefault(); refuse(el, "negative"); return; }
       if (e.key === "." && integer) { e.preventDefault(); return; }
     });
     var fix = function (ev) {
@@ -2778,7 +2906,8 @@ if (!__HELM_CLIENT_FULL__) {
       if (!allowNeg && n < 0) { n = 0; negHint(el); }
       var mn = el.getAttribute("min"), mx = el.getAttribute("max");
       if (mn !== null && mn !== "" && n < Number(mn)) n = Number(mn);
-      if (mx !== null && mx !== "" && n > Number(mx)) n = Number(mx);
+      // R327 (QUOTE-07): a number cut to the box's limit is never changed without a word (150 in Discount % became 100)
+      if (mx !== null && mx !== "" && n > Number(mx)) { n = Number(mx); negHint(el, "At most " + mx + " here \u2014 changed to " + mx, 5000); }
       // Default sanity cap (QA H-06): no realistic money/qty/count field exceeds a
       // trillion, and values past Number.MAX_SAFE_INTEGER silently lose precision.
       // Fields that genuinely need more set their own higher max=.
@@ -2800,7 +2929,12 @@ if (!__HELM_CLIENT_FULL__) {
       if (!allowNeg && /^\s*-/.test(v)) { el.value = ""; el.setAttribute("data-rejected", "negative"); negHint(el, "Negative numbers aren\u2019t allowed here \u2014 value cleared, enter a positive amount", 5000);
         st.busy = true; try { el.dispatchEvent(new Event("change", { bubbles: true })); } finally { st.busy = false; } return true; }
       if (!allowNeg && v.indexOf("-") !== -1) negHint(el);
-      if (v.trim() !== "") el.removeAttribute("data-rejected");
+      // R327: a refused box stays refused while it has anything in it; emptying it lifts the mark (the old message goes too)
+      if (st.refused) { if (v.trim() === "" && !(el.validity && el.validity.badInput)) unrefuse(el); }
+      else if (v.trim() !== "") el.removeAttribute("data-rejected");
+      // R327 (QUOTE-07): a pasted "1e5" is refused - dropping the "e" made it 15
+      st.seen = v;   // R327 (MONEY-08): what the box held last - a value a page puts in later is not the refused one
+      if (/\d\s*[eE]\s*[+\-]?\d/.test(v)) { el.value = ""; refuse(el, "notnumber"); return true; }
       var cleaned = v.replace(allowNeg ? /[^\d.\-]/g : /[^\d.]/g, "");
       // whole-number field: a pasted "2.5" keeps the whole part (2) - stripping only the dot made it 25
       if (integer) { var ip = cleaned.indexOf("."); if (ip !== -1) cleaned = cleaned.slice(0, ip); }
@@ -2808,10 +2942,26 @@ if (!__HELM_CLIENT_FULL__) {
       // keep only the first decimal point
       var dot = cleaned.indexOf(".");
       if (dot !== -1) cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
-      if (cleaned !== v) { el.value = cleaned; return true; }
+      if (cleaned !== v) {
+        // R326 (MAIL_INPUTS-04): say what was removed (a pasted "1e6" or "12.5x"), never change the box silently
+        var gone = v.replace(/[\d.\-]/g, "").replace(/\s/g, "");
+        if (gone) negHint(el, "Numbers only \u2014 removed \u201c" + gone.slice(0, 12) + "\u201d", 4000);
+        el.value = cleaned; st.seen = cleaned; return true;
+      }
+      // R327 (QUOTE-12): a valid number typed after a refusal takes the old note away (it stayed beside later messages)
+      if (!st.refused && v.trim() !== "" && el.__negHint && !el.__negHint.hidden) { el.__negHint.hidden = true; clearTimeout(el.__negHint.__t); }
       return false;
     };
-    st.input = function (e) { if (st.busy) return; if (e && e.isTrusted) st.typed = true; strip(); };
+    st.input = function (e) { if (st.busy) return; if (e && e.isTrusted) st.typed = true;
+      // R327: the whole box typed over (select all after the refusal + a new number) starts again - the refusal goes
+      if (st.refused && st.selAll && e && e.data != null && /^insert/.test(e.inputType || "") && String(el.value) === String(e.data)) unrefuse(el);
+      // R327: the whole box replaced in one step with a valid number (paste over it, autofill, a page or test filling it)
+      // starts again too. A key typed into the box (insertText of one character) is not - a stray minus keeps it refused.
+      // (one typed key is insertText of ONE character; a fill / IME insert of the whole value is longer)
+      if (st.refused && e && (!e.inputType || /^insert(FromPaste|ReplacementText|FromDrop|FromYank)$/.test(e.inputType) ||
+          (e.inputType === "insertText" && String(e.data || "").length >= 2 && String(e.data) === String(el.value))) &&
+          /^\s*\d+(\.\d+)?\s*$/.test(String(el.value)) && String(el.value) !== String(st.seen)) unrefuse(el);
+      strip(); };
     st.change = function (e) { if (st.busy) return; fix(e); };
     el.addEventListener("paste", function () { st.typed = true; setTimeout(function () { if (strip()) guardTell(el, true); }, 0); });
     el.addEventListener("blur", fix);
@@ -2867,7 +3017,7 @@ if (!__HELM_CLIENT_FULL__) {
   // Every phone field becomes the HelmPhone component (phone-input.js: flag + searchable
   // country list + as-you-type format; .value stays E.164). Pages that don't include the
   // script get it loaded on demand; if it can't load, the legacy hardener below is used.
-  var PHONE_LIB_V = "10", phoneLib = null;
+  var PHONE_LIB_V = "11", phoneLib = null;
   function loadPhoneLib() {
     if (window.HelmPhone && window.HelmPhone.attach) return Promise.resolve(true);
     if (phoneLib) return phoneLib;
@@ -2901,6 +3051,9 @@ if (!__HELM_CLIENT_FULL__) {
     var clean = function () {
       var v = String(el.value); var lead = v.charAt(0) === "+" ? "+" : ""; var digits = v.replace(/[^\d]/g, "");
       var next = lead + digits;
+      // R326 (MAIL_INPUTS-04): letters removed - say so; nothing valid left -> data-phone-junk (Save refuses it)
+      if (/[^\d+\s\-().]/.test(v)) { negHint(el, digits ? "Phone numbers use digits only - letters were removed" : "That isn\u2019t a phone number - use digits only", 4000); if (!digits) el.setAttribute("data-phone-junk", "1"); }
+      if (digits || !v) el.removeAttribute("data-phone-junk");
       if (next.length > maxLen) next = next.slice(0, maxLen);
       if (next !== el.value) { var atEnd = el.selectionStart === el.value.length; el.value = next; if (atEnd) { try { el.setSelectionRange(next.length, next.length); } catch (e) {} } }
     };

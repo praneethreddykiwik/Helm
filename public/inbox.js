@@ -382,7 +382,7 @@
       var rw = t.closest && t.closest(".ibx-row");
       if (rw && !(t.closest && t.closest("input,button,a"))) { var rows = flat(); focusRow(rows.indexOf(rw), false); }
     });
-    doc.addEventListener("click", function (e) { if (menu && !(e.target.closest && (e.target.closest(".ibx-menu") || e.target === menu.__btn))) closeMenu(); });
+    doc.addEventListener("click", function (e) { if (menu && !(e.target.closest && (e.target.closest(".ibx-menu") || (menu.__btn && menu.__btn.contains(e.target))))) closeMenu(); });
     doc.addEventListener("keydown", function (e) {
       if (menu && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); var b = closeMenu(); try { b && b.focus(); } catch (x) {} return; }
       if (menu && (e.key === "ArrowDown" || e.key === "ArrowUp")) {

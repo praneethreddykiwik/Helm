@@ -53,6 +53,8 @@
     var sym = ctx.symbol == null ? "₹" : ctx.symbol;
     var s = raw == null ? "" : String(raw).trim();
     var money = spec.kind === "money", eg = money ? "250" : spec.kind === "hours" ? "3" : "18";
+    // R327 (MONEY-08): a "-" the box refused stays refused after digits are typed ("-50" is not saved as 50)
+    if (flags.rejected === "negative") return { ok: false, error: money ? "Negative amounts aren’t allowed. Clear the box and enter " + fmt(0, sym) + " or more." : "Negative numbers aren’t allowed. Clear the box and enter 0 or more." };
     if (s === "") {
       if (flags.rejected === "negative") return { ok: false, error: money ? "Negative amounts aren’t allowed. Enter " + fmt(0, sym) + " or more." : "Negative numbers aren’t allowed. Enter 0 or more." };
       if (flags.badInput) return { ok: false, error: "Enter a number, like " + eg + "." };

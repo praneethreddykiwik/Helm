@@ -75,7 +75,7 @@ t('c) iOS-style time: hour + minute spinbuttons, AM | PM toggle, quick minutes; 
 });
 
 t('c) typing behaves like a phone clock: a digit in a full box starts it over; a whole time fills both boxes', () => {
-  assert.match(WP, /sg\.selectionStart === sg\.selectionEnd && String\(sg\.value\)\.length >= 2\) \{\n        e\.preventDefault\(\); sg\.value = k;/);
+  assert.match(WP, /sg\.selectionStart === sg\.selectionEnd &&\n\s*\(String\(sg\.value\)\.length >= 2 \|\| \(fresh && String\(sg\.value\)\.length >= 1\)\)\) \{\n        e\.preventDefault\(\); sg\.value = k;/);
   assert.match(WP, /function takeWhole\(seg\)/);
   assert.match(WP, /sgm\.addEventListener\("mouseup"/);
   // the wheel only changes a box that has the focus (page scrolling is never hijacked)
