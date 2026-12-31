@@ -1003,12 +1003,12 @@
 
     /* fire everything in parallel */
     var P = {
-      page: vQuotes ? safe(function () { return S().quotes.page({ sort: "updated", limit: 500 }); }, null) : Promise.resolve(null),
+      page: vQuotes ? safe(function () { return (S().quotes.pageBig ? S().quotes.pageBig({ sort: "updated" }) : S().quotes.page({ sort: "updated", limit: 500 })); }, null) : Promise.resolve(null),
       counts: vQuotes ? safe(function () { return S().quotes.counts(); }, null) : Promise.resolve(null),
-      leads: vLeads ? safe(function () { return S().leads.listLite ? S().leads.listLite() : S().leads.list(); }, null) : Promise.resolve(null),
+      leads: vLeads ? safe(function () { return S().leads.listStats ? S().leads.listStats() : S().leads.listLite ? S().leads.listLite() : S().leads.list(); }, null) : Promise.resolve(null),
       pend: signedOut ? Promise.resolve(null) : safe(function () { return S().pending(); }, null),
       tasks: signedOut ? Promise.resolve(null) : safe(function () { return S().myTasks(); }, null),
-      audit: vAudit ? safe(function () { return S().audit.list({ limit: 12 }); }, null) : Promise.resolve(null),
+      audit: vAudit ? safe(function () { return (S().audit.feed ? S().audit.feed(12) : S().audit.list({ limit: 12 })); }, null) : Promise.resolve(null),
       // 0108: exact server numbers (ledger-based collected, overdue, pipeline). null = not installed -> fallback below
       money: (vQuotes || vFin) && !signedOut && S().dashboard && S().dashboard.money ? safe(function () { return S().dashboard.money(12); }, null) : Promise.resolve(null),
       // r23 (0261): quotes the client viewed but has not approved (null = server older than 0261)
@@ -1756,7 +1756,7 @@
       function refresh(force) {
         if (busy || (document.hidden && force !== true) || !document.body.contains(cAct)) return;
         busy = true;
-        Promise.resolve().then(function () { return S().audit.list({ limit: 12 }); }).then(function (rows) {
+        Promise.resolve().then(function () { return (S().audit.feed ? S().audit.feed(12) : S().audit.list({ limit: 12 })); }).then(function (rows) {
           busy = false; var sg = sigOf(rows); if (sg !== lastSig) { lastSig = sg; paintAct(rows); } else retick();
         }, function () { busy = false; retick(); });
       }

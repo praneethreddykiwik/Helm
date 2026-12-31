@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="events-calendar.css?v=5">
 <link rel="stylesheet" href="capacity-shortage.css?v=5"><link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=157" id="shellProto"></script>
+<script src="/shell-proto.js?v=158" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -136,7 +136,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=453"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=454"></script>
 <script src="page-tours.js?v=102"></script>
 <script src="tour.js?v=120"></script>
 <script src="crew-schedule.js?v=9"></script>
@@ -276,7 +276,7 @@
   // open leads (not lost / won / quoted, no quote yet) that carry a usable event date
   async function loadLeadDates(){
     if(!canLeads) return [];
-    try{ const rows=await BPStore.leads.list();
+    try{ const rows=await (BPStore.leads.listDatedOpen?BPStore.leads.listDatedOpen():BPStore.leads.list());   // R330: only dated open leads, light columns
       return (rows||[]).filter(l=>l && !l.quote_id && validDate(l.event_date) && !["lost","won","quoted"].includes(String(l.status||"").toLowerCase())); }
     catch(e){ return []; }   // advisory only - the calendar still works without lead dates
   }

@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=157"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=158"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -223,6 +223,16 @@ window.HelmUrl = HelmUrl;
   let accessCache = null;       // { role, map:{area:{view,edit}} | null } — the live access matrix for this user
   let photoProbe = null;        // in-flight / cached render-photo deploy probe (0095)
   let schemaInfo = null;        // R242 (0412): helm_schema_version() answer, asked once per page
+  // R330: ... and once per tab for SCHEMA_TAB_MS (a known answer only; see BPStore.schema)
+  const SCHEMA_TAB_KEY = "bp_schema_v1", SCHEMA_TAB_MS = 10 * 60 * 1000;
+  function schemaTabOwner() { try { return String(CFG.url || "") + "|" + String((currentUser && currentUser.id) || ""); } catch (e) { return ""; } }
+  function schemaTabGet() {
+    try { const v = JSON.parse(sessionStorage.getItem(SCHEMA_TAB_KEY) || "null");
+      if (!v || v.o !== schemaTabOwner() || !(Date.now() - Number(v.t) < SCHEMA_TAB_MS) || Date.now() < Number(v.t) || !v.i || v.i.known !== true || !Array.isArray(v.i.applied)) return null;
+      return { version: Number(v.i.version) || 0, applied: v.i.applied.map(Number), known: true };
+    } catch (e) { return null; }
+  }
+  function schemaTabSet(i) { try { if (currentUser && currentUser.id) sessionStorage.setItem(SCHEMA_TAB_KEY, JSON.stringify({ o: schemaTabOwner(), t: Date.now(), i })); } catch (e) {} return i; }
   let rolePromise = null;       // in-flight getRole() (dedupes the parallel canView fan-out)
   let accessPromise = null;     // in-flight loadAccess()
   let trialOrgInflight = null;  // in-flight my_trial_org() (trial strip + read-only check share one call)
@@ -251,7 +261,7 @@ window.HelmUrl = HelmUrl;
   }
   function sessGet(key, uid) { const e = sessEntry(key, uid); return e && e.fresh ? e.val : null; }
   function sessSet(key, uid, val) { try { sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), uid: uid || null, val: val })); } catch (e) {} }
-  function sessClear() { try { sessionStorage.removeItem("bp_sess_role"); sessionStorage.removeItem("bp_sess_access"); sessionStorage.removeItem("bp_sess_org"); sessionStorage.removeItem(PROFILE_SESS_KEY); sessionStorage.removeItem(CHECKOUT_SESS_KEY); sessionStorage.removeItem(PW_OK_KEY); sessionStorage.removeItem("bp_studio_slug"); Object.keys(sessionStorage).forEach((k) => { if (k.indexOf("helm_chatdraft:") === 0) sessionStorage.removeItem(k); }); } catch (e) {} swrClear(); memoClear(); }   // R305: unsent chat text goes with the sign-in
+  function sessClear() { try { sessionStorage.removeItem("bp_sess_role"); sessionStorage.removeItem("bp_sess_access"); sessionStorage.removeItem("bp_sess_org"); sessionStorage.removeItem(PROFILE_SESS_KEY); sessionStorage.removeItem(CHECKOUT_SESS_KEY); sessionStorage.removeItem(PW_OK_KEY); sessionStorage.removeItem("bp_studio_slug"); sessionStorage.removeItem(SCHEMA_TAB_KEY); Object.keys(sessionStorage).forEach((k) => { if (k.indexOf("helm_chatdraft:") === 0) sessionStorage.removeItem(k); }); } catch (e) {} swrClear(); memoClear(); }   // R305: unsent chat text goes with the sign-in
   /* ---- per-tab stale-while-revalidate cache (perf pass 2, Oct 2026) ----
      Studio-wide, rarely-changing reads (pricing config, item rate cards, organization row, demo / trial status) are
      answered from sessionStorage for this tab and refreshed in the background. An entry is used ONLY when the user id
@@ -1547,8 +1557,8 @@ window.HelmUrl = HelmUrl;
   const READ_RPCS_STABLE = new Set([
     "admin_get_link_autoexpire", "admin_get_link_expiry_shelf", "admin_get_notification_prefs", "advance_get", "approval_check_shown",
     "automation_overview", "automation_settings_get", "booklet_current", "booklet_image_info", "booklet_send_log", "booklet_staff_image",
-    "business_pnl", "business_tax_by_month", "cantwork_requests", "cantwork_settings_get", "chat_file_retention_get",
-    "chat_file_retention_preview", "checkout_availability", "client_tds_list", "client_timeline", "close_event_blockers",
+    "business_pnl", "business_pnl_fast", "business_tax_by_month", "cantwork_requests", "cantwork_settings_get", "chat_conversation_page",
+    "chat_file_retention_get", "chat_file_retention_preview", "chat_unread_counts", "checkout_availability", "client_tds_list", "client_timeline", "close_event_blockers",
     "comms_settings_get", "crew_attendance", "crew_availability_range", "crew_day_status", "crew_event_brief", "crew_login_off",
     "crew_schedule", "crew_time_clashes", "delivery_history", "delivery_list", "delivery_settings_get", "design_get", "design_queue",
     "eve_reminder_settings_get", "eve_reminder_status", "event_activity", "event_checks_get", "event_closure_review",
@@ -1593,6 +1603,9 @@ window.HelmUrl = HelmUrl;
   const NARROW_WRITES = {
     presence_touch: { reads: /\/rest\/v1\/rpc\/presence_list(\?|$)/, memo: [] },
     link_views_attention: { reads: /\/rest\/v1\/(rpc\/(bell_feed|my_pending|inbox_feed|link_views_[a-z_]+)(\?|$)|notifications\?|client_view_followups\?)/, memo: ["bell.feed:", "ops.pending"] },
+    // R330 (speed): "Recently opened" - upserts this person's own user_recent_records row (0077) and nothing else, so only the
+    // recently-opened list is read again; the event page used to read ~25 of its lists twice after it
+    recent_touch: { reads: /\/rest\/v1\/rpc\/recent_list(\?|$)/, memo: [] },
   };
   function narrowWrite(u) { const m = /\/rest\/v1\/rpc\/([a-z_]+)(\?|$)/.exec(u); return m && Object.prototype.hasOwnProperty.call(NARROW_WRITES, m[1]) ? NARROW_WRITES[m[1]] : null; }
   function narrowDrop(w) {
@@ -1666,6 +1679,17 @@ window.HelmUrl = HelmUrl;
       tp.then((r) => { if (!r.ok) return dropAll(); r.clone().json().then((j) => { if (!(j && Number(j.moved) === 0)) dropAll(); }, dropAll); }, dropAll);
       return tp;
     }
+    /* R330 (speed): the empty-drafts tidy-up on the Quotes page usually moves nothing ({ discarded: 0 }) - the same rule as
+       the link-expiry tick above: the shared reads are dropped only when it moved drafts (or its answer can't be read). */
+    if (method === "POST" && /\/rest\/v1\/rpc\/discard_empty_drafts(\?|$)/.test(u)) {
+      const dropAll = () => { readCache.clear(); memoClear(); swrClear(); };
+      // the shared reads are dropped BEFORE the caller sees the answer (the Quotes page reloads its list right away when drafts moved)
+      return timedFetch(input, init).then(async (r) => {
+        if (!r.ok) { dropAll(); return r; }
+        try { const j = await r.clone().json(); if (!(j && Number(j.discarded) === 0)) dropAll(); } catch (e) { dropAll(); }
+        return r;
+      }, (e) => { dropAll(); throw e; });
+    }
     const narrow = !isRead && method === "POST" ? narrowWrite(u) : null;
     if (narrow) {   // R219
       narrowDrop(narrow);
@@ -1697,7 +1721,7 @@ window.HelmUrl = HelmUrl;
   // (live_events_today = home "Live today" card; the share-booklet reads) - a sleeping laptop's tab sent them with the anon key
   // R206 (prod API log 18 Nov 2026): + event_costs (Budget summary on the event page) and the quote page's stage history /
   // valid-until reads - the same lapsed-sign-in tab sent them with the anon key (403 in the log)
-  const SIGNED_IN_ONLY = /\/rest\/v1\/(leads|quotes|audit_log|event_costs|chat_[a-z_]+|rpc\/(?:live_events_today|booklet_current|booklet_image_info|booklet_staff_image|booklet_layout_auto_on|quote_stage_history|quote_validity_get))(\?|$)/;
+  const SIGNED_IN_ONLY = /\/rest\/v1\/(leads|quotes|audit_log|event_costs|chat_[a-z_]+|rpc\/(?:live_events_today|chat_conversation_page|chat_unread_counts|business_pnl_fast|booklet_current|booklet_image_info|booklet_staff_image|booklet_layout_auto_on|quote_stage_history|quote_validity_get))(\?|$)/;
   /* R233 (log-noise guard): the lists above only named the reads that had already shown up in the log, so every new
      signed-in function was one more "permission denied" waiting to happen (R91, R193, R206, R231 each added names after the
      fact - the last one was signin_notice_ping, 19 Nov 2026). ANON_RPCS is the other way round: the ONLY database functions
@@ -2115,7 +2139,7 @@ window.HelmUrl = HelmUrl;
   const STUDIO_SEARCH_VERSION = "30";
   // nav trail (breadcrumbs + Recent records). Pages may call HelmTrail.setCurrent before
   // nav-trail.js loads: this stub queues the calls; nav-trail.js replays them after boot.
-  const NAV_TRAIL_VERSION = "8";
+  const NAV_TRAIL_VERSION = "9";
   if (typeof global.HelmTrail === "undefined") {
     global.HelmTrail = { setCurrent(o) { if (o) (global.__helmTrailQ = global.__helmTrailQ || []).push(o); }, recent() { return []; }, _stub: true };
   }
@@ -3862,6 +3886,13 @@ window.HelmUrl = HelmUrl;
     "pricing_client_name:pricing->client->>name,pricing_client_phone:pricing->client->>phone," +
     "tax_country:pricing->>taxCountry,tax_region:pricing->>taxRegion,tax_name:pricing->>taxName,tax_currency:pricing->>currency," +
     "pricing_guests:pricing->guests,client_guests:client->>guests";   // B11: each quote's OWN currency; cal-events-1018: guest count (a number, no contact) for the calendar
+  // R330 (speed): what the Calendar draws and checks for clashes - no money, phone, tax or version columns. Same rows.
+  // (status label: status / approval / stage; event name: type, title, code, venue / address / city, guests, date;
+  // updated_at = the optimistic lock of "Set event date")
+  const QUOTE_CAL_COLS = "id,code,title,event_type,status,lifecycle_stage,approval_status,event_date,event_time,updated_at," +
+    "client_venue:client->>venue,client_address:client->>address,client_city:client->>city,pricing_guests:pricing->guests,client_guests:client->>guests";
+  // R330: Insights' period filter only needs each event's day (event date, else the day it was made)
+  const QUOTE_DAY_COLS = "id,event_date,created_at";
   // A list VIEW (page) needs even less: the client's name + phone, not the whole client JSON.
   // r20: + venue / address / city and the guest count, so the automatic event name (TYPE_CITY_GUESTS_DATE)
   // matches the event page - the list showed "WED_03DEC26" where the event page said "WED_HYD_200_03DEC26".
@@ -3978,11 +4009,12 @@ window.HelmUrl = HelmUrl;
     // is missing one of the named columns falls back to select * rather than a 400.
     // Quotes moved to Archive / Deleted (0040) are left out, guarded like page().
     // R307: day ("yyyy-mm-dd") = only the events of that date, the same rows and columns otherwise (clash check of one event)
-    async list(day) {
+    // R330: cols = a narrower column list (QUOTE_CAL_COLS / QUOTE_DAY_COLS) - the same rows, filters and order
+    async list(day, cols) {
       const endCols = await quoteEndCols(), onDay = (q) => (quoteDay(day) ? q.eq("event_date", day) : q);
       const r = await withShelf(async (shelf) => {
         const data = await sbAll(() => {
-          let q = supa.from("quotes").select(QUOTE_LIST_COLS + endCols + (shelf ? QUOTE_SHELF_COLS : ""));
+          let q = supa.from("quotes").select((cols || QUOTE_LIST_COLS) + endCols + (shelf ? QUOTE_SHELF_COLS : ""));
           if (shelf) q = q.is("archived_at", null).is("deleted_at", null);
           return onDay(q).order("updated_at", { ascending: false }).order("id", { ascending: false });
         });
@@ -4054,8 +4086,11 @@ window.HelmUrl = HelmUrl;
       const key = String(id);
       if (quoteGetInflight.has(key)) return quoteGetInflight.get(key);
       const p = (async () => {
+        const g0 = memoGen();
         const [r1, r2] = await Promise.all([supa.from("quotes").select("*").eq("id", id).maybeSingle(),
           supa.from("quote_versions").select("id,version_no,label,object_count,created_at").eq("quote_id", id).order("version_no", { ascending: false })]);
+        // R330: the workspace's clash card asks this event's date next - it is in this row already
+        if (!r1.error && r1.data && r1.data.id) memoPrime("quotes.day:" + r1.data.id, { id: r1.data.id, event_date: r1.data.event_date == null ? null : r1.data.event_date }, g0);
         return { q: r1.data, error: r1.error, vs: r2.data, e2: r2.error };
       })();
       quoteGetInflight.set(key, p.then((r) => sbq._shape(r, id)));
@@ -4385,7 +4420,9 @@ window.HelmUrl = HelmUrl;
   // It is dropped by ANY write from this tab (coalescedFetch -> memoClear), by a sign-in change and
   // when the user id differs. Display cache only: RLS and the server still decide every read.
   var _memo = new Map();   // var: memoClear() may run (sign-in / write) before this line is reached
-  function memoClear() { if (_memo) _memo.clear(); }
+  var _memoGen = 0;        // R330 review: bumped by every clear - a primed answer from a read that started before a write is dropped
+  function memoClear() { _memoGen = (_memoGen | 0) + 1; if (_memo) _memo.clear(); }
+  function memoGen() { return _memoGen | 0; }
   function memoCopy(v) {
     if (v == null || typeof v !== "object") return v;
     try { if (typeof structuredClone === "function") return structuredClone(v); } catch (e) {}
@@ -4401,6 +4438,13 @@ window.HelmUrl = HelmUrl;
     _memo.set(key, ent);
     p.catch(() => { if (_memo.get(key) === ent) _memo.delete(key); });
     return p.then(memoCopy);
+  }
+  // R330: hand memoRead an answer another read of the SAME rows already has (same rules: per person, dropped by any write)
+  function memoPrime(key, value, gen) {
+    if (mode !== "supabase" || !currentUser) return;
+    if (gen != null && gen !== memoGen()) return;   // a write cleared the memo while this answer was on its way
+    if (!_memo) _memo = new Map();
+    _memo.set(key, { t: Date.now(), uid: currentUser.id || "", p: Promise.resolve(memoCopy(value)) });
   }
   /* R163 (prod pg_stat_statements: Realtime WAL polling realtime.list_changes = 1.85 M calls, ~6x everything else): a
      postgres_changes channel keeps the Realtime server reading the database change log for as long as it is open. Every
@@ -4501,9 +4545,14 @@ window.HelmUrl = HelmUrl;
   // Any non-read method on the object forgets the shared read first, so a list() asked for after a
   // save never gets an answer that started before it.
   const READ_NAME = /^(list|page|get|counts|eventTypes|nextCode|byIds|isArchived|templates|categories|search|find|count|due|codes|lookup)/;
+  // R330 (speed): reads whose names do not start like a read - each call used to drop every shared read and the page memo
+  // (the event workspace asks approvalStates / detailsChanged / subscribeVersions / stageBlockers / linkState while it boots,
+  // so its lists were read again). Each one below only reads (or opens a live channel); writes are unchanged.
+  const READ_ALSO = new Set(["approvalStates", "detailsChanged", "versions", "subscribeVersions", "stageBlockers", "linkState",
+    "staleApprovals", "changedSince", "revMoved", "contacts", "archivedList", "archiveFacets", "subscribe"]);
   function dropInflightOnWrite(obj, prefix) {
     Object.keys(obj).forEach((k) => { const fn = obj[k];
-      if (typeof fn !== "function" || READ_NAME.test(k)) return;
+      if (typeof fn !== "function" || READ_NAME.test(k) || READ_ALSO.has(k)) return;
       obj[k] = function () { Object.keys(_inflight).forEach((x) => { if (x.indexOf(prefix) === 0) delete _inflight[x]; }); memoClear(); return fn.apply(this, arguments); };
     });
   }
@@ -4518,11 +4567,27 @@ window.HelmUrl = HelmUrl;
   const quotes = {
     list: () => memoRead("quotes.list", MEMO_LIST_MS, () => shareInflight("quotes.list", () => qt().list())),
     listDay: (day) => qt().list(day),   // R307: only the events of one date ("yyyy-mm-dd"), always fresh
+    // R330 (speed): the same rows as list(), only the columns the Calendar uses (QUOTE_CAL_COLS) / Insights' period
+    // filter uses (QUOTE_DAY_COLS). Local mode: list() itself.
+    listCal: () => (mode === "supabase" ? memoRead("quotes.listCal", MEMO_LIST_MS, () => shareInflight("quotes.listCal", () => sbq.list(null, QUOTE_CAL_COLS))) : quotes.list()),
+    listDays: () => (mode === "supabase" ? memoRead("quotes.listDays", MEMO_LIST_MS, () => shareInflight("quotes.listDays", () => sbq.list(null, QUOTE_DAY_COLS))) : quotes.list()),
     // paged list view + counters (perf): see sbq.page / sbq.counts
     PAGE_SIZE,
     VIEWS: QUOTE_VIEWS.slice(),
     isArchived: quoteIsArchived,
     page: (o) => qt().page(o),
+    // R330 (speed): the dashboard asked the newest quotes twice at once - 500 for its cards (shell-b-dash / shell-b-money) and
+    // the first 25 for "Quotes pipeline" (dashboard.html's pager). pageBig(o) = page({...o, offset 0, limit 500}) shared by
+    // every caller on the page for a few seconds (dropped by any write, like the other shared lists; each caller gets its own
+    // copy); pageHead(o) = the first page of the same order cut from it - the same rows, hasMore and next offset as page(o).
+    pageBig: (o) => { const q = Object.assign({}, o || {}, { offset: 0, limit: 500 });
+      const k = "quotes.list.pageBig:" + JSON.stringify([q.view || "", q.sort || "", q.search || "", q.eventType || "", q.dateFrom || "", q.dateTo || ""]);
+      return mode === "supabase" ? memoRead(k, MEMO_LIST_MS, () => shareInflight(k, () => qt().page(q))) : qt().page(q); },
+    async pageHead(o) {
+      const n = pageLimit(o && o.limit), big = await quotes.pageBig(o), rows = (big && big.rows) || [];
+      if (n >= 500) return big;
+      return { rows: rows.slice(0, n), hasMore: rows.length > n || !!(big && big.hasMore), offset: Math.min(rows.length, n) };
+    },
     // R258 (0446): ONE numbered page of a Quotes tab from quotes_page - only its rows (10), the exact total for the same filters,
     // and (o.counts) the numbers on the tabs. null = this database has no 0446 (or offline): the page uses page() as before.
     //   o: { tab, page, size, search, eventType, dateFrom, dateTo, kind (Deleted switch), sort, counts }
@@ -6033,6 +6098,34 @@ window.HelmUrl = HelmUrl;
       }
       return readLeadsLs();
     },
+    // R330 (speed): what the Dashboard and Business count with, without every lead's name and dates: the leads still waiting
+    // for a first reply (no quote, status empty / "new" - HelmLeadRules.uncontacted) come whole (listLite columns, same
+    // order: the Follow-ups list), every other lead only with what the counts read - status + created_at, and for a lead
+    // linked to a quote only created_at with quote_id: true (the rules only ask "is it linked"). Three light reads; every
+    // lead is in exactly one of them, so every count, tile and percentage is the same as from listLite().
+    async listStats() {
+      if (mode !== "supabase") return readLeadsLs();
+      return memoRead("leads.listStats", MEMO_LIST_MS, () => shareInflight("leads.listStats", async () => {
+        const ord = (q) => q.order("updated_at", { ascending: false }).order("id", { ascending: false });
+        const [waiting, open, quoted] = await Promise.all([
+          sbAll(() => ord(supa.from("leads").select("id,name,status,quote_id,created_at,updated_at,event_type,event_date").is("quote_id", null).or("status.is.null,status.eq.,status.eq.new"))),
+          sbAll(() => ord(supa.from("leads").select("status,created_at").is("quote_id", null).not("status", "in", '("",new)'))),
+          sbAll(() => ord(supa.from("leads").select("created_at").not("quote_id", "is", null))),
+        ]);
+        return waiting.concat(open, quoted.map((r) => ({ created_at: r.created_at, quote_id: true })));
+      })).catch(() => leads.listLite());   // R330 review: any of the three light reads refused -> the full list as before (never zero tiles)
+    },
+    // R330 (speed): the Calendar's lead markers - open leads (no quote yet, not lost / won / quoted) that carry an event
+    // date, in the same order as list(), only the columns the Calendar draws. The server filter only removes rows the
+    // Calendar's own filter (calendar.html loadLeadDates) removes too - it still runs on the answer, so the markers are
+    // the same. A database without one of these columns: list() as before.
+    async listDatedOpen() {
+      if (mode !== "supabase") return readLeadsLs();
+      return memoRead("leads.listDatedOpen", MEMO_LIST_MS, () => shareInflight("leads.listDatedOpen", () => sbAll(() => supa.from("leads")
+        .select("id,name,status,quote_id,event_date,event_type,guest_count,is_demo").is("quote_id", null).not("event_date", "is", null)
+        .or("status.is.null,status.not.in.(lost,won,quoted)").order("updated_at", { ascending: false }).order("id", { ascending: false }))))
+        .catch((e) => { if (isMissingColumn(e)) return leads.list(); throw e; });
+    },
     // la-fetch (audit 25): the sidebar "new leads not yet contacted" badge - a HEAD count (no rows travel)
     // instead of downloading every lead on every page; same rule as the badge used: status empty or "new"
     async countNew() {
@@ -6631,6 +6724,10 @@ window.HelmUrl = HelmUrl;
   // rejected or cancelled (also while its status is still "unassigned"). The server cost ledger (_r21_cost_lines)
   // uses the same rule, so "N staff assigned" on the workspace / Staff / Readiness = N crew wage lines on Budget.
   const crewTaskLive = (t) => !!(t && t.crew_id) && t.status !== "rejected" && t.status !== "cancelled";
+  // R330 (speed): ONE column list for "this event's tasks that have a person on them" - the event workspace asked it three
+  // times with three different column lists (crew on the event, readiness, the resource check). With the same list the
+  // three identical reads share one answer (coalescedFetch); each reader still uses only its own columns.
+  const CREW_TASK_COLS = "id,crew_id,assignee_name,assignee_phone,category,title,status";
   const staff = {
     payVisible: staffPayVisible,
     payAttr: staffPayAttr,
@@ -6763,7 +6860,7 @@ window.HelmUrl = HelmUrl;
     async forEvent(quoteId) {
       if (mode === "supabase") {
         const { data, error } = await supa.from("event_tasks")
-          .select("crew_id,assignee_name,assignee_phone,status").eq("quote_id", quoteId).not("crew_id", "is", null);
+          .select(CREW_TASK_COLS).eq("quote_id", quoteId).not("crew_id", "is", null);
         if (error) throw error;
         const by = {};
         (data || []).filter(crewTaskLive).forEach((t) => { const k = t.crew_id;
@@ -8303,6 +8400,9 @@ window.HelmUrl = HelmUrl;
     return out;
   }
   let chatMentionsMissing = false;   // 0035 not installed yet → no mention lookups
+  let chatPageMissing = false, chatUnreadMissing = false;   // R330: 0504 not installed yet → the older reads
+  // R330: event-group titles once mis-encoded (UTF-8 read as Mac Roman) show the intended middle dot (display only; 0137 fixes new ones)
+  function chatFixTitle(t) { return (typeof t === "string" && t.indexOf("\u00ac\u2211") >= 0) ? t.split("\u00ac\u2211").join("\u00b7") : t; }
   // R329: the bell and the rail's chat badge both read the unread chats on every page load - they now share ONE read
   // (the one in flight, or one under 5 s old). Marking a chat read drops it, so the next read is fresh.
   let chatNotifMemo = null;
@@ -8904,8 +9004,17 @@ window.HelmUrl = HelmUrl;
       if (error) throw error;
       // event-group titles made while create_event_group's " \u00b7 " was mis-encoded (UTF-8 read as
       // Mac Roman: "\u00ac\u2211") - show the intended middle dot (display only; 0137 fixes new ones)
-      (data || []).forEach((c) => { if (c && typeof c.title === "string" && c.title.indexOf("\u00ac\u2211") >= 0) c.title = c.title.split("\u00ac\u2211").join("\u00b7"); });
+      (data || []).forEach((c) => { if (c && typeof c.title === "string") c.title = chatFixTitle(c.title); });
       return data || [];
+    },
+    // R330 (0504): what the chat list draws, per chat I can read, in ONE read (chat_unread_counts with detail): unread counted by
+    // the server from my read mark (unread_any = not sent by me, the list's rule; no 80-message cap), the newest message, the
+    // members and the newest event card among the newest 80 messages. null = 0504 not installed (the page reads chat by chat).
+    async listState() {
+      if (mode !== "supabase" || !supa || chatUnreadMissing) return null;
+      const { data, error } = await supa.rpc("chat_unread_counts", { p_detail: true });
+      if (error) { if (rpcMissing(error)) { chatUnreadMissing = true; return null; } throw error; }
+      const out = {}; (data || []).forEach((r) => { out[r.conversation_id] = r; }); return out;
     },
     // My membership rows (→ last_read_at per conversation, for unread badges).
     async myMemberships() {
@@ -8938,9 +9047,26 @@ window.HelmUrl = HelmUrl;
         const conv = chatReadLs(CHAT_LS_C).find((c) => c.id === convId) || {};
         return { messages: msgs, reactions, members: opts.before ? [] : (conv.members || []), hasMore };
       }
+      let msgs = [], hasMore, viaPage = false;
+      // R330 (0504): one page of the chat from chat_conversation_page - the chat rule is checked once for the chat, not once per
+      // message row (about 240 ms -> a few ms for a 444-message chat). Same rows, columns and order; the old read if 0504 is missing.
+      if (!chatPageMissing) {
+        const args = { p_conversation: convId };
+        if (opts.since) args.p_since = opts.since;
+        else {
+          args.p_limit = n + 1;
+          if (opts.before && opts.before.created_at) { args.p_before_at = opts.before.created_at; if (opts.before.id) args.p_before_id = opts.before.id; }
+        }
+        const { data, error } = await supa.rpc("chat_conversation_page", args);
+        if (error) { if (rpcMissing(error)) chatPageMissing = true; else throw error; }
+        else {
+          viaPage = true; const d = data || [];
+          if (opts.since) msgs = d; else { hasMore = d.length > n; msgs = d.slice(0, n).reverse(); }
+        }
+      }
       let q = supa.from("chat_messages").select("*").eq("conversation_id", convId);
-      let msgs = [], hasMore;
-      if (opts.since) {
+      if (viaPage) { /* done above */ }
+      else if (opts.since) {
         const { data, error } = await q.gte("created_at", opts.since).order("created_at", { ascending: true }).order("id", { ascending: true }).limit(1000);
         if (error) throw error; msgs = data || [];
       } else {
@@ -9157,6 +9283,29 @@ window.HelmUrl = HelmUrl;
     },
     // the one server read behind notifications() (R329: shared by the bell and the chat badge)
     async __notificationsRead(me, muted, cap) {
+      // R330 (0504): the counts come from the server (chat_unread_counts, from my read mark) - every unread message counts, not only
+      // those among the studio's newest 60; one read instead of chats + memberships + messages. The older reads if 0504 is missing.
+      if (!chatUnreadMissing) {
+        let rows = null, roster = [];
+        try {
+          const [r, ro] = await Promise.all([supa.rpc("chat_unread_counts", { p_detail: false }), this.roster().catch(() => [])]);
+          if (r.error) { if (rpcMissing(r.error)) chatUnreadMissing = true; else return []; } else { rows = r.data || []; roster = ro || []; }
+        } catch (e) { return []; }
+        if (rows) {
+          const nameById = {}; roster.forEach((p) => { nameById[p.id] = personDisplayName(p); });
+          const out = [];
+          rows.forEach((c) => {
+            const m = c.last_unread; if (!m || !(Number(c.unread) > 0) || muted.has(c.conversation_id)) return;
+            let title; const t = chatFixTitle(c.title);
+            if (c.kind === "broadcast") title = t || "Everyone"; else if (c.kind === "group") title = t || "Group";
+            else { const ids = (c.dm_key || "").split(":"); const o = ids[0] === me ? ids[1] : ids[0]; title = nameById[o] || "Direct message"; }
+            out.push({ conversation_id: c.conversation_id, msg_id: m.id, kind: c.kind, title, who: nameById[m.sender_id] || "Member", preview: chatPreviewText(m), created_at: m.created_at, count: Number(c.unread) });
+          });
+          out.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));   // newest unread first (the old read's order)
+          try { chatMergeMentions(out, await this.mentionsForMe(cap, nameById)); } catch (e) {}   // @mentions: even when muted
+          out.__ok = true; return out;
+        }
+      }
       let convs = [], mem = {}, roster = [];
       try { [convs, mem, roster] = await Promise.all([this.conversations(), this.myMemberships(), this.roster()]); }
       catch (e) {
@@ -9456,7 +9605,7 @@ window.HelmUrl = HelmUrl;
     // One event's tasks with a person on them (light columns) - [] in local mode / when the role can't read tasks
     async _eventCrewTasks(quoteId) {
       if (mode !== "supabase") return [];
-      const { data, error } = await supa.from("event_tasks").select("id,crew_id,assignee_name,category,title,status").eq("quote_id", quoteId).not("crew_id", "is", null);
+      const { data, error } = await supa.from("event_tasks").select(CREW_TASK_COLS).eq("quote_id", quoteId).not("crew_id", "is", null);
       if (error) throw error; return data || [];
     },
     // Capability check (event workspace, readiness, the resource plan): ONE parallel round of this event's rows only -
@@ -9541,7 +9690,10 @@ window.HelmUrl = HelmUrl;
     // Pull every commitment across all events and detect date clashes.
     // R307: day ("yyyy-mm-dd", online only) = the events of that date and only THEIR stock, bookings, crew and venues. Every clash
     // is between events of one and the same date, so for that date the answer is the same as reading the studio's whole history.
-    async load(day) {
+    // R330 (speed): opts.conflictsOnly (the event workspace's clash card) - only the conflicts are used, and with ONE live event
+    // on that day nothing can be double-booked (partner, staff and venue clashes all need two events), so those four lists
+    // are not read; stock over-commit (one event can over-book an item) is still checked exactly as before.
+    async load(day, opts) {
       // R305: a list that could not be read is remembered, so the page never says "No conflicts" for something it did not
       // check. A role that may not see a list (42501) or a database without the table is not a failure.
       const unchecked = [], miss = (what) => (e) => { const U = global.BPUI, c = String((e && e.code) || "");
@@ -9549,32 +9701,43 @@ window.HelmUrl = HelmUrl;
         return []; };
       const one = quoteDay(day) && mode === "supabase" ? day : "", dayEvents = one ? await quotes.listDay(one) : null;
       const ids = one ? dayEvents.filter(calEvLive).map((e) => e.id) : null;
+      const solo = !!(opts && opts.conflictsOnly && ids && ids.length < 2);   // R330: nothing to double-book against
       // the rows of these events (100 ids a request), everything without a day
       const ofEvents = async (build) => { if (!ids) return sbAll(build);
         const parts = []; for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
         return [].concat(...await Promise.all(parts.map((p) => sbAll(() => build().in("quote_id", p))))); };
-      const resP = (ids ? ofEvents(() => supa.from("inventory_reservations").select("*").order("created_at").order("id")) : inventory.reservations()).catch(miss("stock"));
+      // R330: one event that day = the same read as that event's own stock list (inventory.reservations(id)), so the workspace's
+      // two identical reads share one answer; same rows ("in one id" = "equals that id"), same order
+      const resP = (ids && ids.length === 1 ? inventory.reservations(ids[0]) : ids ? ofEvents(() => supa.from("inventory_reservations").select("*").order("created_at").order("id")) : inventory.reservations()).catch(miss("stock"));
+      // R330 (speed): staff and partners are only looked up by id for their NAME (clash labels, agenda lists) - id + name
+      // of every one (active or not, as before), not the whole directory with pay fields
+      const namesOf = (table) => sbAll(() => supa.from(table).select("id,name").order("id"));
       let [events, invRes, vendorBk, items, team, vends, tasks, plans, pricingCfg, shortRows] = await Promise.all([
-        dayEvents || quotes.list(),
+        dayEvents || quotes.listCal(),
         resP,
-        (async () => { if (!ids) return bookings.listAll(); const org = await orgIdStrict(); if (!org) return [];
+        (async () => { if (solo) return []; if (!ids) return bookings.listAll(); const org = await orgIdStrict(); if (!org) return [];
           return ofEvents(() => supa.from("event_resources").select("*").eq("org_id", org).order("id")); })().catch(miss("vendors")),
         (async () => { if (!ids) return inventory.items(true);
           const need = [...new Set((await resP).map((r) => r.item_id).filter(Boolean))], got = [];
           for (let i = 0; i < need.length; i += 100) got.push(...await sbAll(() => supa.from("inventory_items").select("id,name,total_qty,unit").in("id", need.slice(i, i + 100)).order("id")));
           return got; })().catch(miss("stock")),
-        staff.list(true).catch(() => []),
-        vendors.listAll(true).catch(() => []),
+        solo ? [] : (mode === "supabase" ? namesOf("crew_members") : staff.list(true)).catch(() => []),
+        solo ? [] : (mode === "supabase" ? namesOf("vendors") : vendors.listAll(true)).catch(() => []),
         (async () => {
           if (mode !== "supabase") return readLs("bp_tasks_stub") || [];
           // la-fetch (security gap): explicit studio filter (RLS is still the gate) + paged with the shared
           // safety cap, not one unbounded read that PostgREST silently cut at 1000 rows
+          // R330 (speed): finished tasks (completed / cancelled - status is CHECK-limited and never empty) hold nobody and
+          // were dropped right below after downloading them (96% of a busy studio's tasks); now the server leaves them out,
+          // and only the three columns the clash check reads travel
+          if (solo) return [];
           const org = await orgIdStrict(); if (!org) return [];
-          return ofEvents(() => supa.from("event_tasks").select("id,quote_id,crew_id,title,status").eq("org_id", org).not("crew_id", "is", null).order("id"));
+          return ofEvents(() => supa.from("event_tasks").select("quote_id,crew_id,status").eq("org_id", org).not("crew_id", "is", null)
+            .not("status", "in", "(done,completed,cancelled)").order("id"));
         })().catch(miss("staff")),
         (async () => {
           // venue name/address per event (for the venue-double-booking check)
-          if (mode !== "supabase") return [];
+          if (mode !== "supabase" || solo) return [];
           const org = await orgIdStrict(); if (!org) return [];
           return ofEvents(() => supa.from("event_plan").select("quote_id,venue_name,venue_address").eq("org_id", org).order("quote_id"));
         })().catch(miss("venues")),
@@ -9726,12 +9889,14 @@ window.HelmUrl = HelmUrl;
       // R307: first the event's own date, then only that date (the whole history of the studio was read for one event)
       let day = null;
       if (mode === "supabase") {
-        const { data, error } = await supa.from("quotes").select("id,event_date").eq("id", quoteId).maybeSingle();
-        if (error) throw error;
+        // R330: the event workspace read this row a moment ago (quotes.get primes it) - else asked as before
+        const data = await memoRead("quotes.day:" + quoteId, MEMO_LIST_MS, async () => {
+          const { data, error } = await supa.from("quotes").select("id,event_date").eq("id", quoteId).maybeSingle();
+          if (error) throw error; return data; });
         day = data && quoteDay(String(data.event_date || "").slice(0, 10));
         if (!day) return Object.assign([], { unchecked: [] });   // no date (or not readable): it can not clash with a date
       }
-      const { conflicts, unchecked } = await this.load(day);
+      const { conflicts, unchecked } = await this.load(day, { conflictsOnly: true });
       const mine = conflicts.filter((c) => (c.events || []).some((e) => e && e.id === quoteId));
       mine.unchecked = unchecked || [];   // R305: what could not be read (the list itself stays a plain array)
       return mine;
@@ -10217,7 +10382,7 @@ window.HelmUrl = HelmUrl;
         resources.check(quoteId).catch(() => []),
         bookings.list(quoteId).catch(() => []),
         (async () => { if (mode !== "supabase") return [];
-          const { data, error } = await supa.from("event_tasks").select("crew_id,status").eq("quote_id", quoteId).not("crew_id", "is", null);
+          const { data, error } = await supa.from("event_tasks").select(CREW_TASK_COLS).eq("quote_id", quoteId).not("crew_id", "is", null);
           if (error) throw error; return (data || []).filter(crewTaskLive); })().catch(() => []),
         canFin ? milestones.list(quoteId).catch(() => []) : Promise.resolve([]),
         runsheet.list(quoteId).catch(() => []),
@@ -10329,7 +10494,7 @@ window.HelmUrl = HelmUrl;
       const [team, vends, bk, tasks] = await Promise.all([
         staff.list(true).catch(() => []), vendors.listAll(true).catch(() => []), bookings.list(quoteId).catch(() => []),
         (async () => { if (mode !== "supabase") return [];
-          const { data, error } = await supa.from("event_tasks").select("crew_id,status").eq("quote_id", quoteId).not("crew_id", "is", null);
+          const { data, error } = await supa.from("event_tasks").select(CREW_TASK_COLS).eq("quote_id", quoteId).not("crew_id", "is", null);
           if (error) throw error; return (data || []).filter(crewTaskLive); })().catch(() => []),
       ]);
       const staffById = {}; team.forEach((p) => { staffById[p.id] = p; });
@@ -11001,6 +11166,7 @@ window.HelmUrl = HelmUrl;
     return { want, wantPage, get, pageParts, parts: MONEY_PARTS.slice(), _partOf: moneyPartOf, _missing: () => missing };
   })();
 
+  let pnlFastMissing = false;   // R330: 0504 not installed yet → business_pnl
   const vendorBills = {
     calc: vendorPnlCalc, state: vendorBillState, settle: vendorSettle, gstPart: vbGstPart,
     async list(quoteId) {
@@ -11123,9 +11289,14 @@ window.HelmUrl = HelmUrl;
       try { return await rpc("vendor_bill_settings_get", {}); } catch (e) { if (rpcMissing(e)) return null; throw e; }
     },
     async saveSettings(patch) { return await rpc("vendor_bill_settings_set", { p: patch || {} }); },
+    // R330 (0504): business_pnl_fast = business_pnl's answer byte for byte, about a quarter faster; business_pnl if 0504 is missing
     async business(from, to) {
       if (mode !== "supabase") return null;
-      try { return await rpc("business_pnl", { p_from: from || null, p_to: to || null }); } catch (e) { if (rpcMissing(e)) return null; throw e; }
+      const args = { p_from: from || null, p_to: to || null };
+      if (!pnlFastMissing) {
+        try { return await rpc("business_pnl_fast", args); } catch (e) { if (!rpcMissing(e)) throw e; pnlFastMissing = true; }
+      }
+      try { return await rpc("business_pnl", args); } catch (e) { if (rpcMissing(e)) return null; throw e; }
     },
   };
 
@@ -12540,10 +12711,18 @@ window.HelmUrl = HelmUrl;
       if (mode !== "supabase" || !supa) return empty;
       // Wave 16 perf: fetch the event list alongside the three aggregates instead
       // of awaiting it first (it isn't an input to them) — removes one serial round-trip.
+      // R330 (speed): with a period, only the tasks of the events dated in it travel (100 event ids a request), and without
+      // the margin trend the event list is only id + day. The counts are made from the same rows as before.
+      const evP = noMargins ? quotes.listDays() : quotes.list();
+      const TASK_COLS = "id,category,status,verify_status,assignee_kind,assignee_name,quote_id";   // id: the same order as one read (ties in the lists)
       const [events, tR, cR, iR] = await Promise.all([
-        quotes.list(),
+        evP,
         // D4: all rows, not the first 1000 (a failed read stays an empty aggregate, as before)
-        sbAll(() => supa.from("event_tasks").select("id,category,status,verify_status,assignee_kind,assignee_name,quote_id").order("id")).then((data) => ({ data }), () => ({ data: null })),
+        (r ? evP.then((evs) => {
+          const ids = evs.filter((e) => inRange((e.eventDate || String(e.createdAt || e.created_at || "").slice(0, 10)), r)).map((e) => e.id), parts = [];
+          for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+          return Promise.all(parts.map((p) => sbAll(() => supa.from("event_tasks").select(TASK_COLS).in("quote_id", p).order("id")))).then((a) => [].concat(...a).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)));
+        }) : sbAll(() => supa.from("event_tasks").select(TASK_COLS).order("id"))).then((data) => ({ data }), () => ({ data: null })),
         sbAll(() => supa.from("inventory_checkouts").select("id,item_id,qty_out,qty_in,checked_in_at,status").order("id")).then((data) => ({ data }), () => ({ data: null })),
         sbAll(() => supa.from("inventory_items").select("id,name,unit").order("id")).then((data) => ({ data }), () => ({ data: null })),
       ]);
@@ -13044,6 +13223,17 @@ window.HelmUrl = HelmUrl;
       if (opts.quoteId) q = q.eq("quote_id", opts.quoteId);
       if (opts.actor) q = q.eq("actor", opts.actor);
       const { data, error } = await q; if (error) throw error; return data; },
+    // R330 (speed): the dashboard's "Recent activity" - the newest rows with only what the card shows: who, what, which
+    // area, when, and the change's code / title / name (as JSON values, so the card reads them exactly as from the whole
+    // change). Same rows and order as list({ limit }).
+    async feed(limit) { if (!supa) throw new Error("Supabase not configured");
+      const { data, error } = await supa.from("audit_log").select("id,at,actor,actor_email,action,entity,c_code:changed->code,c_title:changed->title,c_name:changed->name")
+        .order("at", { ascending: false }).limit(limit || 12);
+      if (error) { if (isMissingColumn(error)) return this.list({ limit: limit || 12 }); throw error; }
+      return (data || []).map((r) => { const changed = {};
+        if (r.c_code !== undefined && r.c_code !== null) changed.code = r.c_code; if (r.c_title !== undefined && r.c_title !== null) changed.title = r.c_title;
+        if (r.c_name !== undefined && r.c_name !== null) changed.name = r.c_name;
+        return { id: r.id, at: r.at, actor: r.actor, actor_email: r.actor_email, action: r.action, entity: r.entity, changed }; }); },
     // One page of the log, newest first. Keyset paging (at, id) — a busy log never shifts
     // rows between pages. o.after = the last row shown; o.search matches who / action /
     // area / the identifying fields of the change (code, title, name, status).
@@ -14163,10 +14353,13 @@ window.HelmUrl = HelmUrl;
     // per page. has(n): true = update n is in; false = it is not (the page hides that feature and says "database update
     // pending" instead of failing); null = unknown (a database before 0412 cannot say for updates before 0412 - the page just
     // tries, as before). Never throws.
+    // R330 (speed): a KNOWN answer is also kept in this tab (sessionStorage, SCHEMA_TAB_MS, per database and person) - every
+    // page of the tab used to ask again, and the quote lists waited for it. A sign-in change forgets it (sessClear); an
+    // unknown answer (old database / network error) is never kept, so it is asked again exactly as before.
     schema: {
       info: () => schemaInfo || (schemaInfo = (supa && mode === "supabase"
-        ? rpc("helm_schema_version", {})
-            .then((r) => (r && Array.isArray(r.applied) ? { version: Number(r.version) || 0, applied: r.applied.map(Number), known: true } : { version: 0, applied: [], known: false }))
+        ? (schemaTabGet() ? Promise.resolve(schemaTabGet()) : rpc("helm_schema_version", {})
+            .then((r) => (r && Array.isArray(r.applied) ? schemaTabSet({ version: Number(r.version) || 0, applied: r.applied.map(Number), known: true }) : { version: 0, applied: [], known: false })))
             .catch((e) => { const missing = rpcMissing(e); if (!missing) schemaInfo = null; return { version: 0, applied: [], known: false, before: missing ? 412 : 0 }; })
         : Promise.resolve({ version: 0, applied: [], known: false, before: 0 }))),
       has: async (n) => {

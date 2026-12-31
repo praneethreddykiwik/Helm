@@ -32,10 +32,10 @@ await t('dashboard: a manager board (design queue) fills after 2 trips (was 4: m
 // 2 -----------------------------------------------------------------------------------------------------------
 const CALLS = {
   builder: ['config.getPricing', 'init', 'menuTemplates.list', 'plan.get', 'quotes.get', 'quotes.getVersion', 'rpc.my_trial_org'],
-  calendar: ['calendar.acks', 'calendar.load', 'calendar.sampleIds', 'init', 'leads.list', 'ops.shifts.unavailableConflicts', 'rpc.my_trial_org'],
+  calendar: ['calendar.acks', 'calendar.load', 'calendar.sampleIds', 'init', 'leads.listDatedOpen', 'ops.shifts.unavailableConflicts', 'rpc.my_trial_org'],
   ops: ['chat.directory', 'init', 'links.studio', 'ops.categories', 'ops.listCrew', 'ops.listEvidence', 'ops.listTasks', 'ops.listTokens', 'ops.shifts.dayStatus',
     'ops.templates', 'ops.waStatus', 'quotes.get', 'rpc.my_trial_org', 'rpc.my_trial_status', 'staff.suggest', 'vendors.listAll'],
-  dashboard: ['budget.invoiceTotals', 'init', 'init', 'init', 'myTasks', 'pending', 'quoteShelf.tick', 'quotes.counts', 'quotes.nextCodeFor', 'quotes.page', 'refresher' /* R326: sets up the 60 s My tasks refresh, no database call at start */, 'rpc.my_trial_org'],
+  dashboard: ['budget.invoiceTotals', 'init', 'init', 'init', 'myTasks', 'pending', 'quoteShelf.tick', 'quotes.counts', 'quotes.nextCodeFor', 'quotes.pageHead', 'refresher' /* R326: sets up the 60 s My tasks refresh, no database call at start */, 'rpc.my_trial_org'],
 };
 for (const [p, list] of Object.entries(CALLS)) {
   await t(p + ': the same database calls as before, once each', async () => { assert.deepEqual(names(await runPage(p)), list); });
@@ -76,7 +76,7 @@ const CASES = [
   ['ops', { 'ops.templates': NET }, ['loadError | task templates | Failed to fetch']],
   ['ops', { 'ops.listTasks': NET }, ['loadError | staff and tasks | Failed to fetch']],
   ['quotes', { 'quotes.pageNo': NET }, ['loadError | quotes | Failed to fetch']],
-  ['dashboard', { 'quotes.page': NET }, ['loadError | your quotes | Failed to fetch']],
+  ['dashboard', { 'quotes.pageHead': NET }, ['loadError | your quotes | Failed to fetch']],
   ['dashboard', { myTasks: NET }, ['loadError | your tasks | Failed to fetch', 'loadError | your workspace | Failed to fetch']],
 ];
 for (const [p, f, want] of CASES) {

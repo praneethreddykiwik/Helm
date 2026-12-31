@@ -127,7 +127,7 @@ t('store-api: a crew task counts unless rejected / cancelled - also while "unass
 });
 t('store-api: workspace / Staff (staff.forEvent), Readiness and the arrival roster all use the rule', () => {
   assert.match(STORE, /\(data \|\| \[\]\)\.filter\(crewTaskLive\)\.forEach\(\(t\) => \{ const k = t\.crew_id;/);
-  assert.equal((STORE.match(/select\("crew_id,status"\)\.eq\("quote_id", quoteId\)\.not\("crew_id", "is", null\);\n\s+if \(error\) throw error; return \(data \|\| \[\]\)\.filter\(crewTaskLive\); \}\)/g) || []).length, 2);
+  assert.equal((STORE.match(/select\(CREW_TASK_COLS\)\.eq\("quote_id", quoteId\)\.not\("crew_id", "is", null\);\n\s+if \(error\) throw error; return \(data \|\| \[\]\)\.filter\(crewTaskLive\); \}\)/g) || []).length, 2);
   assert.doesNotMatch(STORE, /select\("crew_id"\)\.eq\("quote_id", quoteId\)/);
 });
 t('0252: only _r21_cost_lines, same signature; the two task filters drop "unassigned", the rest is the 0246 body', () => {

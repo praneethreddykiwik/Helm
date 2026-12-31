@@ -43,8 +43,8 @@ t('bell: mentions merge into chat notifications, even for muted chats', () => {
   assert.equal(out[0].conversation_id, 'muted');
   assert.equal(out[0].title, 'Ravi mentioned you in 10062026-11 · Sharma wedding'); assert.equal(out[0].who, ''); assert.equal(out[0].count, 2);
   assert.equal(out[1].title, 'Asha mentioned you in Crew'); assert.equal(out[1].kind, 'mention'); assert.equal(out[1].count, 3);
-  // both chat.notifications paths merge them AFTER the muted filter
-  assert.equal((api.match(/chatMergeMentions\(out, await this\.mentionsForMe\(cap/g) || []).length, 2);
+  // every chat.notifications path (offline, R330 server counts 0504, the older reads) merges them AFTER the muted filter
+  assert.equal((api.match(/chatMergeMentions\(out, await this\.mentionsForMe\(cap/g) || []).length, 3);
 });
 t('offline event card uses the same whitelist (no money key) as the server', () => {
   const ctx = {}; vm.runInNewContext(fnSrc(api, 'chatLocalEventCard') + '\nglobalThis.f=chatLocalEventCard;', ctx);

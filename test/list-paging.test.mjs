@@ -44,6 +44,9 @@ function makeClient(respond) {
     rpc(name) {
       if (name === 'current_org_id') return Promise.resolve({ data: 'org-1', error: null });
       if (name === 'password_change_required') return Promise.resolve({ data: false, error: null });
+      // R330: these chat.thread checks cover the chat_messages read a database without 0504 still uses (the 0504 page
+      // function is covered by test/r330-chatpnl.test.mjs + tests/db/r330-chat-pnl-0504.sql)
+      if (name === 'chat_conversation_page') return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.chat_conversation_page' } });
       return Promise.resolve({ data: null, error: null });
     },
     from(table) {

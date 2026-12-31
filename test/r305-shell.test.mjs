@@ -48,7 +48,7 @@ await t('calendar: a list that could not be read is named; no access or no table
   vm.runInNewContext(cut(S, 'const unchecked = [], miss', 'const one = quoteDay') + ';this.u=unchecked;this.miss=miss', c);
   assert.equal(c.miss('staff')({ code: '57014' }).length, 0); c.miss('staff')(new TypeError('Failed to fetch')); c.miss('stock')({ code: '42501' }); c.miss('vendors')({ code: 'PGRST205' });
   assert.deepEqual([...c.u], ['staff']);
-  const load = cut(S, '// Pull every commitment across all events', 'const evLive = calEvLive'); assert.ok(!/\.catch\(\(\) => \[\]\)/.test(load.replace(/staff\.list\(true\)\.catch[^\n]*|vendors\.listAll\(true\)\.catch[^\n]*/g, '')));
+  const load = cut(S, '// Pull every commitment across all events', 'const evLive = calEvLive'); assert.ok(!/\.catch\(\(\) => \[\]\)/.test(load.replace(/staff\.list\(true\)\)?\.catch[^\n]*|vendors\.listAll\(true\)\)?\.catch[^\n]*/g, '')));
   assert.match(R('public/event.html'), /unchecked:\["other events"\]/);
   assert.match(R('public/calendar.html'), /if\(un\.length\)\{ host\.replaceChildren\(uncheckedNote\(\)\); return; \}[^\n]*allclear/);
 });

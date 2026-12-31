@@ -262,7 +262,7 @@
   @media(max-width:420px){.composer{padding:8px 10px}.cbar{gap:6px}.cbar .ic{width:34px;height:34px}#camBtn{display:none}}
 </style>
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=157" id="shellProto"></script>
+<script src="/shell-proto.js?v=158" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#msgs">Skip to messages</a>
@@ -381,7 +381,7 @@
 <script src="telemetry.js?v=16"></script>
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=453"></script><script src="event-group-picker.js?v=8"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=454"></script><script src="event-group-picker.js?v=8"></script>
 <script>
 (function(){function hy(r){if(!r||!r.querySelectorAll)return;var l=r.matches&&r.matches("[data-st]")?[r]:[];l=l.concat([].slice.call(r.querySelectorAll("[data-st]")));l.forEach(function(e){e.style.cssText+=";"+e.getAttribute("data-st");e.removeAttribute("data-st");});}new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(hy);});}).observe(document.documentElement,{childList:true,subtree:true});})();
 (function(){
@@ -595,7 +595,7 @@
   async function resolveEventTypes(){
     const need=[];
     convs.forEach(c=>{ if(c.kind!=="group"||!c.quote_id) return;
-      const card=(c._msgs||[]).filter(isEventCard).pop();
+      const card=c._evCard!==undefined?(isEventCard(c._evCard)?c._evCard:null):(c._msgs||[]).filter(isEventCard).pop();
       if(card&&card.meta.event_type){ evTypeCache[c.quote_id]={event_type:card.meta.event_type,title:card.meta.title||null}; }
       else if(!evTypeCache[c.quote_id]) need.push(c.quote_id); });
     if(need.length){ let got={}; try{ got=await BPStore.chat.eventGroups.types(need); }catch(e){}
@@ -627,6 +627,19 @@
     mine.forEach(c=>{ const o=prev[c.id]; if(!o){ c._stale=true; return; }
       const stale=all||o._stale||!o._msgs||ids.has(c.id)||c.last_message_at!==o.last_message_at;
       c._members=o._members; c._msgs=o._msgs; c._last=o._last; c._lastRead=o._lastRead; c._unread=o._unread; c._stale=stale; });
+    /* R330 (0504): ONE read gives every chat's newest message, members, newest event card and unread count (counted by the server
+       from my read mark - right past 80 messages); the open chat loads its own messages. Older database: chat by chat as before. */
+    let st=null; if(BPStore.chat.listState){ try{ st=await BPStore.chat.listState(); }catch(e){ st=null; } }
+    if(gen!==refreshGen) return;
+    if(st){
+      mine.forEach(c=>{ const s=st[c.id];
+        if(!s){ if(!c._madeAt){ c._members=[]; c._last=null; } c._evCard=null; c._unread=0; c._stale=false; return; }   // a chat whose messages I may not read (or one just made, not listed yet)
+        c._members=Array.isArray(s.members)?s.members:[]; c._last=s.last_message||null; c._lastRead=s.last_read_at; c._evCard=s.event_card||null;
+        c._unread=c._last?(Number(s.unread_any)||0):0; c._stale=false; });
+      await resolveEventTypes();
+      renderConvs();
+      return;
+    }
     const mem=await BPStore.chat.myMemberships().catch(()=>({}));
     if(gen!==refreshGen) return;
     mine.forEach(c=>{ const m=mem[c.id]; if(m) c._lastRead=m.last_read_at; });
