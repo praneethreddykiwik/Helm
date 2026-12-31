@@ -133,6 +133,7 @@ function makeStore({ trip, log, fail, role, warm, oldDb }) {
       get: db('quotes.get', 2, q),
       getVersion: db('quotes.getVersion', 1, (id, n) => ({ versionNo: n, data: { items: [{ type: 'chair' }] } })),
       page: db('quotes.page', 1, { rows, hasMore: false, offset: 0 }),
+      pageHead: db('quotes.pageHead', 1, { rows, hasMore: false, offset: 0 }),   // R330: the dashboard's first page cut from the newest 500
       // R258 (0446): one page of 10 + the total; oldDb = a database without it (no such function -> null, remembered)
       pageNo: (...a) => (oldDb ? Promise.resolve(null) : db('quotes.pageNo', 1, { rows, total: 1, page: 1, size: 10, counts: { all: 1, cancelled: 0, archived: 0, deleted: 0, deleted_empty: 0 } })(...a)),
       counts: db('quotes.counts', 1, { quote: 1, confirmed: 0, cancelled: 0, total: 1 }),
@@ -149,7 +150,7 @@ function makeStore({ trip, log, fail, role, warm, oldDb }) {
       sampleIds: db('calendar.sampleIds', 1, []),
       acks: db('calendar.acks', 1, {}),
     },
-    leads: { list: db('leads.list', 1, []) },
+    leads: { list: db('leads.list', 1, []), listDatedOpen: db('leads.listDatedOpen', 1, []) },   // R330: the Calendar asks only dated open leads
     staff: { list: db('staff.list', 1, []), suggest: db('staff.suggest', 1, []) },
     vendors: { listAll: db('vendors.listAll', 1, []) },
     chat: { directory: db('chat.directory', 1, {}), paintAvatars: () => {}, eventGroups: { index: db('chat.eventGroups.index', 1, {}) } },

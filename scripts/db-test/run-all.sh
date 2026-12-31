@@ -749,6 +749,12 @@ run "r326-apply-0502" "APPLY-0502: ALL OK" bash -c 'for k in 1 2; do out="$(psql
 run "r329-regression-0503" "R329-REGRESSION-0503: ALL PASS \(29/29\)" psql -q -f tests/db/r329-regression-0503.sql
 # r329: APPLY-0503 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
 run "r329-apply-0503" "APPLY-0503: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0503.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 4 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0503: ALL OK (twice)"'
+# r330 (0504): chat_conversation_page = the chat_msg_sel rows (newest page / page before / re-sync, every person, client none, anon no execute);
+# chat_unread_counts = the rule's chats with counts from my read mark (no 80 / 60 cap), newest / members / event card; business_pnl_fast =
+# business_pnl byte for byte (R212 seed + ties + cancelled counted, 4 people x 10 periods, the same errors); applied twice, rolled back
+run "r330-chat-pnl-0504" "R330-CHAT-PNL-0504: ALL PASS \(26/26\)" psql -q -f tests/db/r330-chat-pnl-0504.sql
+# r330: APPLY-0504 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
+run "r330-apply-0504" "APPLY-0504: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0504.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 6 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0504: ALL OK (twice)"'
 # r316 (speed): every function the page now shares as a read is STABLE / IMMUTABLE in the migrated database
 run "r316-read-rpcs" "R316-READ-RPCS: PASS" bash tests/db/r316-read-rpcs.sh
 # every table, every person: nobody sees, changes or deletes another studio's rows (late: the earlier suites leave data of two studios)

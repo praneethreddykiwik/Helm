@@ -83,7 +83,7 @@ t('Q-16: last day field (only after 0424), validated, saved with the date; list 
   assert.match(q, /The last day can't be before the event date\./); assert.match(q, /An event can run at most 60 days\./);
   assert.match(q, /updateMeta\(cmId, \{ eventEndDate: \$\("#c_endDate"\)\.value \|\| null \}\)/);
   assert.match(src, /const quoteEndCols = async \(\) => \{ try \{ return \(BPStore\.schema && \(await BPStore\.schema\.has\(424\)\) === true\) \? ",event_end_date" : ""/);
-  assert.match(src, /QUOTE_LIST_COLS \+ endCols \+/); assert.match(src, /QUOTE_PAGE_COLS \+ endCols \+/);
+  assert.match(src, /\(cols \|\| QUOTE_LIST_COLS\) \+ endCols \+/);   /* R330: list(day, cols) */ assert.match(src, /QUOTE_PAGE_COLS \+ endCols \+/);
   assert.match(src, /eventEndDate: q\.event_end_date \|\| null/);
   assert.match(src, /if \(patch\.eventEndDate !== undefined\) upd\.event_end_date = patch\.eventEndDate \|\| null;/);
   assert.match(rd('public/calendar.html'), /const end=e\.eventEndDate\|\|e\.endDate\|\|null;/);

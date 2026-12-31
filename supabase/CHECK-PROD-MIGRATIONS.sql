@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (443 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (444 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -17,7 +17,7 @@
 -- Cron jobs / realtime publication rows are only checked where cron.job / the publication exist and are readable
 -- (else they are not counted and the note says so).
 --
--- What is checked (5783 objects): body 283, bucket 9, col 324, con 441, cron 22, exec 19, fn 2633, idx 639, marker 190, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 509, view 2.
+-- What is checked (5786 objects): body 283, bucket 9, col 324, con 441, cron 22, exec 19, fn 2636, idx 639, marker 190, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 509, view 2.
 --   fn = function by name + argument types (pg_proc); body = md5 of the function body this migration wrote
 --   (the newest version); pre = old bodies kept as *__preNNNN; table / view / seq / column / index / policy /
 --   trigger / constraint / type / schema / cron job / storage bucket / realtime publication table by name;
@@ -5807,7 +5807,10 @@ with o(m, k, s, n, x) as (values
   ('0502_r326_round2', 'trg', 'public.event_menu_items', 'zz_r502_menu_lock', null),
   ('0502_r326_round2', 'trg', 'public.event_checklist', 'zz_r502_closed', null),
   ('0502_r326_round2', 'fn', 'public', '_r502_pricing_limits', 'jsonb,jsonb'),
-  ('0503_r329_regression', 'body', 'public', 'client_timeline', 'uuid,integer|09d8be036d3bcc92b6d96d9931cbd920')
+  ('0503_r329_regression', 'body', 'public', 'client_timeline', 'uuid,integer|09d8be036d3bcc92b6d96d9931cbd920'),
+  ('0504_r330_chat_pnl', 'fn', 'public', 'chat_conversation_page', 'uuid,integer,timestamp with time zone,uuid,timestamp with time zone'),
+  ('0504_r330_chat_pnl', 'fn', 'public', 'chat_unread_counts', 'boolean'),
+  ('0504_r330_chat_pnl', 'fn', 'public', 'business_pnl_fast', 'date,date')
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -6252,7 +6255,8 @@ mig(ord, m, ov, note) as (values
   (440, '0500_e2e_privacy', null, null),
   (441, '0501_e2e_link_ip', null, 'E2E-1226 LINKS-03: _lv261_req re-issued to read the trusted address (_r57_trusted_ip) - checked by its body (if APPLY-0261 was run again later, run APPLY-0501 again)'),
   (442, '0502_r326_round2', null, 'R326 round 2: checked by its new helpers / triggers and the re-issued bodies. close_event__pre0042, reopen_event and request_otp__base are patched in place (r326-0502 text), _r401_vis is made again from _r388_vis. If APPLY-0445 or APPLY-0334 is run again later, run APPLY-0502 again'),
-  (443, '0503_r329_regression', null, 'R329: checked by the re-issued client_timeline body. The chat_can_see COST 1000 (speed) is not visible to this checker - APPLY-0503 check row 01 shows it. If APPLY-0478 is run again later, run APPLY-0503 again')
+  (443, '0503_r329_regression', null, 'R329: checked by the re-issued client_timeline body. The chat_can_see COST 1000 (speed) is not visible to this checker - APPLY-0503 check row 01 shows it. If APPLY-0478 is run again later, run APPLY-0503 again'),
+  (444, '0504_r330_chat_pnl', null, null)
 ),
 env as (
   select

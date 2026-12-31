@@ -216,9 +216,9 @@
     async function cv(a) { try { if (!authOn) return true; return !!(await A.canView(a)); } catch (e) { return false; } }
     var perms = await Promise.all([cv("quotes"), cv("leads")]), vQuotes = perms[0], vLeads = perms[1];
     var R = await Promise.all([
-      vQuotes ? safe(function () { return S().quotes.page({ sort: "updated", limit: 500 }); }, null) : null,
+      vQuotes ? safe(function () { return (S().quotes.pageBig ? S().quotes.pageBig({ sort: "updated" }) : S().quotes.page({ sort: "updated", limit: 500 })); }, null) : null,
       vQuotes ? safe(function () { return S().quotes.counts(); }, null) : null,
-      vLeads ? safe(function () { return S().leads.listLite ? S().leads.listLite() : S().leads.list(); }, null) : null,
+      vLeads ? safe(function () { return S().leads.listStats ? S().leads.listStats() : S().leads.listLite ? S().leads.listLite() : S().leads.list(); }, null) : null,
       S().dashboard && S().dashboard.money ? safe(function () { return S().dashboard.money(12); }, null) : null
     ]);
     var pageRes = R[0], rows = (pageRes && pageRes.rows) || [], counts = R[1], leads = R[2] || [];

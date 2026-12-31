@@ -114,7 +114,7 @@
   }
 
   /* ---- trail model ------------------------------------------------------ */
-  let current = null;
+  let current = null, lastTouch = "";
   function trail(page, cur) {
     const p = PAGES[page || pageKey()];
     if (!p) return cur ? [{ label: cur.title, href: "" }] : [];
@@ -135,7 +135,10 @@
     current = { title: clean(o.title), kind, href, recordHref: safeHref(o.recordHref) };
     if (href) {
       remember({ title: current.title, kind, href, at: Date.now() });
-      const api = serverApi(); if (api && typeof api.touch === "function") api.touch(href, current.title, kind).catch(() => {});
+      // R330 (speed): the event page names the same record several times while it loads - the server copy is told once
+      // per page for the same link, title and kind (a changed title is still sent)
+      const tk = href + "\u0001" + current.title + "\u0001" + kind;
+      const api = serverApi(); if (api && typeof api.touch === "function" && tk !== lastTouch) { lastTouch = tk; api.touch(href, current.title, kind).catch(() => { if (lastTouch === tk) lastTouch = null; }); }
     }
     renderTrail();
   }
