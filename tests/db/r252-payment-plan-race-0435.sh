@@ -25,13 +25,21 @@ for n in 1 2 3 4 5 6 7; do
              '{\"subtotal\":100001,\"discount\":0,\"gstPct\":0,\"total\":100001}', 1, 'sent', '$ORG', 'a0000000-0000-4000-8000-00000043e00$n', current_date + 90, 'quote')" >/dev/null
 done
 id() { echo "a0000000-0000-4000-8000-00000043f00$1"; }
-# run SQL $1 (as admin) and hold the transaction 1.5 s; 0.4 s later run SQL $2 in another session; both outputs -> $OA $OB
+# R331: session B used to start a fixed 0.4 s after session A. On a busy machine A was sometimes not even connected by
+# then, B ran first and the "first one wins / the other is refused" checks failed. held() waits (up to 30 s) until
+# session A is in its pause, i.e. its statement is done and its transaction (with its locks) is still open, so B always
+# comes second while A still holds everything - the race these checks are about, now on every run. A holds 3 s (was
+# 1.5 s) so a slow start of B still lands inside A's transaction. The checks themselves are unchanged.
+held() { local i; for i in $(seq 1 600); do
+  [ "$(q "select exists (select 1 from pg_stat_activity where application_name = '$1' and state = 'active' and query like 'select pg_sleep(%')")" = t ] && return 0
+  sleep 0.05; done; echo "  (session $1 never reached its pause)"; }
+# run SQL $1 (as admin) and hold the transaction 3 s; once it is held, run SQL $2 in another session; both outputs -> $OA $OB
 race() { local who="${3:-auth.login_as($ADM)}" a b; a="$(mktemp)"; b="$(mktemp)"
-  ( psql -X -q -A -t >"$a" 2>&1 <<SQL
-begin; set local lock_timeout = '20s'; select $who; $1; select pg_sleep(1.5); commit;
+  ( PGAPPNAME=r435_a psql -X -q -A -t >"$a" 2>&1 <<SQL
+begin; set local lock_timeout = '20s'; select $who; $1; select pg_sleep(3); commit;
 SQL
   ) & local p=$!
-  sleep 0.4
+  held r435_a
   psql -X -q -A -t >"$b" 2>&1 <<SQL
 begin; set local lock_timeout = '20s'; select $who; $2; commit;
 SQL
@@ -58,10 +66,10 @@ ok "two approval codes after an advance: one consent, status stays paid" "$(q "s
 ok "the second answer is already approved" "$(grep -q already_approved <<<"$OB" && echo t || echo "$OB")"
 q "do \$x\$ begin perform auth.login_as($ADM); perform public.payment_schedule_apply_custom('$(id 6)', '$LINES_'); perform auth.logout(); end \$x\$" >/dev/null
 q "insert into public.quote_otps(quote_id, phone, code_hash, expires_at, org_id) select q.id, public._otp_canon_phone(q.approval_token, q.client ->> 'phone'), extensions.crypt('333333', extensions.gen_salt('bf', 4)), now() + interval '10 minutes', q.org_id from public.quotes q where q.id = '$(id 6)'" >/dev/null
-a="$(mktemp)"; ( psql -X -q -A -t >"$a" 2>&1 <<SQL
-begin; select auth.login_anon(); select public.verify_and_consent('a0000000-0000-4000-8000-00000043e006', '+919800043506', '333333', true, 'v1', 'I agree', 'Riya', 'ua'); select pg_sleep(1.2); commit;
+a="$(mktemp)"; ( PGAPPNAME=r435_a psql -X -q -A -t >"$a" 2>&1 <<SQL
+begin; select auth.login_anon(); select public.verify_and_consent('a0000000-0000-4000-8000-00000043e006', '+919800043506', '333333', true, 'v1', 'I agree', 'Riya', 'ua'); select pg_sleep(3); commit;
 SQL
-) & p=$!; sleep 0.4
+) & p=$!; held r435_a
 OB="$(psql -X -q -A -t 2>&1 <<SQL
 begin; set local lock_timeout = '20s'; select auth.login_as($ADM); select public.record_payment('$(id 6)', 60001, 'cash', null, null, null, 'race-d'); commit;
 SQL
@@ -72,10 +80,10 @@ ok "its sum is the invoice total" "$(sum 6)"
 # 7 a payment in progress holds the plan lock: confirming the booking does not wait for it; the payment itself moves the dates
 q "do \$x\$ begin perform auth.login_as($ADM); perform public.payment_schedule_apply_custom('$(id 7)', '$LINES_'); perform auth.logout(); end \$x\$" >/dev/null
 q "update public.payment_milestones set due_date = due_date - 4 where quote_id = '$(id 7)'; update public.payment_schedule_quote_prefs set plan_lines = (select jsonb_agg(x || jsonb_build_object('due_date', (x ->> 'due_date')::date - 4) order by o) from jsonb_array_elements(plan_lines) with ordinality e(x, o)) where quote_id = '$(id 7)'" >/dev/null
-( psql -X -q -A -t >/dev/null 2>&1 <<SQL
-begin; select pg_advisory_xact_lock(hashtextextended('helm:pay:quote:' || '$(id 7)', 0)); select pg_sleep(1.5); commit;
+( PGAPPNAME=r435_a psql -X -q -A -t >/dev/null 2>&1 <<SQL
+begin; select pg_advisory_xact_lock(hashtextextended('helm:pay:quote:' || '$(id 7)', 0)); select pg_sleep(3); commit;
 SQL
-) & p=$!; sleep 0.4
+) & p=$!; held r435_a
 OB="$(q "set lock_timeout = '300ms'; update public.quotes set status = 'confirmed' where id = '$(id 7)' returning status")"; wait $p
 ok "confirming does not wait for a payment in progress" "$(grep -q confirmed <<<"$OB" && echo t || echo "$OB")"
 ok "the dates are not moved by it" "$(q "select bool_and(due_date < public._pst_today('$ORG')) from public.payment_milestones where quote_id = '$(id 7)'")"

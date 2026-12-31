@@ -10,7 +10,8 @@
  * Touch phones (pointer:coarse and width < 640) keep the native pickers (their wheels
  *   are already Apple-like); only the closed control is styled (ui-pickers.css).
  * Opt out with data-native-picker on the element (or an ancestor). select[multiple],
- *   size>1 and type=time/datetime-local are left native.
+ *   size>1 and type=time/datetime-local are left native (R331: an EMPTY time box gets a "--:--"
+ *   label over it, an empty phone date box a "Select date" one - Safari drew a made-up value in both).
  * CSP: no inline style attributes, no HTML sinks; DOM via createElement/textContent;
  *   positioning via CSSOM (style.setProperty), which CSP allows.
  */
@@ -286,6 +287,10 @@
       var v = pretty(inp.value);
       faceText.textContent = v || inp.getAttribute("placeholder") || "Select date";
       face.classList.toggle("uip-empty", !v);
+      // R331 S2: phones keep the native picker, but Safari draws TODAY's date in an empty one - while it is empty the
+      // face lies over it as a see-through "Select date" label (taps go through to the native box, see ui-pickers.css)
+      wrap.classList.toggle("uip-blank", !v);
+      if (touch) { face.tabIndex = -1; face.setAttribute("aria-hidden", "true"); } else { face.removeAttribute("tabindex"); face.removeAttribute("aria-hidden"); }
       face.disabled = inp.disabled || inp.readOnly;
       var lbl = (inp.labels && inp.labels[0] && inp.labels[0].textContent.trim()) || inp.getAttribute("aria-label") || "Date";
       face.setAttribute("aria-label", lbl + (v ? ", " + v : ", not set"));
@@ -369,14 +374,29 @@
         close(true);
         if (changed) { fire(inp, "input"); fire(inp, "change"); }
       }
-      prev.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
-      next.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); });
+      // R331 S3: Safari does not focus a clicked button, and the redraw removed the focused day - the cursor fell to <body>,
+      // so Esc and the arrow keys stopped working. Keep the focus inside the calendar: on the clicked arrow (or a day).
+      function navTo(dir, btn) {
+        view = new Date(view.getFullYear(), view.getMonth() + dir, 1);
+        var last = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+        var fd = new Date(view.getFullYear(), view.getMonth(), Math.min(focusD.getDate(), last));
+        if (!off(fd)) focusD = fd;
+        draw();
+        var a = doc.activeElement;
+        if (!pop.contains(a) || a === doc.body) { if (!btn.disabled) btn.focus(); else { var f = grid.querySelector('.uip-day[tabindex="0"]') || grid.querySelector(".uip-day:not(:disabled)"); if (f) f.focus(); } }
+      }
+      prev.addEventListener("click", function () { navTo(-1, prev); });
+      next.addEventListener("click", function () { navTo(1, next); });
       clear.addEventListener("click", function () { pick(""); });
       tbtn.addEventListener("click", function () { pick(iso(today)); });
       pop.addEventListener("keydown", function (e) {
         var k = e.key;
         if (k === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
-        if (!e.target.classList || !e.target.classList.contains("uip-day")) return;
+        if (!e.target.classList || !e.target.classList.contains("uip-day")) {
+          // R331 S3: an arrow key on the month arrows (or the calendar itself) goes to the day grid
+          if (/^Arrow/.test(k) && e.target !== clear && e.target !== tbtn) { var f = grid.querySelector('.uip-day[tabindex="0"]') || grid.querySelector(".uip-day:not(:disabled)"); if (f) { e.preventDefault(); f.focus(); } }
+          return;
+        }
         var d = e.target.__d, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[k];
         if (step) { e.preventDefault(); moveFocus(new Date(d.getFullYear(), d.getMonth(), d.getDate() + step)); }
         else if (k === "Home") { e.preventDefault(); moveFocus(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7)); }
@@ -385,7 +405,11 @@
         else if (k === "PageDown") { e.preventDefault(); moveFocus(new Date(d.getFullYear(), d.getMonth() + 1, d.getDate())); }
       });
       face.setAttribute("aria-expanded", "true");
+      // R331 S3: Esc closes the calendar wherever the cursor is (Safari can leave it on <body> after a click)
+      function docKey(e) { if (e.key !== "Escape" || !pop.isConnected || pop.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); close(true); }
+      doc.addEventListener("keydown", docKey, true);
       var close = mountPopover(pop, face, function (refocus) {
+        doc.removeEventListener("keydown", docKey, true);
         face.setAttribute("aria-expanded", "false");
         // R305: the form behind is still inert at this moment, so focus() did nothing and the cursor fell to the window's
         // Close button / the page top. Wait a tick; leave it alone when a change handler already moved it on purpose.
@@ -402,6 +426,40 @@
       function isFirstStop(a) { var m = face.closest('[aria-modal="true"], [role="dialog"], .modal, .lmodal'); if (!m || !m.contains(a)) return false;
         return a === m || a === m.querySelector("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]"); }
     }
+  }
+
+  /* ================================ TIME ================================ */
+  // R331 S1: Safari draws a made-up time ("12:30 PM") in an EMPTY <input type=time>; people read it as the saved time.
+  // The native control stays (typing, wheels, value "HH:MM" unchanged); while it is empty and not being edited its text is
+  // hidden and a grey "--:--" label lies over it (pointer-events: none, so clicks/taps reach the real box).
+  function enhanceTime(inp) {
+    if (inp.__hpt || optedOut(inp) || helperInput(inp)) return;
+    inp.__hpt = true;
+    inp.classList.add("uip-time");
+    var wrap = el("span", "uip-time-wrap");
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var ph = el("span", "uip-time-ph"); ph.setAttribute("aria-hidden", "true");
+    wrap.appendChild(ph);
+    function sync() {
+      var blank = !desc.get.call(inp);
+      ph.textContent = inp.getAttribute("placeholder") || "--:--";   // fits the narrowest box (event card), reads as empty like Chrome's own "--:-- --"
+      wrap.classList.toggle("uip-blank", blank);
+      wrap.classList.toggle("uip-off", !!inp.disabled);
+      // the label starts where the box's own text starts, in the box's own type size
+      if (blank && inp.isConnected) { try { var cs = getComputedStyle(inp);
+        ph.style.setProperty("padding-left", (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) || 12) + "px");
+        ph.style.setProperty("font-size", cs.fontSize); } catch (_) {} }
+    }
+    var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    sync();
+    inp.addEventListener("input", sync);
+    inp.addEventListener("change", sync);
+    inp.addEventListener("blur", sync);
+    try {
+      Object.defineProperty(inp, "value", { configurable: true, get: function () { return desc.get.call(this); }, set: function (v) { desc.set.call(this, v); sync(); } });
+    } catch (_) {}
+    new MutationObserver(sync).observe(inp, { attributes: true, attributeFilter: ["value", "disabled", "placeholder"] });
   }
 
   /* ============================== DATALIST =============================== */
@@ -498,8 +556,10 @@
     if (!root || !root.querySelectorAll) return;
     if (root.matches && root.matches("select")) enhanceSelect(root);
     else if (root.matches && root.matches('input[type="date"]')) enhanceDate(root);
+    else if (root.matches && root.matches('input[type="time"]')) enhanceTime(root);
     Array.prototype.forEach.call(root.querySelectorAll("select"), enhanceSelect);
     Array.prototype.forEach.call(root.querySelectorAll('input[type="date"]'), enhanceDate);
+    Array.prototype.forEach.call(root.querySelectorAll('input[type="time"]'), enhanceTime);
     if (root.matches && root.matches("input[list]")) enhanceList(root);
     Array.prototype.forEach.call(root.querySelectorAll("input[list]"), enhanceList);
   }
@@ -515,6 +575,6 @@
       }
     }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["list"] });
   }
-  window.__helmPickers = { scan: scan, version: 3, _sameGesture: sameGesture, _helperInput: helperInput, _studioToday: studioToday };
+  window.__helmPickers = { scan: scan, version: 4, _sameGesture: sameGesture, _helperInput: helperInput, _studioToday: studioToday };
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else start();
 })();

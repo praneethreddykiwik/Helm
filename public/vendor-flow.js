@@ -53,6 +53,7 @@
       var n = clean(rows[i].name), q = amount(rows[i].qty), p = amount(rows[i].price);
       if (!n || n.length > 120 || /[<>]/.test(n)) return { error: "Say what is needed (no < or >).", at: i, field: "name" };
       if (!/[A-Za-z\u00C0-\uFFFF]/.test(n)) return { error: "Write the product in words (e.g. Chairs), not only a number.", at: i, field: "name" };   // R327 (owner: a product called "200" was accepted)
+      if (/-/.test(String(rows[i].qty == null ? "" : rows[i].qty))) return { error: "The quantity of " + n + " can\u2019t be negative.", at: i, field: "qty" };   // R331 X2
       if (!(q > 0)) return { error: "Enter how many of " + n + ".", at: i, field: "qty" };
       if (q > MAXQ) return { error: "Up to " + qn(MAXQ) + " of " + n + " in one request.", at: i, field: "qty" };   // R327 VEND-07
       if (p !== null && isNaN(p)) return { error: "Enter the price of " + n + " as a number, or leave it empty.", at: i, field: "price" };
@@ -176,8 +177,9 @@
     // R327 (owner: "no validation"): the message was only at the bottom of the form, out of sight. It now also shows under the field itself,
     // the field turns red, and the form scrolls to it. Typing in the field clears its message.
     function unmark() { Array.prototype.forEach.call(wrap.querySelectorAll(".hvf-ferr"), function (n) { n.parentNode.removeChild(n); }); Array.prototype.forEach.call(wrap.querySelectorAll("[aria-invalid=true]"), function (n) { n.removeAttribute("aria-invalid"); n.removeAttribute("aria-describedby"); }); }
+    // R331 X2: a message shown under its field is not repeated at the bottom of the form ("Enter how many of Chairs." showed twice)
     box.fail = function (m, f) {
-      unmark(); box.err.textContent = m; box.err.hidden = false;
+      unmark(); box.err.textContent = m; box.err.hidden = !!(f && f.isConnected);
       try {
         if (f && f.isConnected) {
           var at = (f.closest && f.closest(".hvf-c, .hvf-f")) || f, msg = h("p", { cls: "hvf-ferr", id: "hvfE" + (++uid), role: "alert", text: m });
@@ -233,9 +235,33 @@
       r.n = inp({ maxlength: "120", value: l.name || "", placeholder: "e.g. Chairs", "aria-label": "Product" }); r.q = inp({ inputmode: "decimal", maxlength: "10", value: l.qty != null ? l.qty : "1", "aria-label": "Quantity" }); r.p = inp({ inputmode: "decimal", maxlength: "13", value: l.price != null ? l.price : "", placeholder: "Optional", "aria-label": pl, "data-money": "" });
       r.t = h("span", { cls: "hvf-t" }); r.x = h("button", { type: "button", cls: "hvf-rm", "aria-label": "Remove this product", text: "×" });
       r.el = h("div", { cls: "hvf-row", role: "group", "aria-label": "Product " + n }, [lab("Product", r.n, " hvf-c-name"), lab("Quantity", r.q, "", l.needed), lab(pl, r.p), r.t, r.x]);
+      liveQty(r.q);
       [r.n, r.q, r.p].forEach(function (i) { i.addEventListener("input", sum); });
       r.x.addEventListener("click", function () { if (rows.length < 2) { r.n.value = ""; r.q.value = "1"; r.p.value = ""; r.need_id = null; r.unit = null; [r.n, r.q, r.p].forEach(function (i) { i.dispatchEvent(new Event("input", { bubbles: true })); }); sum(); r.n.focus(); return; }   /* R328: the input event also clears an old red message under the line */ rows.splice(rows.indexOf(r), 1); list.removeChild(r.el); sum(); if (rows.length) rows[rows.length - 1].n.focus(); });
       rows.push(r); list.appendChild(r.el); if (focus) r.n.focus(); sum();
+    }
+    // R331 X2: Quantity took letters ("12a1") and a minus ("-3") without a word - only Send said "Enter how many of Chairs.".
+    // Now, as you type (like the shared number guard of the lead / staff forms): letters are taken out and named for a few
+    // seconds; a minus is never dropped silently (-3 is not turned into 3) - the box keeps what was typed, turns red and says
+    // why until the minus is gone, and Send refuses it. The message sits under the box.
+    function liveQty(i) {
+      var m = null, kind = "", tm = 0;
+      function say(t, k) {
+        clearTimeout(tm); kind = t ? k : "";
+        if (!t) { if (m && m.parentNode) m.parentNode.removeChild(m); m = null; if (i.hasAttribute("data-hvf-live")) { i.removeAttribute("data-hvf-live"); i.removeAttribute("aria-invalid"); } return; }
+        if (!m || !m.isConnected) { m = h("p", { cls: "hvf-ferr", role: "alert" }); ((i.closest && i.closest(".hvf-c, .hvf-f")) || i.parentNode).appendChild(m); }
+        m.textContent = t; i.setAttribute("data-hvf-live", "1");
+        if (k === "neg") i.setAttribute("aria-invalid", "true"); else { i.removeAttribute("aria-invalid"); tm = setTimeout(function () { if (kind === "strip") say(""); }, 4000); }
+      }
+      i.addEventListener("input", function () {
+        var v = String(i.value);
+        if (v.trim() === "") { say(""); return; }   // emptied: start again
+        if (v.indexOf("-") >= 0) { say("The quantity can\u2019t be negative \u2014 take out the minus.", "neg"); return; }
+        var c = v.replace(/[^\d.,\s-]/g, ""), d = c.indexOf(".");
+        if (d >= 0) c = c.slice(0, d + 1) + c.slice(d + 1).replace(/\./g, "");
+        if (c !== v) { var gone = v.replace(/[\d.,\s]/g, ""); i.value = c; say("Numbers only \u2014 removed \u201c" + (gone || ".").slice(0, 12) + "\u201d.", "strip"); return; }
+        if (kind === "neg" || !m || !m.isConnected) say("");
+      });
     }
     function drawChips() {
       clear(chips); chips.appendChild(h("button", { type: "button", cls: "hvf-chip", text: "＋ Add a product", disabled: rows.length >= 30, on: { click: function () { add(null, true); } } }));

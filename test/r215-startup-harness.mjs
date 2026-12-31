@@ -85,13 +85,32 @@ function makeDom(now, marks) {
   return { el, snapshot };
 }
 
+// ---------- R331: a virtual clock ----------
+// The trips used to be real setTimeout delays and the waits were read off Date.now(): on a busy machine (e.g. while the DB
+// suites run) the delays stretched, Math.round(ms / trip) came out one trip higher and the "<= n trips" checks failed now and
+// then. Now every trip and every timer the page sets runs on a virtual clock: the clock only moves when nothing else can run
+// (all promise callbacks of the page have finished), so a wait counts exactly the trips the page waits for one after
+// another, the same number an idle machine measured - whatever the load. Timers that are due at the same moment run in the
+// order they were set (like Node's timers), each followed by the promise callbacks it starts.
+function makeClock() {
+  let t = 0, seq = 0; const q = new Map();
+  const setT = (fn, ms, ...a) => { const id = ++seq; q.set(id, { at: t + Math.max(0, +ms || 0), id, fn: () => fn(...a) }); return id; };
+  const setI = (fn, ms, ...a) => { const id = ++seq, every = Math.max(1, +ms || 0); const tick = () => { q.set(id, { at: t + every, id: ++seq, fn: () => { tick(); fn(...a); } }); }; tick(); return id; };
+  const clear = (id) => { q.delete(id); };
+  const next = () => { let b = null; for (const [k, v] of q) if (!b || v.at < b[1].at || (v.at === b[1].at && v.id < b[1].id)) b = [k, v]; return b; };
+  return { now: () => t, setTimeout: setT, clearTimeout: clear, setInterval: setI, clearInterval: clear, // let every queued promise callback run (no real timer is involved, so a setImmediate turn drains them all; a few turns for safety)
+    settle: async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); },
+    // run the earliest timer if it is due by `until` (ms); false = nothing (left) to run
+    step(until) { const b = next(); if (!b || b[1].at > until) return false; q.delete(b[0]); t = b[1].at; b[1].fn(); return true; } };
+}
+
 // ---------- the mocked BPStore ----------
-function makeStore({ trip, log, fail, role, warm, oldDb }) {
+function makeStore({ trip, log, fail, role, warm, oldDb, clock }) {
   const calls = [];
   // one database read: resolves (or fails) after n trips
   const db = (path, n, value) => (...args) => {
     calls.push(path + '(' + JSON.stringify(args) + ')'); if (log.now) log.push(['call@' + Math.round(log.now() / trip), path]);
-    return new Promise((res, rej) => setTimeout(() => {
+    return new Promise((res, rej) => clock.setTimeout(() => {
       if (fail[path]) rej(Object.assign(new Error(fail[path].message || path + ' failed'), fail[path])); else res(typeof value === 'function' ? value(...args) : value);
     }, n * trip));
   };
@@ -183,12 +202,12 @@ function makeStore({ trip, log, fail, role, warm, oldDb }) {
 // ---------- run one page ----------
 export async function runPage(page, { ref = null, fail = {}, role = 'admin', trip = TRIP_MS, warm = false, oldDb = false } = {}) {
   const src = pageSource(page, ref);
-  const t0 = Date.now(); const now = () => Date.now() - t0;
+  const clock = makeClock(); const now = clock.now;   // R331: virtual time (ms), see makeClock
   const marks = {}, log = [];
   const mark = (k) => { if (!(k in marks)) marks[k] = now(); };
   const dom = makeDom(now, marks);
   log.now = now;
-  const { store, calls } = makeStore({ trip, log, fail, role, warm, oldDb });
+  const { store, calls } = makeStore({ trip, log, fail, role, warm, oldDb, clock });
   let boot = null, redirected = null;
   const location = { search: page === 'builder' ? '?quote=' + QID : page === 'ops' ? '?quote=' + QID : '', pathname: '/' + page + '.html', hash: '', href: '',
     replace: (u) => { redirected = u; }, reload() {} };
@@ -224,6 +243,9 @@ export async function runPage(page, { ref = null, fail = {}, role = 'admin', tri
     escapeHtml: (s) => String(s == null ? '' : s), quoteDisplayName: (x) => x.title, readDraft: () => null, canvasKey: () => 'k', layoutLoading: true,
     setLayoutLoading: (on) => { if (!on) mark('layoutLoadingOff'); }, versionsList: [],
     initStore: async () => { await store.init(); },   // builder.js: BPStore.init() + the connection badge
+    // R331: the page's own timers (focus delays, Promise.race time-outs, retries) run on the same virtual clock as the trips
+    // (requestAnimationFrame stays a stand-in, as before: Node has none)
+    setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, setInterval: clock.setInterval, clearInterval: clock.clearInterval,
   };
   const scope = new Proxy(env, {
     has: (t, k) => typeof k === 'string',
@@ -234,10 +256,16 @@ export async function runPage(page, { ref = null, fail = {}, role = 'admin', tri
   const run = new Function('__scope', 'with(__scope){\n' + src + '\n}');
   run(scope);
   if (!boot) throw new Error(page + ': no boot function');
-  let error = null;
-  try { await boot(); } catch (e) { error = e; log.push(['bootError', String(e && e.message)]); }
-  const bootDone = now();
-  await new Promise((r) => setTimeout(r, trip * 6));   // let the "never awaited" reads finish (badges, feeds)
+  let error = null, bootDone = null;
+  Promise.resolve().then(() => boot()).catch((e) => { error = e; log.push(['bootError', String(e && e.message)]); }).then(() => { bootDone = now(); });
+  // drive the virtual clock: until the boot is done, then 6 more trips to let the "never awaited" reads finish (badges, feeds)
+  const LIMIT = 600000;   // 10 virtual minutes: a boot that never ends is reported, never an endless loop
+  for (;;) {
+    await clock.settle();
+    const until = bootDone == null ? LIMIT : bootDone + trip * 6;
+    if (!clock.step(until)) break;
+  }
+  if (bootDone == null) { error = error || new Error(page + ': boot never finished (virtual clock ran out of timers)'); log.push(['bootError', String(error.message)]); bootDone = now(); }
   const w = (ms) => (ms == null ? null : Math.round(ms / trip));
   const waits = {}; for (const [k, v] of Object.entries(marks)) waits[k] = w(v);
   return { page, waits, bootDone: w(bootDone), calls, log, dom: dom.snapshot(), redirected, error };

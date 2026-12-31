@@ -19,13 +19,21 @@ fail=0; ok() { if [ "$2" = "t" ]; then echo "  ok   $1"; else echo "  FAIL $1: $
 ORG='a0000000-0000-4000-8000-000000000001'; ADM="(select id from auth.users where email = 'a_admin@a.test')"; Q='a0000000-0000-4000-8000-00000000e447'; V='a0000000-0000-4000-8000-00000000e4a1'
 q "insert into public.quotes(id, code, title, event_type, status, client, pricing, current_version, approval_status, org_id, created_at, updated_at, event_date, lifecycle_stage) values ('$Q', 'A-447R', 'E', 'wedding', 'confirmed', '{}', '{}', 1, 'approved', '$ORG', now(), now(), current_date + 9, 'planning');
    insert into public.vendors(id, name, email, org_id) values ('$V', 'Race Vendor', 'race@vendor.test', '$ORG')" >/dev/null
-# run SQL $1 and hold the transaction 1.2 s; 0.4 s later run SQL $2 in another session; $3 / $4 = who each one is
+# R331: session B used to start a fixed 0.4 s after session A. On a busy machine A was sometimes not even connected by
+# then, B ran first and the "first one wins, the late one is told" checks failed. held() waits (up to 30 s) until session
+# A is in its pause, i.e. its statement is done and its transaction (with its locks) is still open, so B always comes
+# second while A still holds everything - the race these checks are about, now on every run. A holds 3 s (was 1.2 s) so a
+# slow start of B still lands inside A's transaction. The checks themselves are unchanged.
+held() { local i; for i in $(seq 1 600); do
+  [ "$(q "select exists (select 1 from pg_stat_activity where application_name = '$1' and state = 'active' and query like 'select pg_sleep(%')")" = t ] && return 0
+  sleep 0.05; done; echo "  (session $1 never reached its pause)"; }
+# run SQL $1 and hold the transaction 3 s; once it is held, run SQL $2 in another session; $3 / $4 = who each one is
 race() { local a b; a="$(mktemp)"; b="$(mktemp)"
-  ( psql -X -q -A -t >"$a" 2>&1 <<SQL
-begin; set local lock_timeout = '20s'; select $3; $1; select pg_sleep(1.2); commit;
+  ( PGAPPNAME=r447_a psql -X -q -A -t >"$a" 2>&1 <<SQL
+begin; set local lock_timeout = '20s'; select $3; $1; select pg_sleep(3); commit;
 SQL
   ) & local p=$!
-  sleep 0.4
+  held r447_a
   psql -X -q -A -t >"$b" 2>&1 <<SQL
 begin; set local lock_timeout = '20s'; select $4; $2; commit;
 SQL

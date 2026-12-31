@@ -1,6 +1,6 @@
 /* App layout loader: shell-proto.js decides (allowlist) which signed-in studio pages get the sidebar layout. All hosts. */
 (function () { try { if (!document.getElementById("shellProto")) {
-  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=158"; document.head.appendChild(s); } } catch (e) {} })();
+  var s = document.createElement("script"); s.id = "shellProto"; s.src = "/shell-proto.js?v=159"; document.head.appendChild(s); } } catch (e) {} })();
 /* 0173 free-trial lock (trial studios only; a paid studio gets "not a trial" and nothing changes) */
 /* 0181: a studio last seen in its trial gets html.helm-trial at once (cached flag), so export / render buttons never
    flash usable; trial-lock.js takes it back off if the server says "not a trial". App pages already did this in <head>
@@ -15728,6 +15728,12 @@ window.HelmUrl = HelmUrl;
     var top = topEntry(); if (!top) return;
     if (e.key === "Escape" || e.key === "Esc") {
       if (doc.querySelector(".uip-pop, .hp-pop:not([hidden])")) return;   // R327: Esc in an open list, date picker or phone country list closes only that list, not the pop-up under it
+      // R331 X3: a search box marked data-esc-clears (Tasks > Add & assign "Search staff or vendor") - the first Esc empties it and
+      // shows the whole list again, like a closing list; the next Esc closes the pop-up as from any other field
+      var et = e.target;
+      if (et && et.hasAttribute && et.hasAttribute("data-esc-clears") && top.el.contains(et) && String(et.value || "") !== "") {
+        e.preventDefault(); e.stopPropagation(); et.value = ""; try { et.dispatchEvent(new Event("input", { bubbles: true })); } catch (x) {} return;
+      }
       if (top.el.getAttribute("data-dismissible") === "false") { if (top.own) { e.preventDefault(); e.stopPropagation(); } return; }
       if (top.onEscape) { e.preventDefault(); e.stopPropagation(); top.onEscape(); return; }
       var c = top.el.querySelector("[data-close]");

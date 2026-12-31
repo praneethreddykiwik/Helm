@@ -135,7 +135,7 @@
     const stack = doc.getElementById('fabStack');
     if (stack) { stack.prepend(bFab); vp.append(bar); } else vp.append(bFab, bar);
     bar.hidden = true;
-    if (G.ResizeObserver) { try { ro = new G.ResizeObserver(() => { if (isOn()) { try { G.dispatchEvent(new G.Event('resize')); } catch (_) {} } }); ro.observe(vp); } catch (_) {} }
+    if (G.ResizeObserver) { try { ro = new G.ResizeObserver(() => { /* R331 S5: the resize listeners re-lay the page - on the next frame, not inside the observer (Safari loop error) */ (G.requestAnimationFrame || setTimeout)(() => { if (isOn()) { try { G.dispatchEvent(new G.Event('resize')); } catch (_) {} } }); }); ro.observe(vp); } catch (_) {} }
     // the 3D/2D switch may change while fullscreen — keep the 2D/3D buttons honest
     const seg = doc.getElementById('viewSeg'); if (seg) seg.addEventListener('click', () => setTimeout(syncView, 50));
   }

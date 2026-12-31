@@ -330,7 +330,9 @@
     ["wheel", "pointerdown", "touchstart", "keydown"].forEach(function (t) { rail.addEventListener(t, function () { userNav = true; }, { passive: true }); });
     scroll.addEventListener("scroll", edges, { passive: true });
     window.addEventListener("resize", placeTools);
-    if (window.ResizeObserver) new ResizeObserver(edges).observe(scroll);
+    /* R331 S5: edges() toggles classes on the observed box; done inside the observer callback Safari reported
+       "ResizeObserver loop completed with undelivered notifications" - run it on the next frame instead */
+    if (window.ResizeObserver) { var edgesQ = 0; new ResizeObserver(function () { if (edgesQ) return; edgesQ = (window.requestAnimationFrame || setTimeout)(function () { edgesQ = 0; edges(); }); }).observe(scroll); }
     if (window.MutationObserver) new MutationObserver(function () { edges(); var on = scroll.querySelector(".hb-item.on"); if (on && !userNav && on.offsetParent && scroll.clientHeight) { var r = on.getBoundingClientRect(), s = scroll.getBoundingClientRect(); if (r.bottom > s.bottom) scroll.scrollTop += r.bottom - s.bottom + 12; else if (r.top < s.top) scroll.scrollTop += r.top - s.top - 12; } })
       .observe(scroll, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     placeTools();

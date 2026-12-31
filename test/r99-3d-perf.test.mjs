@@ -24,7 +24,7 @@ t('invalidate() exists and every scene-changing path calls it', () => {
   assert.match(fnSrc(B3, 'resize'), /invalidate\(\)/);
   assert.match(B3, /controls\.addEventListener\('change',\(\)=>invalidate\(\)\)/);
   assert.match(B3, /transform\.addEventListener\('change',\(\)=>invalidate\(\)\)/);
-  assert.match(B3, /DefaultLoadingManager\.onLoad=\(\)=>invalidate\(\)/, 'texture / model loads');
+  assert.match(B3, /const loadHook=\(\)=>invalidate\(\);/, 'texture / model loads'); assert.match(B3, /DefaultLoadingManager\.onLoad=loadHook;/, 'texture / model loads (R331: one named hook)');
   assert.match(B3, /ResizeObserver/);
   assert.match(B3, /\/\^set\/\.test\(k\)/, 'walkthrough setView / setFlying / setHighlight ... redraw');
   assert.match(fnSrc(B3, 'zoomBy'), /invalidate\(\)/); assert.match(fnSrc(B3, 'zoomFit3D'), /invalidate\(\)/);

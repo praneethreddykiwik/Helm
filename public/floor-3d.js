@@ -1945,6 +1945,7 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
   function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 
   /* ---------------- scene assembly ---------------- */
+  const loadHook=()=>invalidate();   // R331: one named hook, so __free3D can take exactly ours back off the shared loading manager
   function initScene(){
     R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});   // r163+: WebGL 2 only (throws without it -> activate() falls back to 2D)
     R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap;   // PCFSoftShadowMap was removed in r180
@@ -1959,6 +1960,18 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
     // of events -> far too sensitive, mouse notches jump, no zoom-to-cursor, and it is not damped)
     controls.enableZoom=false;
     cv.addEventListener('wheel', onWheel3D, {passive:false});
+    // R331: two-finger pinch = the same smooth, clamped zoom as the wheel / + - buttons (enableZoom is off, so
+    // OrbitControls only pans with two fingers and pinch did nothing). One finger still orbits, nothing is
+    // stopped, so the walkthrough still sees the press and pauses; zoomBy() ignores it while a glide owns the camera.
+    const pinch=new Map(); let pinchD=0;
+    const pinchGap=()=>{ const p=[...pinch.values()]; return p.length===2 ? Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y) : 0; };
+    cv.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch') return; pinch.set(e.pointerId,{x:e.clientX,y:e.clientY}); pinchD=pinchGap(); });
+    cv.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch' || !pinch.has(e.pointerId)) return; pinch.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      const d=pinchGap(); if(!d){ pinchD=0; return; }
+      if(pinchD>0){ const p=[...pinch.values()]; zoomBy(Math.max(0.6, Math.min(1.6, pinchD/d)), floorPoint((p[0].x+p[1].x)/2, (p[0].y+p[1].y)/2)); }
+      pinchD=d; });
+    const pinchEnd=e=>{ if(pinch.delete(e.pointerId)) pinchD=pinchGap(); };
+    cv.addEventListener('pointerup',pinchEnd); cv.addEventListener('pointercancel',pinchEnd);
     syncZoomLimits();
 
     hemi=new THREE.HemisphereLight(0xffffff,0x9fb0c8,0.75*LI()); scene.add(hemi);
@@ -1990,7 +2003,7 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
     ['pointermove','wheel','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>invalidate(),{passive:true}));
     controls.addEventListener('change',()=>invalidate());
     transform.addEventListener('change',()=>invalidate());
-    try{ THREE.DefaultLoadingManager.onLoad=()=>invalidate(); }catch(_){}
+    try{ THREE.DefaultLoadingManager.onLoad=loadHook; }catch(_){}
     cv.addEventListener('pointerup',e=>{ if(down && !transform.dragging && Math.hypot(e.clientX-down.x,e.clientY-down.y)<5) doPick(e); down=null; });
     // R255: the selected item can be dragged by its body too (Move mode), not only by the small arrows
     cv.addEventListener('pointerdown',e=>{ bodyDrag=startBodyDrag(e); if(bodyDrag) controls.enabled=false; });   // after OrbitControls / the gizmo: they saw the press first
@@ -2481,6 +2494,13 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
   /* camera pan pad: move OrbitControls target AND camera together along the ground plane,
      relative to the current heading ("up" = away from the viewer). `frac` is a fraction of the
      current viewing distance (so the step scales with zoom), capped by the venue size. */
+  // R331: the one "stay over the hall" rule - the orbit target never leaves (a margin around) the floor. Used by the
+  // pan pad AND the zoom (a cursor-anchored zoom used to walk the target off the hall with no limit)
+  function clampToHall(t){ const lim=Math.max(floorW||100, floorH||100)*0.75;
+    t.x=Math.max(-lim,Math.min(lim,t.x)); t.z=Math.max(-lim,Math.min(lim,t.z)); return t; }
+  // R331: a zoom follows the cursor only when the cursor is on (or just around) the floor
+  function nearFloor(p){ if(!p) return false; const W2=(floorW||WORLD.w||100)/2, H2=(floorH||WORLD.h||100)/2, m=Math.max(W2,H2)*0.15;
+    return Math.abs(p.x)<=W2+m && Math.abs(p.z)<=H2+m; }
   function pan3D(dir, frac){
     if(!active || !camera || !controls || (transform && transform.dragging)) return;
     const fwd=new THREE.Vector3().subVectors(controls.target, camera.position); fwd.y=0;
@@ -2494,8 +2514,7 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
     else if(dir==='right') d.copy(right).multiplyScalar(step); else if(dir==='left') d.copy(right).multiplyScalar(-step);
     else return;
     // keep the target within (a margin around) the floor so you can't get lost
-    const lim=span*0.75, t=controls.target.clone().add(d);
-    t.x=Math.max(-lim,Math.min(lim,t.x)); t.z=Math.max(-lim,Math.min(lim,t.z));
+    const t=clampToHall(controls.target.clone().add(d));
     d.subVectors(t, controls.target);
     controls.target.add(d); camera.position.add(d); controls.update(); invalidate();
   }
@@ -2523,7 +2542,9 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
     if(!active || !camera || !controls || !controls.enabled || (transform && transform.dragging)) return;
     const L=walkKeep ? {min:controls.minDistance, max:controls.maxDistance} : zoomLimits(), cur=zoomGoal!=null ? zoomGoal : camera.position.distanceTo(controls.target);   // R49: per-stop limits during the walkaround
     zoomGoal=Math.max(L.min, Math.min(L.max, cur*scale)); zoomFit=null;
-    zoomAnchor = anchor && anchor.distanceTo(controls.target) < Math.max(floorW,floorH) ? anchor : null;
+    // R331: zooming IN dollies toward the floor point under the cursor; zooming OUT keeps the target (a negative lerp
+    // toward the anchor used to push the target away with no limit, and the hall drifted off screen)
+    zoomAnchor = scale<1 && nearFloor(anchor) ? clampToHall(anchor.clone()) : null;
     invalidate();
   }
   function onWheel3D(e){ if(!active || !controls || !controls.enabled) return; e.preventDefault();
@@ -2538,8 +2559,8 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
     const off=new THREE.Vector3().subVectors(camera.position, controls.target), d=off.length()||1;
     const lg=Math.log(zoomGoal/d), done=Math.abs(lg)<0.002;
     const s=done ? zoomGoal/d : Math.exp(lg*ZOOM_SMOOTH);
-    if(zoomAnchor){ controls.target.lerp(zoomAnchor, 1-s);            // dolly toward the cursor point
-    }
+    if(zoomAnchor){ if(s<1) controls.target.lerp(zoomAnchor, 1-s);   // dolly toward the cursor point (zoom in only)
+      clampToHall(controls.target); }
     else if(zoomFit){ controls.target.lerp(zoomFit.target, done?1:ZOOM_SMOOTH); }
     camera.position.copy(controls.target).add(off.multiplyScalar(s));
     if(done){ zoomGoal=null; zoomAnchor=null; zoomFit=null; }
@@ -2547,6 +2568,29 @@ const snapFt = (v) => v, commit = H.noop, renderAll = H.noop, setSelection = H.s
   H.out.__zoom3D=function(k){ if(k==='fit') zoomFit3D(); else zoomBy(+k>0 ? +k : 1, null); };
   H.out.__pan3D=pan3D;
   H.out.__recenter3D=recenter3D;
+  /* R331: full teardown for the read-only layout viewer (the viewer calls its generated copy each time it closes; the
+     planner page never does). OrbitControls keeps a document keydown listener and the loading manager keeps our
+     invalidate(), so without this every open/close kept the whole old scene, its canvases and label textures alive. */
+  H.out.__free3D=function(){
+    try{ deactivate(); }catch(_){}
+    zoomGoal=null; zoomAnchor=null; zoomFit=null; bodyDrag=null;
+    try{ if(controls) controls.dispose(); }catch(_){}
+    try{ if(transform){ transform.detach(); transform.dispose(); } }catch(_){}
+    try{ if(typeof THREE!=='undefined' && THREE.DefaultLoadingManager && THREE.DefaultLoadingManager.onLoad===loadHook) THREE.DefaultLoadingManager.onLoad=undefined; }catch(_){}   // undefined, not a new function: one made in here would keep this whole scope alive
+    // three.js keeps ONE shared DFG look-up texture for every renderer on the page; each renderer that drew a standard
+    // material hangs a dispose listener on it (holding its GL context + canvas). Disposing it drops ours (others re-upload).
+    let lut=null;
+    try{ if(R && scene) scene.traverse(o=>{ if(lut) return; const m=o.material; (Array.isArray(m)?m:[m]).forEach(x=>{ if(!x || lut) return;
+      const u=R.properties.get(x).uniforms; if(u && u.dfgLUT && u.dfgLUT.value && u.dfgLUT.value.isTexture) lut=u.dfgLUT.value; }); }); }catch(_){}
+    try{ if(lut) lut.dispose(); }catch(_){}
+    try{ if(scene) scene.traverse(o=>{ if(o.geometry && o.geometry.dispose) o.geometry.dispose(); const m=o.material;
+      (Array.isArray(m)?m:[m]).forEach(x=>{ if(x){ if(x.map && x.map.dispose) x.map.dispose(); if(x.dispose) x.dispose(); } }); }); }catch(_){}
+    try{ flushLabelCache(); flushBadgeCache(); }catch(_){}
+    try{ SCREEN_TEX.forEach(v=>{ if(v.tex) v.tex.dispose(); }); SCREEN_TEX.clear(); Object.keys(TEX).forEach(k=>{ if(TEX[k] && TEX[k].dispose) TEX[k].dispose(); delete TEX[k]; }); }catch(_){}
+    try{ if(envTex){ envTex.dispose(); envTex=null; } if(scene){ scene.environment=null; scene.background=null; scene.clear(); } }catch(_){}
+    try{ if(R){ R.renderLists.dispose(); R.dispose(); } }catch(_){}
+    R=null; scene=null; camera=null; controls=null; transform=null; root=null; chairMesh=null; chairMap=[]; built=false;
+  };
 
   /* ---------------- wire the transform-mode toolbar + shortcuts ---------------- */
   // R62: a mode button with nothing selected says what to do (it used to look like the button did nothing)

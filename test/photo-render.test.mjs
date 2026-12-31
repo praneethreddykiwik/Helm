@@ -137,7 +137,7 @@ t('builder: Render dialog markup with style / camera / theme / quality / count, 
   assert.match(html, /<option value="4">4<\/option>/);
   assert.match(html, /Photo renders aren’t switched on for your studio yet\./);
   assert.doesNotMatch(html, /OPENAI_API_KEY/);
-  assert.match(html, /builder-3d\.js\?v=40" type="text\/plain" data-lazy3d><\/script>\n<script type="text\/plain" data-lazy="photo-render" src="photo-render-prompt\.js\?v=13"><\/script>\n<script type="text\/plain" data-lazy="photo-render" src="photo-render-ui\.js\?v=16"><\/script>\n<script src="photo-render-boot\.js\?v=1"><\/script>/);
+  assert.match(html, /builder-3d\.js\?v=41" type="text\/plain" data-lazy3d><\/script>\n<script type="text\/plain" data-lazy="photo-render" src="photo-render-prompt\.js\?v=13"><\/script>\n<script type="text\/plain" data-lazy="photo-render" src="photo-render-ui\.js\?v=16"><\/script>\n<script src="photo-render-boot\.js\?v=1"><\/script>/);
   assert.match(cap, /photo-render-ui\.js\?v=16/);
   assert.doesNotMatch(html, /style="/);
 });

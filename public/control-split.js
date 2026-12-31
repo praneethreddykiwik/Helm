@@ -452,7 +452,9 @@
   }
   // a field the page saves the moment it changes (data-cs-autosave: a member's role, a person's notification choice)
   // is never "unsaved" - and so "Discard changes" can never write it back
-  function isField(t){ return !!t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && t!==q && t!==msel && !/^(button|submit|reset|hidden|file|image)$/i.test(t.type||"") && !(t.hasAttribute&&t.hasAttribute("data-cs-autosave")); }
+  // R331 X1: R327 taught the shared page guard (BPUI.trackDirty) that the phone box's country SEARCH (.hp-pop) is not a form
+  // value, but Settings has its own check here - typing a country search and pressing Esc still showed "Unsaved changes"
+  function isField(t){ return !!t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && t!==q && t!==msel && !/^(button|submit|reset|hidden|file|image)$/i.test(t.type||"") && !(t.hasAttribute&&t.hasAttribute("data-cs-autosave")) && !(t.closest&&t.closest(".hp-pop,.uip-pop,[data-dirty-ignore]")); }
   function fval(f){
     if(f.type==="checkbox"||f.type==="radio") return f.checked?"1":"0";
     if(f.tagName==="SELECT"&&f.multiple) return Array.prototype.filter.call(f.options,function(o){ return o.selected; }).map(function(o){ return o.value; }).join("\u0001");
