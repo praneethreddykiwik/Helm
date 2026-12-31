@@ -306,7 +306,7 @@
     return Promise.all([load("/builder-tools.js?v=7", function () { return !!global.HelmBuilderTools; }), load("/stage-screen.js?v=6", function () { return !!global.HelmScreen; }), load("/floor-draw.js?v=2", function () { return !!global.HelmFloorDraw; })]).then(wireScreens);
   }
   function load3D() {
-    return Promise.all([load2D(), load("/capture-frame.js?v=15", function () { return !!global.HelmCaptureFrame; }), load("/dancers-3d.js?v=1", function () { return !!global.HelmDancers; }), load("/floor-3d.js?v=6", function () { return !!global.HelmFloor3D; })]);
+    return Promise.all([load2D(), load("/capture-frame.js?v=15", function () { return !!global.HelmCaptureFrame; }), load("/dancers-3d.js?v=1", function () { return !!global.HelmDancers; }), load("/floor-3d.js?v=7", function () { return !!global.HelmFloor3D; })]);
   }
   // logo / picture references on stage screens -> short-lived signed links (the planner's rule); without one the brand letter shows
   var wired = false, redraw = [];
@@ -659,7 +659,7 @@
           setSelection: function (ids) { store.selectedIds = ids; store.selectedId = ids[0] || null; picked(store); },
           on: function (ev, f) { if (ev !== "resize") return; var ro = global.ResizeObserver ? new global.ResizeObserver(function () { f(); }) : null; if (ro) { ro.observe(t3); offs.push(function () { ro.disconnect(); }); } else { global.addEventListener("resize", f); offs.push(function () { global.removeEventListener("resize", f); }); } } });
       } catch (e) { fail3D("3D could not start on this device. The 2D plan and Measure still work."); return; }
-      B.free = function () { offs.forEach(function (f) { f(); }); try { b2.click(); } catch (e) {} try { var ins = B.out.__helm3D.inspect(); if (ins && ins.scene) ins.scene.traverse(function (n) { if (n.geometry && n.geometry.dispose) n.geometry.dispose(); var m = n.material; (Array.isArray(m) ? m : [m]).forEach(function (x) { if (x) { if (x.map && x.map.dispose) x.map.dispose(); if (x.dispose) x.dispose(); } }); }); } catch (e) {}
+      B.free = function () { offs.forEach(function (f) { f(); }); offs = []; try { b2.click(); } catch (e) {} try { if (B.out.__free3D) B.out.__free3D(); } catch (e) {} try { var ins = B.out.__helm3D.inspect(); if (ins && ins.scene) ins.scene.traverse(function (n) { if (n.geometry && n.geometry.dispose) n.geometry.dispose(); var m = n.material; (Array.isArray(m) ? m : [m]).forEach(function (x) { if (x) { if (x.map && x.map.dispose) x.map.dispose(); if (x.dispose) x.dispose(); } }); }); } catch (e) {}
         try { var gl = cv.getContext("webgl2"), x = gl && gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) {} B.out = {}; };
       cv.addEventListener("webglcontextlost", function () { if (ok() && V.mode === "3d") fail3D("3D stopped because the device ran low on memory."); });
       b3.click();   // the planner's own "3D View" switch
@@ -700,10 +700,10 @@
       }
       clear(presets); [["Overview", function () { top3(false); }], ["Top", function () { top3(true); }], ["Entrance", entranceView], item(["stage", "mandap", "dais"]) ? ["Stage", stageView] : null].forEach(function (p) { if (p) presets.appendChild(btn2(p[0], p[1])); });
       presets.hidden = false; t3.appendChild(info3); top3(false);
-      // pinch = zoom (the planner zooms by wheel only), double tap = zoom in
-      var d0 = 0, tap = 0;
-      B.cv.addEventListener("touchmove", function (e) { if (e.touches.length !== 2) { d0 = 0; return; } e.preventDefault(); var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (d0 > 0 && d > 0) B.out.__zoom3D(Math.max(0.6, Math.min(1.6, d0 / d))); d0 = d; }, { passive: false });
-      B.cv.addEventListener("touchend", function (e) { d0 = 0; if (e.touches.length || e.changedTouches.length !== 1) return; var n = Date.now(); if (n - tap < 300) { B.out.__zoom3D(0.6); tap = 0; } else tap = n; });
+      // pinch = zoom is the planner's own (R331: builder-3d.js pinches through the wheel's zoom path), double tap = zoom in
+      var tap = 0;
+      B.cv.addEventListener("touchmove", function (e) { if (e.touches.length === 2) e.preventDefault(); }, { passive: false });
+      B.cv.addEventListener("touchend", function (e) { if (e.touches.length || e.changedTouches.length !== 1) return; var n = Date.now(); if (n - tap < 300) { B.out.__zoom3D(0.6); tap = 0; } else tap = n; });
       B.cv.addEventListener("dblclick", function () { B.out.__zoom3D(0.6); });
       say("3D view ready. Drag to turn, pinch or scroll to zoom.");
       V.view3D = function () { return H3.getView(); };

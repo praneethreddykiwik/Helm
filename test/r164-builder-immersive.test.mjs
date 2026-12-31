@@ -75,12 +75,12 @@ assert.match(fs, /classList\.toggle\('fs-phone', on && whole\)/, 'app-level imme
 assert.match(orient, /if \(!\(landMq\.matches \|\| phoneMq\.matches\) \|\| e\.touches\.length !== 2\) return;/, 'pinch zoom on a phone held either way');
 
 // ---- wiring ----
-assert.match(html, /<link rel="stylesheet" href="\/builder-immersive\.css\?v=1">/);
+assert.match(html, /<link rel="stylesheet" href="\/builder-immersive\.css\?v=2">/);
 assert.ok(html.indexOf('builder-immersive.css') > html.indexOf('builder-landscape.css'), 'loads after the landscape sheet');
 assert.match(html, /<script src="builder-immersive\.js\?v=1"><\/script>/);
 assert.ok(html.indexOf('builder-immersive.js') > html.indexOf('fullscreen.js') && html.indexOf('builder-immersive.js') > html.indexOf('builder.js?v='), 'after fullscreen.js and builder.js');
-assert.match(html, /builder\.js\?v=107/); assert.match(html, /fullscreen\.js\?v=6/); assert.match(html, /builder-orient\.js\?v=2/); assert.match(html, /page-tours\.js\?v=102/);
-assert.match(read('capture.html'), /builder-immersive\.css\?v=1/, 'capture.html regenerated');
+assert.match(html, /builder\.js\?v=107/); assert.match(html, /fullscreen\.js\?v=7/); assert.match(html, /builder-orient\.js\?v=2/); assert.match(html, /page-tours\.js\?v=102/);
+assert.match(read('capture.html'), /builder-immersive\.css\?v=2/, 'capture.html regenerated');
 assert.match(read('try.html'), /builder-immersive\.js\?v=1/, 'try.html regenerated (the script no-ops there)');
 assert.match(tours, /\{ sel: \["header \.brand", "#bimBack"\]/); assert.match(tours, /\{ sel: \["#viewSeg", "#bimRail"\]/); assert.match(tours, /\{ sel: \["#saveBtn", "#bimSave"\]/);
 assert.match(tours, /\{ sel: "#bimMore"/); assert.match(tours, /\{ sel: "#bimNav"/);

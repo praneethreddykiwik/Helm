@@ -16,7 +16,7 @@
    the free-trial flag gets the full store-api.js exactly as before ("full mode"): its calls then go through
    supabase-js with that member's session, so nothing changes for studio members either.
    ========================================================================= */
-var STORE_API_V = "454";   // the store-api.js ?v= of the staff pages (filled in by the generator)
+var STORE_API_V = "455";   // the store-api.js ?v= of the staff pages (filled in by the generator)
 var __HELM_CLIENT_FULL__ = (function () {
   try {
     // a sign-in / auth-link return (?code=, #access_token=...) is store-api.js's job
@@ -1276,6 +1276,12 @@ if (!__HELM_CLIENT_FULL__) {
     var top = topEntry(); if (!top) return;
     if (e.key === "Escape" || e.key === "Esc") {
       if (doc.querySelector(".uip-pop, .hp-pop:not([hidden])")) return;   // R327: Esc in an open list, date picker or phone country list closes only that list, not the pop-up under it
+      // R331 X3: a search box marked data-esc-clears (Tasks > Add & assign "Search staff or vendor") - the first Esc empties it and
+      // shows the whole list again, like a closing list; the next Esc closes the pop-up as from any other field
+      var et = e.target;
+      if (et && et.hasAttribute && et.hasAttribute("data-esc-clears") && top.el.contains(et) && String(et.value || "") !== "") {
+        e.preventDefault(); e.stopPropagation(); et.value = ""; try { et.dispatchEvent(new Event("input", { bubbles: true })); } catch (x) {} return;
+      }
       if (top.el.getAttribute("data-dismissible") === "false") { if (top.own) { e.preventDefault(); e.stopPropagation(); } return; }
       if (top.onEscape) { e.preventDefault(); e.stopPropagation(); top.onEscape(); return; }
       var c = top.el.querySelector("[data-close]");

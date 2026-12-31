@@ -23,7 +23,10 @@ A=supabase/APPLY-0400.sql; F=supabase/DELETE-0398-RETIRED-ROLE-USERS.sql; P=test
 HARNESS_OPTS="${PGOPTIONS:-}"
 export PGOPTIONS=""          # like the SQL editor: none of the run-all.sh switches
 q() { psql -X -q -A -t -v ON_ERROR_STOP=1 -c "$1"; }
-fail=0; ok() { if [ "$2" = "t" ] || [ "$2" = "true" ]; then echo "  ok   $1"; else echo "  FAIL $1 ($2)"; fail=1; fi; }
+# R331: run-all.sh shows only the last 3 lines of a failed suite, and this suite failed once in a full run (final lines all
+# ok, the failing check out of sight; not reproduced in 12 later runs). FAILED keeps the first line of every failed check
+# and is printed again just before the summary, so the next failure names its check in the run-all output. No check changed.
+fail=0; FAILED=""; ok() { if [ "$2" = "t" ] || [ "$2" = "true" ]; then echo "  ok   $1"; else echo "  FAIL $1 ($2)"; fail=1; FAILED="$FAILED | $(printf '%s' "$1 ($2)" | head -1 | cut -c1-300)"; fi; }
 step2() { awk '/^-- STEP 2 \(deletes\)/{f=1} f' "$F" | sed "s/v_expected int := null;/v_expected int := $1;/"; }
 apply() { psql -X -q -A -t -F '|' -f "$A" 2>&1; }
 probe() { PGOPTIONS="$HARNESS_OPTS -c helm.r400_remove=on -c helm.retired_role_gate=on" psql -X -q -A -t -f "$P" 2>&1; }
@@ -268,4 +271,4 @@ O="$(apply)"
 ok "second APPLY-0400: every check row ok" "$( [ "$(echo "$O" | grep -E '^[0-9]{2} ' | grep -c '|t$')" = 15 ] && ! grep -qE 'ERROR|\|f$' <<<"$O" && echo t || echo "$O" | grep -E 'ERROR|\|f$' | head -3)"
 ok "second APPLY-0400 changed nothing (data, functions, constraints) and wrote no new backup rows" "$( [ "$(snap)" = "$S3" ] && [ "$(q "select count(*) from public._r398_backup")" = "$BK1" ] && [ "$BK1" -gt "$BK0" ] && echo t || echo "changed")"
 
-if [ "$fail" = 0 ]; then echo "R232-REMOVE-ROLE-TRACES-0400: PASS"; else echo "R232-REMOVE-ROLE-TRACES-0400: FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "R232-REMOVE-ROLE-TRACES-0400: PASS"; else echo "failed:$FAILED"; echo "R232-REMOVE-ROLE-TRACES-0400: FAIL"; exit 1; fi

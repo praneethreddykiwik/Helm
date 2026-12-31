@@ -257,7 +257,7 @@ await t('asset pins: control.html loads the new team-status / team-safety / cont
   for (const f of ['public/control.html', 'public/staff.html']) {
     const h = rd(f); assert.match(h, /team-status\.js\?v=6"/, f); assert.match(h, /team-status\.css\?v=5"/, f);
   }
-  assert.match(C, /team-safety\.js\?v=7"/); assert.match(C, /control-split\.js\?v=33"/); assert.match(C, /control-split\.css\?v=23"/);
+  assert.match(C, /team-safety\.js\?v=7"/); assert.match(C, /control-split\.js\?v=34"/); assert.match(C, /control-split\.css\?v=24"/);
 });
 
 console.log(`r228-users-page: ${n} test(s) passed.`);

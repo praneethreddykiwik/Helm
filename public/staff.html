@@ -91,11 +91,11 @@
   .lsheet{width:min(400px,96vw);text-align:center} .lsheet input{width:100%}
 </style>
 <link rel="stylesheet" href="staff-polish.css?v=5">
-<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=7"><script src="/ui-pickers.js?v=8" defer></script>
+<link rel="stylesheet" href="theme.css?v=91"><link rel="stylesheet" href="/ui-pickers.css?v=8"><script src="/ui-pickers.js?v=9" defer></script>
 <link rel="stylesheet" href="pages-polish-admin.css?v=2">
 <link rel="stylesheet" href="crew-shifts.css?v=10"><link rel="stylesheet" href="team-status.css?v=5">
 <script src="/trusted-types.js?v=9"></script><script src="/browser-check.js?v=1" defer></script>
-<script src="/shell-proto.js?v=158" id="shellProto"></script>
+<script src="/shell-proto.js?v=159" id="shellProto"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -199,7 +199,7 @@
 <script src="phone-input.js?v=11"></script>
 <script src="form-validate.js?v=8"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=454"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=455"></script>
 <script src="xlsx-lite.js?v=3"></script>
 <script src="smart-import-core.js?v=8"></script>
 <script src="smart-import.js?v=7"></script>
@@ -513,6 +513,10 @@
   function checkRate(){
     if(!payShown()){ fieldMsg("s_rate",""); return {ok:true,value:null}; }
     const el=$("#s_rate"), raw=el.value;
+    // R331 X5: a minus typed here is refused by the number guard (R327 QUOTE-07: "-100" must never be saved as 100) - Save used to
+    // take the 100 while the box still said "Negative numbers aren't allowed". Save now refuses too, and says it once, under the box.
+    const rj=(BPStore.validate&&BPStore.validate.rejected)?BPStore.validate.rejected(el):"";
+    if(rj){ const nh=el.__negHint; if(!(nh&&nh.isConnected&&!nh.hidden)) fieldMsg("s_rate",rj); return {ok:false,value:null}; }   // the guard's own note under the box already says it: never twice
     if(raw===""){ const bad=!!(el.validity&&el.validity.badInput); fieldMsg("s_rate",bad?"Enter a number, e.g. 2500.":""); return {ok:!bad,value:null}; }
     const v=BPStore.validate.money(raw,{field:"Day rate",max:STAFF_RATE_MAX});
     if(!v.ok&&Number(raw)>STAFF_RATE_MAX) v.error="Day rate can be at most "+STAFF_RATE_MAX.toLocaleString("en-IN");   // R327 (TEAM-05): said only "Some values are invalid" after the server refused it

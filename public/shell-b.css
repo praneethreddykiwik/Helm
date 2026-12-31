@@ -216,6 +216,9 @@ html[data-shell="b"] .hb-tabs { display: none; }
   html[data-shell="b"] .hb-tab.on .hb-svg { stroke-width: 2.2; }
   html[data-shell="b"] body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important; }
   html[data-shell="b"].hb-kb .hb-tabs { display: none; }   /* on-screen keyboard open */
+  /* R331 X4: Team chat is a full-height app (body height 100vh): with the tab bar hidden the 66px kept for it was an empty
+     band under the message box - drop it there while the bar is away */
+  html[data-shell="b"].hb-kb body.hb-chatpage { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
   /* exactly one bottom bar: hide mobile-nav.js's */
   html[data-shell="b"] .hmn-bar { display: none !important; }
   html[data-shell="b"] #shellSwitch { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }

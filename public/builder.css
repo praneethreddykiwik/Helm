@@ -935,3 +935,13 @@ html.b3d-loading,html.b3d-loading *{cursor:progress!important}
 
 /* R321 (inviteIcons): line icons swapped in for the top-bar emoji by shell-b-style.js - black strokes, no fill */
 header .sb-ico { width: 1em; height: 1em; vertical-align: -.14em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* R331 X6: on a phone the floor builder floats its controls over the floor (builder-immersive.css) and the top bar is folded
+   away - the view-only / "Editing is locked" bar (.robanner, placed right after that bar) sat under the floating ← / Tools /
+   Save buttons and could not be read. There it now floats at the bottom of the screen, clear of the buttons and the tab-bar
+   handle; above the tab bar while that is open. Layout only - what is locked is unchanged. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px), (pointer:coarse) and (orientation:portrait) and (max-width:599px){
+  html:not(.helm-sandbox) .robanner{position:fixed;z-index:49;left:calc(12px + env(safe-area-inset-left,0px));right:calc(64px + env(safe-area-inset-right,0px));
+    bottom:calc(12px + env(safe-area-inset-bottom,0px));border-radius:10px;padding:8px 12px;line-height:1.35;box-shadow:0 6px 18px -8px rgba(11,42,34,.45)}
+  html.bim-nav-open:not(.helm-sandbox) .robanner{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}

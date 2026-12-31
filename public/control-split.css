@@ -232,6 +232,9 @@ html:not(.helm-trial) #app .p-cro .p-ctrial,html.helm-trial #app .p-cro .p-cgo{d
 /* R308: the menu is longer now, so rows sit closer together; a soft fade at the bottom shows there is more to scroll */
 @media (min-width:821px){
   .cs-aside{gap:12px;padding-bottom:0;scrollbar-width:thin;max-height:calc(100vh - 96px)}
+  /* R331 S6: the menu stuck 16px from the window top, under the 60px sticky top bar - its "Search settings" box hid under the bar
+     (and showed through it in Safari). It now stops below the bar (--hb-top, the bar's own height). */
+  html[data-shell="b"] .cs-aside{top:calc(var(--hb-top,60px) + var(--sp-4,16px));max-height:calc(100vh - var(--hb-top,60px) - 32px)}
   .cs-nav{gap:10px}
   .cs-group{gap:0}
   .cs-group-h{margin-bottom:2px}

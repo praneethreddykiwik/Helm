@@ -49,8 +49,18 @@ t('3 placement: a full hall says so and steps off the last one; a tight gap is s
   const a = T.freeSpot(full, { w: 20, h: 20 }, 4, 4, { x: 10, y: 10 }, { step: 1 }); assert.equal(a.free, false); assert.deepEqual([a.x, a.y], [8, 8]);
   const c = T.freeSpot(full.concat({ x: 8, y: 8, width: 4, height: 4 }), { w: 20, h: 20 }, 4, 4, { x: 10, y: 10 }, { step: 1 }); assert.notDeepEqual([c.x, c.y], [8, 8]);
   const gap = full.filter((o) => !(o.x === 10 && o.y === 10)); const g = T.freeSpot(gap, { w: 20, h: 20 }, 5, 5, { x: 2, y: 2 }, { step: 1 }); assert.deepEqual([g.x, g.y, g.free], [10, 10, true]);
-  const many = Array.from({ length: 3000 }, (_, i) => ({ x: (i % 60) * 16, y: Math.floor(i / 60) * 19, width: 15, height: 18 })), t0 = Date.now();
-  T.freeSpot(many, { w: 1000, h: 1000 }, 14, 14, { x: 500, y: 500 }, { step: 1 }); assert.ok(Date.now() - t0 < 1500, (Date.now() - t0) + ' ms');
+  // R331: "big halls are fast" is checked by counting work, not by the wall clock (a 1500 ms limit failed whenever the
+  // machine was busy, e.g. during the DB suites). freeSpot is fast because every item is read a few times up front (to
+  // build the summed-area table) and each grid spot is then tried in O(1) at most once per search. A regression to "scan
+  // every item for every try" would read items ~840k times each here; a search that revisits spots would exceed the grid.
+  let reads = 0; const hypot = vm.runInContext('Math.hypot', bt); bt.__hypot = hypot; bt.__tries = 0;
+  vm.runInContext('Math.hypot = function () { __tries++; return __hypot.apply(null, arguments); };', bt);
+  const many = Array.from({ length: 3000 }, (_, i) => new Proxy({ x: (i % 60) * 16, y: Math.floor(i / 60) * 19, width: 15, height: 18 }, { get: (o, k) => { if (typeof k === 'string' && k in o) reads++; return o[k]; } }));
+  let big; try { big = T.freeSpot(many, { w: 1000, h: 1000 }, 14, 14, { x: 500, y: 500 }, { step: 1 }); } finally { vm.runInContext('Math.hypot = __hypot;', bt); }
+  assert.ok(big.free && big.x >= 0 && big.y >= 0 && big.x + 14 <= 1000 && big.y + 14 <= 1000, JSON.stringify(big));
+  assert.ok(reads <= 30 * many.length, reads + ' item reads: items must be read a few times each, never once per try');
+  many.forEach((o) => assert.ok(!hit({ x: big.x, y: big.y, width: 14, height: 14 }, o), 'overlap in the big hall'));
+  assert.ok(bt.__tries > 0 && bt.__tries <= 2 * 1001 * 1001, bt.__tries + ' tries: at most one per grid spot per search');
 });
 t('3 in 3D the view centre is the 3D floor point, never the hidden 2D canvas (0,0)', () => {
   const cx = { is3DActive: () => true, scrollEl: { clientWidth: 0, clientHeight: 0 }, WORLD: { w: 200, h: 120 }, window: {}, clamp: (v, a, z) => Math.min(z, Math.max(a, v)) };

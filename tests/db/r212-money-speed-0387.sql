@@ -14,6 +14,19 @@
 \set ON_ERROR_STOP 0
 set client_min_messages = warning;
 begin;
+-- R331: check 07 compares the new and the old chain byte for byte, and 10 / 11 count helper calls; both are only stable
+-- while the query plans stay the same between the 'new' and the 'old' reads (rows that tie on an ORDER BY key, e.g. the
+-- same created_at, come back in plan order; a different plan also calls the helpers a different number of times). In
+-- the full run, autovacuum / autoanalyze of the tables the earlier suites wrote could land between the two reads and
+-- change the statistics, so the plans (and that order) changed now and then - the rare, not reproducible failure.
+-- Holding SHARE UPDATE EXCLUSIVE on every public table until the rollback keeps autovacuum / autoanalyze off them while
+-- this suite runs (they skip a table they cannot lock); reads and writes in this transaction are not affected and every
+-- check is the same as before. Released by the rollback at the end.
+do $$ declare t regclass; begin
+  for t in select c.oid::regclass from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by c.oid loop
+    execute format('lock table %s in share update exclusive mode', t);
+  end loop;
+end $$;
 -- R305 (0480): the profit of a CANCELLED event is worked out in a new way on purpose (r305-money checks it), so cancelled events left by other suites are
 -- set aside here: this suite puts the 0387 text back and compares it with the text before it. Rolled back with everything else.
 set local session_replication_role = replica; update public.quotes set status = 'quote' where status = 'cancelled';

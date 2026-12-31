@@ -778,6 +778,7 @@
     // ---- 9. assemble: overview → entrance → route → final overview (a different angle) ----
     stops.push(Object.assign(ov, { key: 'overview', title: 'Venue overview', desc: hallDesc(W, H, items.length), owns: overviewOwn, subject: [] }));
     const entDesc = ent.type === 'edge' ? 'Walking in from the hall entrance' + (sf.stage ? ' facing the stage' : '')
+      : ent.rank === 3 ? 'Starting at ' + ent.label.replace(/ \(.*\)$/, '') + ' — the first view of the venue'   /* R331: no entrance item, a plain exit: not "arriving through the exit 1" */
       : 'Arriving through the ' + ent.label.replace(/ \(.*\)$/, '').toLowerCase() + ' — the first view of the venue';
     const entD = len(sub(entTarget, entPos));
     stops.push({ key: 'entrance', title: 'Entrance', desc: entDesc, view: 'eye', fov: ctx.fov, pos: entPos, target: entTarget, entry: ent.id, owns: entOwn, subject: entOwn.map((k) => byId.get(k).rid),

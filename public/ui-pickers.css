@@ -31,6 +31,35 @@ label > .uip-date-wrap, .field .uip-date-wrap, div > .uip-date-wrap { display: b
   opacity: 0 !important; pointer-events: none !important;
 }
 .uip-date-wrap.uip-native > .uip-date-face { display: none; }
+/* R331 S2: phone (native picker) + EMPTY - Safari draws today's date in an empty date box. Hide the box's own text and lay the
+   face over it as a see-through label; taps go through to the native box (its wheel picker still opens). */
+.uip-date-wrap.uip-native.uip-blank:not(:focus-within) > .uip-date-face {
+  display: flex; position: absolute; inset: 0; min-height: 0; pointer-events: none;
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+.uip-date-wrap.uip-native.uip-blank:not(:focus-within) > input.uip-date,
+.uip-time-wrap.uip-blank:not(:focus-within) > input.uip-time { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+.uip-date-wrap.uip-native.uip-blank:not(:focus-within) > input.uip-date::-webkit-datetime-edit,
+.uip-date-wrap.uip-native.uip-blank:not(:focus-within) > input.uip-date::-webkit-date-and-time-value,
+.uip-time-wrap.uip-blank:not(:focus-within) > input.uip-time::-webkit-datetime-edit,
+.uip-time-wrap.uip-blank:not(:focus-within) > input.uip-time::-webkit-date-and-time-value { opacity: 0; }
+/* R331 X7: on a phone the native date box fills its wrapper (a block in a form column): page rules like ".fld > input" no
+   longer reach it inside the wrapper, and Safari sized it to its text (106-135px of a 316px column) */
+.uip-date-wrap.uip-native > input.uip-date { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+/* ---- R331 S1: time field - an EMPTY box shows a grey "--:--" label instead of Safari's made-up "12:30 PM" ---- */
+.uip-time-wrap { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; }
+label > .uip-time-wrap, .field .uip-time-wrap, div > .uip-time-wrap, td > .uip-time-wrap { display: block; }
+.uip-time-wrap > input.uip-time { max-width: 100%; box-sizing: border-box; }
+label > .uip-time-wrap > input.uip-time, .field .uip-time-wrap > input.uip-time, div > .uip-time-wrap > input.uip-time,
+td > .uip-time-wrap > input.uip-time { width: 100%; }
+.uip-time-ph {
+  display: none; position: absolute; left: 0; top: 0; bottom: 0; right: 0;
+  align-items: center; padding-left: 12px; pointer-events: none;
+  color: #5f6f69; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.uip-time-wrap.uip-blank:not(:focus-within) > .uip-time-ph { display: flex; }
+.uip-time-wrap.uip-off > .uip-time-ph { opacity: .6; }
 .uip-date-face {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: 100%; min-height: 40px; padding: 9px 12px;
