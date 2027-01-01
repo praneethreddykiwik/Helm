@@ -5578,7 +5578,7 @@ window.HelmUrl = HelmUrl;
       ? afterBoot(() => swr("pricing", () => rpc("get_pricing_config")))
       : Promise.resolve(Object.assign({}, PRICING_DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem("bp_pricing_cfg") || "{}"); } catch (e) { return {}; } })())),
       config.loadItemRates().catch(() => null)]).then((r) => { try { BPStore.rememberStudioTax && BPStore.rememberStudioTax(r[0]); } catch (e) {}
-        try { if (r[0] && typeof r[0] === "object") { guestLimits._now = guestLimits.from(r[0]); guestLimits._known = true; } } catch (e) {}   // R324: every pricing read keeps BPStore.limits.now() in step
+        try { if (r[0] && typeof r[0] === "object") { guestLimits._now = guestLimits.from(r[0]); guestLimits._tables = guestLimits.tablesFrom(r[0]); guestLimits._known = true; } } catch (e) {}   // R324: every pricing read keeps BPStore.limits.now() in step (R332: and the table limit)
         return r[0]; }),
     // R324 (lost update): the pricing settings exactly as the server holds them NOW - never this tab's cached copy
     freshPricing: () => mode === "supabase"
@@ -5642,8 +5642,34 @@ window.HelmUrl = HelmUrl;
   function limitOne(v) { const n = limitNum(v); return isFinite(n) && n >= 1 ? Math.min(LIMIT_CEIL, Math.floor(n)) : LIMIT_DEFAULT; }
   function limitHall(v) { const n = limitNum(v); return isFinite(n) && n >= HALL_MIN ? Math.min(HALL_CEIL, Math.floor(n)) : HALL_DEFAULT; }
   function limitKeep(v) { if (v == null || v === "") return null; const n = Number(v); return isFinite(n) && n >= 0 ? n : null; }
+  /* R332: Helm's ceiling on a price PER chair / plate (Settings default prices, chair types, plate types, and the per-chair /
+     per-plate price a quote is priced with). ONE number for every screen - the server's public._r332_unit_price_max() (0505)
+     holds the same; change both together. 10,00,000 (Rs 10 lakh) per chair or plate is far above any real catering or rental
+     price (the dearest Helm has seen are a few thousand) yet low enough that a typo of extra zeros (1,00,00,00,000) is caught.
+     Menu packages keep their own stricter 1,00,000 per plate (0192). Item prices / rate cards (a whole stage, an LED wall) keep
+     1,00,00,000. A price a record already holds stays as it is; only a NEW or CHANGED price over the ceiling is refused. */
+  const PRICE_MAX = 1000000, TABLES_DEFAULT = 2000;
   const guestLimits = {
-    CEIL: LIMIT_CEIL, DEFAULT: LIMIT_DEFAULT, HALL_MIN: HALL_MIN, HALL_CEIL: HALL_CEIL, WHERE: LIMIT_WHERE, _now: null, _known: false,
+    CEIL: LIMIT_CEIL, DEFAULT: LIMIT_DEFAULT, HALL_MIN: HALL_MIN, HALL_CEIL: HALL_CEIL, WHERE: LIMIT_WHERE, _now: null, _known: false, _tables: null,
+    PRICE_MAX: PRICE_MAX, TABLES_DEFAULT: TABLES_DEFAULT,
+    // R332: the studio's round-table limit = Settings "Max round tables" (whole 1 .. 1,00,000; missing / bad = 2,000), never more
+    // than its Max guests (a table seats at least one guest), so no screen can be asked for more tables than guests
+    tablesFrom(cfg) {
+      const c = cfg && typeof cfg === "object" ? cfg : {}, n = limitNum(c.maxRoundTables);
+      const t = isFinite(n) && n >= 1 ? Math.min(LIMIT_CEIL, Math.floor(n)) : TABLES_DEFAULT;
+      return Math.min(t, guestLimits.from(c).guests);
+    },
+    tablesNow() { return guestLimits._tables != null ? guestLimits._tables : guestLimits.tablesFrom(null); },
+    // R332: a price per chair / plate (n = a number already read from a box). keep = the price the record already holds (a kept
+    // price over the ceiling saves as it is). label = "Price per plate" ... -> { ok, kept } | { ok: false, error }
+    priceCheck(n, opts) {
+      const o = opts || {}, v = Number(n);
+      if (!(v > PRICE_MAX)) return { ok: true, kept: false };
+      const keep = limitKeep(o.keep);
+      if (keep != null && v === keep) return { ok: true, kept: true };
+      return { ok: false, error: guestLimits.priceMsg(o.label) };
+    },
+    priceMsg(label) { return (label || "A price") + " can be at most " + guestLimits.fmt(PRICE_MAX) + "."; },
     // pure: a pricing settings object -> { guests, plates, chairs, hall }
     from(cfg) {
       const c = cfg && typeof cfg === "object" ? cfg : {}, g = limitOne(c.maxGuests);
@@ -5660,7 +5686,7 @@ window.HelmUrl = HelmUrl;
     get() { return config.getPricing().then(() => guestLimits.safe(), () => guestLimits.safe()); },
     // config.setPricing calls this after a save: this tab uses the new limits at once; every other tab of this browser drops
     // its cached pricing copy (swr / bootNeeded compare with the stamp), so its next page load reads the new numbers
-    saved(cfg) { guestLimits._now = guestLimits.from(cfg); guestLimits._known = true; try { localStorage.setItem(PRICING_SAVED_KEY, String(Date.now())); } catch (e) {} },
+    saved(cfg) { guestLimits._now = guestLimits.from(cfg); guestLimits._tables = guestLimits.tablesFrom(cfg); guestLimits._known = true; try { localStorage.setItem(PRICING_SAVED_KEY, String(Date.now())); } catch (e) {} },
     // a count in the studio's number format (India: 20,000 / 1,00,000; elsewhere 100,000)
     fmt(n) { let loc = "en-IN"; try { loc = BPStore.studioLocale(); } catch (e) {} try { return Number(n).toLocaleString(loc, { maximumFractionDigits: 2 }); } catch (e) { return String(n); } },
     word(kind, label) { return label || LIMIT_WORD[kind] || "Guests"; },
@@ -11637,6 +11663,8 @@ window.HelmUrl = HelmUrl;
   // A4: a chat row's read key carries its newest message time, so marking a conversation read
   // only covers what was there; a later message makes a new key and counts as unread again.
   function bellChatKey(n) { return "c:" + ((n && n.conversation_id) || "") + "@" + ((n && n.created_at) || ""); }
+  // R332: a bell row key -> the keys of the notices it stands for (a combined "N payments overdue" row is "grp:k1|k2|...")
+  function bellKeysOf(k) { k = String(k || ""); return k.indexOf("grp:") === 0 ? k.slice(4).split("|").filter(Boolean) : (k ? [k] : []); }
   function bellPanelView(items, opts) {
     opts = opts || {};
     const muted = Array.isArray(opts.muted) ? opts.muted : [], readKeys = Array.isArray(opts.read) ? opts.read : [];
@@ -11657,8 +11685,30 @@ window.HelmUrl = HelmUrl;
     const inFilter = (f, g) => f === "all" || (f === "mentions" && g === "mention") || (f === "tasks" && g === "task")
       || (f === "billing" && g === "billing") || (f === "security" && g === "security") || (f === "chat" && (g === "chat" || g === "mention"));
     const keyOf = (n, i) => n.__chat ? bellChatKey(n) : "n:" + (n.id || i);
-    const rows = list.map((n, i) => { const k = keyOf(n, i);
+    const rows0 = list.map((n, i) => { const k = keyOf(n, i);
       return { n, i, g: groupOf(n), k, un: readKeys.indexOf(k) === -1 && (n.__chat || !!n.unread) }; });
+    // R332 (live check P5): one event with three late payments (advance, second payment, final balance) made three bell
+    // rows the same day. The panel now shows ONE row per event per day for overdue payment notices ("3 payments overdue"),
+    // linking to that event's payments; it counts as one. Display only: every notice stays its own row in the database,
+    // and the row's key ("grp:" + the members' keys, see bellKeysOf) marks all of them read together.
+    const isLatePay = (n) => {
+      if (!n || n.__chat || n.quote_id == null || String(n.quote_id) === "") return false;
+      const k = String(n.kind || "").toLowerCase().trim(), d = (n.detail && typeof n.detail === "object") ? n.detail : {};
+      return k === "payment_overdue" || (k === "payment_followup" && (d.slot === "late" || Number(d.days) < 0));
+    };
+    const dayOf = (n) => { const t = new Date(n.sort_at || n.created_at).getTime(); if (!Number.isFinite(t)) return "x";
+      const d = new Date(t); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
+    const latePacks = {};
+    rows0.forEach((r) => { if (isLatePay(r.n)) { const gk = String(r.n.quote_id) + "@" + dayOf(r.n); (latePacks[gk] = latePacks[gk] || []).push(r); } });
+    const rows = [];
+    rows0.forEach((r) => {
+      if (!isLatePay(r.n)) { rows.push(r); return; }
+      const pack = latePacks[String(r.n.quote_id) + "@" + dayOf(r.n)];
+      if (pack.length < 2) { rows.push(r); return; }
+      if (pack[0] !== r) return;   // the pack is drawn once, where its first member stood
+      const lead = pack.slice().sort((a, b) => String(b.n.sort_at || b.n.created_at || "").localeCompare(String(a.n.sort_at || a.n.created_at || "")))[0];
+      rows.push({ n: lead.n, i: r.i, g: "billing", k: "grp:" + pack.map((m) => m.k).join("|"), un: pack.some((m) => m.un), pack });
+    });
     const has = (f) => rows.some((r) => inFilter(f, r.g));
     // r20-2: a chat row stands for `count` unread messages - the tabs count them the same way as the "N new"
     // header and the bell dot (they used to count rows: "4 new" over an All tab of 2). Mentions counts chats.
@@ -11698,6 +11748,10 @@ window.HelmUrl = HelmUrl;
         if (Number(n.count) > 1) title += ` <span class="bpb-c">(${Number(n.count) > 99 ? "99+" : Number(n.count)})</span>`;
         preview = esc(n.preview || ""); icon = n.mention ? "@" : "💬"; isUnread = r.un;
         href = notifHref(n); key = r.k;
+      } else if (r.pack) {
+        const L = label(n) || {}; icon = esc(L.icon || "🔔"); title = esc(r.pack.length + " payments overdue");
+        preview = esc([n.event_code, n.event_title].filter(Boolean).join(" · "));
+        href = notifHref({ kind: "payment_followup", quote_id: n.quote_id }); isUnread = r.un; key = r.k;
       } else {
         const L = label(n) || {}; icon = esc(L.icon || "🔔"); title = esc(L.text || "Update");
         preview = esc([n.event_code, n.event_title].filter(Boolean).join(" · "));
@@ -12336,30 +12390,30 @@ window.HelmUrl = HelmUrl;
       };
       // r23 (0266): opening a row marks it read in the inbox; a plain click waits briefly (max 0.7 s) for that before leaving
       const inboxOpenRow = (it, e) => {
-        const k = it.getAttribute("data-k") || "";
-        const sid = inboxOn && k.indexOf("n:") === 0 && /^[0-9a-f-]{36}$/i.test(k.slice(2)) ? k.slice(2) : null;
-        if (!sid) return;
-        const p = inbox.act([sid], "read").catch(() => {});
+        const sids = bellKeysOf(it.getAttribute("data-k")).map(serverIdOf).filter(Boolean);   // R332: a combined row reads all its notices
+        if (!sids.length) return;
+        const p = inbox.act(sids, "read").catch(() => {});
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
         e.preventDefault(); const href = it.href;
         Promise.race([p, new Promise((res) => setTimeout(res, 700))]).then(() => { try { location.assign(href); } catch (x) { location.href = href; } });
       };
-      const markRead = (k, on) => { readKeys = readKeys.filter((x) => x !== k); if (on) readKeys.push(k); saveRead(); mutGen++; render(); setDot(serverUnread({ items: lastItems.filter((n) => !n.__chat), unread: 0 })); refresh(); };
+      const markRead = (k, on) => { const ks = bellKeysOf(k); readKeys = readKeys.filter((x) => ks.indexOf(x) === -1); if (on) ks.forEach((x) => readKeys.push(x)); saveRead(); mutGen++; render(); setDot(serverUnread({ items: lastItems.filter((n) => !n.__chat), unread: 0 })); refresh(); };
       // r52: a row with nowhere to go (no event / page) used to do nothing when clicked - it could only be cleared from ⋯
       const rowRead = (k) => {
-        if (!k) return; const sid = serverIdOf(k);
-        if (readKeys.indexOf(k) === -1) markRead(k, true);
-        if (sid) inbox.act([sid], "read").catch((x) => { bellWarn("mark read", x); readKeys = readKeys.filter((y) => y !== k); saveRead(); refresh();
+        if (!k) return; const ks = bellKeysOf(k), sids = ks.map(serverIdOf).filter(Boolean);
+        if (ks.some((x) => readKeys.indexOf(x) === -1)) markRead(k, true);
+        if (sids.length) inbox.act(sids, "read").catch((x) => { bellWarn("mark read", x); readKeys = readKeys.filter((y) => ks.indexOf(y) === -1); saveRead(); refresh();
           say((window.BPUI && BPUI.friendlyError) ? BPUI.friendlyError(x, { action: "mark this notification read" }) : "Could not mark this notification read. Try again."); });
       };
       // r23 (0266): one row's inbox action on the server, with an Undo toast
       const serverAct = async (id, action, opts, msg, undo) => {
-        try { await inbox.act([id], action, opts); }
+        const ids = Array.isArray(id) ? id : [id];   // R332: a combined row acts on all its notices
+        try { await inbox.act(ids, action, opts); }
         catch (x) { bellWarn(action, x); say((window.BPUI && BPUI.friendlyError) ? BPUI.friendlyError(x, { action: "update this notification" }) : "Could not update this notification. Try again."); return; }
         // r52: "Mark unread" must win over this browser's own earlier read mark for the row
-        if (action === "unread" || action === "undone" || action === "unsnooze") { readKeys = readKeys.filter((x) => x !== "n:" + id); saveRead(); }
+        if (action === "unread" || action === "undone" || action === "unsnooze") { const nk = ids.map((i) => "n:" + i); readKeys = readKeys.filter((x) => nk.indexOf(x) === -1); saveRead(); }
         mutGen++; await refresh(); if (isOpen) render();
-        say(msg, undo ? () => { inbox.act([id], undo).then(() => refresh()).catch(() => {}); } : null);
+        say(msg, undo ? () => { inbox.act(ids, undo).then(() => refresh()).catch(() => {}); } : null);
       };
       const openMenu = (btn) => {
         closeMenu();
@@ -12367,7 +12421,7 @@ window.HelmUrl = HelmUrl;
         const m = document.createElement("div"); m.className = "bpb-menu"; m.setAttribute("role", "menu"); m.__btn = btn;
         const add = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = text;
           b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); closeMenu(); fn(); }); m.appendChild(b); return b; };
-        const sid = inboxOn && k.indexOf("n:") === 0 && /^[0-9a-f-]{36}$/i.test(k.slice(2)) ? k.slice(2) : null;
+        const sids = bellKeysOf(k).map(serverIdOf).filter(Boolean), sid = sids.length && sids.length === bellKeysOf(k).length ? (sids.length > 1 ? sids : sids[0]) : null;
         if (sid) {
           const un = btn.getAttribute("data-un") === "1";
           add(un ? "Mark read" : "Mark unread", () => serverAct(sid, un ? "read" : "unread", null, un ? "Marked as read" : "Marked as unread", un ? "unread" : "read"));
@@ -12392,7 +12446,7 @@ window.HelmUrl = HelmUrl;
         const c = e.target.closest && e.target.closest("[data-bpb-close]"); if (c) { e.preventDefault(); close(); return; }
         const tab = e.target.closest && e.target.closest(".bpb-tab"); if (tab) { filter = tab.getAttribute("data-f") || "all"; render(); try { root.querySelector(`[data-f="${filter}"]`).focus(); } catch (x) {} return; }
         const it = e.target.closest && e.target.closest("a.bpb-item");
-        if (it) { const k = it.getAttribute("data-k"); if (k && readKeys.indexOf(k) === -1) { readKeys.push(k); saveRead(); } close(false); }   // mark read, navigate away
+        if (it) { bellKeysOf(it.getAttribute("data-k")).forEach((k) => { if (readKeys.indexOf(k) === -1) readKeys.push(k); }); saveRead(); close(false); }   // mark read (R332: every notice of a combined row), navigate away
         if (it) inboxOpenRow(it, e);
         const dv = !it && e.target.closest && e.target.closest("div.bpb-item[data-k]");
         if (dv) rowRead(dv.getAttribute("data-k"));
@@ -13200,8 +13254,11 @@ window.HelmUrl = HelmUrl;
   async function reportPaged(one, from, to, rowCap) {
     const w = reportWindows(from, to);
     if (w.length < 2) return one(from, to);
-    const parts = [];
-    for (const [f, t] of w) parts.push(await one(f, t));   // one at a time: never several heavy calls at once
+    // R332: the pieces are asked together (at most 3 at a time, to keep the live database light) instead of one after another - Insights' 15-month cost read
+    // was ~5 calls in a row. Each piece is still one small, bounded call; the answers are joined in the same date order.
+    const PAR = 3, parts = new Array(w.length); let next = 0;
+    const worker = async () => { while (next < w.length) { const i = next++; parts[i] = await one(w[i][0], w[i][1]); } };
+    await Promise.all(Array.from({ length: Math.min(PAR, w.length) }, worker));
     const seen = new Set(), events = []; let finance = true, capped = false, base = null;
     for (const p of parts) {
       if (!p || typeof p !== "object") continue;

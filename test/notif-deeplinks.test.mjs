@@ -117,7 +117,8 @@ t('bell + toast use the resolver and mark read on click', () => {
   assert.equal((fnSrc(api, 'bellToastPick').match(/notif(?:Link|Href)\(n\)/g) || []).length, 2);
   assert.doesNotMatch(fnSrc(api, 'bellPanelView') + fnSrc(api, 'bellToastPick'), /"event\.html\?id="|"chat\.html\?c="/);
   assert.match(api, /onOpen: \(\) => \{ if \(x\.rk && readKeys\.indexOf\(x\.rk\) === -1\) \{ readKeys\.push\(x\.rk\); saveRead\(\);/);
-  assert.match(api, /closest\("a\.bpb-item"\);\s*if \(it\) \{ const k = it\.getAttribute\("data-k"\); if \(k && readKeys\.indexOf\(k\) === -1\) \{ readKeys\.push\(k\); saveRead\(\); \} close\(false\); \}/);
+  // R332: a combined "N payments overdue" row marks every notice it stands for (bellKeysOf)
+  assert.match(api, /closest\("a\.bpb-item"\);\s*if \(it\) \{ bellKeysOf\(it\.getAttribute\("data-k"\)\)\.forEach\(\(k\) => \{ if \(readKeys\.indexOf\(k\) === -1\) readKeys\.push\(k\); \}\); saveRead\(\); close\(false\); \}/);
   assert.match(api, /conversation_id: m\.conversation_id, msg_id: m\.id,/);
   assert.match(api, /if \(m\.id\) item\.msg_id = m\.id;/);
 });

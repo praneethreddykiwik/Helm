@@ -1053,7 +1053,7 @@
 <script src="config.js?v=124"></script><script src="db-preconnect.js?v=1"></script>
 <script src="phone-input.js?v=11"></script>
 <script src="event-name.js?v=9"></script>
-<script src="country-profile.js?v=7"></script><script src="store-api.js?v=455"></script>
+<script src="country-profile.js?v=7"></script><script src="store-api.js?v=456"></script>
 <script src="event-reminders.js?v=9"></script><script src="cc-field-rules.js?v=4"></script>
 <script src="xlsx-lite.js?v=3"></script>
 <script src="smart-import-core.js?v=8"></script>
@@ -1080,7 +1080,7 @@
 <script src="studio-templates.js?v=16"></script>
 <script src="team-safety.js?v=7"></script><script src="team-status.js?v=6"></script>
 <script src="item-pricing.js?v=4"></script><script src="target-margin-settings.js?v=4"></script><script src="money-lock-ui.js?v=7"></script><script src="quote-validity.js?v=7"></script><script src="stage-machine-settings.js?v=2"></script><script src="payment-schedule.js?v=12"></script><script src="payment-schedule-settings.js?v=8"></script>
-<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=5"></script><script src="menu-pkg-editor.js?v=7"></script><script src="layout-rules.js?v=4"></script>
+<script src="asset-price-grid.js?v=8"></script><script src="pricing-form-core.js?v=6"></script><script src="menu-pkg-editor.js?v=7"></script><script src="layout-rules.js?v=4"></script>
 <script src="trial-demo.js?v=26"></script>
 <script src="trial-upgrade.js?v=4"></script>
 <script src="settings-search-core.js?v=2"></script>
@@ -1367,7 +1367,7 @@
   function pfValidate(){
     const ctx=pfCtx(), F=PF.fields(ctx), raws={}, flags={};
     PF_KEYS.forEach(k=>{ const i=$("#"+F[k].id); raws[k]=i?i.value:""; flags[k]=pfFlags(i); });
-    const r=PF.validatePricing(raws,ctx,flags);
+    const r=PF.validatePricing(raws,ctx,flags,pricingLoaded?pricingCfg:null);   // R332: a chair / plate price already saved over the ceiling stays
     PF_KEYS.forEach(k=>{ const i=$("#"+F[k].id); if(i) pfShow(i,pricingLoaded?(r.errors[k]||""):""); });
     pricingInvalid=pricingLoaded&&!r.ok; pfLast=r; pfSaveState(); return r;
   }
@@ -1441,6 +1441,11 @@
     // D3: the numbers Helm fills in by itself (plates = guests, chairs = 70% of guests) must never break a limit
     if(patch.maxPlates<patch.maxGuests){ fail("Max plates can't be lower than Max guests ("+L.fmt(patch.maxGuests)+") — every guest gets a plate.","cap_plates"); return; }
     { const c70=Math.ceil(patch.maxGuests*7/10); if(patch.maxChairs<c70){ fail("Max chairs can't be lower than "+L.fmt(c70)+" — 70% of Max guests, the chairs Helm fills in by itself.","cap_chairs"); return; } }
+    // R332: never more round tables than guests (a table seats at least one guest) - checked when tables or guests change, so a
+    // number saved before stays as it is (every screen still draws at most Max guests tables)
+    { const was=(k)=>{ const v=Number(pricingCfg&&pricingCfg[k]); return isFinite(v)&&v>0?v:null; };
+      const moved=patch.maxRoundTables!==(was("maxRoundTables")??2000) || patch.maxGuests!==(was("maxGuests")??20000);
+      if(moved && patch.maxRoundTables>patch.maxGuests){ fail("Max round tables can't be more than Max guests ("+L.fmt(patch.maxGuests)+") — every table seats at least one guest.","cap_tables"); return; } }
     // R324 (CC-01): only this card's keys, written on the copy the server holds NOW (never an older price back over a newer one)
     try{ pricingCfg=await BPStore.config.patchPricing(patch, pricingCfg); paintCapUsed(pricingCfg); setMsg("ok","Capacity limits saved — every screen uses them from the next page you open."); }
     catch(e){ setMsg("err",e&&e.code==="SETTINGS_MOVED"?e.message:errMsg(e,"save capacity limits")); }
@@ -1571,6 +1576,8 @@
     const rj=V.rejected?V.rejected(inp):""; if(rj){ BPUI.fieldError(inp,rj); return null; }
     if(raw===""){ BPUI.fieldError(inp,"Enter the price per "+what+"."); return null; }
     const r=V.money(raw,{field}); if(!r.ok){ BPUI.fieldError(inp,r.error); return null; }
+    // R332: Helm's one per-chair / per-plate ceiling (BPStore.limits.PRICE_MAX, 10,00,000) - a typo of extra zeros is refused
+    { const pc=BPStore.limits.priceCheck(r.value,{label:field}); if(!pc.ok){ BPUI.fieldError(inp,pc.error); return null; } }
     if(!(r.value>0) && !(await BPUI.confirm("Add this "+what+" type at "+BPStore.studioMoney(0)+"? It shows in quotes and the builder as free.",{title:"Price is 0",okLabel:"Add at "+BPStore.studioMoney(0)}))){ inp.focus(); return null; }
     return r.value; }
   $("#ch_add").addEventListener("click",()=>BPUI.guard($("#ch_add"),async()=>{

@@ -16,6 +16,11 @@ DB=helm_r235order
 export PGOPTIONS=""   # like the SQL editor: no harness switches
 fail=0; ok() { if [ "$2" = "t" ]; then echo "  ok   $1"; else echo "  FAIL $1 ($2)"; fail=1; fi; }
 q() { PGDATABASE=$DB psql -X -q -A -t -v ON_ERROR_STOP=1 -c "$1"; }
+# R332: wait (up to 30 s) until session $1 is inside its pg_sleep (wait event PgSleep: the lock is taken and still held)
+# instead of a fixed 0.7 s; a holder that never gets there = FAIL
+held() { local i; for i in $(seq 1 600); do
+  [ "$(psql -X -q -A -t -c "select exists (select 1 from pg_stat_activity where application_name = '$1' and state = 'active' and wait_event = 'PgSleep')" 2>/dev/null)" = t ] && return 0
+  sleep 0.05; done; echo "  FAIL (session $1 never reached its pause)"; fail=1; return 1; }
 checks() { PGDATABASE=$DB psql -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -f "$1" 2>&1; }
 dropdb --if-exists "$DB" >/dev/null 2>&1; createdb "$DB" || { echo "R235-ORDER-AFTER-0402: FAIL (createdb)"; exit 1; }
 PGDATABASE=$DB psql -q -v ON_ERROR_STOP=1 -f supabase/test-harness/00-supabase-shim.sql >/dev/null 2>&1
@@ -64,10 +69,10 @@ F=public.r235_probe_st
 ok "a function with SET statement_timeout = 200ms runs 600 ms to the end (the timer is never armed - 0402's per-function 15s never fires)" "$( [ "$(q "select $F()")" = 1 ] && echo t || echo fired)"
 ok "a statement_timeout set BEFORE the statement does stop it (the cron-command way: set statement_timeout ...; select job())" "$(PGDATABASE=$DB psql -X -q -A -t -c "set statement_timeout = '200ms'; select $F()" >/dev/null 2>&1 && echo "did not fire" || echo t)"
 q "create table public.r235_probe_lock(x int); create or replace function public.r235_probe_lt() returns int language plpgsql set lock_timeout = '300ms' as \$\$ begin lock table public.r235_probe_lock in access exclusive mode; return 1; end \$\$" >/dev/null
-( PGDATABASE=$DB psql -X -q -c "begin; lock table public.r235_probe_lock in access exclusive mode; select pg_sleep(3); commit;" >/dev/null 2>&1 & )
-sleep 0.7
+( PGDATABASE=$DB PGAPPNAME=r235_hold_a psql -X -q -c "begin; lock table public.r235_probe_lock in access exclusive mode; select pg_sleep(3); commit;" >/dev/null 2>&1 & )
+held r235_hold_a
 t0=$(date +%s); LT="$(q "select public.r235_probe_lt()" 2>&1)"; t1=$(date +%s)
 ok "a function with SET lock_timeout = 300ms gives up on a held lock (lock timeout error, well before the 3 s holder ends)" "$( grep -q 'lock timeout' <<<"$LT" && [ $((t1 - t0)) -lt 3 ] && echo t || echo "$LT ($((t1 - t0)) s)")"
-sleep 2.5
+for i in $(seq 1 100); do [ "$(psql -X -q -A -t -c "select count(*) from pg_stat_activity where application_name = 'r235_hold_a'" 2>/dev/null)" = 0 ] && break; sleep 0.05; done   # R332: the holder is gone (was a fixed 2.5 s)
 dropdb --if-exists "$DB" >/dev/null 2>&1
 [ "$fail" = 0 ] && echo "R235-ORDER-AFTER-0402: PASS" || echo "R235-ORDER-AFTER-0402: FAIL"

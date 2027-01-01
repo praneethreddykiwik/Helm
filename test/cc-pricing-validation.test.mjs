@@ -99,10 +99,10 @@ t("layout & setup fee is optional (empty = 0) and capped at Rs 10 crore", () => 
   assert.equal(one("layoutBase", "100000000").ok, true);
   assert.match(one("layoutBase", "100000001").errors.layoutBase, /Layout & setup fee can be at most ₹10,00,00,000\./);
 });
-t("chair / plate price is capped at Rs 1 crore (in the studio's currency)", () => {
-  assert.equal(one("chairPrice", "10000000").ok, true);
-  assert.match(one("chairPrice", "10000001").errors.chairPrice, /Price \/ chair can be at most ₹1,00,00,000\./);
-  assert.match(one("platePrice", "99999999999", AE).errors.platePrice, /Price \/ plate can be at most AED 10,000,000\./);
+t("chair / plate price is capped at Rs 10 lakh (R332, in the studio's currency)", () => {
+  assert.equal(one("chairPrice", "1000000").ok, true);
+  assert.match(one("chairPrice", "1000001").errors.chairPrice, /Price \/ chair can be at most ₹10,00,000\./);
+  assert.match(one("platePrice", "99999999999", AE).errors.platePrice, /Price \/ plate can be at most AED 1,000,000\./);
 });
 t("venue booking gap is 0 to 48 hours; empty keeps the 3-hour default", () => {
   assert.equal(one("conflictBufferHours", "").values.conflictBufferHours, 3);
@@ -210,7 +210,7 @@ t("the misleading 'both chair and plate' message is gone", () => {
 t("control.html loads the shared rules and validates per field, inline", () => {
   assert.match(html, /<script src="pricing-form-core\.js\?v=\d+"><\/script>/);
   assert.match(html, /const PF=window\.HelmPricingForm;/);
-  assert.match(html, /PF\.validatePricing\(raws,ctx,flags\)/);
+  assert.match(html, /PF\.validatePricing\(raws,ctx,flags,pricingLoaded\?pricingCfg:null\)/);   // R332: + the saved prices
   assert.match(html, /e\.id=inp\.id\+"_err"; e\.className="pf-err hbp-skip"; e\.setAttribute\("role","alert"\)/, "message element under each field");
   assert.match(html, /inp\.setAttribute\("aria-invalid",msg\?"true":"false"\)/);
   assert.match(html, /b\.disabled=!pricingLoaded\|\|pricingInvalid;/, "Save is off while a field is wrong");

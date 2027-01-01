@@ -143,8 +143,8 @@ for (const t of Object.keys(HW.TYPES)) for (const k of Object.keys(HW.defaults(t
 
 // ---- wiring ----
 const bh = rd('public/builder.html');
-assert.match(bh, /<script type="text\/plain" data-lazy-wizard src="layout-wizard\.js\?v=21"><\/script>/); assert.doesNotMatch(bh, /<script src="layout-wizard\.js/); assert.match(bh, /<link rel="stylesheet" href="layout-wizard\.css\?v=7">/);   // R317: the wizard tag is an inert placeholder, builder.js loads it on first use
-assert.match(bh, /builder\.js\?v=107/);
+assert.match(bh, /<script type="text\/plain" data-lazy-wizard src="layout-wizard\.js\?v=22"><\/script>/); assert.doesNotMatch(bh, /<script src="layout-wizard\.js/); assert.match(bh, /<link rel="stylesheet" href="layout-wizard\.css\?v=7">/);   // R317: the wizard tag is an inert placeholder, builder.js loads it on first use
+assert.match(bh, /builder\.js\?v=108/);
 const lw = rd('public/layout-wizard.js');
 assert.ok(!/\beval\s*\(|new Function|\.style\.|innerHTML|on[a-z]+=\s*["']/.test(lw), 'CSP-safe: no eval / inline style / innerHTML');
 assert.match(lw, /helm\.layoutWizard\.v1\./, 'remembers per quote');

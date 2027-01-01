@@ -755,6 +755,12 @@ run "r329-apply-0503" "APPLY-0503: ALL OK" bash -c 'for k in 1 2; do out="$(psql
 run "r330-chat-pnl-0504" "R330-CHAT-PNL-0504: ALL PASS \(26/26\)" psql -q -f tests/db/r330-chat-pnl-0504.sql
 # r330: APPLY-0504 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
 run "r330-apply-0504" "APPLY-0504: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0504.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 6 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0504: ALL OK (twice)"'
+# r332 (0505): Helm's per-chair / per-plate ceiling 10,00,000 (Settings, chair / plate types, quotes), a discount never over the subtotal,
+# Max round tables never over Max guests - a NEW or CHANGED number only (a stored one saves its other edits), plain 22023 sentences for
+# signed-in staff, nothing stored changed; applied three times, rolled back
+run "r332-price-caps-0505" "R332-PRICE-CAPS-0505: ALL PASS \(14/14\)" psql -q -f tests/db/r332-price-caps-0505.sql
+# r332: APPLY-0505 the way the owner pastes it (one transaction, lock_timeout 5s), twice - every check row true
+run "r332-apply-0505" "APPLY-0505: ALL OK" bash -c 'for k in 1 2; do out="$(psql -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -f supabase/APPLY-0505.sql 2>&1)" || { echo "$(echo "$out" | tail -3)"; exit 1; }; if echo "$out" | grep -qE "^[0-9]{2} [^|]*\|f$"; then echo "$out" | grep -E "\|f$"; exit 1; fi; n="$(echo "$out" | grep -cE "^[0-9]{2} [^|]*\|t$")"; [ "$n" -eq 8 ] || { echo "only $n check rows"; exit 1; }; done; echo "APPLY-0505: ALL OK (twice)"'
 # r316 (speed): every function the page now shares as a read is STABLE / IMMUTABLE in the migrated database
 run "r316-read-rpcs" "R316-READ-RPCS: PASS" bash tests/db/r316-read-rpcs.sh
 # every table, every person: nobody sees, changes or deletes another studio's rows (late: the earlier suites leave data of two studios)

@@ -12,7 +12,10 @@
  *   - coupons: code 3-20 letters / numbers / - / _, % off 0.01-100, flat off more than 0. */
 (function (global) {
   "use strict";
-  var MONEY_MAX = 10000000;      // Rs 1,00,00,000 per chair / per plate / flat coupon
+  var MONEY_MAX = 10000000;      // Rs 1,00,00,000 flat coupon
+  // R332: Rs 10,00,000 per chair / per plate - Helm's one per-unit price ceiling (BPStore.limits.PRICE_MAX in store-api.js and the
+  // server's public._r332_unit_price_max(), 0505; change them together). A price already saved above it stays (validatePricing's saved).
+  var UNIT_PRICE_MAX = (global.BPStore && global.BPStore.limits && global.BPStore.limits.PRICE_MAX) || 1000000;
   var FEE_MAX = 100000000;       // Rs 10,00,00,000 layout & setup fee
   var GST_MAX = 28, SVC_MAX = 25, HOURS_MAX = 48;
   var CODE_MIN = 3, CODE_MAX = 20;
@@ -30,9 +33,9 @@
     ctx = ctx || {};
     var sym = ctx.symbol == null ? "₹" : ctx.symbol, tax = ctx.taxName || "GST";
     return {
-      chairPrice:          { id: "p_chair",  kind: "money", required: true, max: MONEY_MAX, label: "Price / chair",
+      chairPrice:          { id: "p_chair",  kind: "money", required: true, max: UNIT_PRICE_MAX, label: "Price / chair",
                              empty: "Enter a price per chair (" + fmt(0, sym) + " or more).", zero: "chairs", unit: "per chair" },
-      platePrice:          { id: "p_plate",  kind: "money", required: true, max: MONEY_MAX, label: "Price / plate",
+      platePrice:          { id: "p_plate",  kind: "money", required: true, max: UNIT_PRICE_MAX, label: "Price / plate",
                              empty: "Enter a price per plate (" + fmt(0, sym) + " or more).", zero: "plates", unit: "per plate" },
       gstPct:              { id: "p_gst",    kind: "pct", required: true, max: GST_MAX, label: tax + " %",
                              empty: "Enter the " + tax + " rate (0 to " + GST_MAX + "%). 0 is allowed." },
@@ -82,12 +85,18 @@
   }
 
   // raws: { chairPrice:"200", ... }, flags: { chairPrice:{badInput,rejected} }
+  // saved (optional, R332): the stored pricing settings - a chair / plate price ALREADY saved above the per-unit ceiling is kept
+  // as it is (zero data loss: the other prices still save); only a NEW or CHANGED price over it is refused.
   // -> { ok, values:{...}, errors:{key:msg}, first:key|null }
-  function validatePricing(raws, ctx, flags) {
+  function validatePricing(raws, ctx, flags, saved) {
     raws = raws || {}; flags = flags || {};
     var F = fields(ctx), values = {}, errors = {}, first = null;
     Object.keys(F).forEach(function (k) {
-      var r = checkNumber(raws[k], F[k], ctx, flags[k]);
+      var spec = F[k], was = saved && saved[k] != null && String(saved[k]).trim() !== "" ? Number(saved[k]) : NaN;
+      // the saved number (up to the old Rs 1,00,00,000 ceiling) may stay: the box is checked against that number instead
+      if (spec.max === UNIT_PRICE_MAX && isFinite(was) && was > UNIT_PRICE_MAX && was <= MONEY_MAX && Number(String(raws[k] == null ? "" : raws[k]).trim()) === was)
+        spec = Object.assign({}, spec, { max: was });
+      var r = checkNumber(raws[k], spec, ctx, flags[k]);
       if (r.ok) values[k] = r.value; else { errors[k] = r.error; if (!first) first = k; }
     });
     return { ok: !first, values: values, errors: errors, first: first };
@@ -162,7 +171,7 @@
   }
 
   var api = {
-    LIMITS: { MONEY_MAX: MONEY_MAX, FEE_MAX: FEE_MAX, GST_MAX: GST_MAX, SVC_MAX: SVC_MAX, HOURS_MAX: HOURS_MAX, CODE_MIN: CODE_MIN, CODE_MAX: CODE_MAX },
+    LIMITS: { MONEY_MAX: MONEY_MAX, UNIT_PRICE_MAX: UNIT_PRICE_MAX, FEE_MAX: FEE_MAX, GST_MAX: GST_MAX, SVC_MAX: SVC_MAX, HOURS_MAX: HOURS_MAX, CODE_MIN: CODE_MIN, CODE_MAX: CODE_MAX },
     fields: fields, checkField: checkField, validatePricing: validatePricing, newlyZero: newlyZero, zeroConfirm: zeroConfirm,
     normCode: normCode, checkCouponCode: checkCouponCode, checkCouponValue: checkCouponValue, couponConfirm: couponConfirm, validateCoupon: validateCoupon,
     fmt: fmt
