@@ -87,7 +87,7 @@ t('setup and Settings read/write the SAME billing fields', () => {
 t('pricing: a cleared catering GST is blocked like the main rate (no silent 0 %)', () => {
   // merged with fix/cc-pricing-validation: the rule now lives in pricing-form-core.js (one message per field)
   const cc = read('public/control.html');
-  assert.match(cc, /const r=PF\.validatePricing\(raws,ctx,flags\);/);
+  assert.match(cc, /const r=PF\.validatePricing\(raws,ctx,flags,pricingLoaded\?pricingCfg:null\);/);   // R332: + the saved prices
   const PF = require('../public/pricing-form-core.js');
   const ok = { chairPrice: '10', platePrice: '20', gstPct: '18', cateringGstPct: '5', serviceChargePct: '', layoutBase: '', conflictBufferHours: '' };
   const india = { symbol: '\u20b9', taxName: 'GST', split: true };

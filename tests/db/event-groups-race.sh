@@ -4,6 +4,14 @@
 # B's create must wait for A, then return A's group — never a second group or a second card.
 set -uo pipefail
 export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"; export LC_ALL=C LANG=C
+# R332 (same as r252 / r259 in R331): session B used to start a fixed 0.6 s after session A. On a busy machine A was
+# sometimes not even connected by then, B ran first and the check was about nothing. held() waits (up to 30 s) until
+# session A is inside its pg_sleep (wait event PgSleep: its statement is done, its transaction and locks still open), so
+# B always comes second while A still holds everything. A holds 3 s (was 2 s). A session that never gets there = FAIL.
+heldfail=0
+held() { local i; for i in $(seq 1 600); do
+  [ "$(psql -X -q -A -t -c "select exists (select 1 from pg_stat_activity where application_name = '$1' and state = 'active' and wait_event = 'PgSleep')" 2>/dev/null)" = t ] && return 0
+  sleep 0.05; done; echo "  (session $1 never reached its pause)"; heldfail=1; return 1; }
 Q='a0000000-0000-4000-8000-0000000e0077'; O='a0000000-0000-4000-8000-000000000001'
 login() { echo "select auth.login_as((select id from auth.users where email='$1'));"; }
 cleanup() { psql -q >/dev/null 2>&1 <<SQL
@@ -18,15 +26,15 @@ cleanup
 psql -q -v ON_ERROR_STOP=1 -c "insert into public.quotes(id,code,title,status,client,pricing,current_version,org_id,created_at,updated_at)
   values ('$Q','RACE-01','Race test','confirmed','{\"name\":\"Racer\"}','{\"subtotal\":1000,\"discount\":0,\"gstPct\":18,\"total\":1180}',1,'$O',now(),now());" >/dev/null 2>&1
 OUTA="$(mktemp)"
-( psql -q -t -A -v ON_ERROR_STOP=1 >"$OUTA" 2>&1 <<SQL
+( PGAPPNAME=egroup_race_a psql -q -t -A -v ON_ERROR_STOP=1 >"$OUTA" 2>&1 <<SQL
 begin;
 $(login a_staff@a.test)
 select 'A=' || public.create_event_group('$Q', null);
-select pg_sleep(2);
+select pg_sleep(3);
 commit;
 SQL
 ) & APID=$!
-sleep 0.6
+held egroup_race_a
 S=$(date +%s.%N)
 B=$(psql -q -t -A -v ON_ERROR_STOP=1 2>&1 <<SQL
 $(login a_admin@a.test)
@@ -40,7 +48,8 @@ groups=$(psql -q -t -A -c "select count(*) from public.chat_conversations where 
 cards=$(psql -q -t -A -c "select count(*) from public.chat_messages m join public.chat_conversations c on c.id=m.conversation_id where c.quote_id='$Q' and m.meta->>'kind'='event';")
 echo "EVENT-GROUP-RACE: B waited ${W}s; A=$A_ID B=$B_ID groups=$groups cards=$cards"
 cleanup
-if [ -n "$A_ID" ] && [ "$A_ID" = "$B_ID" ] && [ "$groups" = "1" ] && [ "$cards" = "1" ]; then
+if [ -n "$A_ID" ] && [ "$A_ID" = "$B_ID" ] && [ "$groups" = "1" ] && [ "$cards" = "1" ] \
+   && [ "$(echo "$W >= 1" | bc)" = 1 ] && [ "$heldfail" = 0 ]; then   # R332: and B really waited for A (>= 1 s)
   echo "EVENT-GROUP-RACE: PASS (one group, one card under concurrency)"
 else
   echo "EVENT-GROUP-RACE: FAIL"

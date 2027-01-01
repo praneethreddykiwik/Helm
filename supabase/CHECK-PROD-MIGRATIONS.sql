@@ -3,7 +3,7 @@
 -- Do not edit by hand: run  node scripts/gen-check-prod.mjs  (npm run ci fails when this file is out of date).
 --
 -- HOW TO USE (docs/RUNBOOK-MIGRATIONS.md): after every release paste this whole file into the Supabase SQL
--- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (444 rows),
+-- editor - STAGING first, then PRODUCTION - and press Run. One row per MANIFEST entry (445 rows),
 -- problems first:
 --   missing  = none of the things this migration makes are on this database   -> paste its APPLY-NNNN.sql
 --   partial  = some are, some are not (see missing_objects)                   -> paste its APPLY-NNNN.sql
@@ -17,7 +17,7 @@
 -- Cron jobs / realtime publication rows are only checked where cron.job / the publication exist and are readable
 -- (else they are not counted and the note says so).
 --
--- What is checked (5786 objects): body 283, bucket 9, col 324, con 441, cron 22, exec 19, fn 2636, idx 639, marker 190, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 509, view 2.
+-- What is checked (5793 objects): body 281, bucket 9, col 324, con 441, cron 22, exec 19, fn 2641, idx 639, marker 191, pol 201, polexpr 4, pre 145, pub 6, seq 1, tbl 355, trg 512, view 2.
 --   fn = function by name + argument types (pg_proc); body = md5 of the function body this migration wrote
 --   (the newest version); pre = old bodies kept as *__preNNNN; table / view / seq / column / index / policy /
 --   trigger / constraint / type / schema / cron job / storage bucket / realtime publication table by name;
@@ -1667,7 +1667,6 @@ with o(m, k, s, n, x) as (values
   ('0088_smart_import', 'fn', 'public', '_a88_txt', 'jsonb,text,integer'),
   ('0088_smart_import', 'fn', 'public', '_a88_num', 'jsonb,text'),
   ('0088_smart_import', 'fn', 'public', 'smart_import_batch', 'text,jsonb,jsonb'),
-  ('0089_country_tax', 'body', 'public', 'helm_quote_total', 'jsonb|037b7f8586a92ef2776eb81506156d56'),
   ('0089_country_tax', 'col', 'public.organizations', 'country', null),
   ('0089_country_tax', 'col', 'public.organizations', 'tax_region', null),
   ('0089_country_tax', 'col', 'public.organizations', 'tax_rate_override', null),
@@ -5792,7 +5791,6 @@ with o(m, k, s, n, x) as (values
   ('0501_e2e_link_ip', 'body', 'public', '_lv261_req', '|4fcf7ac5a79a67f129b790b2ad63b6c4'),
   ('0502_r326_round2', 'body', 'public', 'generate_approval_token', 'uuid|3f5e6edb3325bc8e5be1cf01242d3567'),
   ('0502_r326_round2', 'body', 'public', 'set_plan_lock', 'uuid,boolean|7e58ad63bd6b8b32a0505f5c88c129cb'),
-  ('0502_r326_round2', 'body', 'public', 'set_pricing_config', 'jsonb|ad9744786b3d9db3cc9d10bcf3cf08df'),
   ('0502_r326_round2', 'body', 'public', 'booklet_share', 'uuid,integer,uuid[],text,text|174436dcde0e71efb6896a9f7663d9f2'),
   ('0502_r326_round2', 'body', 'public', 'crew_event_brief', 'uuid|d4af2933b12b6706a78028c8eab28fba'),
   ('0502_r326_round2', 'body', 'public', 'quote_stage_allowed', 'text,text|56d34c4ef83658bcac2b7a3d56e3b98f'),
@@ -5810,7 +5808,16 @@ with o(m, k, s, n, x) as (values
   ('0503_r329_regression', 'body', 'public', 'client_timeline', 'uuid,integer|09d8be036d3bcc92b6d96d9931cbd920'),
   ('0504_r330_chat_pnl', 'fn', 'public', 'chat_conversation_page', 'uuid,integer,timestamp with time zone,uuid,timestamp with time zone'),
   ('0504_r330_chat_pnl', 'fn', 'public', 'chat_unread_counts', 'boolean'),
-  ('0504_r330_chat_pnl', 'fn', 'public', 'business_pnl_fast', 'date,date')
+  ('0504_r330_chat_pnl', 'fn', 'public', 'business_pnl_fast', 'date,date'),
+  ('0505_r332_price_caps', 'fn', 'public', '_r332_unit_price_max', ''),
+  ('0505_r332_price_caps', 'fn', 'public', '_r332_price_max_text', 'uuid'),
+  ('0505_r332_price_caps', 'fn', 'public', '_r332_pricing_caps', 'jsonb,jsonb,uuid'),
+  ('0505_r332_price_caps', 'fn', 'public', '_r332_tg_type_price', ''),
+  ('0505_r332_price_caps', 'trg', 'public.chair_types', 'ab_r332_type_price', null),
+  ('0505_r332_price_caps', 'trg', 'public.plate_types', 'ab_r332_type_price', null),
+  ('0505_r332_price_caps', 'fn', 'public', '_r332_tg_quote_prices', ''),
+  ('0505_r332_price_caps', 'trg', 'public.quotes', 'ab_r332_price_caps', null),
+  ('0505_r332_price_caps', 'marker', 'public', 'set_pricing_config', 'jsonb|_r332_pricing_caps(v_new, v_old, v_org)')
 ),
 mig(ord, m, ov, note) as (values
   (1, 'base-v1-2026-09-25', null, null),
@@ -6256,7 +6263,8 @@ mig(ord, m, ov, note) as (values
   (441, '0501_e2e_link_ip', null, 'E2E-1226 LINKS-03: _lv261_req re-issued to read the trusted address (_r57_trusted_ip) - checked by its body (if APPLY-0261 was run again later, run APPLY-0501 again)'),
   (442, '0502_r326_round2', null, 'R326 round 2: checked by its new helpers / triggers and the re-issued bodies. close_event__pre0042, reopen_event and request_otp__base are patched in place (r326-0502 text), _r401_vis is made again from _r388_vis. If APPLY-0445 or APPLY-0334 is run again later, run APPLY-0502 again'),
   (443, '0503_r329_regression', null, 'R329: checked by the re-issued client_timeline body. The chat_can_see COST 1000 (speed) is not visible to this checker - APPLY-0503 check row 01 shows it. If APPLY-0478 is run again later, run APPLY-0503 again'),
-  (444, '0504_r330_chat_pnl', null, null)
+  (444, '0504_r330_chat_pnl', null, null),
+  (445, '0505_r332_price_caps', null, 'R332 caps: the price / table helpers + three triggers, and one line added to set_pricing_config in place with public._a156_patch - checked by the helper name in its body (if APPLY-0502 or APPLY-0300 was run again later, run APPLY-0505 again)')
 ),
 env as (
   select

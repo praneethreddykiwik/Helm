@@ -21,7 +21,7 @@ q "create table if not exists public.helm_schema_migrations(filename text primar
 n=0; bad=""
 while read -r scope path _; do
   [ -z "${scope:-}" ] && continue; case "$scope" in \#*) continue;; esac
-  case "$path" in *0423_r246_*|*0424_r246_*|*0425_r246_*|*0430_*|*0431_r249_*|*0432_r249_*|*0433_r249_*|*0434_r252_*|*0435_r252_*|*0436_r253_*|*0437_r254_*|*0438_r254_*|*0440_r255_*|*0445_r258_*|*_r305_*|*_r307_*|*_r326_*|*_r329_*) continue;; esac   # R305 (0478-0485) is built on everything before it;
+  case "$path" in *0423_r246_*|*0424_r246_*|*0425_r246_*|*0430_*|*0431_r249_*|*0432_r249_*|*0433_r249_*|*0434_r252_*|*0435_r252_*|*0436_r253_*|*0437_r254_*|*0438_r254_*|*0440_r255_*|*0445_r258_*|*_r305_*|*_r307_*|*_r326_*|*_r332_*|*_r329_*) continue;; esac   # R305 (0478-0485) is built on everything before it;
   PGDATABASE=$DB psql -X -q -v ON_ERROR_STOP=1 -1 -f "$path" >/dev/null 2>&1 || { bad="$path"; break; }
   n=$((n+1))
 done < supabase/migrations/MANIFEST
@@ -43,7 +43,7 @@ ok "events, notices, chat, outboxes, money rows untouched (same count + digest)"
 ok "the jobs still run on this order (quiet answers)" "$(q "select public.task_reminder_tick(now()) ? 'escalated' and public.runsheet_reminders_tick() ? 'done' and public.delivery_reminders_tick() ? 'queued' and public.inbox_tick() ? 'queued' and public.comms_tick() ? 'pay_reminders'")"
 CHK="$(PGDATABASE=$DB psql -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -f supabase/CHECK-PROD-MIGRATIONS.sql 2>&1)"
 ok "prod checker: 0431 + 0432 + 0433 present" "$( grep -qE '^0431_r249_money_once\|present\|' <<<"$CHK" && grep -qE '^0432_r249_cron_quiet\|present\|' <<<"$CHK" && grep -qE '^0433_r249_read_speed\|present\|' <<<"$CHK" && echo t || grep -E '^043[123]' <<<"$CHK" | head -3)"
-ok "prod checker: only 0423-0425 / 0430 missing / partial" "$( ! grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -qvE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445|476|47[89]|48[0-7]|502_r326|503_r329)_' && echo t || grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -vE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445|476|47[89]|48[0-7]|502_r326|503_r329)_' | head -3)"
+ok "prod checker: only 0423-0425 / 0430 missing / partial" "$( ! grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -qvE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445|476|47[89]|48[0-7]|502_r326|503_r329|505_r332)_' && echo t || grep -E '^[^|]+\|(missing|partial)\|' <<<"$CHK" | grep -vE '^0(42[345]_r246|430|434|435|436|437|438|440|441|442|443|445|476|47[89]|48[0-7]|502_r326|503_r329|505_r332)_' | head -3)"
 # R298 (0476): this order leaves 0445 out, so the kind -> type rule that is live here has no payment_followup / payment_claimed layer. The one-step
 # rule of 0476 has it - the answers differ, and the safety net of 0476 leaves exactly that ONE function as it is (still the layered, correct body
 # of this database). The other six are swapped. The checker then says partial 21/22 for 0476, naming only that function.

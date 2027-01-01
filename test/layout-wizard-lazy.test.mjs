@@ -24,7 +24,7 @@ function env({ tag: tag0 = true, fail = 0 } = {}) {
   const btns = { customBtn: mk('customBtn'), es_custom: mk('es_custom') };
   const G = { setTimeout, Promise, openCustomModal: () => classic.push(1) };
   const doc = { readyState: 'complete', documentElement: { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) } },
-    querySelector: (s) => (s === 'script[data-lazy-wizard]' && tag && tag !== 'late-pending' ? { getAttribute: (k) => (k === 'src' ? 'layout-wizard.js?v=21' : null) } : null),
+    querySelector: (s) => (s === 'script[data-lazy-wizard]' && tag && tag !== 'late-pending' ? { getAttribute: (k) => (k === 'src' ? 'layout-wizard.js?v=22' : null) } : null),
     getElementById: (id) => (id === 'wizModal' ? (mounted ? {} : null) : btns[id] || null),
     createElement: () => ({ remove() {} }), addEventListener() {} };
   doc.head = { appendChild(s) {
@@ -40,14 +40,14 @@ function env({ tag: tag0 = true, fail = 0 } = {}) {
 }
 
 await t('builder.html: inert placeholder in the old slot, same ?v= pin, CSS stays eager', () => {
-  assert.match(HTML, /<script src="walkthrough-boot\.js\?v=\d+" data-wt-src="walkthrough\.js\?v=\d+"><\/script>\n<script type="text\/plain" data-lazy-wizard src="layout-wizard\.js\?v=21"><\/script>\n<script src="fullscreen\.js/);
+  assert.match(HTML, /<script src="walkthrough-boot\.js\?v=\d+" data-wt-src="walkthrough\.js\?v=\d+"><\/script>\n<script type="text\/plain" data-lazy-wizard src="layout-wizard\.js\?v=22"><\/script>\n<script src="fullscreen\.js/);
   assert.doesNotMatch(HTML, /<script src="layout-wizard\.js/);
   assert.match(HTML, /<link rel="stylesheet" href="layout-wizard\.css\?v=\d+">/);
   assert.match(rd('public/layout-wizard.css'), /html\.lw-loading,html\.lw-loading \*\{cursor:progress!important\}/);
 });
 await t('try.html still boots the wizard (data-try-boot); capture.html has none', () => {
   const tr = buildTry(HTML);
-  assert.match(tr, /<script type="text\/plain" data-try-boot src="layout-wizard\.js\?v=21"><\/script>/);
+  assert.match(tr, /<script type="text\/plain" data-try-boot src="layout-wizard\.js\?v=22"><\/script>/);
   assert.doesNotMatch(tr, /data-lazy-wizard/);
   assert.doesNotMatch(rd('public/capture.html'), /layout-wizard/);
 });
@@ -60,7 +60,7 @@ await t('no placeholder (capture / try): a click passes straight through, ensure
 await t('R317 real page order: builder.js runs BEFORE the browser has read the placeholder - the first click still loads the wizard', async () => {
   const e = env({ tag: 'late' });
   e.late(); const ev = e.btns.customBtn.fire(); await tick(); await tick();
-  assert.equal(ev.stopped, true); assert.deepEqual(e.injected, ['/layout-wizard.js?v=21']); assert.deepEqual(e.opens, ['customBtn']);
+  assert.equal(ev.stopped, true); assert.deepEqual(e.injected, ['/layout-wizard.js?v=22']); assert.deepEqual(e.opens, ['customBtn']);
 });
 await t('load: nothing fetched; capture-phase stub on both buttons', () => {
   const e = env();
@@ -70,7 +70,7 @@ await t('load: nothing fetched; capture-phase stub on both buttons', () => {
 await t('first click: blocks other handlers, busy cursor, one fetch on a double click, opens once from that button', async () => {
   const e = env();
   const ev1 = e.btns.customBtn.fire(), ev2 = e.btns.customBtn.fire();
-  assert.ok(ev1.stopped && ev2.stopped); assert.ok(e.cls.has('lw-loading')); assert.deepEqual(e.injected, ['/layout-wizard.js?v=21']);
+  assert.ok(ev1.stopped && ev2.stopped); assert.ok(e.cls.has('lw-loading')); assert.deepEqual(e.injected, ['/layout-wizard.js?v=22']);
   await tick(); await tick();
   assert.deepEqual(e.opens, ['customBtn']); assert.ok(!e.cls.has('lw-loading')); assert.equal(e.classic.length, 0);
   const ev3 = e.btns.es_custom.fire();   // mounted: the wizard's own listener takes over

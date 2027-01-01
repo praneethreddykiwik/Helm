@@ -5794,12 +5794,13 @@ async function init(){
       // R324: guests / chairs / plates / hall = the studio's limits by the SAME rule as every other screen (BPStore.limits: 1 to
       // 1,00,000, 20,000 when never saved, plates never below guests, chairs never below 70% of guests; hall 20 to 2,000 ft)
       const LIM=(BPStore.limits && BPStore.limits.from(pc)) || { guests:+pc.maxGuests||CAPS.guests, chairs:+pc.maxChairs||CAPS.chairs, plates:+pc.maxPlates||CAPS.plates, hall:+pc.maxHallFt||CAPS.hall };
+      // R332: round tables = Settings "Max round tables", never more than Max guests (BPStore.limits.tablesFrom)
       CAPS = { guests:LIM.guests, chairs:LIM.chairs, plates:LIM.plates,
-        tables:+pc.maxRoundTables||CAPS.tables, bars:(pc.maxBars!=null?+pc.maxBars:CAPS.bars), trucks:(pc.maxFoodTrucks!=null?+pc.maxFoodTrucks:CAPS.trucks),
+        tables:(BPStore.limits && BPStore.limits.tablesFrom ? BPStore.limits.tablesFrom(pc) : Math.min(+pc.maxRoundTables||CAPS.tables, LIM.guests)), bars:(pc.maxBars!=null?+pc.maxBars:CAPS.bars), trucks:(pc.maxFoodTrucks!=null?+pc.maxFoodTrucks:CAPS.trucks),
         booths:(pc.maxExpoBooths!=null?+pc.maxExpoBooths:CAPS.booths), rest:(pc.maxRestrooms!=null?+pc.maxRestrooms:CAPS.rest),
         exits:(pc.maxExits!=null?+pc.maxExits:CAPS.exits), hall:LIM.hall||CAPS.hall };
       // R324: Settings saved in another tab -> this builder uses the new guest / chair / hall limits at once
-      try{ if(BPStore.limits && BPStore.limits.onChange) BPStore.limits.onChange((L)=>{ CAPS=Object.assign({}, CAPS, { guests:L.guests, chairs:L.chairs, plates:L.plates, hall:L.hall });
+      try{ if(BPStore.limits && BPStore.limits.onChange) BPStore.limits.onChange((L)=>{ CAPS=Object.assign({}, CAPS, { guests:L.guests, chairs:L.chairs, plates:L.plates, hall:L.hall, tables:(BPStore.limits.tablesNow?BPStore.limits.tablesNow():Math.min(CAPS.tables, L.guests)) });
         try{ applyCapHints(); syncChairsPanel(); }catch(e){} }); }catch(e){}
     }
   }catch{}

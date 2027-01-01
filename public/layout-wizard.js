@@ -694,6 +694,8 @@
   const g = (name) => { try { return GET[name] ? GET[name]() : undefined; } catch (_) { return undefined; } };
   // R324: the studio's guest / seat / hall limits - the builder's CAPS (read from Settings with the rule every screen uses)
   const capOf = (k) => { const c = g('CAPS'), n = c ? Math.floor(+c[k]) : 0; return n > 0 ? n : (k === 'hall' ? 1000 : 20000); };
+  // R332: round tables at most the studio's "Max round tables", never more than its Max guests (the builder's CAPS.tables)
+  const tablesCap = () => { const c = g('CAPS'), n = c ? Math.floor(+c.tables) : 0; return n > 0 ? n : 2000; };
   const capMsg = (k, label) => { try { return G.BPStore.limits.msg(k, capOf(k), label); } catch (_) { return (label || (k === 'chairs' ? 'Seats' : 'Guests')) + ' can be at most ' + capOf(k).toLocaleString('en-IN') + '.'; } };
   // the first of guests / seats over its limit ('' = fine): such a number is refused (the wizard stays on step 1), never cut or placed
   // R324 (D4): the number the quote already holds is kept even over a limit lowered later (builder keptOk)
@@ -837,7 +839,7 @@
     p.append(field('Seating style', seg(SEATING_STYLES, s.style, (k) => { s.style = k; fitSeating(spec); renderBody(); }, 'Seating style')));
     const grid = el('div', 'lw-grid');
     const n = (label, key, min, max, hint) => grid.append(field(label, num(s[key], min, max, (v) => { s[key] = posInt(v); spec._seatManual = true; }, { step: '1', 'data-k': key }), hint));
-    if (s.style === 'rounds' || s.style === 'mixed') { n(s.style === 'mixed' ? 'Round tables (front)' : 'Round tables', s.style === 'mixed' ? 'mixRounds' : 'tables', 0, 2000, 'Default = seats ÷ 8'); n('Seats per table', 'spt', 2, 16); }
+    if (s.style === 'rounds' || s.style === 'mixed') { n(s.style === 'mixed' ? 'Round tables (front)' : 'Round tables', s.style === 'mixed' ? 'mixRounds' : 'tables', 0, tablesCap(), 'Default = seats ÷ 8'); n('Seats per table', 'spt', 2, 16); }
     if (s.style === 'theatre' || s.style === 'mixed') { n('Blocks', 'blocks', 1, 40); n('Rows per block', 'rows', 1, 200); n('Seats per row', 'cols', 1, 80); }
     if (s.style === 'banquet') { n('Long tables', 'longTables', 0, 1000); n('Seats per long table', 'perLong', 4, 24); }
     if (s.style !== 'standing') grid.append(field('Aisle width (ft)', num(s.aisle, 3, 30, (v) => { s.aisle = clamp(posInt(v) || 6, 3, 30); }, { step: '1' }), 'Centre aisle facing the stage'));

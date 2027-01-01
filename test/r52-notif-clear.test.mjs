@@ -84,7 +84,8 @@ t('rows: link-less rows clear on click / Enter; toast open tells the inbox; Mark
   assert.match(mount, /const dv = !it && e\.target\.closest && e\.target\.closest\("div\.bpb-item\[data-k\]"\);\n\s+if \(dv\) rowRead\(dv\.getAttribute\("data-k"\)\);/);
   assert.match(mount, /\(e\.key === "Enter" \|\| e\.key === " "\) && ae && ae\.matches && ae\.matches\("div\.bpb-item\[data-k\]"\)/);
   assert.match(mount, /const sid = serverIdOf\(x\.rk\); if \(sid\) inbox\.act\(\[sid\], "read"\)/);
-  assert.match(mount, /if \(action === "unread" \|\| action === "undone" \|\| action === "unsnooze"\) \{ readKeys = readKeys\.filter\(\(x\) => x !== "n:" \+ id\); saveRead\(\); \}/);
+  // R332: serverAct takes one id or a combined row's ids
+  assert.match(mount, /if \(action === "unread" \|\| action === "undone" \|\| action === "unsnooze"\) \{ const nk = ids\.map\(\(i\) => "n:" \+ i\); readKeys = readKeys\.filter\(\(x\) => nk\.indexOf\(x\) === -1\); saveRead\(\); \}/);
 });
 t('one count for the page: setDot publishes; dashboard badge + chat badges follow it', () => {
   assert.match(mount, /bellPublish\(\{ server: Math\.max\(0, serverUnread \|\| 0\), chat: chatN, total: Math\.max\(0, total\) \}\);/);

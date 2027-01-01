@@ -13,6 +13,14 @@ SRC="$(psql -X -At -c 'select current_database()')"
 dropdb --if-exists "$DB" >/dev/null 2>&1; createdb -T "$SRC" "$DB" || exit 1
 export PGDATABASE="$DB"
 q() { psql -X -q -At -c "$1" 2>&1; }
+# R332 (same as r252 / r259 in R331): the second session used to start a fixed 0.4 s after the first. On a busy machine
+# the first was sometimes not even connected by then, the second ran first and the check was about nothing. held() waits
+# (up to 30 s) until the first session is inside its pg_sleep (wait event PgSleep: its statement is done, its transaction
+# and locks still open), so the second always comes second while the first still holds everything. The first holds 3 s
+# (was 1.5 s). A first session that never gets there = FAIL.
+held() { local i; for i in $(seq 1 600); do
+  [ "$(psql -X -q -A -t -c "select exists (select 1 from pg_stat_activity where application_name = '$1' and state = 'active' and wait_event = 'PgSleep')" 2>/dev/null)" = t ] && return 0
+  sleep 0.05; done; echo "  FAIL (session $1 never reached its pause)"; fail=1; return 1; }
 checks() { psql -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -f "$1" 2>&1; }
 allok() { [ "$(grep -cE '^[0-9]{2} [^|]*\|t$' <<<"$1")" = "$2" ] && ! grep -qE '\|f$|ERROR' <<<"$1" && echo t || { grep -E '\|f$|ERROR' <<<"$1" | head -3; }; }
 for k in 1 2; do ok "1 0437 paste $k" "$(allok "$(checks supabase/APPLY-0437.sql)" 11)"; done
@@ -27,8 +35,8 @@ q "insert into public.quotes (id, code, title, status, lifecycle_stage, client, 
    ('$Q', 'R437-O1', 'Order', 'confirmed', 'planning', '{\"name\":\"R\"}', '{\"subtotal\":1000,\"discount\":0,\"gstPct\":0,\"total\":1000}', 'none', '$A', '2027-01-10', 1)" >/dev/null
 I="insert into public.event_day (quote_id, org_id, kind, who, ref_id, status) values ('$Q', '$A', 'arrival', 'V', 'a0000000-0000-4000-8000-000043710f01', 'arrived')"
 T2="$(mktemp)"
-(psql -X -q -At -c "begin; $I; select pg_sleep(1.5); commit" >/dev/null 2>&1) & P1=$!
-sleep 0.4; psql -X -q -At -v VERBOSITY=verbose -c "$I" >"$T2" 2>&1; wait $P1
+(PGAPPNAME=r437_race_a psql -X -q -At -c "begin; $I; select pg_sleep(3); commit" >/dev/null 2>&1) & P1=$!
+held r437_race_a; psql -X -q -At -v VERBOSITY=verbose -c "$I" >"$T2" 2>&1; wait $P1
 ok "2 one row, the second marking gets 23505" "$([ "$(q "select count(*) from public.event_day where quote_id = '$Q'")" = 1 ] && grep -q '23505' "$T2" && echo t || cat "$T2")"
 rm -f "$T2"
 # 3 list + repair: 1 = hit (paid -> sent in the audit log), 2 = no evidence, 3 = client approved, 4 = price changed, 5 = not confirmed, 6 = money given back
